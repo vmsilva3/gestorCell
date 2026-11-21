@@ -1,0 +1,64 @@
+# GestorCell — instruções para quem trabalha neste repositório
+
+Sistema de gestão (SaaS) para lojas de celular no Brasil: estoque por IMEI,
+venda com troca, assistência técnica, financeiro e cotação de fornecedores.
+Nome comercial ainda em definição (finalistas: Bipa, Margem).
+
+## Onde está a definição do produto
+
+- Especificação do produto (fonte da verdade das funcionalidades e fases):
+  https://claude.ai/artifact/FgtQReUbLAuGwQRmbRWwfB
+- Protótipo das telas (25 telas, interativo): https://claude.ai/artifact/U8VUPESDFH6eoJoriGfxPF
+- Mapeamentos funcionais de concorrentes e análise de lacunas: documentos
+  privados do dono do produto. Não copie nomes de concorrentes, textos ou dados
+  de demonstração deles para o repositório.
+- Roadmap e decisões: `docs/roadmap.md` e `docs/decisoes/`.
+
+## Estrutura
+
+```
+packages/core   regras de negócio puras, sem dependências (fonte da verdade dos cálculos)
+packages/db     migrações SQL numeradas e testes do banco
+apps/web        aplicação Next.js (a partir da etapa 1b)
+scripts/        db-test.sh
+docs/           roadmap e decisões (ADRs)
+```
+
+## Como rodar
+
+```bash
+npm install                 # ou pnpm install
+npm run typecheck
+npm test                    # testes do core (node --test, sem dependências)
+PGHOST=... PGUSER=postgres PGPASSWORD=... npm run test:db   # precisa de Postgres 16
+```
+
+## Regras que não se quebram
+
+1. **Dinheiro em centavos inteiros** (`bigint` no banco, `number` inteiro no TS).
+   Taxas e margens em pontos-base (3,15% = 315). Nada de `float` para dinheiro.
+2. **Cálculo mora no `packages/core`** e tem teste. A interface e as rotas só chamam.
+3. **Multiempresa por RLS**: toda tabela de cliente tem `empresa_id`, RLS
+   habilitada e FORÇADA. A aplicação abre transação e faz
+   `select set_config('app.empresa_id', $1, true)` (o `true` é obrigatório:
+   local à transação, seguro com pool). Usuário da aplicação é membro de
+   `gestorcell_app`, nunca dono das tabelas nem superusuário.
+4. **FK entre tabelas de cliente é composta** `(empresa_id, id)`.
+5. **IMEI**: 15 dígitos com Luhn. Único por empresa só entre aparelhos em
+   estoque (o mesmo aparelho volta em troca). Aparelho sem IMEI usa serial.
+6. **Status do aparelho**: a tabela de transições existe no core e no banco;
+   o teste `estoque.test.ts` garante que são iguais. Mudou uma, mude a outra.
+7. **Auditoria e histórico são somente inclusão.**
+8. **Operação composta = uma transação** (ex.: `registrar_entrada`). O banco
+   reconfere totais calculados pela aplicação.
+9. **Migração aplicada não se edita**: crie a próxima (`0003_...sql`).
+10. Mensagens de erro em português, dizendo o que fazer. Código de erro
+    estável em MAIÚSCULAS no começo da mensagem do banco (`IMEI_DUPLICADO: ...`).
+
+## Versionamento
+
+- `main` protegida; trabalho em `feat/...`, `fix/...`, `chore/...` com PR.
+- Commits convencionais em português: `feat(core): ...`, `fix(db): ...`.
+- Todo PR precisa do CI verde (tipos, testes do core, testes do banco).
+- Versão semântica por etapa entregue (`v0.1.0` = etapa 1a), registrada no
+  `CHANGELOG.md`. Tag só depois do CI verde.

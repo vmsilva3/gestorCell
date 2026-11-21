@@ -1,0 +1,41 @@
+import { ErroDominio } from './erros.ts';
+
+/** Datas de calendário no formato AAAA-MM-DD, sem fuso: a garantia é por dia. */
+export type DataISO = string;
+
+const MS_DIA = 86_400_000;
+
+function paraDia(data: DataISO): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data);
+  if (!m) throw new ErroDominio('DATA_INVALIDA', `Data inválida: ${data}.`);
+  const [a, mes, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = Date.UTC(a, mes - 1, d);
+  const v = new Date(t);
+  if (v.getUTCFullYear() !== a || v.getUTCMonth() !== mes - 1 || v.getUTCDate() !== d) {
+    throw new ErroDominio('DATA_INVALIDA', `Data inválida: ${data}.`);
+  }
+  return t / MS_DIA;
+}
+
+function deDia(dia: number): DataISO {
+  return new Date(dia * MS_DIA).toISOString().slice(0, 10);
+}
+
+/** Último dia coberto: começa no dia da venda, então 90 dias termina no dia 89 depois. */
+export function fimDaGarantia(inicio: DataISO, dias: number): DataISO {
+  if (!Number.isInteger(dias) || dias < 0 || dias > 3650) {
+    throw new ErroDominio('GARANTIA_INVALIDA', 'A garantia vai de 0 a 3650 dias.');
+  }
+  if (dias === 0) return inicio;
+  return deDia(paraDia(inicio) + dias - 1);
+}
+
+/** Dias que faltam contando hoje; 0 quando já venceu. */
+export function diasRestantes(fim: DataISO, hoje: DataISO): number {
+  return Math.max(0, paraDia(fim) - paraDia(hoje) + 1);
+}
+
+/** Data de hoje no fuso da loja (padrão: São Paulo), sem depender do fuso do servidor. */
+export function hojeNoFuso(agora: Date = new Date(), fuso = 'America/Sao_Paulo'): DataISO {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);
+}
