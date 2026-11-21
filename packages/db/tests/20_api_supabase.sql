@@ -1,0 +1,26 @@
+-- Roda como um login membro de anon (o papel da API pública do Supabase).
+-- O script de teste imita o Supabase: antes das migrações, concede por padrão
+-- tudo a anon e authenticated. Depois das migrações, nada pode estar acessível.
+\set ON_ERROR_STOP on
+\set QUIET on
+\echo '11. a API pública do Supabase (anon/authenticated) não alcança nenhuma tabela nem função nossa'
+DO $$
+DECLARE
+  t text;
+BEGIN
+  IF NOT pg_has_role(current_user, 'anon', 'MEMBER') THEN
+    RAISE EXCEPTION 'este teste precisa rodar como membro de anon';
+  END IF;
+  FOREACH t IN ARRAY ARRAY['empresa', 'loja', 'perfil', 'usuario', 'pessoa', 'contador', 'entrada',
+                           'item_serializado', 'lancamento', 'movimento_estoque', 'auditoria',
+                           'marca', 'modelo', 'transicao_status']
+  LOOP
+    PERFORM teste_esperar_erro(format('SELECT 1 FROM %I LIMIT 1', t), 'permission denied');
+  END LOOP;
+  PERFORM teste_esperar_erro($q$INSERT INTO marca (nome) VALUES ('X')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT criar_empresa('X', 'Y', 'Z', 'z@exemplo.com', NULL, '[{"chave":"dono","nome":"Dono","permissoes":[]}]')$q$,
+                             'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT registrar_entrada('{}')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT proximo_numero('venda')$q$, 'permission denied');
+END $$;
+\echo 'ok: API pública fechada'
