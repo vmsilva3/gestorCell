@@ -1,0 +1,178 @@
+-- Roda como app_teste: membro de gestorcell_app, sem ser dono das tabelas.
+-- Cada bloco é uma transação; a empresa da sessão é sempre local (true).
+\set ON_ERROR_STOP on
+\set QUIET on
+
+\echo '1. sem empresa na sessão não se vê nem se grava nada'
+DO $$
+BEGIN
+  IF current_user NOT IN (SELECT rolname FROM pg_roles r WHERE pg_has_role(r.oid, 'gestorcell_app', 'MEMBER') AND NOT r.rolsuper) THEN
+    RAISE EXCEPTION 'os testes precisam rodar como membro não superusuário de gestorcell_app';
+  END IF;
+  IF (SELECT count(*) FROM empresa) <> 0 OR (SELECT count(*) FROM loja) <> 0 THEN
+    RAISE EXCEPTION 'sem empresa na sessão deveria ver zero linhas';
+  END IF;
+  PERFORM teste_esperar_erro($q$INSERT INTO marca (nome) VALUES ('Nokia')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT proximo_numero('venda')$q$, 'SEM_EMPRESA');
+END $$;
+
+\echo '2. cadastro cria empresa, loja, perfis, usuário e contadores'
+SELECT criar_empresa('Mais iPhones', 'Centro', 'Vitor', 'vitor@exemplo.com.br', 'auth|a',
+  '[{"chave":"dono","nome":"Dono","permissoes":["inicio.ver","estoque.entrada"]},
+    {"chave":"vendedor","nome":"Vendedor","permissoes":["inicio.ver"]}]') AS a \gset
+SELECT criar_empresa('Outra Loja', 'Shopping', 'Bia', 'bia@exemplo.com.br', 'auth|b',
+  '[{"chave":"dono","nome":"Dono","permissoes":[]}]') AS b \gset
+SELECT (:'a'::jsonb) ->> 'empresa_id' AS emp_a, (:'a'::jsonb) ->> 'loja_id' AS loja_a,
+       (:'b'::jsonb) ->> 'empresa_id' AS emp_b, (:'b'::jsonb) ->> 'loja_id' AS loja_b \gset
+DO $$
+BEGIN
+  PERFORM teste_esperar_erro($q$SELECT criar_empresa('X', 'Y', 'Z', 'z@exemplo.com', NULL, '[{"chave":"vendedor","nome":"V","permissoes":[]}]')$q$,
+                             'PERFIL_DONO_OBRIGATORIO');
+END $$;
+
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true),
+       set_config('teste.loja_b', :'loja_b', true), set_config('teste.loja_a', :'loja_a', true) \gset
+\echo '3. cada empresa só enxerga o que é seu'
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM empresa) <> 1 OR (SELECT nome FROM empresa) <> 'Mais iPhones' THEN
+    RAISE EXCEPTION 'empresa A deveria ver só a si mesma';
+  END IF;
+  IF (SELECT count(*) FROM perfil) <> 2 OR (SELECT count(*) FROM usuario) <> 1 OR (SELECT count(*) FROM contador) <> 3 THEN
+    RAISE EXCEPTION 'cadastro incompleto da empresa A';
+  END IF;
+  IF EXISTS (SELECT 1 FROM loja WHERE id = current_setting('teste.loja_b')::uuid) THEN
+    RAISE EXCEPTION 'empresa A viu a loja da empresa B';
+  END IF;
+  -- gravar em nome de outra empresa é bloqueado pela política
+  PERFORM teste_esperar_erro(format($q$INSERT INTO loja (empresa_id, nome) VALUES (%L, 'Invasão')$q$, current_setting('teste.emp_b')),
+                             'row-level security');
+  -- apontar para a loja de outra empresa é bloqueado pela FK composta
+  PERFORM teste_esperar_erro(format($q$INSERT INTO entrada (empresa_id, loja_id, numero, tipo, data, total)
+                                        VALUES (empresa_atual(), %L, 999, 'ajuste', current_date, 0)$q$, current_setting('teste.loja_b')),
+                             'foreign key');
+  -- alterar a empresa de uma linha para outra também
+  PERFORM teste_esperar_erro(format($q$UPDATE loja SET empresa_id = %L$q$, current_setting('teste.emp_b')), 'row-level security');
+  -- catálogo é só leitura
+  IF (SELECT count(*) FROM modelo) < 400 THEN RAISE EXCEPTION 'catálogo incompleto'; END IF;
+  PERFORM teste_esperar_erro($q$UPDATE modelo SET ativo = false$q$, 'permission denied');
+END $$;
+COMMIT;
+
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.loja_a', :'loja_a', true) \gset
+\echo '4. numeração: sequencial, só para frente'
+DO $$
+BEGIN
+  IF proximo_numero('venda') <> 1 OR proximo_numero('venda') <> 2 THEN RAISE EXCEPTION 'numeração de venda fora de ordem'; END IF;
+  PERFORM definir_numeracao('venda', 1285);
+  IF proximo_numero('venda') <> 1285 THEN RAISE EXCEPTION 'início configurado não respeitado'; END IF;
+  PERFORM teste_esperar_erro($q$SELECT definir_numeracao('venda', 10)$q$, 'NUMERACAO_MENOR');
+  PERFORM teste_esperar_erro($q$SELECT proximo_numero('boleto')$q$, 'contador_chave_check');
+END $$;
+
+\echo '5. entrada registra aparelhos, conta a pagar, movimento e auditoria juntos'
+DO $$
+DECLARE r jsonb; v_fornecedor uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, tipo_pessoa, eh_fornecedor) VALUES (empresa_atual(), 'Fornecedor Exemplo', 'PJ', true)
+  RETURNING id INTO v_fornecedor;
+  r := registrar_entrada(jsonb_build_object(
+    'loja_id', current_setting('teste.loja_a'), 'tipo', 'compra', 'fornecedor_id', v_fornecedor,
+    'data', '2026-11-21', 'custos_extras', 3500, 'total', 566500,
+    'pagamento', jsonb_build_object('vencimento', '2026-12-05'),
+    'itens', jsonb_build_array(
+      jsonb_build_object('modelo_id', 'iphone-15-128-preto', 'imei1', '352008560000348', 'condicao', 'seminovo',
+                         'bateria', 91, 'custo', 265000, 'custo_extra', 1647, 'preco', 339000),
+      jsonb_build_object('modelo_id', 'iphone-14-pro-128-roxo-profundo', 'imei1', '352008560000371', 'imei2', '352008560000389',
+                         'condicao', 'seminovo', 'bateria', 88, 'custo', 298000, 'custo_extra', 1853))));
+  IF (r ->> 'numero')::int <> 1 OR (r ->> 'itens')::int <> 2 THEN RAISE EXCEPTION 'retorno inesperado: %', r; END IF;
+  IF (SELECT count(*) FROM item_serializado WHERE status = 'disponivel') <> 2 THEN RAISE EXCEPTION 'aparelhos não entraram'; END IF;
+  IF (SELECT valor FROM lancamento WHERE origem_id = (r ->> 'entrada_id')::uuid) <> 566500 THEN RAISE EXCEPTION 'conta a pagar errada'; END IF;
+  IF (SELECT count(*) FROM movimento_estoque) <> 2 THEN RAISE EXCEPTION 'movimentos de entrada não registrados'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE entidade = 'entrada' AND entidade_id = r ->> 'entrada_id') THEN
+    RAISE EXCEPTION 'auditoria da entrada ausente';
+  END IF;
+END $$;
+
+\echo '6. total que não confere e IMEI repetido desfazem a entrada inteira'
+DO $$
+DECLARE antes bigint := (SELECT count(*) FROM item_serializado); n_antes bigint;
+BEGIN
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_entrada('{"loja_id":"%s","tipo":"compra","data":"2026-11-21","custos_extras":0,"total":999,
+    "itens":[{"modelo_id":"iphone-13-128-estelar","imei1":"354123095518207","condicao":"seminovo","custo":1000,"custo_extra":0}]}')$q$,
+    current_setting('teste.loja_a')), 'TOTAL_NAO_CONFERE');
+  SELECT proximo INTO n_antes FROM contador WHERE chave = 'entrada';
+  -- segundo item repete o IMEI 2 de um aparelho já em estoque
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_entrada('{"loja_id":"%s","tipo":"compra","data":"2026-11-21","custos_extras":0,"total":2000,
+    "itens":[{"modelo_id":"iphone-13-128-estelar","imei1":"354123095518207","condicao":"seminovo","custo":1000,"custo_extra":0},
+             {"modelo_id":"iphone-13-128-estelar","imei1":"352008560000389","condicao":"seminovo","custo":1000,"custo_extra":0}]}')$q$,
+    current_setting('teste.loja_a')), 'IMEI_DUPLICADO');
+  IF (SELECT count(*) FROM item_serializado) <> antes THEN RAISE EXCEPTION 'entrada com erro deixou aparelhos gravados'; END IF;
+  IF (SELECT proximo FROM contador WHERE chave = 'entrada') <> n_antes THEN RAISE EXCEPTION 'entrada com erro consumiu número'; END IF;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+    VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', '35412309551820X', 'seminovo', 1)$q$, current_setting('teste.loja_a')), 'imei1_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, serial, condicao, custo, bateria)
+    VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', 'F2LXK0P9Q1', 'seminovo', 1, 101)$q$, current_setting('teste.loja_a')), 'bateria_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, condicao, custo)
+    VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', 'seminovo', 1)$q$, current_setting('teste.loja_a')), 'check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, status)
+    VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', '354123095518207', 'seminovo', 1, 'vendido')$q$, current_setting('teste.loja_a')),
+    'STATUS_INICIAL_INVALIDO');
+END $$;
+
+\echo '7. status: transições válidas, baixa com motivo e o mesmo IMEI voltando numa troca'
+DO $$
+DECLARE v_item uuid := (SELECT id FROM item_serializado WHERE imei1 = '352008560000348');
+BEGIN
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'devolvido' WHERE id = %L$q$, v_item), 'TRANSICAO_INVALIDA');
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'baixado' WHERE id = %L$q$, v_item), 'BAIXA_SEM_MOTIVO');
+  UPDATE item_serializado SET status = 'vendido' WHERE id = v_item;
+  -- vendido: o mesmo IMEI pode entrar de novo (cliente devolveu na troca)
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, status)
+  VALUES (empresa_atual(), current_setting('teste.loja_a')::uuid, 'iphone-15-128-preto', '352008560000348', 'seminovo', 185000, 'em_revisao');
+  -- mas o aparelho vendido não pode "voltar" para o estoque enquanto o novo registro existe
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'devolvido' WHERE id = %L$q$, v_item), 'IMEI_DUPLICADO');
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Perda' WHERE imei1 = '352008560000371';
+  IF (SELECT string_agg(coalesce(de_status, '-') || '>' || para_status, ',' ORDER BY id) FROM movimento_estoque WHERE item_id = v_item)
+     <> '->disponivel,disponivel>vendido' THEN
+    RAISE EXCEPTION 'histórico do aparelho incorreto';
+  END IF;
+  IF (SELECT motivo FROM movimento_estoque WHERE para_status = 'baixado') <> 'Perda' THEN RAISE EXCEPTION 'motivo da baixa não registrado'; END IF;
+END $$;
+
+\echo '8. auditoria e histórico não se alteram nem se apagam'
+DO $$
+BEGIN
+  PERFORM teste_esperar_erro($q$UPDATE auditoria SET acao = 'x'$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$DELETE FROM movimento_estoque$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$DELETE FROM item_serializado$q$, 'permission denied');
+END $$;
+COMMIT;
+
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+\echo '9. a empresa B não vê nada da A e tem a própria numeração'
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM item_serializado) <> 0 OR (SELECT count(*) FROM lancamento) <> 0
+     OR (SELECT count(*) FROM movimento_estoque) <> 0 OR (SELECT count(*) FROM auditoria WHERE entidade = 'entrada') <> 0 THEN
+    RAISE EXCEPTION 'empresa B enxergou dados da empresa A';
+  END IF;
+  IF proximo_numero('venda') <> 1 THEN RAISE EXCEPTION 'numeração da empresa B deveria começar em 1'; END IF;
+  -- o mesmo IMEI pode existir em empresas diferentes
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+  SELECT empresa_atual(), id, 'iphone-13-128-estelar', '352008560000389', 'seminovo', 1 FROM loja LIMIT 1;
+END $$;
+COMMIT;
+
+\echo '10. a configuração da empresa não vaza para a próxima transação'
+DO $$
+BEGIN
+  IF empresa_atual() IS NOT NULL OR (SELECT count(*) FROM item_serializado) <> 0 THEN
+    RAISE EXCEPTION 'app.empresa_id vazou para fora da transação';
+  END IF;
+END $$;
+
+\echo 'ok: todos os testes do banco passaram'
