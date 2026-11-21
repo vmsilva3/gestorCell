@@ -1,0 +1,79 @@
+import { type Centavos, type PontosBase, BPS_100, garantirCentavos, garantirPontosBase, percentualDe } from './dinheiro.ts';
+import { ErroDominio } from './erros.ts';
+
+/** Quanto a maquininha desconta de um valor bruto. */
+export function taxaSobre(bruto: Centavos, bps: PontosBase): Centavos {
+  garantirPontosBase(bps);
+  return percentualDe(garantirCentavos(bruto, 'valor bruto'), bps);
+}
+
+/** Quanto a loja recebe de um valor bruto. */
+export function liquidoDe(bruto: Centavos, bps: PontosBase): Centavos {
+  return bruto - taxaSobre(bruto, bps);
+}
+
+export interface Cobranca {
+  /** Total cobrado do cliente. */
+  bruto: Centavos;
+  parcelas: number;
+  /** Valor de cada parcela; todas iguais, e parcelas × valorParcela = bruto. */
+  valorParcela: Centavos;
+  taxa: Centavos;
+  /** O que a loja recebe; nunca menor que o líquido desejado. */
+  liquido: Centavos;
+}
+
+/**
+ * Calculadora de cobrança: o lojista quer receber `liquidoDesejado` e o cliente
+ * vai pagar em `parcelas` vezes numa taxa `bps`. Devolve o menor total com
+ * parcelas iguais em que a loja recebe pelo menos o desejado.
+ */
+export function cobrarParaReceber(liquidoDesejado: Centavos, bps: PontosBase, parcelas = 1): Cobranca {
+  garantirCentavos(liquidoDesejado, 'valor desejado');
+  garantirPontosBase(bps);
+  if (liquidoDesejado < 0) throw new ErroDominio('VALOR_NEGATIVO', 'O valor desejado não pode ser negativo.');
+  if (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > 24) {
+    throw new ErroDominio('PARCELAS_INVALIDAS', 'O número de parcelas vai de 1 a 24.');
+  }
+  // Estimativa por cima e ajuste fino: o arredondamento da taxa pode deixar a
+  // estimativa 1 centavo acima ou abaixo do mínimo.
+  let bruto = Math.ceil((liquidoDesejado * BPS_100) / (BPS_100 - bps));
+  while (bruto > 0 && liquidoDe(bruto - 1, bps) >= liquidoDesejado) bruto -= 1;
+  while (liquidoDe(bruto, bps) < liquidoDesejado) bruto += 1;
+  // Sobe até um múltiplo de parcelas, para todas ficarem iguais.
+  const resto = bruto % parcelas;
+  if (resto !== 0) bruto += parcelas - resto;
+  return { bruto, parcelas, valorParcela: bruto / parcelas, taxa: taxaSobre(bruto, bps), liquido: liquidoDe(bruto, bps) };
+}
+
+/**
+ * Divide um total já definido em parcelas. Diferente da calculadora, aqui o
+ * total não muda: o resto da divisão vai para a primeira parcela.
+ */
+export function dividirEmParcelas(total: Centavos, parcelas: number): Centavos[] {
+  garantirCentavos(total, 'total');
+  if (total < 0) throw new ErroDominio('VALOR_NEGATIVO', 'O total não pode ser negativo.');
+  if (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > 48) {
+    throw new ErroDominio('PARCELAS_INVALIDAS', 'O número de parcelas vai de 1 a 48.');
+  }
+  const base = Math.floor(total / parcelas);
+  const lista = Array.from({ length: parcelas }, () => base);
+  lista[0] = base + (total - base * parcelas);
+  return lista;
+}
+
+/** Tabela de taxas de uma maquininha: débito e crédito de 1x a Nx. */
+export interface TabelaTaxas {
+  debitoBps: PontosBase;
+  /** Índice 0 = crédito à vista (1x), índice 1 = 2x, etc. */
+  creditoBps: readonly PontosBase[];
+}
+
+export function taxaDaForma(tabela: TabelaTaxas, forma: 'debito' | 'credito', parcelas = 1): PontosBase {
+  if (forma === 'debito') return garantirPontosBase(tabela.debitoBps);
+  const bps = tabela.creditoBps[parcelas - 1];
+  if (bps === undefined) {
+    throw new ErroDominio('PARCELAS_SEM_TAXA', `A maquininha não tem taxa cadastrada para ${parcelas}x.`);
+  }
+  return garantirPontosBase(bps);
+}

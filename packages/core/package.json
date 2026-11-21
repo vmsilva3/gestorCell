@@ -1,0 +1,8 @@
+{
+  "name": "@gestorcell/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Regras de negócio puras (sem dependências): dinheiro, IMEI, taxas, preço, estoque, entrada, permissões e garantia.",
+  "exports": { ".": "./src/index.ts" }
+}
