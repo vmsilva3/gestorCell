@@ -1,0 +1,76 @@
+name: Backup diário do banco
+
+# Cópia completa do banco de produção, criptografada, guardada por 30 dias como
+# artefato do GitHub. Complementa o backup do Supabase (o plano Free não tem).
+#
+# Segredos necessários (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     conexão direta ou pooler de sessão (porta 5432), usuário postgres
+#   BACKUP_PASSPHRASE   senha longa para criptografar o arquivo (guarde fora do GitHub)
+# Sem os segredos, o job termina sem erro e avisa.
+
+on:
+  schedule:
+    - cron: '17 6 * * *' # 03:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Conferir segredos
+        id: segredos
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::notice::Backup não configurado: defina SUPABASE_DB_URL e BACKUP_PASSPHRASE."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar pg_dump da mesma versão do servidor
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          MAJOR=$(psql "$DB_URL" -XtAc "SELECT current_setting('server_version_num')::int / 10000")
+          echo "Servidor PostgreSQL $MAJOR"
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq "postgresql-client-$MAJOR" >/dev/null
+          echo "PGBIN=/usr/lib/postgresql/$MAJOR/bin" >> "$GITHUB_ENV"
+
+      - name: Gerar e criptografar
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          DATA=$(date -u +%Y-%m-%dT%H%MZ)
+          mkdir -p backup
+          # Dados das lojas (schema public) com estrutura completa.
+          "$PGBIN/pg_dump" "$DB_URL" --format=custom --no-owner --no-privileges --schema=public \
+            --file="backup/public-$DATA.dump"
+          # Usuários do login do Supabase (só dados), para restaurar acessos.
+          "$PGBIN/pg_dump" "$DB_URL" --format=custom --data-only --schema=auth \
+            --table=auth.users --table=auth.identities --file="backup/auth-$DATA.dump"
+          for f in backup/*.dump; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+              --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
+            rm "$f"
+          done
+          ls -lh backup
+
+      - name: Guardar por 30 dias
+        if: steps.segredos.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup/*.gpg
+          retention-days: 30
+          if-no-files-found: error

@@ -9,9 +9,10 @@ Cada etapa sai em PR próprio, com CI verde, e vira uma versão no CHANGELOG.
   - esquema multiempresa com RLS, catálogo inicial, estoque por IMEI,
     entrada atômica, contas a pagar, numeração e auditoria
   - CI no GitHub Actions
+- [x] **Infra Supabase** (`v0.1.1`): decisão 0003, API pública fechada, backup diário
 - [ ] **1b · Aplicação web**
   - Next.js (App Router) + TypeScript, PWA
-  - login e cadastro da loja (chama `criar_empresa` com `PERFIS_PADRAO`)
+  - login com Supabase Auth e cadastro da loja (chama `criar_empresa` com `PERFIS_PADRAO`)
   - camada de acesso ao banco que sempre abre transação com `app.empresa_id`
   - checagem de permissão no servidor em toda ação
   - telas: Primeiro acesso, Estoque (lista, filtros, busca por IMEI),
@@ -20,7 +21,7 @@ Cada etapa sai em PR próprio, com CI verde, e vira uma versão no CHANGELOG.
   - testes de ponta a ponta (Playwright) dos fluxos de entrada e busca
 - [ ] **1c · Estoque completo**
   - acessórios e peças por quantidade, etiquetas, inventário, baixa,
-    importação por planilha, apagar dados de exemplo
+    importação por planilha, apagar dados de exemplo, fotos no Supabase Storage
 
 ## Etapa 2 — Vender
 

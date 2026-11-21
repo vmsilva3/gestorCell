@@ -1,6 +1,6 @@
 # 0001 · Stack e custos iniciais
 
-Data: 2026-11-21 · Situação: aceita
+Data: 2026-11-21 · Situação: aceita, com banco e custos substituídos pela [0003](0003-supabase.md)
 
 ## Contexto
 
