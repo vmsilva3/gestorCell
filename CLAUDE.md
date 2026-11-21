@@ -13,6 +13,8 @@ Nome comercial ainda em definição (finalistas: Bipa, Margem).
   privados do dono do produto. Não copie nomes de concorrentes, textos ou dados
   de demonstração deles para o repositório.
 - Roadmap e decisões: `docs/roadmap.md` e `docs/decisoes/`.
+- Infraestrutura: Supabase (banco, login e arquivos), Vercel (hospedagem),
+  GitHub Actions (CI e backup diário). Ver `docs/decisoes/0003-supabase.md`.
 
 ## Estrutura
 
@@ -51,8 +53,13 @@ PGHOST=... PGUSER=postgres PGPASSWORD=... npm run test:db   # precisa de Postgre
 7. **Auditoria e histórico são somente inclusão.**
 8. **Operação composta = uma transação** (ex.: `registrar_entrada`). O banco
    reconfere totais calculados pela aplicação.
-9. **Migração aplicada não se edita**: crie a próxima (`0003_...sql`).
-10. Mensagens de erro em português, dizendo o que fazer. Código de erro
+9. **Migração aplicada não se edita**: crie a próxima (`0004_...sql`).
+10. **A API automática do Supabase não acessa nada**: todo dado passa pelo
+    servidor. Tabela ou função nova não pode ser liberada para `anon` ou
+    `authenticated` (o teste 11 do banco quebra se for).
+11. **Fotos e anexos fora do banco**, no Supabase Storage, em bucket privado
+    com caminho começando pelo `empresa_id`.
+12. Mensagens de erro em português, dizendo o que fazer. Código de erro
     estável em MAIÚSCULAS no começo da mensagem do banco (`IMEI_DUPLICADO: ...`).
 
 ## Versionamento

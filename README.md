@@ -6,7 +6,7 @@ assistência técnica, financeiro e cotação de fornecedores.
 | | |
 |---|---|
 | Estado | Etapa 1a: núcleo de regras e banco de dados. Ainda sem telas. |
-| Stack | TypeScript, PostgreSQL 16 (RLS), Next.js a partir da etapa 1b |
+| Stack | TypeScript, Supabase (PostgreSQL com RLS, login, arquivos), Next.js a partir da etapa 1b |
 | Roadmap | [docs/roadmap.md](docs/roadmap.md) |
 | Decisões | [docs/decisoes](docs/decisoes) |
 

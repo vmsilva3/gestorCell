@@ -5,6 +5,21 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.1] — Infraestrutura no Supabase
+
+### Adicionado
+
+- Decisão 0003: Supabase como banco, login e arquivos; checklist de configuração.
+- Migração 0003: tira todo acesso da API pública do Supabase (`anon`,
+  `authenticated`) às nossas tabelas e funções, inclusive as futuras.
+- Teste do banco que imita as permissões padrão do Supabase e confere que a
+  API pública não alcança nada.
+- Backup diário criptografado pelo GitHub Actions, guardado por 30 dias.
+
+### Alterado
+
+- Funções de numeração e de entrada executáveis só pelo papel da aplicação.
+
 ## [0.1.0] — Etapa 1a: núcleo e banco
 
 ### Adicionado

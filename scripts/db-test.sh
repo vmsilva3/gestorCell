@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 DB="gestorcell_teste_$$"
 DONO="gestorcell_dono_teste"
 APP="app_teste"
+ANON="anon_teste"
 SENHA="teste"
 PSQL=(psql -X -v ON_ERROR_STOP=1 -q)
 
@@ -26,11 +27,28 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$APP') THEN
     CREATE ROLE $APP LOGIN PASSWORD '$SENHA';
   END IF;
+  -- Papéis da API pública do Supabase, para testar que ficam sem acesso.
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$ANON') THEN
+    CREATE ROLE $ANON LOGIN PASSWORD '$SENHA' IN ROLE anon;
+  END IF;
 END
 \$\$;
 CREATE DATABASE $DB OWNER $DONO;
 SQL
 "${PSQL[@]}" -d "$DB" -c "ALTER SCHEMA public OWNER TO $DONO"
+# Como no Supabase: tudo o que o dono criar no public nasce liberado para a API.
+PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" <<SQL
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated;
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+SQL
 
 for f in packages/db/migrations/*.sql; do
   echo "migração: $(basename "$f")"
@@ -40,3 +58,4 @@ done
 PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/00_preparar.sql
 PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -c "GRANT gestorcell_app TO $APP"
 PGUSER="$APP" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/10_regras.sql
+PGUSER="$ANON" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/20_api_supabase.sql
