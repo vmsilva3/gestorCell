@@ -32,7 +32,7 @@ docs/           roadmap e decisões (ADRs)
 npm install                 # ou pnpm install
 npm run typecheck
 npm test                    # testes do core (node --test, sem dependências)
-PGHOST=... PGUSER=postgres PGPASSWORD=... npm run test:db   # precisa de Postgres 16
+PGHOST=... PGUSER=postgres PGPASSWORD=... npm run test:db   # precisa de Postgres 17 (mesma versão do Supabase)
 ```
 
 ## Regras que não se quebram
@@ -53,7 +53,9 @@ PGHOST=... PGUSER=postgres PGPASSWORD=... npm run test:db   # precisa de Postgre
 7. **Auditoria e histórico são somente inclusão.**
 8. **Operação composta = uma transação** (ex.: `registrar_entrada`). O banco
    reconfere totais calculados pela aplicação.
-9. **Migração aplicada não se edita**: crie a próxima (`0004_...sql`).
+9. **Migração aplicada não se edita**: crie a próxima (`0005_...sql`). Toda
+   migração termina registrando a versão em `controle.migracao` quando a tabela
+   existe (ver 0004), e toda função nova tem `search_path` fixo (teste 12).
 10. **A API automática do Supabase não acessa nada**: todo dado passa pelo
     servidor. Tabela ou função nova não pode ser liberada para `anon` ou
     `authenticated` (o teste 11 do banco quebra se for).

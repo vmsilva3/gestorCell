@@ -175,4 +175,15 @@ BEGIN
   END IF;
 END $$;
 
+\echo '12. toda função nossa tem search_path fixo'
+DO $$
+DECLARE v text;
+BEGIN
+  SELECT string_agg(p.proname, ', ') INTO v
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public' AND p.prokind = 'f' AND p.proname NOT LIKE 'teste\_%'
+     AND NOT EXISTS (SELECT 1 FROM unnest(coalesce(p.proconfig, '{}')) c WHERE c LIKE 'search_path=%');
+  IF v IS NOT NULL THEN RAISE EXCEPTION 'funções sem search_path fixo: %', v; END IF;
+END $$;
+
 \echo 'ok: todos os testes do banco passaram'

@@ -30,12 +30,12 @@ jobs:
         run: npm test
 
   banco:
-    name: Banco (migrações, RLS e regras)
+    name: Banco (migrações, RLS e regras · Postgres 17)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
         ports:
