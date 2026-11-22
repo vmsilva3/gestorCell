@@ -5,6 +5,19 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.2] — Ajustes do verificador de segurança do Supabase
+
+### Corrigido
+
+- Migração 0004: `search_path` fixo nas 13 funções do schema public
+  (lint 0011 do Supabase). Teste 12 impede função nova sem `search_path`.
+
+### Alterado
+
+- CI do banco em Postgres 17, a mesma versão do projeto no Supabase.
+- Produção: estrutura aplicada no projeto GestorCell (São Paulo, `sa-east-1`),
+  com controle de versões em `controle.migracao`.
+
 ## [0.1.1] — Infraestrutura no Supabase
 
 ### Adicionado
