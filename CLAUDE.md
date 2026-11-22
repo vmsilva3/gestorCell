@@ -53,7 +53,7 @@ PGHOST=... PGUSER=postgres PGPASSWORD=... npm run test:db   # precisa de Postgre
 7. **Auditoria e histórico são somente inclusão.**
 8. **Operação composta = uma transação** (ex.: `registrar_entrada`). O banco
    reconfere totais calculados pela aplicação.
-9. **Migração aplicada não se edita**: crie a próxima (`0005_...sql`). Toda
+9. **Migração aplicada não se edita**: crie a próxima (`0006_...sql`). Toda
    migração termina registrando a versão em `controle.migracao` quando a tabela
    existe (ver 0004), e toda função nova tem `search_path` fixo (teste 12).
 10. **A API automática do Supabase não acessa nada**: todo dado passa pelo

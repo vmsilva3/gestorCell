@@ -12,6 +12,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Migração 0004: `search_path` fixo nas 13 funções do schema public
   (lint 0011 do Supabase). Teste 12 impede função nova sem `search_path`.
 
+### Adicionado
+
+- Migração 0005: índices para as 8 chaves estrangeiras apontadas pelo
+  verificador de desempenho do Supabase.
+
 ### Alterado
 
 - CI do banco em Postgres 17, a mesma versão do projeto no Supabase.
