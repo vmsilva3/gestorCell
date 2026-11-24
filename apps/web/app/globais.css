@@ -1,0 +1,26 @@
+:root {
+  color-scheme: light dark;
+  --fundo: #ffffff;
+  --texto: #111111;
+  --discreto: #666666;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #111111;
+    --texto: #f2f2f2;
+    --discreto: #a0a0a0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.inicio { max-width: 40rem; margin: 0 auto; padding: 3rem 1rem; }
+.discreto { color: var(--discreto); }

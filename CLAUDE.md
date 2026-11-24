@@ -24,7 +24,7 @@ está em produção e qual é o próximo passo.
 ```
 packages/core   regras de negócio puras, sem dependências (fonte da verdade dos cálculos)
 packages/db     migrações SQL numeradas e testes do banco
-apps/web        aplicação Next.js (a partir da etapa 1b)
+apps/web        aplicação Next.js 16 (App Router), interface e servidor
 scripts/        db-test.sh
 docs/           roadmap e decisões (ADRs)
 ```
@@ -32,11 +32,16 @@ docs/           roadmap e decisões (ADRs)
 ## Como rodar
 
 ```bash
-npm install                 # ou pnpm install
-npm run typecheck
-npm test                    # testes do core (node --test, sem dependências)
-PGHOST=... PGUSER=postgres PGPASSWORD=... npm run test:db   # precisa de Postgres 17 (mesma versão do Supabase)
+pnpm install                # versões travadas no pnpm-lock.yaml (commitado)
+pnpm typecheck              # core e apps/web
+pnpm test                   # testes do core (node --test, sem dependências)
+pnpm build                  # build de produção do apps/web
+pnpm dev                    # apps/web em http://localhost:3000
+PGHOST=... PGUSER=postgres PGPASSWORD=... pnpm test:db   # precisa de Postgres 17 (mesma versão do Supabase)
 ```
+
+Use pnpm, não npm: o `apps/web` depende do core por `workspace:*`, que o npm
+não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo PR.
 
 ## Regras que não se quebram
 

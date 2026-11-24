@@ -6,9 +6,11 @@
   "engines": { "node": ">=22.6" },
   "scripts": {
     "test": "node --experimental-strip-types --no-warnings --test \"packages/*/src/**/*.test.ts\"",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && pnpm --filter @gestorcell/web typecheck",
+    "build": "pnpm --filter @gestorcell/web build",
+    "dev": "pnpm --filter @gestorcell/web dev",
     "test:db": "bash scripts/db-test.sh",
-    "check": "pnpm typecheck && pnpm test && pnpm test:db"
+    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm test:db"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
