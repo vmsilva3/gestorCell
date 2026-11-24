@@ -14,20 +14,26 @@ concurrency:
 
 jobs:
   core:
-    name: Regras de negócio (tipos e testes)
+    name: Tipos, testes do core e build da aplicação
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Instalar ferramentas
-        run: npm install --no-package-lock --no-audit --no-fund
+          cache: pnpm
+      - name: Instalar dependências (versões travadas no pnpm-lock.yaml)
+        run: pnpm install --frozen-lockfile
       - name: Checar tipos
-        run: npm run typecheck
-      - name: Testes
-        run: npm test
+        run: pnpm typecheck
+      - name: Testes do core
+        run: pnpm test
+      - name: Build da aplicação web
+        run: pnpm build
 
   banco:
     name: Banco (migrações, RLS e regras · Postgres 17)

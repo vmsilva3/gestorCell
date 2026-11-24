@@ -5,6 +5,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- `apps/web`: base da aplicação em Next.js 16 (App Router), React 19 e
+  TypeScript estrito, usando o `@gestorcell/core`; rota `/api/saude` para o deploy.
+
+### Alterado
+
+- Instalação com pnpm e `pnpm-lock.yaml` commitado; CI instala com
+  `--frozen-lockfile` e passa a fazer o build da aplicação.
+
 ## [0.1.2] — Ajustes do verificador de segurança do Supabase
 
 ### Corrigido
