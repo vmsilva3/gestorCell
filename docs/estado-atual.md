@@ -1,0 +1,80 @@
+# Estado atual e próximo passo
+
+Atualizado em 23/11/2026. Leia isto primeiro ao abrir uma sessão nova: a
+conversa onde o projeto começou não fica disponível para outras sessões.
+
+## Como chegamos aqui
+
+1. Estudo de mercado e de viabilidade de um sistema para lojas de celular.
+2. Mapeamento funcional de dois sistemas concorrentes, documentos privados do
+   dono do produto: não copie nomes, textos nem dados de demonstração deles.
+3. Especificação do produto e protótipo de 25 telas (links no `CLAUDE.md`).
+   O protótipo é a referência visual e de fluxo para as telas da etapa 1b.
+4. Etapa 1a entregue: núcleo de regras (`packages/core`) e banco
+   (`packages/db`), com CI.
+5. Infraestrutura no Supabase decidida e aplicada (decisão 0003).
+
+## O que está pronto
+
+| Parte | Situação |
+|---|---|
+| `packages/core` | Dinheiro, IMEI, taxas e calculadora de cobrança, preço e margem, status do aparelho, cálculo de entrada, permissões, garantia. 40 testes. |
+| `packages/db` | Migrações 0001 a 0005, 12 grupos de testes (RLS, regras, API pública fechada, `search_path`). |
+| CI | GitHub Actions: tipos, testes do core e testes do banco em Postgres 17. |
+| Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, 30 dias. Testado em 23/11 com sucesso. |
+| Produção | Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, região São Paulo (`sa-east-1`), Postgres 17, plano Free. |
+
+### Banco de produção
+
+- Migrações 0001 a 0005 aplicadas e registradas em `controle.migracao`. Esse
+  schema foi criado pelo pacote de instalação inicial e não existe nos bancos
+  de teste.
+- Migrações novas: aplicar pelo conector do Supabase (`apply_migration`) só
+  depois de passarem no CI, e conferir em seguida com `get_advisors`
+  (segurança e desempenho).
+- Data API do Supabase desativada no projeto; `anon` e `authenticated` sem
+  nenhum acesso (conferido).
+- Verificador de segurança sem avisos. Avisos de "índice não usado" são
+  esperados enquanto o banco estiver vazio.
+- Usuário de conexão da aplicação: `gestorcell_web` (LOGIN, membro de
+  `gestorcell_app`, sem superusuário nem bypass de RLS). A senha está com o
+  dono do produto, nunca no repositório.
+- Segredos do GitHub Actions: `SUPABASE_DB_URL` (session pooler, usuário
+  `postgres`) e `BACKUP_PASSPHRASE`.
+
+## Pendências fora do código
+
+- Tags `v0.1.0`, `v0.1.1` e `v0.1.2` a criar em Releases no GitHub. A sessão
+  original não tinha permissão para enviar tags.
+- Testar a restauração de uma cópia do backup quando houver dados reais, e
+  documentar o passo a passo.
+- Subir o Supabase para o plano Pro antes da primeira loja real registrar vendas.
+
+## Próximo passo: etapa 1b, aplicação web
+
+Precisa de sessão com acesso à rede para instalar pacotes.
+
+1. `apps/web` com Next.js (App Router) e TypeScript estrito, consumindo
+   `@gestorcell/core`.
+2. Acesso ao banco só no servidor, com o usuário `gestorcell_web` pelo pooler
+   em modo transação. Toda operação abre transação e faz
+   `set_config('app.empresa_id', ..., true)` e `set_config('app.usuario_id', ..., true)`.
+   Criar um único helper para isso e proibir acesso direto fora dele.
+3. Login com Supabase Auth (`@supabase/ssr`). No servidor: sessão → usuário
+   (`usuario.auth_id`) → empresa e perfil → checagem de permissão
+   (`pode()` do core) em toda ação.
+4. Cadastro da loja: cria o usuário no Supabase Auth e chama
+   `criar_empresa(..., PERFIS_PADRAO)`.
+5. Telas, seguindo o protótipo e o sistema visual da especificação (seção 11):
+   Primeiro acesso, Estoque (lista, filtros, busca por IMEI), Entrada de
+   aparelhos (tela única, `calcularEntrada` no core e `registrar_entrada` no
+   banco), Ficha do aparelho, Configurações (usuários e permissões, listas e
+   numeração).
+6. Testes de ponta a ponta (Playwright) para cadastro, entrada e busca por
+   IMEI; CI atualizado; deploy na Vercel (região `gru1`, perto do banco).
+7. Versão `v0.2.0` no CHANGELOG ao final.
+
+### Mensagem sugerida para abrir a sessão nova
+
+> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 1b, uma parte
+> por PR, com CI verde antes de cada merge.

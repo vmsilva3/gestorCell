@@ -4,6 +4,9 @@ Sistema de gestão (SaaS) para lojas de celular no Brasil: estoque por IMEI,
 venda com troca, assistência técnica, financeiro e cotação de fornecedores.
 Nome comercial ainda em definição (finalistas: Bipa, Margem).
 
+**Sessão nova? Leia primeiro `docs/estado-atual.md`**: onde paramos, o que
+está em produção e qual é o próximo passo.
+
 ## Onde está a definição do produto
 
 - Especificação do produto (fonte da verdade das funcionalidades e fases):
