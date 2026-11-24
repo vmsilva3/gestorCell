@@ -18,10 +18,11 @@ let b: ContextoBanco & { lojaId: string };
 
 async function cadastrar(nome: string) {
   const sufixo = randomUUID();
-  const perfis = JSON.stringify(Object.entries(PERFIS_PADRAO).map(([chave, p]) => ({ chave, ...p })));
+  // Objeto via sql.json: string num parâmetro jsonb seria codificada de novo (vira texto, não lista).
+  const perfis = Object.entries(PERFIS_PADRAO).map(([chave, p]) => ({ chave, nome: p.nome, permissoes: [...p.permissoes] }));
   const [linha] = await sql<{ r: { empresa_id: string; loja_id: string; usuario_id: string } }[]>`
     select criar_empresa(${nome}, 'Loja 1', 'Dono', ${`dono-${sufixo}@exemplo.com.br`}, ${`auth|${sufixo}`},
-                         ${perfis}::jsonb) as r`;
+                         ${sql.json(perfis)}) as r`;
   assert.ok(linha);
   return { empresaId: linha.r.empresa_id, usuarioId: linha.r.usuario_id, lojaId: linha.r.loja_id };
 }
