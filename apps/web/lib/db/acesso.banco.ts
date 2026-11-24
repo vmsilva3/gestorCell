@@ -66,7 +66,7 @@ test('erro dentro da transação desfaz tudo', async () => {
   const nome = `Cliente ${randomUUID()}`;
   await assert.rejects(
     comEmpresa(a, async (tx) => {
-      await tx`insert into pessoa (empresa_id, nome) values (${a.empresaId}, ${nome})`;
+      await tx`insert into pessoa (empresa_id, nome, eh_cliente) values (${a.empresaId}, ${nome}, true)`;
       throw new Error('falha depois de gravar');
     }),
     /falha depois de gravar/,
@@ -78,8 +78,9 @@ test('erro dentro da transação desfaz tudo', async () => {
 
 test('não grava dado de outra empresa mesmo pedindo', async () => {
   await assert.rejects(
-    comEmpresa(a, (tx) => tx`insert into pessoa (empresa_id, nome) values (${b.empresaId}, 'Intruso')`),
-    (e: unknown) => e instanceof ErroBancoInesperado,
+    comEmpresa(a, (tx) => tx`insert into pessoa (empresa_id, nome, eh_cliente) values (${b.empresaId}, 'Intruso', true)`),
+    // A recusa precisa vir da RLS, não de outra regra da tabela.
+    (e: unknown) => e instanceof ErroBancoInesperado && /row-level security/.test(String((e.cause as Error).message)),
   );
   const [{ total } = { total: -1 }] = await comEmpresa(b, (tx) =>
     tx<{ total: number }[]>`select count(*)::int as total from pessoa where nome = 'Intruso'`);
