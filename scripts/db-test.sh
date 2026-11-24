@@ -59,3 +59,17 @@ PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/00
 PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -c "GRANT gestorcell_app TO $APP"
 PGUSER="$APP" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/10_regras.sql
 PGUSER="$ANON" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/20_api_supabase.sql
+
+# Testes de integração da camada de acesso do apps/web (lib/db), como o papel
+# da aplicação. Precisam das dependências instaladas (pnpm install). No CI,
+# EXIGIR_TESTES_WEB=1 faz a falta delas quebrar o teste em vez de pular.
+if [ -d apps/web/node_modules/postgres ]; then
+  echo "testes de integração do apps/web (lib/db)"
+  PGUSER="$APP" PGPASSWORD="$SENHA" PGDATABASE="$DB" \
+    node --experimental-strip-types --no-warnings --test apps/web/lib/db/*.banco.ts
+elif [ "${EXIGIR_TESTES_WEB:-0}" = "1" ]; then
+  echo "faltam as dependências do apps/web: rode pnpm install antes" >&2
+  exit 1
+else
+  echo "pulando testes de integração do apps/web (rode pnpm install para incluí-los)"
+fi

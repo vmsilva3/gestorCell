@@ -12,8 +12,10 @@
   "dependencies": {
     "@gestorcell/core": "workspace:*",
     "next": "16.4.6",
+    "postgres": "4.1.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

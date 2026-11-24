@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.28.0",
   "engines": { "node": ">=22.6" },
   "scripts": {
-    "test": "node --experimental-strip-types --no-warnings --test \"packages/*/src/**/*.test.ts\"",
+    "test": "node --experimental-strip-types --no-warnings --test \"packages/*/src/**/*.test.ts\" \"apps/web/lib/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @gestorcell/web typecheck",
     "build": "pnpm --filter @gestorcell/web build",
     "dev": "pnpm --filter @gestorcell/web dev",

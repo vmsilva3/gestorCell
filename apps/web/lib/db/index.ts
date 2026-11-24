@@ -1,0 +1,23 @@
+import 'server-only';
+import { criarAcesso, type Acesso } from './acesso.ts';
+import { criarCliente } from './conexao.ts';
+
+export type { ContextoBanco, Transacao } from './acesso.ts';
+export { ErroBancoInesperado } from './erros.ts';
+
+// Uma conexão compartilhada por processo, criada no primeiro uso. A URL é a do
+// pooler do Supabase em modo transação, com o usuário gestorcell_web.
+let acesso: Acesso | undefined;
+
+function obterAcesso(): Acesso {
+  if (!acesso) {
+    const url = process.env.DATABASE_URL;
+    if (!url) {
+      throw new Error('DATABASE_URL não configurada: defina a conexão do pooler (usuário gestorcell_web).');
+    }
+    acesso = criarAcesso(criarCliente(url));
+  }
+  return acesso;
+}
+
+export const comEmpresa: Acesso['comEmpresa'] = (contexto, fn) => obterAcesso().comEmpresa(contexto, fn);
