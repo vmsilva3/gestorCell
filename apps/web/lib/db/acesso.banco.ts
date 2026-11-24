@@ -1,0 +1,107 @@
+// Testes de integração: rodam pelo scripts/db-test.sh como o papel da
+// aplicação (membro de gestorcell_app, sem ser dono das tabelas), num banco
+// descartável com as migrações aplicadas. Conexão pelas variáveis PG*.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { ErroDominio, PERFIS_PADRAO } from '@gestorcell/core';
+import { criarAcesso, type ContextoBanco } from './acesso.ts';
+import { ErroBancoInesperado } from './erros.ts';
+import { criarCliente } from './conexao.ts';
+
+// Uma conexão só: prova que o contexto de uma transação não sobra para a próxima.
+const sql = criarCliente(undefined, { max: 1 });
+const { comEmpresa } = criarAcesso(sql);
+
+let a: ContextoBanco & { lojaId: string };
+let b: ContextoBanco & { lojaId: string };
+
+async function cadastrar(nome: string) {
+  const sufixo = randomUUID();
+  // Objeto via sql.json: string num parâmetro jsonb seria codificada de novo (vira texto, não lista).
+  const perfis = Object.entries(PERFIS_PADRAO).map(([chave, p]) => ({ chave, nome: p.nome, permissoes: [...p.permissoes] }));
+  const [linha] = await sql<{ r: { empresa_id: string; loja_id: string; usuario_id: string } }[]>`
+    select criar_empresa(${nome}, 'Loja 1', 'Dono', ${`dono-${sufixo}@exemplo.com.br`}, ${`auth|${sufixo}`},
+                         ${sql.json(perfis)}) as r`;
+  assert.ok(linha);
+  return { empresaId: linha.r.empresa_id, usuarioId: linha.r.usuario_id, lojaId: linha.r.loja_id };
+}
+
+before(async () => {
+  const [eu] = await sql<{ superusuario: boolean; app: boolean }[]>`
+    select r.rolsuper as superusuario, pg_has_role(current_user, 'gestorcell_app', 'MEMBER') as app
+    from pg_roles r where r.rolname = current_user`;
+  assert.ok(eu && eu.app && !eu.superusuario, 'rode como membro de gestorcell_app, sem superusuário');
+  a = await cadastrar('Empresa A (teste web)');
+  b = await cadastrar('Empresa B (teste web)');
+});
+
+after(async () => {
+  await sql.end();
+});
+
+test('cada empresa só enxerga as próprias lojas', async () => {
+  const lojasA = await comEmpresa(a, (tx) => tx<{ id: string }[]>`select id from loja`);
+  const lojasB = await comEmpresa(b, (tx) => tx<{ id: string }[]>`select id from loja`);
+  assert.deepEqual(lojasA.map((l) => l.id), [a.lojaId]);
+  assert.deepEqual(lojasB.map((l) => l.id), [b.lojaId]);
+});
+
+test('empresa e usuário ficam definidos dentro da transação', async () => {
+  const [ctx] = await comEmpresa(a, (tx) => tx<{ empresa: string; usuario: string }[]>`
+    select empresa_atual()::text as empresa, usuario_atual()::text as usuario`);
+  assert.deepEqual(ctx, { empresa: a.empresaId, usuario: a.usuarioId });
+});
+
+test('o contexto some no fim da transação (seguro com pool)', async () => {
+  await comEmpresa(a, (tx) => tx`select 1`);
+  const [depois] = await sql<{ empresa: string | null; usuario: string | null; lojas: number }[]>`
+    select nullif(current_setting('app.empresa_id', true), '') as empresa,
+           nullif(current_setting('app.usuario_id', true), '') as usuario,
+           (select count(*) from loja)::int as lojas`;
+  assert.deepEqual(depois, { empresa: null, usuario: null, lojas: 0 });
+});
+
+test('erro dentro da transação desfaz tudo', async () => {
+  const nome = `Cliente ${randomUUID()}`;
+  await assert.rejects(
+    comEmpresa(a, async (tx) => {
+      await tx`insert into pessoa (empresa_id, nome, eh_cliente) values (${a.empresaId}, ${nome}, true)`;
+      throw new Error('falha depois de gravar');
+    }),
+    /falha depois de gravar/,
+  );
+  const [{ total } = { total: -1 }] = await comEmpresa(a, (tx) =>
+    tx<{ total: number }[]>`select count(*)::int as total from pessoa where nome = ${nome}`);
+  assert.equal(total, 0);
+});
+
+test('não grava dado de outra empresa mesmo pedindo', async () => {
+  await assert.rejects(
+    comEmpresa(a, (tx) => tx`insert into pessoa (empresa_id, nome, eh_cliente) values (${b.empresaId}, 'Intruso', true)`),
+    // A recusa precisa vir da RLS, não de outra regra da tabela.
+    (e: unknown) => e instanceof ErroBancoInesperado && /row-level security/.test(String((e.cause as Error).message)),
+  );
+  const [{ total } = { total: -1 }] = await comEmpresa(b, (tx) =>
+    tx<{ total: number }[]>`select count(*)::int as total from pessoa where nome = 'Intruso'`);
+  assert.equal(total, 0);
+});
+
+test('erro do banco com código vira ErroDominio', async () => {
+  await assert.rejects(
+    comEmpresa(a, (tx) => tx`select definir_numeracao('venda', 0)`),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'NUMERACAO_MENOR',
+  );
+});
+
+test('contexto inválido é recusado antes de ir ao banco', async () => {
+  await assert.rejects(
+    comEmpresa({ empresaId: "x' or '1'='1", usuarioId: a.usuarioId }, (tx) => tx`select 1`),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'CONTEXTO_INVALIDO',
+  );
+});
+
+test('bigint chega como number inteiro', async () => {
+  const [linha] = await comEmpresa(a, (tx) => tx<{ v: number }[]>`select 123456789012::bigint as v`);
+  assert.equal(linha?.v, 123456789012);
+});

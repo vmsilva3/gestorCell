@@ -53,6 +53,9 @@ não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo P
    `select set_config('app.empresa_id', $1, true)` (o `true` é obrigatório:
    local à transação, seguro com pool). Usuário da aplicação é membro de
    `gestorcell_app`, nunca dono das tabelas nem superusuário.
+   No `apps/web`, isso mora só em `lib/db` (`comEmpresa`); o teste
+   `regra-acesso.test.ts` quebra se outro arquivo importar o driver ou usar
+   `set_config`.
 4. **FK entre tabelas de cliente é composta** `(empresa_id, id)`.
 5. **IMEI**: 15 dígitos com Luhn. Único por empresa só entre aparelhos em
    estoque (o mesmo aparelho volta em troca). Aparelho sem IMEI usa serial.

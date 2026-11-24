@@ -9,6 +9,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 - `apps/web`: base da aplicação em Next.js 16 (App Router), React 19 e
   TypeScript estrito, usando o `@gestorcell/core`; rota `/api/saude` para o deploy.
+- `apps/web/lib/db`: `comEmpresa`, a única porta para os dados de uma empresa:
+  abre transação, define `app.empresa_id` e `app.usuario_id` só para ela e
+  traduz erros do banco com código para `ErroDominio`. `bigint` chega como
+  inteiro seguro. Testes de integração em Postgres 17 no CI (isolamento entre
+  empresas, contexto que não sobra no pool, rollback) e teste que proíbe
+  acesso ao banco fora de `lib/db`.
 
 ### Alterado
 

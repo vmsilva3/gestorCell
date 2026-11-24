@@ -56,7 +56,15 @@ jobs:
       PGPORT: 5432
       PGUSER: postgres
       PGPASSWORD: postgres
+      EXIGIR_TESTES_WEB: 1
     steps:
       - uses: actions/checkout@v4
-      - name: Testes do banco
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Instalar dependências (para os testes de integração do apps/web)
+        run: pnpm install --frozen-lockfile
+      - name: Testes do banco e da camada de acesso do apps/web
         run: bash scripts/db-test.sh
