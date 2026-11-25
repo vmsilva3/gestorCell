@@ -26,6 +26,7 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 - Migração 0007: a política `usuario_por_auth_id` calcula `app.auth_id` uma
   vez por consulta, não por linha (aviso do verificador de desempenho).
+- Migração 0008: a mesma política no formato que o verificador reconhece.
 
 ### Alterado
 
