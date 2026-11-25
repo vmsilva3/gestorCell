@@ -141,7 +141,7 @@ test('criarEmpresa cria loja, perfis padrão e o dono, e a sessão já funciona'
   const perfis = await comEmpresa(ctx, (tx) => tx<{ nome: string }[]>`select nome from perfil order by nome`);
   assert.deepEqual(perfis.map((p) => p.nome), ['Dono', 'Gerente', 'Técnico', 'Vendedor']);
   const lojas = await comEmpresa(ctx, (tx) => tx<{ id: string; nome: string }[]>`select id, nome from loja`);
-  assert.deepEqual(lojas, [{ id: criada.lojaId, nome: 'Centro' }]);
+  assert.deepEqual([...lojas].map((l) => ({ ...l })), [{ id: criada.lojaId, nome: 'Centro' }]);
 });
 
 test('criarEmpresa com o mesmo login duas vezes falha sem criar a segunda', async () => {
