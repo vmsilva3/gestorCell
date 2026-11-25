@@ -11,7 +11,7 @@ import { criarCliente } from './conexao.ts';
 
 // Uma conexão só: prova que o contexto de uma transação não sobra para a próxima.
 const sql = criarCliente(undefined, { max: 1 });
-const { comEmpresa } = criarAcesso(sql);
+const { comEmpresa, buscarSessao } = criarAcesso(sql);
 
 let a: ContextoBanco & { lojaId: string };
 let b: ContextoBanco & { lojaId: string };
@@ -104,4 +104,25 @@ test('contexto inválido é recusado antes de ir ao banco', async () => {
 test('bigint chega como number inteiro', async () => {
   const [linha] = await comEmpresa(a, (tx) => tx<{ v: number }[]>`select 123456789012::bigint as v`);
   assert.equal(linha?.v, 123456789012);
+});
+
+test('buscarSessao acha empresa, usuário e permissões pelo login', async () => {
+  const sufixo = randomUUID();
+  const perfis = Object.entries(PERFIS_PADRAO).map(([chave, p]) => ({ chave, nome: p.nome, permissoes: [...p.permissoes] }));
+  const [linha] = await sql<{ r: { empresa_id: string; usuario_id: string } }[]>`
+    select criar_empresa('Empresa C (teste web)', 'Loja 1', 'Carla', ${`carla-${sufixo}@exemplo.com.br`},
+                         ${`auth|${sufixo}`}, ${sql.json(perfis)}) as r`;
+  const s = await buscarSessao(`auth|${sufixo}`);
+  assert.ok(s && linha);
+  assert.equal(s.empresaId, linha.r.empresa_id);
+  assert.equal(s.usuarioId, linha.r.usuario_id);
+  assert.equal(s.empresaNome, 'Empresa C (teste web)');
+  assert.equal(s.usuarioNome, 'Carla');
+  assert.equal(s.perfilNome, 'Dono');
+  assert.deepEqual([...s.permissoes].sort(), [...PERFIS_PADRAO.dono.permissoes].sort());
+});
+
+test('buscarSessao devolve null para login sem usuário', async () => {
+  assert.equal(await buscarSessao(`auth|${randomUUID()}`), null);
+  assert.equal(await buscarSessao('   '), null);
 });

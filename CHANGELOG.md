@@ -15,6 +15,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   inteiro seguro. Testes de integração em Postgres 17 no CI (isolamento entre
   empresas, contexto que não sobra no pool, rollback) e teste que proíbe
   acesso ao banco fora de `lib/db`.
+- Login com e-mail e senha (Supabase Auth, `@supabase/ssr`): tela Entrar,
+  Sair, `proxy.ts` que renova a sessão e manda para Entrar quem não está
+  logado, e no servidor `exigirSessao` / `exigirPermissao` (sessão → usuário →
+  empresa e perfil → `pode()` do core). Link de volta só aceita caminho interno.
+- Migração 0006: `sessao_por_auth(auth_id)` devolve empresa, usuário e
+  permissões do login, sem abrir a tabela de usuários para a aplicação.
 
 ### Alterado
 

@@ -2,7 +2,7 @@ import 'server-only';
 import { criarAcesso, type Acesso } from './acesso.ts';
 import { criarCliente } from './conexao.ts';
 
-export type { ContextoBanco, Transacao } from './acesso.ts';
+export type { ContextoBanco, SessaoBanco, Transacao } from './acesso.ts';
 export { ErroBancoInesperado } from './erros.ts';
 
 // Uma conexão compartilhada por processo, criada no primeiro uso. A URL é a do
@@ -21,3 +21,5 @@ function obterAcesso(): Acesso {
 }
 
 export const comEmpresa: Acesso['comEmpresa'] = (contexto, fn) => obterAcesso().comEmpresa(contexto, fn);
+
+export const buscarSessao: Acesso['buscarSessao'] = (authId) => obterAcesso().buscarSessao(authId);
