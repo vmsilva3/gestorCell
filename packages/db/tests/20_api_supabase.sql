@@ -22,5 +22,6 @@ BEGIN
                              'permission denied');
   PERFORM teste_esperar_erro($q$SELECT registrar_entrada('{}')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT proximo_numero('venda')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT sessao_por_auth('auth|a')$q$, 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'

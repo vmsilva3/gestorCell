@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ErroDominio } from '@gestorcell/core';
+import { caminhoSeguro, ehRotaPublica, garantirPermissao, mensagemErroLogin } from './regras.ts';
+
+test('caminhoSeguro aceita só caminho interno', () => {
+  assert.equal(caminhoSeguro('/estoque'), '/estoque');
+  assert.equal(caminhoSeguro('/estoque?busca=3520&x=1'), '/estoque?busca=3520&x=1');
+  assert.equal(caminhoSeguro('/estoque#topo'), '/estoque');
+  for (const ruim of ['https://golpe.com', '//golpe.com', '/\\golpe.com', '\\\\golpe.com', 'javascript:alert(1)',
+    'estoque', '', '/\u0000x', '/a\nb', 42, undefined, null, '/'.padEnd(600, 'a')]) {
+    assert.equal(caminhoSeguro(ruim), '/', `deveria recusar ${JSON.stringify(ruim)}`);
+  }
+});
+
+test('caminhoSeguro não volta para a própria tela de entrar', () => {
+  assert.equal(caminhoSeguro('/entrar'), '/');
+  assert.equal(caminhoSeguro('/entrar?volta=/x'), '/');
+  assert.equal(caminhoSeguro('/entrada'), '/entrada');
+});
+
+test('rotas públicas', () => {
+  assert.ok(ehRotaPublica('/entrar'));
+  assert.ok(ehRotaPublica('/api/saude'));
+  assert.ok(!ehRotaPublica('/'));
+  assert.ok(!ehRotaPublica('/entrarx'));
+  assert.ok(!ehRotaPublica('/estoque'));
+});
+
+test('garantirPermissao confere com pode() do core', () => {
+  assert.doesNotThrow(() => garantirPermissao(['estoque.ver'], 'estoque.ver'));
+  assert.throws(
+    () => garantirPermissao(['estoque.ver'], 'estoque.entrada'),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'SEM_PERMISSAO',
+  );
+  assert.throws(() => garantirPermissao([], 'inicio.ver'), ErroDominio);
+});
+
+test('mensagens de erro do login em português', () => {
+  assert.match(mensagemErroLogin('invalid_credentials'), /E-mail ou senha não conferem/);
+  assert.match(mensagemErroLogin('email_not_confirmed'), /Confirme seu e-mail/);
+  assert.match(mensagemErroLogin(undefined), /Tente de novo/);
+});

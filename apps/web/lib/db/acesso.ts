@@ -11,6 +11,28 @@ export interface ContextoBanco {
 
 export type Transacao = TransactionSql;
 
+/** Quem é o usuário logado, como o banco o conhece. */
+export interface SessaoBanco {
+  empresaId: string;
+  empresaNome: string;
+  usuarioId: string;
+  usuarioNome: string;
+  email: string;
+  perfilNome: string;
+  /** Chaves de permissão do perfil (conferidas com `pode()` do core). */
+  permissoes: string[];
+}
+
+interface SessaoJson {
+  empresa_id: string;
+  empresa_nome: string;
+  usuario_id: string;
+  usuario_nome: string;
+  email: string;
+  perfil_nome: string;
+  permissoes: string[];
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function exigirUuid(valor: string, campo: string): string {
@@ -41,7 +63,32 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa };
+  /**
+   * Descobre empresa, usuário e permissões a partir do id do login (Supabase
+   * Auth). Só pode receber um id já conferido no servidor. Devolve null se não
+   * houver usuário ativo com esse login.
+   */
+  async function buscarSessao(authId: string): Promise<SessaoBanco | null> {
+    if (!authId.trim()) return null;
+    try {
+      const [linha] = await sql<{ s: SessaoJson | null }[]>`select sessao_por_auth(${authId}) as s`;
+      const s = linha?.s;
+      if (!s) return null;
+      return {
+        empresaId: s.empresa_id,
+        empresaNome: s.empresa_nome,
+        usuarioId: s.usuario_id,
+        usuarioNome: s.usuario_nome,
+        email: s.email,
+        perfilNome: s.perfil_nome,
+        permissoes: s.permissoes,
+      };
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  return { comEmpresa, buscarSessao };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

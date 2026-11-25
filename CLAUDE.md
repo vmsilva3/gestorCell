@@ -70,9 +70,14 @@ não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo P
 10. **A API automática do Supabase não acessa nada**: todo dado passa pelo
     servidor. Tabela ou função nova não pode ser liberada para `anon` ou
     `authenticated` (o teste 11 do banco quebra se for).
-11. **Fotos e anexos fora do banco**, no Supabase Storage, em bucket privado
+11. **Login só confere quem é; o servidor confere o que pode.** Toda página
+    logada chama `exigirSessao()` e toda ação que grava chama
+    `exigirPermissao(chave)` (`lib/auth/sessao.ts`). O `proxy.ts` é só a
+    primeira barreira. Empresa e usuário da transação vêm de `contexto(sessao)`,
+    nunca de campo de formulário.
+12. **Fotos e anexos fora do banco**, no Supabase Storage, em bucket privado
     com caminho começando pelo `empresa_id`.
-12. Mensagens de erro em português, dizendo o que fazer. Código de erro
+13. Mensagens de erro em português, dizendo o que fazer. Código de erro
     estável em MAIÚSCULAS no começo da mensagem do banco (`IMEI_DUPLICADO: ...`).
 
 ## Versionamento

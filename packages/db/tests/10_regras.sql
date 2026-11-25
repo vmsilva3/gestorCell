@@ -186,4 +186,56 @@ BEGIN
   IF v IS NOT NULL THEN RAISE EXCEPTION 'funções sem search_path fixo: %', v; END IF;
 END $$;
 
+\echo '13. sessao_por_auth: do login para empresa, usuário e permissões'
+DO $$
+DECLARE s jsonb;
+BEGIN
+  s := sessao_por_auth('auth|a');
+  IF s IS NULL THEN RAISE EXCEPTION 'deveria achar o usuário de auth|a'; END IF;
+  IF s ->> 'empresa_nome' <> 'Mais iPhones' OR s ->> 'usuario_nome' <> 'Vitor' OR s ->> 'perfil_nome' <> 'Dono'
+     OR NOT (s -> 'permissoes') ? 'estoque.entrada' THEN
+    RAISE EXCEPTION 'sessão de auth|a errada: %', s;
+  END IF;
+  IF sessao_por_auth('auth|nao-existe') IS NOT NULL OR sessao_por_auth('') IS NOT NULL OR sessao_por_auth(NULL) IS NOT NULL THEN
+    RAISE EXCEPTION 'login desconhecido ou vazio deveria dar NULL';
+  END IF;
+  IF empresa_atual() IS NOT NULL OR nullif(current_setting('app.auth_id', true), '') IS NOT NULL THEN
+    RAISE EXCEPTION 'sessao_por_auth deixou contexto definido';
+  END IF;
+END $$;
+
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+DECLARE v_b uuid := empresa_atual();
+BEGIN
+  IF (sessao_por_auth('auth|a') ->> 'empresa_id')::uuid = v_b THEN
+    RAISE EXCEPTION 'auth|a não é da empresa B';
+  END IF;
+  IF empresa_atual() IS DISTINCT FROM v_b THEN
+    RAISE EXCEPTION 'sessao_por_auth trocou a empresa de quem chamou';
+  END IF;
+  IF (sessao_por_auth('auth|b') ->> 'empresa_id')::uuid <> v_b THEN
+    RAISE EXCEPTION 'auth|b deveria ser da empresa B';
+  END IF;
+  -- usuário desativado não entra
+  INSERT INTO usuario (empresa_id, perfil_id, nome, email, auth_id, ativo)
+  SELECT v_b, id, 'Ex-funcionário', 'ex@exemplo.com.br', 'auth|inativo', false FROM perfil LIMIT 1;
+  IF sessao_por_auth('auth|inativo') IS NOT NULL THEN
+    RAISE EXCEPTION 'usuário inativo não deveria ter sessão';
+  END IF;
+END $$;
+COMMIT;
+
+BEGIN;
+SELECT set_config('app.auth_id', 'auth|a', true) \gset
+DO $$
+BEGIN
+  -- a política nova vale só para o dono: a aplicação não lê usuário por app.auth_id
+  IF (SELECT count(*) FROM usuario) <> 0 THEN
+    RAISE EXCEPTION 'o papel da aplicação leu usuário só com app.auth_id';
+  END IF;
+END $$;
+COMMIT;
+
 \echo 'ok: todos os testes do banco passaram'
