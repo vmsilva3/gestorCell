@@ -49,6 +49,14 @@ p { margin: 0 0 12px; }
 
 .formulario { display: grid; gap: 6px; margin-top: 16px; }
 .formulario label { font-weight: 600; margin-top: 10px; }
+.campo { display: grid; gap: 6px; }
+.ajuda { color: var(--discreto); font-size: 13px; margin: 0; }
+.rodape-formulario { margin: 16px 0 0; text-align: center; }
+.separador { height: 1px; background: var(--linha); margin: 24px 0; }
+.aviso { background: var(--etiqueta); border-radius: 8px; padding: 10px 12px; margin: 12px 0 0; }
+.aviso-sucesso { margin-top: 16px; }
+.aviso-sucesso h2 { font-size: 18px; margin: 0 0 8px; }
+a { color: var(--verde-escuro); }
 .formulario input {
   min-height: 44px;
   padding: 10px 12px;

@@ -1,0 +1,27 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { sair } from '@/lib/auth/acoes.ts';
+import { lerLogin, obterSessao } from '@/lib/auth/sessao.ts';
+import { lerDadosGuardados } from '@/lib/cadastro/regras.ts';
+import { FormularioConcluir } from './FormularioConcluir.tsx';
+
+export const metadata: Metadata = { title: 'Criar sua loja · GestorCell' };
+
+export default async function ConcluirCadastro() {
+  const login = await lerLogin();
+  if (!login) redirect('/entrar');
+  if (await obterSessao()) redirect('/');
+  const guardados = lerDadosGuardados(login.metadados);
+  return (
+    <main className="cartao-entrada">
+      <h1>Falta criar sua loja</h1>
+      <p className="discreto">Confira os dados. Você poderá mudar depois em Configurações.</p>
+      <FormularioConcluir inicial={guardados} />
+      <div className="separador" />
+      <p className="discreto">Trabalha numa loja que já usa o GestorCell? Peça ao dono para cadastrar seu e-mail em Configurações, Usuários.</p>
+      <form action={sair}>
+        <button type="submit" className="botao-neutro">Sair</button>
+      </form>
+    </main>
+  );
+}

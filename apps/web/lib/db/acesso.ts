@@ -1,5 +1,5 @@
 import type { TransactionSql } from 'postgres';
-import { ErroDominio } from '@gestorcell/core';
+import { ErroDominio, perfisParaCadastro } from '@gestorcell/core';
 import type { Cliente } from './conexao.ts';
 import { traduzirErroBanco } from './erros.ts';
 
@@ -21,6 +21,20 @@ export interface SessaoBanco {
   perfilNome: string;
   /** Chaves de permissão do perfil (conferidas com `pode()` do core). */
   permissoes: string[];
+}
+
+export interface NovaEmpresa {
+  empresa: string;
+  loja: string;
+  usuario: string;
+  email: string;
+  authId: string;
+}
+
+export interface EmpresaCriada {
+  empresaId: string;
+  lojaId: string;
+  usuarioId: string;
 }
 
 interface SessaoJson {
@@ -88,7 +102,24 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao };
+  /**
+   * Cria empresa, primeira loja, perfis padrão e o usuário dono, numa
+   * transação (função `criar_empresa` do banco). `authId` e `email` vêm do
+   * login conferido no servidor, nunca do formulário.
+   */
+  async function criarEmpresa(dados: NovaEmpresa): Promise<EmpresaCriada> {
+    try {
+      const [linha] = await sql<{ r: { empresa_id: string; loja_id: string; usuario_id: string } }[]>`
+        select criar_empresa(${dados.empresa}, ${dados.loja}, ${dados.usuario}, ${dados.email}, ${dados.authId},
+                             ${sql.json(perfisParaCadastro())}) as r`;
+      if (!linha) throw new Error('criar_empresa não devolveu resultado');
+      return { empresaId: linha.r.empresa_id, lojaId: linha.r.loja_id, usuarioId: linha.r.usuario_id };
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  return { comEmpresa, buscarSessao, criarEmpresa };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

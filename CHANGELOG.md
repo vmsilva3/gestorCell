@@ -22,6 +22,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Migração 0006: `sessao_por_auth(auth_id)` devolve empresa, usuário e
   permissões do login, sem abrir a tabela de usuários para a aplicação.
 
+- Cadastro da loja: tela Criar conta (nome da loja, seu nome, e-mail e
+  senha) com validação no servidor; retorno do link de confirmação do e-mail
+  (`/auth/confirmar`, formatos `code` e `token_hash`); tela Concluir cadastro
+  para login sem loja, que chama `criar_empresa` com os perfis padrão
+  (`perfisParaCadastro()` no core). Funciona com a confirmação de e-mail do
+  Supabase ligada ou desligada.
+
 ### Corrigido
 
 - Migração 0007: a política `usuario_por_auth_id` calcula `app.auth_id` uma

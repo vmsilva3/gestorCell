@@ -53,3 +53,23 @@ export function ehPermissao(valor: string): valor is Permissao {
 export function pode(permissoesDoPerfil: readonly string[], chave: Permissao): boolean {
   return permissoesDoPerfil.includes(chave);
 }
+
+export type ChavePerfil = keyof typeof PERFIS_PADRAO;
+
+export interface PerfilParaCadastro {
+  chave: ChavePerfil;
+  nome: string;
+  permissoes: Permissao[];
+}
+
+/**
+ * Perfis padrão no formato que `criar_empresa` recebe (lista com `chave`).
+ * O dono vem primeiro; o banco exige que ele exista.
+ */
+export function perfisParaCadastro(): PerfilParaCadastro[] {
+  return (Object.keys(PERFIS_PADRAO) as ChavePerfil[]).map((chave) => ({
+    chave,
+    nome: PERFIS_PADRAO[chave].nome,
+    permissoes: [...PERFIS_PADRAO[chave].permissoes],
+  }));
+}
