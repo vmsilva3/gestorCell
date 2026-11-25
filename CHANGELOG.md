@@ -22,6 +22,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Migração 0006: `sessao_por_auth(auth_id)` devolve empresa, usuário e
   permissões do login, sem abrir a tabela de usuários para a aplicação.
 
+### Corrigido
+
+- Migração 0007: a política `usuario_por_auth_id` calcula `app.auth_id` uma
+  vez por consulta, não por linha (aviso do verificador de desempenho).
+
 ### Alterado
 
 - Instalação com pnpm e `pnpm-lock.yaml` commitado; CI instala com
