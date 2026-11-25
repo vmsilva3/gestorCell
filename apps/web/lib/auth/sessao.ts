@@ -8,14 +8,27 @@ import { garantirPermissao } from './regras.ts';
 
 export type Sessao = SessaoBanco & { authId: string };
 
-/** Id do login conferido (assinatura do token), ou null. */
-export const lerAuthId = cache(async (): Promise<string | null> => {
+export interface Login {
+  authId: string;
+  email: string;
+  /** user_metadata do Supabase Auth (o cadastro guarda nome e loja aqui). */
+  metadados: unknown;
+}
+
+/** Login conferido (assinatura do token), ou null. */
+export const lerLogin = cache(async (): Promise<Login | null> => {
   const supabase = await clienteAuth();
   const { data, error } = await supabase.auth.getClaims();
-  const sub = data?.claims?.sub;
-  if (error || typeof sub !== 'string' || !sub) return null;
-  return sub;
+  const claims = data?.claims;
+  const sub = claims?.sub;
+  if (error || !claims || typeof sub !== 'string' || !sub) return null;
+  return { authId: sub, email: typeof claims.email === 'string' ? claims.email : '', metadados: claims.user_metadata };
 });
+
+/** Id do login conferido, ou null. */
+export async function lerAuthId(): Promise<string | null> {
+  return (await lerLogin())?.authId ?? null;
+}
 
 /** Sessão completa (login + empresa + perfil), uma consulta por requisição. */
 export const obterSessao = cache(async (): Promise<Sessao | null> => {
@@ -27,13 +40,13 @@ export const obterSessao = cache(async (): Promise<Sessao | null> => {
 
 /**
  * Para toda página ou ação que precisa de loja. Sem login, vai para Entrar;
- * logado mas sem loja ligada ao login, vai para Primeiro acesso.
+ * logado mas sem loja ligada ao login, vai para Concluir cadastro.
  */
 export async function exigirSessao(): Promise<Sessao> {
   const authId = await lerAuthId();
   if (!authId) redirect('/entrar');
   const s = await obterSessao();
-  if (!s) redirect('/primeiro-acesso');
+  if (!s) redirect('/concluir-cadastro');
   return s;
 }
 

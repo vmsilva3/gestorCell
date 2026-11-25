@@ -4,14 +4,14 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { ErroDominio, PERFIS_PADRAO } from '@gestorcell/core';
+import { ErroDominio, PERFIS_PADRAO, perfisParaCadastro } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from './acesso.ts';
 import { ErroBancoInesperado } from './erros.ts';
 import { criarCliente } from './conexao.ts';
 
 // Uma conexão só: prova que o contexto de uma transação não sobra para a próxima.
 const sql = criarCliente(undefined, { max: 1 });
-const { comEmpresa, buscarSessao } = criarAcesso(sql);
+const { comEmpresa, buscarSessao, criarEmpresa } = criarAcesso(sql);
 
 let a: ContextoBanco & { lojaId: string };
 let b: ContextoBanco & { lojaId: string };
@@ -19,7 +19,7 @@ let b: ContextoBanco & { lojaId: string };
 async function cadastrar(nome: string) {
   const sufixo = randomUUID();
   // Objeto via sql.json: string num parâmetro jsonb seria codificada de novo (vira texto, não lista).
-  const perfis = Object.entries(PERFIS_PADRAO).map(([chave, p]) => ({ chave, nome: p.nome, permissoes: [...p.permissoes] }));
+  const perfis = perfisParaCadastro();
   const [linha] = await sql<{ r: { empresa_id: string; loja_id: string; usuario_id: string } }[]>`
     select criar_empresa(${nome}, 'Loja 1', 'Dono', ${`dono-${sufixo}@exemplo.com.br`}, ${`auth|${sufixo}`},
                          ${sql.json(perfis)}) as r`;
@@ -108,7 +108,7 @@ test('bigint chega como number inteiro', async () => {
 
 test('buscarSessao acha empresa, usuário e permissões pelo login', async () => {
   const sufixo = randomUUID();
-  const perfis = Object.entries(PERFIS_PADRAO).map(([chave, p]) => ({ chave, nome: p.nome, permissoes: [...p.permissoes] }));
+  const perfis = perfisParaCadastro();
   const [linha] = await sql<{ r: { empresa_id: string; usuario_id: string } }[]>`
     select criar_empresa('Empresa C (teste web)', 'Loja 1', 'Carla', ${`carla-${sufixo}@exemplo.com.br`},
                          ${`auth|${sufixo}`}, ${sql.json(perfis)}) as r`;
@@ -125,4 +125,31 @@ test('buscarSessao acha empresa, usuário e permissões pelo login', async () =>
 test('buscarSessao devolve null para login sem usuário', async () => {
   assert.equal(await buscarSessao(`auth|${randomUUID()}`), null);
   assert.equal(await buscarSessao('   '), null);
+});
+
+test('criarEmpresa cria loja, perfis padrão e o dono, e a sessão já funciona', async () => {
+  const authId = `auth|${randomUUID()}`;
+  const criada = await criarEmpresa({
+    empresa: 'Loja Nova (teste web)', loja: 'Centro', usuario: 'Dani', email: 'dani@exemplo.com.br', authId,
+  });
+  const s = await buscarSessao(authId);
+  assert.ok(s);
+  assert.equal(s.empresaId, criada.empresaId);
+  assert.equal(s.usuarioId, criada.usuarioId);
+  assert.equal(s.perfilNome, 'Dono');
+  const ctx = { empresaId: criada.empresaId, usuarioId: criada.usuarioId };
+  const perfis = await comEmpresa(ctx, (tx) => tx<{ nome: string }[]>`select nome from perfil order by nome`);
+  assert.deepEqual(perfis.map((p) => p.nome), ['Dono', 'Gerente', 'Técnico', 'Vendedor']);
+  const lojas = await comEmpresa(ctx, (tx) => tx<{ id: string; nome: string }[]>`select id, nome from loja`);
+  assert.deepEqual([...lojas].map((l) => ({ ...l })), [{ id: criada.lojaId, nome: 'Centro' }]);
+});
+
+test('criarEmpresa com o mesmo login duas vezes falha sem criar a segunda', async () => {
+  const authId = `auth|${randomUUID()}`;
+  await criarEmpresa({ empresa: 'Primeira (teste web)', loja: 'Loja 1', usuario: 'Eva', email: 'eva@exemplo.com.br', authId });
+  await assert.rejects(
+    criarEmpresa({ empresa: 'Segunda (teste web)', loja: 'Loja 1', usuario: 'Eva', email: 'eva@exemplo.com.br', authId }),
+    ErroBancoInesperado,
+  );
+  assert.equal((await buscarSessao(authId))?.empresaNome, 'Primeira (teste web)');
 });

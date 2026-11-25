@@ -1,0 +1,27 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PERFIS_PADRAO, TODAS_PERMISSOES, ehPermissao, perfisParaCadastro, pode } from './permissoes.ts';
+
+test('perfisParaCadastro lista os perfis padrão com chave, dono primeiro', () => {
+  const lista = perfisParaCadastro();
+  assert.deepEqual(lista.map((p) => p.chave), ['dono', 'gerente', 'vendedor', 'tecnico']);
+  assert.equal(lista[0]?.nome, 'Dono');
+  assert.deepEqual(lista[0]?.permissoes, TODAS_PERMISSOES);
+  for (const p of lista) {
+    assert.deepEqual(p.permissoes, [...PERFIS_PADRAO[p.chave].permissoes]);
+    assert.ok(p.permissoes.every(ehPermissao));
+  }
+});
+
+test('perfisParaCadastro devolve cópias: mexer na lista não muda o padrão', () => {
+  const lista = perfisParaCadastro();
+  lista[0]?.permissoes.pop();
+  assert.equal(perfisParaCadastro()[0]?.permissoes.length, TODAS_PERMISSOES.length);
+});
+
+test('gerente não gerencia assinatura nem exclui definitivamente', () => {
+  const gerente = PERFIS_PADRAO.gerente.permissoes;
+  assert.ok(!pode(gerente, 'config.assinatura'));
+  assert.ok(!pode(gerente, 'dados.excluir_definitivo'));
+  assert.ok(pode(gerente, 'estoque.entrada'));
+});
