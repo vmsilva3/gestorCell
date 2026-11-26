@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lerNumeracao, validarDadosLoja } from './regras.ts';
+
+test('dados da loja: nome limpo, CNPJ opcional e validado nos dois formatos', () => {
+  assert.deepEqual(validarDadosLoja({ nome: '  Mais   iPhones ', cnpj: '' }), { dados: { nome: 'Mais iPhones', cnpj: null }, erros: {} });
+  assert.equal(validarDadosLoja({ nome: 'X', cnpj: '11.222.333/0001-81' }).dados.cnpj, '11222333000181');
+  assert.equal(validarDadosLoja({ nome: 'X', cnpj: '12.abc.345/01de-35' }).dados.cnpj, '12ABC34501DE35');
+  assert.ok(validarDadosLoja({ nome: 'X', cnpj: '11.222.333/0001-80' }).erros.cnpj);
+  assert.ok(validarDadosLoja({ nome: '', cnpj: '' }).erros.nome);
+  assert.ok(validarDadosLoja({ nome: 'a'.repeat(121), cnpj: '' }).erros.nome);
+});
+
+test('numeração: chave conhecida e número inteiro positivo', () => {
+  assert.deepEqual(lerNumeracao('venda', '1.271'), { chave: 'venda', inicio: 1271 });
+  assert.deepEqual(lerNumeracao('entrada', ' 58 '), { chave: 'entrada', inicio: 58 });
+  for (const [c, t] of [['venda', '0'], ['venda', '-1'], ['venda', '1,5'], ['venda', ''], ['venda', '1234567890'], ['boleto', '10']] as const) {
+    assert.ok('erro' in lerNumeracao(c, t), `${c} ${t}`);
+  }
+});

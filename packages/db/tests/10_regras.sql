@@ -238,4 +238,19 @@ BEGIN
 END $$;
 COMMIT;
 
+\echo '14. CNPJ numérico e alfanumérico aceitos; formato errado recusado'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+BEGIN
+  UPDATE empresa SET cnpj = '12ABC34501DE35';
+  UPDATE empresa SET cnpj = '11222333000181';
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET cnpj = '12abc34501de35'$q$, 'empresa_cnpj_check');
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET cnpj = '12ABC34501DEAB'$q$, 'empresa_cnpj_check');
+  INSERT INTO pessoa (empresa_id, nome, eh_fornecedor, documento) VALUES (empresa_atual(), 'Forn CNPJ letras', true, '12ABC34501DE35');
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, documento) VALUES (empresa_atual(), 'Cliente CPF', true, '12345678909');
+  PERFORM teste_esperar_erro($q$INSERT INTO pessoa (empresa_id, nome, eh_cliente, documento) VALUES (empresa_atual(), 'X', true, '1234567890A')$q$, 'pessoa_documento_check');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
