@@ -97,8 +97,8 @@ vazadas (aviso do verificador de segurança; provavelmente só no plano Pro).
    Falta: Ficha do aparelho (5d) e Configurações: dados da loja, usuários e
    permissões, listas e numeração (5e). Primeiro acesso, Estoque e Entrada
    já estão prontos.
-6. Testes de ponta a ponta (Playwright) para cadastro, entrada e busca por
-   IMEI; CI atualizado; deploy na Vercel (região `gru1`, perto do banco).
+6. Testes de ponta a ponta: feitos (PR #22, job `e2e` do CI). Deploy na
+   Vercel: projeto `gestorcell` criado; configuração em `docs/deploy.md`.
 7. Versão `v0.2.0` no CHANGELOG ao final.
 
 ### Mensagem sugerida para abrir a sessão nova
