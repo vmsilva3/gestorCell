@@ -301,7 +301,8 @@ BEGIN
   -- a aplicação não escreve saldo nem custo médio direto, e o movimento é somente inclusão
   PERFORM teste_esperar_erro(format($q$UPDATE produto_saldo SET quantidade = 999 WHERE produto_id = %L$q$, v_prod), 'permission denied');
   PERFORM teste_esperar_erro(format($q$UPDATE produto SET custo_medio = 1 WHERE id = %L$q$, v_prod), 'permission denied');
-  PERFORM teste_esperar_erro($q$UPDATE produto_movimento SET quantidade = 99$q$, 'SOMENTE_INCLUSAO');
+  -- a aplicação nem tem UPDATE no movimento; o gatilho somente inclusão protege até o dono
+  PERFORM teste_esperar_erro($q$UPDATE produto_movimento SET quantidade = 99$q$, 'permission denied');
   PERFORM teste_esperar_erro(format($q$INSERT INTO produto (empresa_id, nome, categoria, codigo_barras) VALUES (empresa_atual(), 'Outra', 'peca', %L)$q$, '7891234567895'), 'produto_codigo');
   -- outra empresa não grava nem vê
   PERFORM teste_esperar_erro(format($q$INSERT INTO produto (empresa_id, nome, categoria) VALUES (%L, 'Intruso', 'peca')$q$, current_setting('teste.emp_b', true)), 'row-level security');

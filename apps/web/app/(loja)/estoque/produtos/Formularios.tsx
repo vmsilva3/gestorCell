@@ -76,8 +76,8 @@ export function FormularioEntradaProduto({ id }: { id: string }) {
       <h3 className="subtitulo">Entrada</h3>
       <input type="hidden" name="id" value={id} />
       <div className="grade-campos">
-        <Campo nome="quantidade" rotulo="Quantidade que chegou" inputMode="numeric" />
-        <Campo nome="custo" rotulo="Custo de cada unidade (R$)" inputMode="decimal" className="numero" />
+        <Campo nome="quantidade" id="entrada-quantidade" rotulo="Quantidade que chegou" inputMode="numeric" />
+        <Campo nome="custo" id="entrada-custo" rotulo="Custo de cada unidade (R$)" inputMode="decimal" className="numero" />
       </div>
       <Retorno estado={estado} />
       <div className="linha-acao"><button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>Registrar entrada</button></div>
@@ -106,12 +106,12 @@ export function FormularioBaixaProduto({ id, motivos }: { id: string; motivos: s
     <form action={acao} className="formulario-acao">
       <h3 className="subtitulo">Baixa</h3>
       <input type="hidden" name="id" value={id} />
-      <Campo nome="quantidade" rotulo="Quantidade" inputMode="numeric" />
+      <Campo nome="quantidade" id="baixa-quantidade" rotulo="Quantidade para baixar" inputMode="numeric" />
       <fieldset className="campo">
         <legend>Motivo</legend>
         {motivos.map((m) => <label key={m} className="opcao"><input type="radio" name="motivo" value={m} required /> {m}</label>)}
       </fieldset>
-      <Campo nome="observacao" rotulo="Observação" maxLength={300} />
+      <Campo nome="observacao" id="baixa-observacao" rotulo="Observação" maxLength={300} />
       <Retorno estado={estado} />
       <div className="linha-acao">
         <button type="submit" className="botao-perigo botao-pequeno" disabled={enviando}>Registrar baixa</button>

@@ -143,7 +143,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
 
     await page.getByRole('button', { name: 'Dar baixa (saiu sem venda)' }).click();
-    await page.locator('form:has(h3:text("Baixa"))').getByLabel('Quantidade').fill('2');
+    await page.getByLabel('Quantidade para baixar').fill('2');
     await page.getByLabel('Perda').check();
     await page.getByRole('button', { name: 'Registrar baixa' }).click();
     await expect(page.getByText('Baixa de 2 registrada.')).toBeVisible();
