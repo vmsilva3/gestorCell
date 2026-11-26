@@ -50,8 +50,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   pago na data ou a prazo. Salva numa transação (`registrar_entrada`), aponta
   por linha IMEI que já está no estoque e volta ao Estoque com aviso.
 
+- Ficha do aparelho: identificação, histórico (entrada, frete rateado,
+  mudanças de situação com quem fez, preço), valores com custo e margem
+  ocultos por padrão, e ações com permissão: alterar preço, mudar situação
+  (só transições manuais permitidas) e dar baixa com motivo. Cada ação vai
+  para a auditoria. Lista do Estoque com link para a ficha.
+
 ### Corrigido
 
+- Valores sensíveis (custo, margem) ficam ocultos por padrão em qualquer
+  tela; só aparecem dentro da área com o botão Mostrar ativo.
 - Configuração faltando não quebra mais a tela com erro genérico em inglês:
   ao iniciar, o servidor confere as variáveis e diz no log, em português, o
   que falta ou está errado (inclusive conexão com o usuário `postgres`, que

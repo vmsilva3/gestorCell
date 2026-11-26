@@ -102,6 +102,7 @@ a { color: var(--verde-escuro); }
 .conteudo { min-width: 0; padding: 28px 32px 48px; }
 
 .pagina { max-width: 72rem; display: flex; flex-direction: column; gap: 20px; }
+.pagina > .painel, .valores-sensiveis > .painel { flex: none; }
 .cabecalho-pagina h1 { font-size: 32px; letter-spacing: -0.01em; }
 .colunas { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .painel { flex: 1 1 320px; min-width: 0; background: var(--superficie); border-radius: 12px; padding: 20px 22px; }
@@ -135,7 +136,9 @@ a { color: var(--verde-escuro); }
 .visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .valores-sensiveis { display: flex; flex-direction: column; gap: 20px; }
 .valores-sensiveis > .botao-neutro { align-self: flex-end; margin-top: -64px; }
-.valores-sensiveis[data-visivel='nao'] .sensivel-valor,
+/* Oculto por padrão em qualquer lugar; só aparece dentro de um ValoresSensiveis ativo. */
+.sensivel-valor { display: none; }
+.valores-sensiveis[data-visivel='sim'] .sensivel-valor { display: inline; }
 .valores-sensiveis[data-visivel='sim'] .sensivel-oculto { display: none; }
 .sensivel-oculto { color: var(--discreto); letter-spacing: 0.1em; }
 .cartoes-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
@@ -220,3 +223,13 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
   .campo-largo { grid-column: 1 / -1; }
   .linha-colados { flex-direction: column; }
 }
+
+/* Ficha do aparelho */
+.faixa-aparelho { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+.coluna-acoes { display: flex; flex-direction: column; gap: 16px; }
+.formulario-acao { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--linha); padding-top: 14px; }
+.linha-acao { display: flex; gap: 8px; flex-wrap: wrap; }
+.linha-acao > input, .linha-acao > select { flex: 1 1 140px; min-width: 0; }
+.botao-perigo { background: var(--alerta); color: #fff; border: 1px solid var(--alerta); border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.link-aparelho { color: inherit; text-decoration: underline; text-decoration-color: var(--linha); text-underline-offset: 3px; }
+.link-aparelho:hover { text-decoration-color: currentColor; }
