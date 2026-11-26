@@ -36,6 +36,13 @@ Em Authentication › URL Configuration:
 - Redirect URLs: `<APP_URL>/auth/confirmar` e `<APP_URL>/auth/convite`
   (mais os de `http://localhost:3123` para testar no computador).
 
+## Migrações
+
+O merge na `main` publica o código na hora. Migração nova vai para a produção
+depois do CI verde e **antes** do merge (conector do Supabase, `apply_migration`),
+e em seguida `get_advisors`. As migrações só acrescentam, então o código que
+já está no ar continua funcionando.
+
 ## Depois do deploy
 
 - `GET <APP_URL>/api/saude` responde `{"ok":true}`.

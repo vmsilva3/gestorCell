@@ -267,3 +267,12 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .item-lista { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--vidro); }
 .item-lista.inativo span { color: var(--discreto); }
 .link-neutro { color: var(--discreto); }
+
+/* Acessórios e peças */
+.abas-estoque { display: flex; gap: 4px; border-bottom: 1px solid var(--linha); }
+.aba { min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; text-decoration: none; color: #3a4248; font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.aba[aria-current='page'] { color: var(--verde-escuro); border-bottom-color: var(--verde); }
+.filtros-produtos { align-items: center; }
+.filtros-produtos select { min-height: 44px; padding: 8px 12px; font: inherit; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: inherit; }
+.selo-saldo { margin-left: 8px; font-size: 12px; }
+.subtitulo { font-size: 15px; margin: 8px 0 0; }

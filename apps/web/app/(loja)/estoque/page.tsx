@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatarReais, margemBps, pode, ROTULO_STATUS } from '@gestorcell/core';
+import { AbasEstoque } from '@/components/AbasEstoque.tsx';
 import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
@@ -89,6 +90,7 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
         </div>
         {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal botao-pequeno">Entrada de aparelhos</Link> : null}
       </header>
+      <AbasEstoque atual="aparelhos" />
       {entradaSalva ? (
         <p className="aviso-ok" role="status">Entrada EN {String(entradaSalva).padStart(6, '0')} salva. Os aparelhos já estão na lista.</p>
       ) : null}

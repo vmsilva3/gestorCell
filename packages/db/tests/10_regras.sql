@@ -273,4 +273,49 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '16. produtos por quantidade: saldo e custo médio pelo gatilho, sem saldo negativo, só a aplicação pelas regras'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_prod uuid;
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, codigo_barras, preco)
+  VALUES (empresa_atual(), 'Capinha iPhone 13', 'acessorio', '7891234567895', 4990) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario)
+  VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 10, 1000);
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario)
+  VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 5, 1300);
+  IF (SELECT quantidade FROM produto_saldo WHERE produto_id = v_prod) <> 15 THEN RAISE EXCEPTION 'saldo deveria ser 15'; END IF;
+  IF (SELECT custo_medio FROM produto WHERE id = v_prod) <> 1100 THEN RAISE EXCEPTION 'custo médio deveria ser 1100'; END IF;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, motivo)
+  VALUES (empresa_atual(), v_loja, v_prod, 'baixa', -3, 'Perda');
+  IF (SELECT quantidade FROM produto_saldo WHERE produto_id = v_prod) <> 12 THEN RAISE EXCEPTION 'saldo deveria ser 12'; END IF;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, motivo)
+    VALUES (empresa_atual(), %L, %L, 'baixa', -13, 'Perda')$q$, v_loja, v_prod), 'SALDO_INSUFICIENTE');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade)
+    VALUES (empresa_atual(), %L, %L, 'baixa', -1)$q$, v_loja, v_prod), 'produto_movimento_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade)
+    VALUES (empresa_atual(), %L, %L, 'entrada', 1)$q$, v_loja, v_prod), 'produto_movimento_check');
+  -- a aplicação não escreve saldo nem custo médio direto, e o movimento é somente inclusão
+  PERFORM teste_esperar_erro(format($q$UPDATE produto_saldo SET quantidade = 999 WHERE produto_id = %L$q$, v_prod), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$UPDATE produto SET custo_medio = 1 WHERE id = %L$q$, v_prod), 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE produto_movimento SET quantidade = 99$q$, 'SOMENTE_INCLUSAO');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO produto (empresa_id, nome, categoria, codigo_barras) VALUES (empresa_atual(), 'Outra', 'peca', %L)$q$, '7891234567895'), 'produto_codigo');
+  -- outra empresa não grava nem vê
+  PERFORM teste_esperar_erro(format($q$INSERT INTO produto (empresa_id, nome, categoria) VALUES (%L, 'Intruso', 'peca')$q$, current_setting('teste.emp_b', true)), 'row-level security');
+  IF (SELECT usuario_id FROM produto_movimento WHERE produto_id = v_prod ORDER BY id LIMIT 1) IS DISTINCT FROM usuario_atual() THEN
+    RAISE EXCEPTION 'movimento deveria registrar o usuário da sessão';
+  END IF;
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM produto) <> 0 OR (SELECT count(*) FROM produto_saldo) <> 0 THEN
+    RAISE EXCEPTION 'empresa B enxergou produtos da empresa A';
+  END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

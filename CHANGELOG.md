@@ -13,6 +13,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Listas editáveis em Configurações: motivos de baixa, origens de cliente e
   defeitos. Loja nova nasce com os padrões (migração 0010, igual ao core);
   a baixa na Ficha usa os motivos da loja.
+- Acessórios e peças por quantidade (Estoque › Acessórios e peças):
+  cadastro com código de barras, preço e estoque mínimo; entrada com custo,
+  ajuste pela contagem e baixa com motivo; saldo e custo médio ponderado
+  atualizados pelo banco a cada movimento (migração 0011), sem saldo negativo;
+  alerta de abaixo do mínimo.
+
+### Alterado
+
+- Migração nova vai para a produção depois do CI verde e antes do merge
+  (o merge publica o código na hora).
 
 ## [0.2.0] — Etapa 1b: aplicação web
 
