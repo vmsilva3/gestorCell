@@ -22,6 +22,8 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
   const textoBusca = typeof brutos.busca === 'string' ? brutos.busca.slice(0, 80) : '';
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const temFiltro = filtros.situacao !== 'estoque' || filtros.busca.tipo !== 'nenhuma';
+  const podeEntrada = pode(s.permissoes, 'estoque.entrada');
+  const entradaSalva = typeof brutos.entrada === 'string' && /^\d{1,9}$/.test(brutos.entrada) ? Number(brutos.entrada) : null;
 
   const conteudo = (
     <>
@@ -61,7 +63,7 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
 
         {itens.length === 0 ? (
           <p className="estado-vazio">
-            {temFiltro ? 'Nenhum aparelho encontrado com esses filtros.' : 'Nenhum aparelho ainda. A entrada de aparelhos chega na próxima parte.'}
+            {temFiltro ? 'Nenhum aparelho encontrado com esses filtros.' : podeEntrada ? 'Nenhum aparelho ainda. Faça a primeira entrada de aparelhos.' : 'Nenhum aparelho ainda.'}
           </p>
         ) : (
           <footer className="rodape-lista">
@@ -80,10 +82,16 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
 
   return (
     <div className="pagina">
-      <header className="cabecalho-pagina">
-        <h1>Estoque</h1>
-        <p className="discreto">Cada aparelho com seu IMEI, condição, preço e situação.</p>
+      <header className="cabecalho-pagina cabecalho-com-acoes">
+        <div>
+          <h1>Estoque</h1>
+          <p className="discreto">Cada aparelho com seu IMEI, condição, preço e situação.</p>
+        </div>
+        {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal botao-pequeno">Entrada de aparelhos</Link> : null}
       </header>
+      {entradaSalva ? (
+        <p className="aviso-ok" role="status">Entrada EN {String(entradaSalva).padStart(6, '0')} salva. Os aparelhos já estão na lista.</p>
+      ) : null}
       {verCusto ? <ValoresSensiveis rotulo="custo e margem">{conteudo}</ValoresSensiveis> : conteudo}
     </div>
   );

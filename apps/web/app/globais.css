@@ -145,7 +145,8 @@ a { color: var(--verde-escuro); }
 .barra-filtros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
 .filtros-situacao { display: flex; flex-wrap: wrap; gap: 8px; }
 .pilula { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); color: #3a4248; text-decoration: none; font-size: 14px; font-weight: 600; }
-.pilula[aria-current='page'] { border-color: var(--verde); background: #e3f1ec; color: var(--verde-escuro); }
+.pilula { background: var(--superficie); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pilula[aria-current='page'], .pilula[aria-checked='true'] { border-color: var(--verde); background: #e3f1ec; color: var(--verde-escuro); }
 .busca-estoque { display: flex; gap: 8px; flex: 1 1 280px; max-width: 420px; }
 .busca-estoque input { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; font: inherit; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: inherit; }
 .tabela-rolavel { overflow-x: auto; }
@@ -181,4 +182,41 @@ a { color: var(--verde-escuro); }
   .cartoes-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .cartao-numero { padding: 12px; }
   .cartao-numero strong { font-size: 18px; }
+}
+
+/* Entrada de aparelhos */
+.cabecalho-com-acoes { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.aviso-ok { background: #e6f4ec; color: #14532d; border-radius: 8px; padding: 12px 14px; margin: 0; font-weight: 500; }
+.voltar { font-size: 14px; text-decoration: none; font-weight: 500; display: inline-flex; min-height: 32px; align-items: center; }
+.pagina-larga { max-width: 90rem; }
+.entrada { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.entrada-principal { flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.entrada-resumo { flex: 1 1 300px; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.grade-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.campo label, .campo legend { font-weight: 600; font-size: 14px; }
+.campo input, .campo select, .campo textarea { min-height: 44px; padding: 10px 12px; font: inherit; color: inherit; background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; width: 100%; }
+.campo input[aria-invalid='true'], .campo select[aria-invalid='true'] { border-color: var(--alerta); }
+.campo .erro { margin: 0; font-size: 14px; }
+fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.opcao { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400 !important; }
+.opcao input { width: 20px; min-height: 20px; height: 20px; }
+.linha-colados { display: flex; gap: 8px; align-items: stretch; }
+.linha-colados textarea { flex: 1; border-style: dashed; resize: vertical; }
+.linhas-entrada { list-style: none; margin: 16px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.linha-entrada { border-top: 1px solid var(--linha); padding: 14px 0; }
+.cabeca-linha { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.link-botao { background: none; border: 0; color: var(--alerta); font: inherit; font-size: 14px; cursor: pointer; min-height: 44px; padding: 0 4px; }
+.grade-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.campo-largo { grid-column: span 2; }
+.linhas-resumo { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.linhas-resumo > div { display: flex; justify-content: space-between; gap: 12px; }
+.linhas-resumo dt { color: var(--discreto); }
+.linhas-resumo dd { margin: 0; }
+.linhas-resumo .total { border-top: 1px solid var(--linha); padding-top: 10px; font-size: 20px; font-weight: 700; }
+.linhas-resumo .total dt { color: var(--grafite); }
+.centro { text-align: center; align-self: center; }
+@media (max-width: 899px) {
+  .entrada-resumo { position: static; }
+  .campo-largo { grid-column: 1 / -1; }
+  .linha-colados { flex-direction: column; }
 }

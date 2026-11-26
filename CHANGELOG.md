@@ -43,6 +43,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   amarela e lista em cartões no celular. Custo não sai do servidor para
   perfis sem permissão.
 
+- Entrada de aparelhos (tela única): compra de fornecedor (escolhido ou
+  cadastrado na hora) ou estoque que já tenho; custo em real ou dólar com
+  cotação; frete rateado; vários IMEIs colados viram linhas; modelo do
+  catálogo; preço sugerido pela margem; resumo calculado na hora com o core;
+  pago na data ou a prazo. Salva numa transação (`registrar_entrada`), aponta
+  por linha IMEI que já está no estoque e volta ao Estoque com aviso.
+
 ### Corrigido
 
 - Configuração faltando não quebra mais a tela com erro genérico em inglês:
