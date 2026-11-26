@@ -26,6 +26,9 @@ importers:
       '@supabase/supabase-js':
         specifier: 2.119.2
         version: 2.119.2
+      bwip-js:
+        specifier: 4.11.4
+        version: 4.11.4
       next:
         specifier: 16.4.6
         version: 16.4.6(@playwright/test@1.65.1)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -321,6 +324,10 @@ packages:
   baseline-browser-mapping@2.11.39:
     resolution: {integrity: sha512-Q9buOYhr2ggrEZpImICecZTJHCCd8yXkRUokFlUEQ8uiD6oP82F4W4jWnhOHZYV+wlvrC51V7Wy0ULyWjil5Wg==}
     engines: {node: '>=6.0.0'}
+    hasBin: true
+
+  bwip-js@4.11.4:
+    resolution: {integrity: sha512-FOXnOQkinxog8FwxdnPB+8k2wRqwPnqXwxX37KcXOtMNW+9CinOkGv9MtIoRC4HX/UyogT0/9lIp6FDm2DcquQ==}
     hasBin: true
 
   caniuse-lite@1.0.30001827:
@@ -649,6 +656,8 @@ snapshots:
       csstype: 3.2.4
 
   baseline-browser-mapping@2.11.39: {}
+
+  bwip-js@4.11.4: {}
 
   caniuse-lite@1.0.30001827: {}
 

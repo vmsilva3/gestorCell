@@ -88,11 +88,17 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
           <h1>Estoque</h1>
           <p className="discreto">Cada aparelho com seu IMEI, condição, preço e situação.</p>
         </div>
-        {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal botao-pequeno">Entrada de aparelhos</Link> : null}
+        <span className="linha-acao">
+          <Link href="/estoque/etiquetas" className="botao-neutro botao-pequeno">Imprimir etiquetas</Link>
+          {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal botao-pequeno">Entrada de aparelhos</Link> : null}
+        </span>
       </header>
       <AbasEstoque atual="aparelhos" />
       {entradaSalva ? (
-        <p className="aviso-ok" role="status">Entrada EN {String(entradaSalva).padStart(6, '0')} salva. Os aparelhos já estão na lista.</p>
+        <p className="aviso-ok" role="status">
+          Entrada EN {String(entradaSalva).padStart(6, '0')} salva. Os aparelhos já estão na lista.{' '}
+          <Link href={`/etiquetas?entrada=${entradaSalva}`}>Imprimir etiquetas desta entrada</Link>
+        </p>
       ) : null}
       {verCusto ? <ValoresSensiveis rotulo="custo e margem">{conteudo}</ValoresSensiveis> : conteudo}
     </div>

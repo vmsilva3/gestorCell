@@ -50,6 +50,15 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('etiquetas da entrada com código de barras do IMEI', async () => {
+    await page.getByRole('link', { name: 'Imprimir etiquetas desta entrada' }).click();
+    await expect(page.locator('.etq')).toHaveCount(1);
+    await expect(page.locator('.etq')).toContainText('iPhone 13 128 GB Estelar');
+    await expect(page.locator('.etq-barras svg')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Imprimir' })).toBeVisible();
+    await page.goto('/estoque');
+  });
+
   await test.step('buscar pelo IMEI e abrir a ficha', async () => {
     await page.getByLabel('Buscar no estoque').fill(imei.slice(-6));
     await page.getByRole('button', { name: 'Buscar' }).click();
@@ -153,6 +162,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Ajustar saldo' }).click();
     await expect(page.getByText('Saldo ajustado para 5 (-3).')).toBeVisible();
     await expect(page.getByText('Abaixo do mínimo (6)')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Imprimir etiquetas (5)' }).click();
+    await expect(page.locator('.etq')).toHaveCount(5);
+    await expect(page.locator('.etq').first()).toContainText('7891234567895');
 
     await page.goto('/estoque/produtos?abaixo=1');
     await expect(page.getByRole('link', { name: 'Capinha iPhone 13' })).toBeVisible();

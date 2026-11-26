@@ -103,6 +103,9 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
         <Link href="/estoque" className="voltar">‹ Estoque</Link>
         <h1>{nome}</h1>
         <p className="discreto">Tudo o que aconteceu com este aparelho, da entrada até hoje.</p>
+        {f.status !== 'vendido' && f.status !== 'baixado' ? (
+          <p><Link href={`/etiquetas?a=${f.id}`} className="botao-neutro botao-pequeno">Imprimir etiqueta</Link></p>
+        ) : null}
       </header>
 
       {verCusto ? <ValoresSensiveis rotulo="custo e margem">{conteudo}</ValoresSensiveis> : conteudo}
