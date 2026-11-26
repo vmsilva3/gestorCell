@@ -353,4 +353,19 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '19. mapa de importação: um por tipo, só da empresa, sem texto gigante'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+BEGIN
+  INSERT INTO importacao_mapa (empresa_id, tipo, colunas) VALUES (empresa_atual(), 'entrada_aparelhos', '{"imei":"imei"}');
+  PERFORM teste_esperar_erro($q$INSERT INTO importacao_mapa (empresa_id, tipo) VALUES (empresa_atual(), 'entrada_aparelhos')$q$, 'importacao_mapa_pkey');
+  PERFORM teste_esperar_erro($q$INSERT INTO importacao_mapa (empresa_id, tipo) VALUES (empresa_atual(), 'outro')$q$, 'importacao_mapa_tipo_check');
+  PERFORM teste_esperar_erro($q$INSERT INTO importacao_mapa (empresa_id, tipo, colunas) VALUES (empresa_atual(), 'produtos', '[]')$q$, 'importacao_mapa_colunas_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO importacao_mapa (empresa_id, tipo) VALUES (%L, 'produtos')$q$, current_setting('teste.emp_b', true)), 'row-level security');
+  UPDATE importacao_mapa SET modelos = '{"iphone 13 128 gb estelar":"iphone-13-128-estelar"}', atualizado_em = now();
+  PERFORM teste_esperar_erro($q$UPDATE importacao_mapa SET tipo = 'produtos'$q$, 'permission denied');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

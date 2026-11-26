@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
+import { lerMapa } from '@/lib/importacao/dados.ts';
 import { FormularioEntrada } from './FormularioEntrada.tsx';
 
 export const metadata: Metadata = { title: 'Entrada de aparelhos · GestorCell' };
 
 export default async function Entrada() {
   const s = await exigirPermissaoTela('estoque.entrada');
-  const opcoes = await comEmpresa(contexto(s), (tx) => opcoesDaEntrada(tx));
+  const [opcoes, mapaPlanilha] = await comEmpresa(contexto(s), async (tx) => [await opcoesDaEntrada(tx), await lerMapa(tx, 'entrada_aparelhos')] as const);
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   return (
     <div className="pagina pagina-larga">
@@ -18,7 +19,7 @@ export default async function Entrada() {
         <h1>Entrada de aparelhos</h1>
         <p className="discreto">Uma tela só: ao salvar, o sistema cria os aparelhos no estoque e a conta do fornecedor.</p>
       </header>
-      <FormularioEntrada opcoes={{ fornecedores: opcoes.fornecedores, modelos: opcoes.modelos }} hoje={hoje} />
+      <FormularioEntrada opcoes={{ fornecedores: opcoes.fornecedores, modelos: opcoes.modelos }} hoje={hoje} mapaPlanilha={mapaPlanilha} />
     </div>
   );
 }

@@ -7,15 +7,18 @@ import { salvarEntradaAcao, type EstadoEntrada } from '@/lib/entrada/acoes.ts';
 import { montarEntrada, separarImeis, type DadosFormulario, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
 import type { OpcoesFormulario } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
+import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
+import { ImportarPlanilha } from './ImportarPlanilha.tsx';
 
 const linhaVazia = (imei = ''): LinhaFormulario => ({ modeloId: '', imei, serial: '', condicao: 'seminovo', bateria: '', custo: '', preco: '' });
 
 interface Props {
   opcoes: Pick<OpcoesFormulario, 'fornecedores' | 'modelos'>;
   hoje: string;
+  mapaPlanilha: MapaSalvo | null;
 }
 
-export function FormularioEntrada({ opcoes, hoje }: Props) {
+export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
   const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
     tipo: 'compra', fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
@@ -79,6 +82,14 @@ export function FormularioEntrada({ opcoes, hoje }: Props) {
     setItens([...base, ...novas]);
     setTextoModelo([...textoModelo.slice(0, base.length), ...novas.map(() => (modeloBase ? rotulos.porId.get(modeloBase) ?? '' : ''))]);
     setColados('');
+  }
+
+  // Linhas vindas da planilha entram depois das que já têm algo preenchido.
+  function adicionarImportados(novas: LinhaImportada[]) {
+    const preenchida = (x: LinhaFormulario) => Boolean(x.modeloId || x.imei.trim() || x.serial.trim() || x.custo.trim() || x.preco.trim() || x.bateria.trim());
+    const manter = itens.map((x, i) => [x, textoModelo[i] ?? ''] as const).filter(([x]) => preenchida(x));
+    setItens([...manter.map(([x]) => x), ...novas.map((n) => n.linha)]);
+    setTextoModelo([...manter.map(([, t]) => t), ...novas.map((n) => (n.linha.modeloId ? rotulos.porId.get(n.linha.modeloId) ?? '' : n.textoModelo))]);
   }
 
   function removerLinha(i: number) {
@@ -148,6 +159,7 @@ export function FormularioEntrada({ opcoes, hoje }: Props) {
 
         <section className="painel" aria-labelledby="t-aparelhos">
           <h2 id="t-aparelhos">Aparelhos</h2>
+          <ImportarPlanilha modelos={opcoes.modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados} />
           <div className="campo">
             <label htmlFor="colados">Bipe, digite ou cole vários IMEIs</label>
             <div className="linha-colados">

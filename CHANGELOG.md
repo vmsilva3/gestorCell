@@ -28,6 +28,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   sobrando e a diferença de cada acessório; ao concluir, a pessoa escolhe
   ajustar os saldos, zerar os não bipados e dar baixa (Balanço) nos
   faltantes. O resultado fica guardado no histórico (migração 0013).
+- Importar aparelhos de planilha na Entrada de aparelhos: arquivo .xlsx ou
+  .csv (inclusive o CSV do Excel em português) ou células coladas do Excel e
+  do Google Planilhas. O sistema acha o cabeçalho, sugere qual coluna é o
+  quê, casa o texto do fornecedor com o catálogo (modelo, capacidade e cor) e
+  pergunta só o que não souber; colunas e modelos escolhidos ficam lembrados
+  para a próxima planilha (migração 0014). As linhas entram no formulário,
+  que confere e salva como sempre. Sem dependência nova.
 
 - Registro dos erros que acontecem no navegador das pessoas (tela "Algo deu
   errado"): mensagem técnica, tela, navegador e idioma, sem dados da loja
