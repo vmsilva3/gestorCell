@@ -31,6 +31,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Configuração faltando não quebra mais a tela com erro genérico em inglês:
+  ao iniciar, o servidor confere as variáveis e diz no log, em português, o
+  que falta ou está errado (inclusive conexão com o usuário `postgres`, que
+  ignora a RLS). Cadastro sem `APP_URL` mostra aviso no formulário.
+- Páginas de erro e de página não encontrada em português, com o código
+  do erro para o suporte achar no log.
 - Migração 0007: a política `usuario_por_auth_id` calcula `app.auth_id` uma
   vez por consulta, não por linha (aviso do verificador de desempenho).
 - Migração 0008: a mesma política no formato que o verificador reconhece.

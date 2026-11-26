@@ -1,0 +1,19 @@
+'use client';
+
+import './globais.css';
+
+// Erro no layout raiz: substitui a página inteira, por isso tem html e body.
+export default function ErroGlobal({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return (
+    <html lang="pt-BR">
+      <body>
+        <main className="cartao-entrada" role="alert">
+          <h1>O GestorCell não conseguiu abrir</h1>
+          <p>Tente de novo em instantes. Se continuar, avise o suporte com o código abaixo.</p>
+          {error.digest ? <p className="discreto numero">Código: {error.digest}</p> : null}
+          <button type="button" className="botao-principal" onClick={reset}>Tentar de novo</button>
+        </main>
+      </body>
+    </html>
+  );
+}
