@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { passosPrimeiroAcesso, resumoPassos } from './passos.ts';
+
+test('loja nova: só a conta está feita', () => {
+  const p = passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1 });
+  assert.deepEqual(p.map((x) => [x.chave, x.feito]), [['conta', true], ['dados_loja', false], ['aparelhos', false], ['equipe', false]]);
+  assert.deepEqual(resumoPassos(p), { feitos: 1, total: 4, completo: false });
+});
+
+test('cada passo marca feito pela situação real', () => {
+  const p = passosPrimeiroAcesso({ temCnpj: true, aparelhos: 3, usuariosAtivos: 2 });
+  assert.ok(resumoPassos(p).completo);
+});
+
+test('link do passo só aparece quando a tela existe', () => {
+  assert.ok(passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1 }).every((x) => x.href === null));
+  const p = passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1 }, { aparelhos: '/estoque/entrada' });
+  assert.equal(p.find((x) => x.chave === 'aparelhos')?.href, '/estoque/entrada');
+});

@@ -1,0 +1,27 @@
+// Itens do menu principal. Cada item só aparece quando a tela existe e o
+// perfil tem a permissão de ver. Puro, para testar.
+import { pode, type Permissao } from '@gestorcell/core';
+
+export interface ItemMenu {
+  rotulo: string;
+  href: string;
+  permissao: Permissao;
+  /** Na barra inferior do celular (até 5 itens, como pede a especificação). */
+  celular: boolean;
+}
+
+/** Em ordem. Telas novas entram aqui quando ficam prontas. */
+export const MENU: readonly ItemMenu[] = [
+  { rotulo: 'Início', href: '/', permissao: 'inicio.ver', celular: true },
+];
+
+export function itensDoMenu(permissoes: readonly string[]): ItemMenu[] {
+  return MENU.filter((i) => pode(permissoes, i.permissao));
+}
+
+/** Item ativo: o mais específico cujo endereço é prefixo do caminho atual. */
+export function itemAtivo(itens: readonly ItemMenu[], caminho: string): string | null {
+  const candidatos = itens.filter((i) => (i.href === '/' ? caminho === '/' : caminho === i.href || caminho.startsWith(`${i.href}/`)));
+  candidatos.sort((a, b) => b.href.length - a.href.length);
+  return candidatos[0]?.href ?? null;
+}

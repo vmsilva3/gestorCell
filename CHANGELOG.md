@@ -29,6 +29,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   (`perfisParaCadastro()` no core). Funciona com a confirmação de e-mail do
   Supabase ligada ou desligada.
 
+- Estrutura das telas da loja: menu lateral no computador e barra inferior
+  no celular, só com telas prontas e permitidas ao perfil; link para pular
+  ao conteúdo.
+- Início com "Começar a usar" (tela Primeiro acesso do protótipo): passos
+  marcados pela situação real da loja e "O que já vem pronto" com números
+  reais do catálogo e dos perfis.
+
 ### Corrigido
 
 - Configuração faltando não quebra mais a tela com erro genérico em inglês:

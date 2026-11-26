@@ -1,0 +1,59 @@
+import Link from 'next/link';
+import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { lerDadosInicio } from '@/lib/inicio/dados.ts';
+import { passosPrimeiroAcesso, resumoPassos } from '@/lib/inicio/passos.ts';
+
+export default async function Inicio() {
+  const s = await exigirPermissao('inicio.ver');
+  const dados = await lerDadosInicio(contexto(s));
+  const passos = passosPrimeiroAcesso(dados);
+  const resumo = resumoPassos(passos);
+  const primeiroNome = s.usuarioNome.split(' ')[0];
+
+  return (
+    <div className="pagina">
+      <header className="cabecalho-pagina">
+        <h1>Bem-vindo, {primeiroNome}</h1>
+        <p className="discreto">
+          {resumo.completo
+            ? 'Sua loja está pronta para usar.'
+            : `Faltam ${resumo.total - resumo.feitos} ${resumo.total - resumo.feitos === 1 ? 'passo' : 'passos'} para começar de verdade.`}
+        </p>
+      </header>
+      <div className="colunas">
+        <section className="painel painel-largo" aria-labelledby="titulo-passos">
+          <h2 id="titulo-passos">Começar a usar · {resumo.feitos} de {resumo.total}</h2>
+          <ol className="passos">
+            {passos.map((p, n) => (
+              <li key={p.chave} className="passo">
+                <span className={p.feito ? 'marcador feito' : 'marcador'} aria-hidden="true">{p.feito ? '✓' : n + 1}</span>
+                <span className="passo-textos">
+                  <strong>{p.titulo}</strong>
+                  <span className="discreto">{p.descricao}</span>
+                </span>
+                {p.feito ? (
+                  <span className="selo-feito">Feito</span>
+                ) : p.href ? (
+                  <Link href={p.href} className="botao-principal botao-pequeno">Fazer agora</Link>
+                ) : (
+                  <span className="discreto">Em breve</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="painel" aria-labelledby="titulo-pronto">
+          <h2 id="titulo-pronto">O que já vem pronto</h2>
+          <dl className="lista-dados">
+            <dt>Catálogo</dt>
+            <dd className="numero">{dados.modelosNoCatalogo} modelos</dd>
+            <dt>Perfis de acesso</dt>
+            <dd className="numero">{dados.perfis} perfis: dono, gerente, vendedor e técnico</dd>
+            <dt>Numeração</dt>
+            <dd>Vendas, OS e entradas</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  );
+}
