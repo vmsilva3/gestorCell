@@ -56,6 +56,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   (só transições manuais permitidas) e dar baixa com motivo. Cada ação vai
   para a auditoria. Lista do Estoque com link para a ficha.
 
+- Configurações: dados da loja (nome e CNPJ), numeração de vendas, OS e
+  entradas (continua a sequência, nunca volta) e perfis de acesso com o que
+  cada um pode fazer. Alterações vão para a auditoria.
+- CNPJ alfanumérico (Receita, desde julho de 2026): validação com dígito
+  verificador no core (`cnpjValido`, `formatarCnpj`) e migração 0009, que
+  aceita o formato novo na empresa e no documento de clientes e fornecedores.
+
 ### Corrigido
 
 - Valores sensíveis (custo, margem) ficam ocultos por padrão em qualquer

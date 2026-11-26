@@ -233,3 +233,17 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .botao-perigo { background: var(--alerta); color: #fff; border: 1px solid var(--alerta); border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
 .link-aparelho { color: inherit; text-decoration: underline; text-decoration-color: var(--linha); text-underline-offset: 3px; }
 .link-aparelho:hover { text-decoration-color: currentColor; }
+
+/* Configurações */
+.sem-borda { border-top: 0; padding-top: 0; }
+.grade-numeracao { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
+.linha-numeracao { display: flex; flex-direction: column; gap: 6px; }
+.tabela-perfis th, .tabela-perfis td { font-size: 14px; }
+.centro-tabela { text-align: center !important; }
+.rotulo-permissao { font-weight: 500; color: var(--grafite) !important; white-space: normal !important; }
+.sim { color: var(--verde-escuro); font-weight: 700; }
+@media (max-width: 899px) {
+  .tabela-perfis td { justify-content: space-between; }
+  .tabela-perfis th.rotulo-permissao { display: block; padding: 12px 0 4px; }
+  .tabela-perfis thead { display: none; }
+}

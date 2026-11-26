@@ -14,6 +14,7 @@ export interface ItemMenu {
 export const MENU: readonly ItemMenu[] = [
   { rotulo: 'Início', href: '/', permissao: 'inicio.ver', celular: true },
   { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', celular: true },
+  { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', celular: true },
 ];
 
 export function itensDoMenu(permissoes: readonly string[]): ItemMenu[] {

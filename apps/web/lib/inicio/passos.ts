@@ -17,7 +17,7 @@ export interface Passo {
 }
 
 /** Telas que já existem, por passo. Preencha quando a tela ficar pronta. */
-export const TELAS_DOS_PASSOS: Partial<Record<Passo['chave'], string>> = { aparelhos: '/estoque/entrada' };
+export const TELAS_DOS_PASSOS: Partial<Record<Passo['chave'], string>> = { aparelhos: '/estoque/entrada', dados_loja: '/configuracoes' };
 
 export function passosPrimeiroAcesso(s: SituacaoLoja, telas = TELAS_DOS_PASSOS): Passo[] {
   return [

@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ErroDominio } from './erros.ts';
+import { cnpjValido, digitosCnpj, exigirCnpj, formatarCnpj, normalizarCnpj } from './documento.ts';
+
+test('CNPJ numérico conhecido', () => {
+  assert.ok(cnpjValido('11.222.333/0001-81'));
+  assert.ok(cnpjValido('11222333000181'));
+  assert.ok(!cnpjValido('11.222.333/0001-82'));
+});
+
+test('CNPJ alfanumérico: exemplo da Receita e cálculo de ida e volta', () => {
+  assert.ok(cnpjValido('12.ABC.345/01DE-35'));
+  assert.ok(cnpjValido('12abc34501de35'));
+  for (const base of ['ABCDEFGHIJKL', 'Z1Y2X3W4V5U6', '000000000001']) {
+    assert.ok(cnpjValido(base + digitosCnpj(base)), base);
+  }
+  assert.ok(!cnpjValido('12ABC34501DE36'));
+});
+
+test('formatos e sequências inválidos', () => {
+  for (const ruim of ['', '123', '1122233300018', '112223330001811', '11222333000I81'.replace('I', '?'), '00000000000000', '11111111111111', '12ABC34501DEAB']) {
+    assert.ok(!cnpjValido(ruim), ruim);
+  }
+});
+
+test('normaliza, exige e formata', () => {
+  assert.equal(normalizarCnpj(' 12.abc.345/01de-35 '), '12ABC34501DE35');
+  assert.equal(exigirCnpj('11.222.333/0001-81'), '11222333000181');
+  assert.throws(() => exigirCnpj('11.222.333/0001-00'), (e: unknown) => e instanceof ErroDominio && e.codigo === 'CNPJ_INVALIDO');
+  assert.equal(formatarCnpj('12ABC34501DE35'), '12.ABC.345/01DE-35');
+  assert.equal(formatarCnpj('11222333000181'), '11.222.333/0001-81');
+});
