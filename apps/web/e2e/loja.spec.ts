@@ -76,7 +76,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Novo item em Motivos de baixa').fill('Garantia do fornecedor');
     await page.getByRole('button', { name: 'Adicionar' }).first().click();
     await expect(page.getByText('"Garantia do fornecedor" adicionado.')).toBeVisible();
-    await expect(page.locator('.lista-editavel').first().getByText('Garantia do fornecedor')).toBeVisible();
+    await expect(page.locator('.lista-editavel').first().getByText('Garantia do fornecedor', { exact: true })).toBeVisible();
   });
 
   await test.step('convidar a vendedora', async () => {
