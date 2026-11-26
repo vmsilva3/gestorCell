@@ -78,15 +78,16 @@ async function auditar(tx: Transacao, eu: QuemSou, acao: string, id: string, dad
  */
 export async function convidar(tx: Transacao, d: DadosConvite, eu: QuemSou, c: Convidador, voltarPara: string): Promise<string> {
   const perfil = await perfilPermitido(tx, d.perfilId, eu);
-  const [repetido] = await tx<{ id: string }[]>`select id from usuario where lower(email) = ${d.email}`;
+  const email = d.email.trim().toLowerCase();
+  const [repetido] = await tx<{ id: string }[]>`select id from usuario where lower(email) = ${email}`;
   if (repetido) throw new ErroDominio('EMAIL_NA_EQUIPE', 'Esta pessoa já está na equipe.');
   const [novo] = await tx<{ id: string }[]>`
-    insert into usuario (empresa_id, perfil_id, nome, email) values (${eu.empresaId}, ${perfil.id}, ${d.nome}, ${d.email}) returning id`;
+    insert into usuario (empresa_id, perfil_id, nome, email) values (${eu.empresaId}, ${perfil.id}, ${d.nome}, ${email}) returning id`;
   if (!novo) throw new Error('usuário não foi gravado');
-  const { authId } = await c.convidar(d.email, d.nome, voltarPara);
+  const { authId } = await c.convidar(email, d.nome, voltarPara);
   try {
     await tx`update usuario set auth_id = ${authId} where id = ${novo.id}`;
-    await auditar(tx, eu, 'convidar', novo.id, { email: d.email, perfil: perfil.nome });
+    await auditar(tx, eu, 'convidar', novo.id, { email, perfil: perfil.nome });
   } catch (e) {
     await c.remover(authId).catch(() => {});
     throw e;
