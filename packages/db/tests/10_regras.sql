@@ -329,4 +329,28 @@ BEGIN
   PERFORM teste_esperar_erro($q$INSERT INTO erro_cliente (rota, mensagem) VALUES ('/', repeat('x', 1001))$q$, 'erro_cliente_mensagem_check');
 END $$;
 
+\echo '18. inventário: um aberto por loja, leitura só com ele aberto, aparelho uma vez, não reabre'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_inv uuid;
+  v_item uuid := (SELECT id FROM item_serializado LIMIT 1);
+BEGIN
+  INSERT INTO inventario (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_inv;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO inventario (empresa_id, loja_id) VALUES (empresa_atual(), %L)$q$, v_loja), 'inventario_um_aberto');
+  INSERT INTO inventario_leitura (empresa_id, inventario_id, codigo, item_id) VALUES (empresa_atual(), v_inv, 'x', v_item);
+  PERFORM teste_esperar_erro(format($q$INSERT INTO inventario_leitura (empresa_id, inventario_id, codigo, item_id) VALUES (empresa_atual(), %L, 'x', %L)$q$, v_inv, v_item), 'inventario_leitura_aparelho');
+  INSERT INTO inventario_leitura (empresa_id, inventario_id, codigo) VALUES (empresa_atual(), v_inv, 'nao-existe');
+  UPDATE inventario SET status = 'concluido', concluido_em = now() WHERE id = v_inv;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO inventario_leitura (empresa_id, inventario_id, codigo) VALUES (empresa_atual(), %L, 'y')$q$, v_inv), 'INVENTARIO_FECHADO');
+  PERFORM teste_esperar_erro($q$DELETE FROM inventario_leitura$q$, 'INVENTARIO_FECHADO');
+  PERFORM teste_esperar_erro(format($q$UPDATE inventario SET status = 'aberto', concluido_em = null WHERE id = %L$q$, v_inv), 'INVENTARIO_FECHADO');
+  -- depois de concluído, pode abrir outro
+  INSERT INTO inventario (empresa_id, loja_id) VALUES (empresa_atual(), v_loja);
+  PERFORM teste_esperar_erro(format($q$INSERT INTO inventario (empresa_id, loja_id) VALUES (%L, %L)$q$, current_setting('teste.emp_b', true), v_loja), 'row-level security');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
