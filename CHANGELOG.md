@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- PWA: o GestorCell pode ser instalado na tela inicial do celular e do
+  computador (manifesto, ícones gerados no build, ícone do iPhone). Sem cache
+  offline de dados: tudo continua vindo do servidor.
+
 ## [0.2.0] — Etapa 1b: aplicação web
 
 No ar em https://gestorcell.vercel.app (Vercel, região São Paulo).
