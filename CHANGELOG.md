@@ -18,6 +18,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   ajuste pela contagem e baixa com motivo; saldo e custo médio ponderado
   atualizados pelo banco a cada movimento (migração 0011), sem saldo negativo;
   alerta de abaixo do mínimo.
+- Etiquetas com código de barras (Code 128, `bwip-js`): escolher aparelhos e
+  quantidades de acessórios, folha A4 (6180, 30 por folha) ou térmica
+  50 × 30 mm; atalhos depois da entrada, na ficha do aparelho e do produto.
 
 ### Alterado
 

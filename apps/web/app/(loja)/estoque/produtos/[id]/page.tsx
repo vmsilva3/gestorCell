@@ -88,6 +88,7 @@ export default async function Produto({ params }: { params: Promise<{ id: string
       <header className="cabecalho-pagina">
         <Link href="/estoque/produtos" className="voltar">‹ Acessórios e peças</Link>
         <h1>{p.nome}</h1>
+        <p><Link href={`/etiquetas?p_${p.id}=${Math.max(p.saldo, 1)}`} className="botao-neutro botao-pequeno">Imprimir etiquetas ({Math.max(p.saldo, 1)})</Link></p>
       </header>
       {verCusto ? <ValoresSensiveis rotulo="custo">{conteudo}</ValoresSensiveis> : conteudo}
     </div>
