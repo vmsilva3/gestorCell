@@ -68,3 +68,60 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Testes do banco e da camada de acesso do apps/web
         run: bash scripts/db-test.sh
+
+  e2e:
+    name: Ponta a ponta (Playwright · celular, tablet e computador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Subir o Supabase local (banco, login e caixa de e-mail)
+        run: supabase start
+      - name: Aplicar as migrações e criar o usuário da aplicação
+        run: |
+          export PGURL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          for f in packages/db/migrations/*.sql; do
+            echo "migração: $(basename "$f")"
+            psql "$PGURL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$f"
+          done
+          psql "$PGURL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE gestorcell_web LOGIN PASSWORD 'e2e' IN ROLE gestorcell_app"
+      - name: Variáveis do app apontando para o Supabase local
+        run: |
+          supabase status -o env > /tmp/supabase.env
+          set -a; . /tmp/supabase.env; set +a
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=${API_URL}"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}"
+            echo "SUPABASE_SECRET_KEY=${SECRET_KEY:-$SERVICE_ROLE_KEY}"
+            echo "DATABASE_URL=postgresql://gestorcell_web:e2e@127.0.0.1:54322/postgres"
+            echo "APP_URL=http://localhost:3000"
+            echo "MAILPIT_URL=${INBUCKET_URL:-${MAILPIT_URL:-http://127.0.0.1:54324}}"
+          } >> "$GITHUB_ENV"
+          grep -o '^[A-Z_]*=' /tmp/supabase.env
+      - name: Build do app
+        run: pnpm build
+      - name: Navegador do Playwright
+        run: pnpm --filter @gestorcell/web exec playwright install --with-deps chromium
+      - name: Testes de ponta a ponta
+        run: pnpm --filter @gestorcell/web e2e
+      - name: Relatório do Playwright (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

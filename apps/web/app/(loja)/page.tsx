@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerDadosInicio } from '@/lib/inicio/dados.ts';
 import { passosPrimeiroAcesso, resumoPassos } from '@/lib/inicio/passos.ts';
 
 export default async function Inicio() {
-  const s = await exigirPermissao('inicio.ver');
+  const s = await exigirPermissaoTela('inicio.ver');
   const dados = await lerDadosInicio(contexto(s));
   const passos = passosPrimeiroAcesso(dados);
   const resumo = resumoPassos(passos);

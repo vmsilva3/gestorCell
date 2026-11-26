@@ -6,7 +6,7 @@ import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { lerFicha } from '@/lib/aparelho/ficha.ts';
 import { podeDarBaixa, transicoesManuais } from '@/lib/aparelho/regras.ts';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
 import { AlterarPreco, DarBaixa, MudarSituacao } from './AcoesAparelho.tsx';
@@ -21,7 +21,7 @@ function dataHora(t: string): string {
 }
 
 export default async function FichaAparelho({ params }: { params: Promise<{ id: string }> }) {
-  const s = await exigirPermissao('estoque.ver');
+  const s = await exigirPermissaoTela('estoque.ver');
   const { id } = await params;
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const f = await comEmpresa(contexto(s), (tx) => lerFicha(tx, id, verCusto));

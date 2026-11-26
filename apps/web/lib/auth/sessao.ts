@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import type { Permissao } from '@gestorcell/core';
+import { pode, type Permissao } from '@gestorcell/core';
 import { buscarSessao, type ContextoBanco, type SessaoBanco } from '@/lib/db/index.ts';
 import { clienteAuth } from './supabase.ts';
 import { garantirPermissao } from './regras.ts';
@@ -47,6 +47,16 @@ export async function exigirSessao(): Promise<Sessao> {
   if (!authId) redirect('/entrar');
   const s = await obterSessao();
   if (!s) redirect('/concluir-cadastro');
+  return s;
+}
+
+/**
+ * Para páginas: sem a permissão, vai para a tela "Sem acesso" (em vez da
+ * página de erro). Ações que gravam usam exigirPermissao, que interrompe com erro.
+ */
+export async function exigirPermissaoTela(chave: Permissao): Promise<Sessao> {
+  const s = await exigirSessao();
+  if (!pode(s.permissoes, chave)) redirect('/sem-acesso');
   return s;
 }
 

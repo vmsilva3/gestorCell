@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatarCnpj, pode, PERMISSOES, type Permissao } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
 import { NUMERACOES } from '@/lib/configuracoes/regras.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
@@ -10,7 +10,7 @@ import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes() {
-  const s = await exigirPermissao('config.loja');
+  const s = await exigirPermissaoTela('config.loja');
   const c = await comEmpresa(contexto(s), (tx) => lerConfiguracoes(tx));
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const todas = Object.keys(PERMISSOES) as Permissao[];
