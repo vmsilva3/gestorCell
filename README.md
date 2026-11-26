@@ -5,8 +5,8 @@ assistência técnica, financeiro e cotação de fornecedores.
 
 | | |
 |---|---|
-| Estado | Etapa 1b em andamento: base da aplicação web (Next.js). |
-| Stack | TypeScript, Supabase (PostgreSQL com RLS, login, arquivos), Next.js a partir da etapa 1b |
+| Estado | Etapa 1b entregue (`v0.2.0`): aplicação web no ar em https://gestorcell.vercel.app |
+| Stack | TypeScript, Next.js 16 na Vercel, Supabase (PostgreSQL com RLS, login, arquivos) |
 | Roadmap | [docs/roadmap.md](docs/roadmap.md) |
 | Decisões | [docs/decisoes](docs/decisoes) |
 

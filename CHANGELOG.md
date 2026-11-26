@@ -5,6 +5,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.2.0] — Etapa 1b: aplicação web
+
+No ar em https://gestorcell.vercel.app (Vercel, região São Paulo).
+
 ### Adicionado
 
 - `apps/web`: base da aplicação em Next.js 16 (App Router), React 19 e
