@@ -29,6 +29,9 @@ test('motivo da baixa: padrão obrigatório, observação opcional e limpa', () 
   assert.equal(montarMotivoBaixa('Roubo', ''), 'Roubo');
   assert.throws(() => montarMotivoBaixa('Qualquer', 'x'), (e: unknown) => e instanceof ErroDominio && e.codigo === 'BAIXA_SEM_MOTIVO');
   assert.equal(montarMotivoBaixa('Balanço', 'a'.repeat(400)).length, 'Balanço: '.length + 300);
+  // lista da loja
+  assert.equal(montarMotivoBaixa('Garantia', '', ['Garantia', 'Perda']), 'Garantia');
+  assert.throws(() => montarMotivoBaixa('Roubo', '', ['Garantia', 'Perda']), ErroDominio);
 });
 
 test('preço novo', () => {

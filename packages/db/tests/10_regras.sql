@@ -253,4 +253,24 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '15. listas editáveis: loja nasce com os padrões, e cada loja só vê as suas'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM lista_opcao WHERE tipo = 'motivo_baixa') <> 5
+     OR (SELECT count(*) FROM lista_opcao WHERE tipo = 'origem_cliente') <> 7
+     OR (SELECT count(*) FROM lista_opcao WHERE tipo = 'defeito') <> 10 THEN
+    RAISE EXCEPTION 'empresa nova deveria nascer com as listas padrão';
+  END IF;
+  IF (SELECT count(DISTINCT empresa_id) FROM lista_opcao) <> 1 THEN
+    RAISE EXCEPTION 'empresa A enxergou listas de outra empresa';
+  END IF;
+  INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (empresa_atual(), 'defeito', 'Wi-Fi');
+  PERFORM teste_esperar_erro($q$INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (empresa_atual(), 'defeito', 'wi-fi')$q$, 'lista_opcao_nome');
+  PERFORM teste_esperar_erro($q$INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (empresa_atual(), 'cor', 'Azul')$q$, 'lista_opcao_tipo_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (%L, 'defeito', 'X')$q$, current_setting('teste.emp_b', true)), 'row-level security');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

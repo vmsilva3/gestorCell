@@ -24,10 +24,13 @@ export function lerStatusManual(atual: StatusItem, pedido: unknown): StatusItem 
   return para;
 }
 
-/** Motivo da baixa: um dos padrões, com observação opcional ("Perda: caiu na bancada"). */
-export function montarMotivoBaixa(motivo: unknown, observacao: unknown): string {
+/**
+ * Motivo da baixa: um dos motivos da lista da loja (Configurações › Listas),
+ * com observação opcional ("Perda: caiu na bancada").
+ */
+export function montarMotivoBaixa(motivo: unknown, observacao: unknown, permitidos: readonly string[] = MOTIVOS_BAIXA_PADRAO): string {
   const m = typeof motivo === 'string' ? motivo : '';
-  if (!(MOTIVOS_BAIXA_PADRAO as readonly string[]).includes(m)) {
+  if (!permitidos.includes(m)) {
     throw new ErroDominio('BAIXA_SEM_MOTIVO', 'Escolha o motivo da baixa.');
   }
   const obs = typeof observacao === 'string' ? observacao.replace(/\s+/g, ' ').trim().slice(0, 300) : '';

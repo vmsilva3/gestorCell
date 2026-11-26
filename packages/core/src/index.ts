@@ -8,3 +8,4 @@ export * from './entrada.ts';
 export * from './permissoes.ts';
 export * from './garantia.ts';
 export * from './documento.ts';
+export * from './listas.ts';

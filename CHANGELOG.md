@@ -10,6 +10,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - PWA: o GestorCell pode ser instalado na tela inicial do celular e do
   computador (manifesto, ícones gerados no build, ícone do iPhone). Sem cache
   offline de dados: tudo continua vindo do servidor.
+- Listas editáveis em Configurações: motivos de baixa, origens de cliente e
+  defeitos. Loja nova nasce com os padrões (migração 0010, igual ao core);
+  a baixa na Ficha usa os motivos da loja.
 
 ## [0.2.0] — Etapa 1b: aplicação web
 

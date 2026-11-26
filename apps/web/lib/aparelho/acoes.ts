@@ -5,6 +5,7 @@ import { ErroDominio, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado, type Transacao } from '@/lib/db/index.ts';
 import { alterarPreco, darBaixa, mudarSituacao, type Quem } from './ficha.ts';
+import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { lerPrecoNovo, lerStatusManual, montarMotivoBaixa } from './regras.ts';
 
 export interface EstadoAcao {
@@ -45,6 +46,8 @@ export async function alterarPrecoAcao(_a: EstadoAcao, form: FormData): Promise<
 }
 
 export async function darBaixaAcao(_a: EstadoAcao, form: FormData): Promise<EstadoAcao> {
-  return executar('estoque.baixa', form, 'Baixa registrada.', (tx, id, q) =>
-    darBaixa(tx, id, montarMotivoBaixa(form.get('motivo'), form.get('observacao')), q));
+  return executar('estoque.baixa', form, 'Baixa registrada.', async (tx, id, q) => {
+    const motivos = await opcoesAtivas(tx, 'motivo_baixa');
+    await darBaixa(tx, id, montarMotivoBaixa(form.get('motivo'), form.get('observacao'), motivos), q);
+  });
 }
