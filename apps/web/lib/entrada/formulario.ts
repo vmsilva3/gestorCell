@@ -1,0 +1,224 @@
+// Formulário da Entrada de aparelhos: o que vem do navegador (texto) vira
+// uma EntradaInformada do core, com cada problema apontado no campo certo.
+// O cálculo (rateio, dólar, preço sugerido, IMEIs) é do core: calcularEntrada.
+import {
+  CONDICOES, EntradaInvalida, calcularEntrada, lerReais, ErroDominio,
+  type Condicao, type EntradaCalculada, type ItemEntradaInformado, type ProblemaLinha,
+} from '@gestorcell/core';
+
+export interface LinhaFormulario {
+  modeloId: string;
+  imei: string;
+  serial: string;
+  condicao: string;
+  bateria: string;
+  custo: string;
+  preco: string;
+}
+
+export interface DadosFormulario {
+  tipo: string;
+  fornecedorId: string;
+  fornecedorNovo: string;
+  data: string;
+  moeda: string;
+  cotacao: string;
+  custosExtras: string;
+  margem: string;
+  statusInicial: string;
+  pagamento: string;
+  vencimento: string;
+  observacao: string;
+  itens: LinhaFormulario[];
+}
+
+export type TipoEntrada = 'compra' | 'ajuste';
+
+export interface EntradaPronta {
+  tipo: TipoEntrada;
+  fornecedor: { id: string } | { novo: string } | null;
+  data: string;
+  statusInicial: 'disponivel' | 'em_revisao';
+  pagamento: { vencimento: string; pagoEm: string | null } | null;
+  observacao: string | null;
+  calculada: EntradaCalculada;
+}
+
+export type Resultado = { ok: true; entrada: EntradaPronta } | { ok: false; problemas: ProblemaLinha[] };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+
+function dataValida(s: string): boolean {
+  if (!DATA.test(s)) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** "5,4321" → 54321 (reais por dólar com 4 casas, em inteiro). */
+export function lerCotacao(texto: string): number | null {
+  const m = /^(\d{1,3}),(\d{1,4})$|^(\d{1,3})$/.exec(texto.trim().replace('.', ','));
+  if (!m) return null;
+  const inteiro = Number(m[1] ?? m[3]);
+  const casas = (m[2] ?? '').padEnd(4, '0');
+  const v = inteiro * 10_000 + Number(casas);
+  return v > 0 ? v : null;
+}
+
+/** "22" ou "22,5" → pontos-base (2200, 2250). Margem de 0% a 90%. */
+export function lerMargem(texto: string): number | null {
+  const m = /^(\d{1,2})(?:,(\d{1,2}))?$/.exec(texto.trim().replace('%', '').replace('.', ','));
+  if (!m) return null;
+  const bps = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+  return bps <= 9000 ? bps : null;
+}
+
+function lerDinheiro(texto: string, linha: number, campo: string, problemas: ProblemaLinha[], obrigatorio: boolean): number | undefined {
+  if (!texto.trim()) {
+    if (obrigatorio) problemas.push({ linha, campo, codigo: 'VALOR_VAZIO', mensagem: 'Informe o valor.' });
+    return undefined;
+  }
+  try {
+    const v = lerReais(texto);
+    if (v < 0) {
+      problemas.push({ linha, campo, codigo: 'VALOR_NEGATIVO', mensagem: 'O valor não pode ser negativo.' });
+      return undefined;
+    }
+    return v;
+  } catch (e) {
+    if (!(e instanceof ErroDominio)) throw e;
+    problemas.push({ linha, campo, codigo: e.codigo, mensagem: e.message });
+    return undefined;
+  }
+}
+
+/**
+ * IMEIs colados ou bipados viram lista sem repetidos. Separa por linha,
+ * vírgula ou ponto e vírgula; espaços dentro de um IMEI (formato da
+ * etiqueta, "35 693803 564380 9") são ignorados. Uma linha com vários IMEIs
+ * só separados por espaço é dividida de 15 em 15 dígitos.
+ */
+export function separarImeis(texto: string): string[] {
+  const vistos = new Set<string>();
+  for (const parte of texto.split(/[\n\r,;]+/)) {
+    const so = parte.replace(/\D/g, '');
+    if (!so) continue;
+    if (so.length > 15 && so.length % 15 === 0) {
+      for (let i = 0; i < so.length; i += 15) vistos.add(so.slice(i, i + 15));
+    } else {
+      vistos.add(so);
+    }
+  }
+  return [...vistos];
+}
+
+export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
+  const problemas: ProblemaLinha[] = [];
+  const geral = (campo: string, codigo: string, mensagem: string) => problemas.push({ linha: 0, campo, codigo, mensagem });
+
+  const tipo: TipoEntrada | null = d.tipo === 'compra' || d.tipo === 'ajuste' ? d.tipo : null;
+  if (!tipo) geral('tipo', 'TIPO_INVALIDO', 'Escolha de onde vêm os aparelhos.');
+
+  let fornecedor: EntradaPronta['fornecedor'] = null;
+  if (tipo === 'compra') {
+    const novo = d.fornecedorNovo.replace(/\s+/g, ' ').trim();
+    if (d.fornecedorId && UUID.test(d.fornecedorId)) fornecedor = { id: d.fornecedorId };
+    else if (novo.length >= 2 && novo.length <= 160) fornecedor = { novo };
+    else geral('fornecedor', 'SEM_FORNECEDOR', 'Escolha o fornecedor ou digite o nome de um novo.');
+  }
+
+  if (!dataValida(d.data)) geral('data', 'DATA_INVALIDA', 'Informe a data da entrada.');
+  else if (d.data > hoje) geral('data', 'DATA_FUTURA', 'A data da entrada não pode ser depois de hoje.');
+
+  const moeda = d.moeda === 'USD' ? 'USD' : 'BRL';
+  const cotacao4 = moeda === 'USD' ? lerCotacao(d.cotacao) : null;
+  if (moeda === 'USD' && cotacao4 === null) geral('cotacao', 'COTACAO_INVALIDA', 'Informe a cotação do dólar, como 5,4321.');
+
+  const custosExtras = lerDinheiro(d.custosExtras, 0, 'custosExtras', problemas, false) ?? 0;
+  const margemAlvo = d.margem.trim() ? lerMargem(d.margem) : null;
+  if (d.margem.trim() && margemAlvo === null) geral('margem', 'MARGEM_INVALIDA', 'A margem vai de 0 a 90%, como 22 ou 22,5.');
+
+  const statusInicial = d.statusInicial === 'em_revisao' ? 'em_revisao' : 'disponivel';
+
+  let pagamento: EntradaPronta['pagamento'] = null;
+  if (tipo === 'compra') {
+    if (d.pagamento === 'prazo') {
+      if (!dataValida(d.vencimento)) geral('vencimento', 'VENCIMENTO_INVALIDO', 'Informe o vencimento da conta a pagar.');
+      else pagamento = { vencimento: d.vencimento, pagoEm: null };
+    } else if (dataValida(d.data)) {
+      pagamento = { vencimento: d.data, pagoEm: d.data };
+    }
+  }
+
+  const itens: ItemEntradaInformado[] = d.itens.map((l, i) => {
+    const linha = i + 1;
+    const condicao = (CONDICOES as readonly string[]).includes(l.condicao) ? (l.condicao as Condicao) : 'seminovo';
+    const bateriaTexto = l.bateria.replace('%', '').trim();
+    const bateria = bateriaTexto ? Number(bateriaTexto) : undefined;
+    // em dólar o custo digitado é em dólar; lerReais devolve centavos da moeda digitada
+    const custo = lerDinheiro(l.custo, linha, 'custo', problemas, true);
+    const preco = lerDinheiro(l.preco, linha, 'precoVenda', problemas, false);
+    return {
+      modeloId: l.modeloId.trim(),
+      ...(l.imei.trim() ? { imei1: l.imei } : {}),
+      ...(l.serial.trim() ? { serial: l.serial } : {}),
+      condicao,
+      ...(bateria !== undefined ? { bateria } : {}),
+      custo: custo ?? 0,
+      ...(preco !== undefined ? { precoVenda: preco } : {}),
+    };
+  });
+
+  let calculada: EntradaCalculada | null = null;
+  try {
+    calculada = calcularEntrada({
+      moeda,
+      ...(cotacao4 !== null ? { cotacao4 } : {}),
+      custosExtras,
+      ...(margemAlvo !== null ? { margemAlvo } : {}),
+      itens,
+    });
+  } catch (e) {
+    if (!(e instanceof EntradaInvalida)) throw e;
+    // problemas de custo já apontados por lerDinheiro não se repetem
+    for (const p of e.problemas) {
+      if (!problemas.some((q) => q.linha === p.linha && q.campo === p.campo)) problemas.push(p);
+    }
+  }
+
+  if (problemas.length > 0 || !calculada || !tipo) return { ok: false, problemas };
+  return {
+    ok: true,
+    entrada: {
+      tipo, fornecedor, data: d.data, statusInicial, pagamento,
+      observacao: d.observacao.trim().slice(0, 500) || null,
+      calculada,
+    },
+  };
+}
+
+/** Corpo da função registrar_entrada do banco. */
+export function paraRegistrarEntrada(e: EntradaPronta, lojaId: string, fornecedorId: string | null) {
+  return {
+    loja_id: lojaId,
+    tipo: e.tipo,
+    ...(fornecedorId ? { fornecedor_id: fornecedorId } : {}),
+    data: e.data,
+    custos_extras: e.calculada.custosExtras,
+    total: e.calculada.total,
+    status_inicial: e.statusInicial,
+    ...(e.observacao ? { observacao: e.observacao } : {}),
+    ...(e.pagamento ? { pagamento: { vencimento: e.pagamento.vencimento, ...(e.pagamento.pagoEm ? { pago_em: e.pagamento.pagoEm } : {}) } } : {}),
+    itens: e.calculada.itens.map((i) => ({
+      modelo_id: i.modeloId,
+      imei1: i.imei1,
+      imei2: i.imei2,
+      serial: i.serial,
+      condicao: i.condicao,
+      bateria: i.bateria,
+      custo: i.custo,
+      custo_extra: i.custoExtra,
+      preco: i.precoVenda,
+    })),
+  };
+}
