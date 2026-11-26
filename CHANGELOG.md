@@ -22,8 +22,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   quantidades de acessórios, folha A4 (6180, 30 por folha) ou térmica
   50 × 30 mm; atalhos depois da entrada, na ficha do aparelho e do produto.
 
+- Registro dos erros que acontecem no navegador das pessoas (tela "Algo deu
+  errado"): mensagem técnica, tela, navegador e idioma, sem dados da loja
+  (migração 0012; a aplicação só inclui, não lê).
+
 ### Alterado
 
+- O sistema pede ao navegador para não traduzir a página: a tradução
+  automática (Chrome, Edge) quebra telas feitas com React.
 - Migração nova vai para a produção depois do CI verde e antes do merge
   (o merge publica o código na hora).
 

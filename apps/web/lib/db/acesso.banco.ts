@@ -11,7 +11,7 @@ import { criarCliente } from './conexao.ts';
 
 // Uma conexão só: prova que o contexto de uma transação não sobra para a próxima.
 const sql = criarCliente(undefined, { max: 1 });
-const { comEmpresa, buscarSessao, criarEmpresa } = criarAcesso(sql);
+const { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente } = criarAcesso(sql);
 
 let a: ContextoBanco & { lojaId: string };
 let b: ContextoBanco & { lojaId: string };
@@ -152,4 +152,9 @@ test('criarEmpresa com o mesmo login duas vezes falha sem criar a segunda', asyn
     ErroBancoInesperado,
   );
   assert.equal((await buscarSessao(authId))?.empresaNome, 'Primeira (teste web)');
+});
+
+test('registra erro do navegador sem conseguir ler os registros', async () => {
+  await registrarErroCliente({ rota: '/entrar', mensagem: 'teste de erro', pilha: null, digest: null, navegador: 'Edg/131', idioma: 'pt-BR' });
+  await assert.rejects(sql`select count(*) from erro_cliente`, /permission denied/);
 });

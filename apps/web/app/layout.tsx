@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'GestorCell',
   description: 'Gestão para lojas de celular: estoque por IMEI, vendas, assistência e financeiro.',
   applicationName: 'GestorCell',
+  other: { google: 'notranslate' },
   appleWebApp: { capable: true, title: 'GestorCell', statusBarStyle: 'default' },
 };
 
@@ -20,7 +21,9 @@ export const viewport: Viewport = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={fonte.variable}>
+    // translate="no": o sistema é só em português, e a tradução automática do
+    // navegador (Chrome, Edge) altera a página por baixo do React e quebra a tela.
+    <html lang="pt-BR" translate="no" className={fonte.variable}>
       <body>{children}</body>
     </html>
   );

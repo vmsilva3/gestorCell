@@ -119,7 +119,13 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa };
+  /** Erro do navegador (tela "Algo deu errado"); a aplicação só inclui. */
+  async function registrarErroCliente(r: { rota: string; mensagem: string; pilha: string | null; digest: string | null; navegador: string | null; idioma: string | null }): Promise<void> {
+    await sql`insert into erro_cliente (rota, mensagem, pilha, digest, navegador, idioma)
+              values (${r.rota}, ${r.mensagem}, ${r.pilha}, ${r.digest}, ${r.navegador}, ${r.idioma})`;
+  }
+
+  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

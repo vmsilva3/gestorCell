@@ -1,11 +1,15 @@
 'use client';
 
+import { useEffect } from 'react';
+import { enviarErro } from '@/lib/erros/enviar.ts';
+
 import './globais.css';
 
 // Erro no layout raiz: substitui a página inteira, por isso tem html e body.
 export default function ErroGlobal({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { enviarErro(error); }, [error]);
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" translate="no">
       <body>
         <main className="cartao-entrada" role="alert">
           <h1>O GestorCell não conseguiu abrir</h1>
