@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test';
+import { emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
+
+// Senha só deste teste, num Supabase local descartável do CI.
+const SENHA = 'senha-do-teste-e2e-123';
+
+test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe', async ({ page, browser }, info) => {
+  const dono = emailUnico(`dono-${info.project.name}`);
+  const vendedora = emailUnico(`vendedora-${info.project.name}`);
+  const imei = imeiAleatorio();
+
+  await test.step('criar conta da loja', async () => {
+    await page.goto('/criar-conta');
+    await pronta(page);
+    await semRolagemLateral(page);
+    await page.getByLabel('Nome da loja').fill('Loja E2E');
+    await page.getByLabel('Seu nome').fill('Dona E2E');
+    await page.getByLabel('E-mail').fill(dono);
+    await page.getByLabel('Senha').fill(SENHA);
+    await page.getByRole('button', { name: 'Criar conta da loja' }).click();
+    await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  });
+
+  await test.step('confirmar o e-mail e criar a loja', async () => {
+    await page.goto(await linkDoEmail(dono));
+    await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
+    await pronta(page);
+    await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Criar minha loja' }).click();
+    await expect(page.getByRole('heading', { name: 'Bem-vindo, Dona' })).toBeVisible();
+    await expect(page.getByText('Começar a usar · 1 de 4')).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
+  await test.step('entrada de aparelhos', async () => {
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await semRolagemLateral(page);
+    await page.getByLabel('Fornecedor').fill('Fornecedor E2E');
+    await page.getByLabel('Frete e outros custos (R$)').fill('20,00');
+    await page.getByLabel('Modelo (catálogo)').fill('iPhone 13 128 GB Estelar');
+    await page.getByLabel('IMEI', { exact: true }).fill(imei);
+    await page.getByLabel('Bateria (%)').fill('90');
+    await page.getByLabel('Custo (R$)').fill('2.000,00');
+    await expect(page.getByText('R$ 2.020,00').first()).toBeVisible(); // total da prévia
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page).toHaveURL(/\/estoque\?entrada=1$/);
+    await expect(page.getByText('Entrada EN 000001 salva')).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
+  await test.step('buscar pelo IMEI e abrir a ficha', async () => {
+    await page.getByLabel('Buscar no estoque').fill(imei.slice(-6));
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page).toHaveURL(/busca=/);
+    const link = page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' });
+    await expect(link).toHaveCount(1);
+    await link.click();
+    await expect(page.getByRole('heading', { name: 'iPhone 13 128 GB Estelar' })).toBeVisible();
+    await expect(page.getByLabel(`IMEI ${imei}`)).toBeVisible();
+    await expect(page.getByText('Entrada EN 000001 · compra do fornecedor Fornecedor E2E')).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
+  await test.step('dados da loja com CNPJ alfanumérico', async () => {
+    await page.goto('/configuracoes');
+    await pronta(page);
+    await page.getByLabel('CNPJ').fill('12.ABC.345/01DE-35');
+    await page.getByRole('button', { name: 'Salvar dados da loja' }).click();
+    await expect(page.getByText('Dados da loja salvos.')).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
+  await test.step('convidar a vendedora', async () => {
+    await page.goto('/configuracoes/equipe');
+    await pronta(page);
+    await page.getByLabel('Nome').fill('Vendedora E2E');
+    await page.getByLabel('E-mail').fill(vendedora);
+    await page.getByLabel('Perfil').selectOption({ label: 'Vendedor' });
+    await page.getByRole('button', { name: 'Enviar convite' }).click();
+    await expect(page.getByText(`Convite enviado para ${vendedora}.`)).toBeVisible();
+    await expect(page.getByText('Convite enviado', { exact: true })).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
+  await test.step('a vendedora aceita, cria a senha e só vê o que pode', async () => {
+    const contexto = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const outra = await contexto.newPage();
+    await outra.goto(await linkDoEmail(vendedora));
+    await expect(outra.getByRole('heading', { name: 'Bem-vindo à Loja E2E' })).toBeVisible();
+    await pronta(outra);
+    await outra.getByLabel('Senha', { exact: true }).fill(SENHA);
+    await outra.getByLabel('Repita a senha').fill(SENHA);
+    await outra.getByRole('button', { name: 'Salvar senha e entrar' }).click();
+    await expect(outra.getByRole('heading', { name: 'Bem-vindo, Vendedora' })).toBeVisible();
+    await expect(outra.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
+    await outra.goto('/configuracoes');
+    await expect(outra.getByRole('heading', { name: 'Sem acesso a esta tela' })).toBeVisible();
+    await outra.goto('/estoque');
+    await expect(outra.getByRole('link', { name: 'iPhone 13 128 GB Estelar' })).toHaveCount(1);
+    // vendedor não vê custo nem margem
+    await expect(outra.getByRole('button', { name: /Mostrar custo/ })).toHaveCount(0);
+    await semRolagemLateral(outra);
+    await contexto.close();
+  });
+});

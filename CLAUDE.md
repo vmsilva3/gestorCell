@@ -38,7 +38,13 @@ pnpm test                   # testes do core (node --test, sem dependências)
 pnpm build                  # build de produção do apps/web
 pnpm dev                    # apps/web em http://localhost:3000
 PGHOST=... PGUSER=postgres PGPASSWORD=... pnpm test:db   # precisa de Postgres 17 (mesma versão do Supabase)
+pnpm --filter @gestorcell/web e2e   # Playwright; precisa do Supabase local (supabase start, Docker) e das variáveis do job e2e do CI
 ```
+
+Os testes de ponta a ponta rodam no job `e2e` do CI (ver `.github/workflows/ci.yml`):
+o Supabase local sobe pelo CLI com `supabase/config.toml`, recebe as nossas
+migrações e o usuário `gestorcell_web`, e o Playwright roda cada fluxo em
+celular, tablet e computador. Tela nova entra no fluxo de `apps/web/e2e/`.
 
 Use pnpm, não npm: o `apps/web` depende do core por `workspace:*`, que o npm
 não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo PR.
@@ -84,6 +90,6 @@ não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo P
 
 - `main` protegida; trabalho em `feat/...`, `fix/...`, `chore/...` com PR.
 - Commits convencionais em português: `feat(core): ...`, `fix(db): ...`.
-- Todo PR precisa do CI verde (tipos, testes do core, testes do banco).
+- Todo PR precisa do CI verde (tipos, testes, banco e ponta a ponta).
 - Versão semântica por etapa entregue (`v0.1.0` = etapa 1a), registrada no
   `CHANGELOG.md`. Tag só depois do CI verde.

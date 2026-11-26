@@ -1,0 +1,51 @@
+# Supabase LOCAL, só para os testes de ponta a ponta no CI (e2e).
+# Nada aqui vale para a produção; lá a configuração é feita no painel.
+# Espelha o que importa da produção: Postgres 17, confirmação de e-mail
+# ligada e a API de dados sem acesso às nossas tabelas (decisão 0003).
+project_id = "gestorcell"
+
+[api]
+enabled = true
+port = 54321
+# o schema public NÃO é exposto pela API automática
+schemas = ["graphql_public"]
+extra_search_path = ["extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/confirmar", "http://localhost:3000/auth/convite"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.rate_limit]
+email_sent = 1000
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true

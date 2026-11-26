@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { convidadorSupabase } from '@/lib/auth/admin.ts';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { listarEquipe, type SituacaoAuth } from '@/lib/equipe/dados.ts';
 import { motivoParaNaoGerenciar, podeAtribuirPerfil, ROTULO_SITUACAO, situacaoMembro } from '@/lib/equipe/regras.ts';
@@ -10,7 +10,7 @@ import { AcoesMembro, FormularioConvite } from './Formularios.tsx';
 export const metadata: Metadata = { title: 'Equipe · GestorCell' };
 
 export default async function Equipe() {
-  const s = await exigirPermissao('config.usuarios');
+  const s = await exigirPermissaoTela('config.usuarios');
   const { membros, perfis } = await comEmpresa(contexto(s), (tx) => listarEquipe(tx));
   const perfisQuePossoDar = perfis.filter((p) => podeAtribuirPerfil(s.permissoes, p.permissoes)).map((p) => ({ id: p.id, nome: p.nome }));
 

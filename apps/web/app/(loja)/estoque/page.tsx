@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { formatarReais, margemBps, pode, ROTULO_STATUS } from '@gestorcell/core';
 import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { consultarEstoque } from '@/lib/estoque/consulta.ts';
 import { enderecoEstoque, lerFiltros, POR_PAGINA, SITUACOES, type Situacao } from '@/lib/estoque/filtros.ts';
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Estoque · GestorCell' };
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function Estoque({ searchParams }: { searchParams: Params }) {
-  const s = await exigirPermissao('estoque.ver');
+  const s = await exigirPermissaoTela('estoque.ver');
   const brutos = await searchParams;
   const filtros = lerFiltros(brutos);
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
