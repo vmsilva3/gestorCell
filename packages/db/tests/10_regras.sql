@@ -319,4 +319,14 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '17. erro_cliente: a aplicação só inclui; não lê, não altera, não apaga'
+DO $$
+BEGIN
+  INSERT INTO erro_cliente (rota, mensagem, navegador, idioma) VALUES ('/entrar', 'teste', 'Edg/131', 'pt-BR');
+  PERFORM teste_esperar_erro($q$SELECT count(*) FROM erro_cliente$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$DELETE FROM erro_cliente$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE erro_cliente SET mensagem = 'x'$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$INSERT INTO erro_cliente (rota, mensagem) VALUES ('/', repeat('x', 1001))$q$, 'erro_cliente_mensagem_check');
+END $$;
+
 \echo 'ok: todos os testes do banco passaram'

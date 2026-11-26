@@ -2,7 +2,7 @@
 import { ErroDominio, pode, type Permissao } from '@gestorcell/core';
 
 /** Rotas que abrem sem login. Todo o resto exige sessão. */
-export const ROTAS_PUBLICAS = ['/entrar', '/criar-conta', '/auth/confirmar', '/auth/convite', '/esqueci-senha', '/api/saude'] as const;
+export const ROTAS_PUBLICAS = ['/entrar', '/criar-conta', '/auth/confirmar', '/auth/convite', '/esqueci-senha', '/api/saude', '/api/erro-cliente'] as const;
 
 export function ehRotaPublica(caminho: string): boolean {
   return ROTAS_PUBLICAS.some((r) => caminho === r || caminho.startsWith(`${r}/`));

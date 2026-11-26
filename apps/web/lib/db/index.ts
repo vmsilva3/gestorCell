@@ -24,3 +24,4 @@ export const comEmpresa: Acesso['comEmpresa'] = (contexto, fn) => obterAcesso().
 
 export const buscarSessao: Acesso['buscarSessao'] = (authId) => obterAcesso().buscarSessao(authId);
 export const criarEmpresa: Acesso['criarEmpresa'] = (dados) => obterAcesso().criarEmpresa(dados);
+export const registrarErroCliente: Acesso['registrarErroCliente'] = (r) => obterAcesso().registrarErroCliente(r);
