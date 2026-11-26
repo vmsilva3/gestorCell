@@ -72,6 +72,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('lista editável: novo motivo de baixa', async () => {
+    await page.getByLabel('Novo item em Motivos de baixa').fill('Garantia do fornecedor');
+    await page.getByRole('button', { name: 'Adicionar' }).first().click();
+    await expect(page.getByText('"Garantia do fornecedor" adicionado.')).toBeVisible();
+    await expect(page.locator('.lista-editavel').first().getByText('Garantia do fornecedor', { exact: true })).toBeVisible();
+  });
+
   await test.step('convidar a vendedora', async () => {
     await page.goto('/configuracoes/equipe');
     await pronta(page);
@@ -103,5 +110,18 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(outra.getByRole('button', { name: /Mostrar custo/ })).toHaveCount(0);
     await semRolagemLateral(outra);
     await contexto.close();
+  });
+
+  await test.step('baixa com o motivo novo da lista da loja', async () => {
+    await page.goto('/estoque');
+    await page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' }).click();
+    await pronta(page);
+    await page.getByRole('button', { name: 'Dar baixa (saiu sem venda)' }).click();
+    await page.getByLabel('Garantia do fornecedor').check();
+    await page.getByLabel('Observação').fill('voltou para troca');
+    await page.getByRole('button', { name: 'Registrar baixa' }).click();
+    await expect(page.locator('.faixa-aparelho')).toContainText('Baixado');
+    await expect(page.getByText('Motivo da baixa: Garantia do fornecedor: voltou para troca')).toBeVisible();
+    await semRolagemLateral(page);
   });
 });

@@ -13,7 +13,7 @@ BEGIN
   END IF;
   FOREACH t IN ARRAY ARRAY['empresa', 'loja', 'perfil', 'usuario', 'pessoa', 'contador', 'entrada',
                            'item_serializado', 'lancamento', 'movimento_estoque', 'auditoria',
-                           'marca', 'modelo', 'transicao_status']
+                           'marca', 'modelo', 'transicao_status', 'lista_opcao']
   LOOP
     PERFORM teste_esperar_erro(format('SELECT 1 FROM %I LIMIT 1', t), 'permission denied');
   END LOOP;
@@ -23,5 +23,6 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT registrar_entrada('{}')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT proximo_numero('venda')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT sessao_por_auth('auth|a')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT * FROM listas_padrao()$q$, 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'

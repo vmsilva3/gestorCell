@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { MOTIVOS_BAIXA_PADRAO, ROTULO_STATUS, type StatusItem } from '@gestorcell/core';
+import { ROTULO_STATUS, type StatusItem } from '@gestorcell/core';
 import { alterarPrecoAcao, darBaixaAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
 
 function Retorno({ estado }: { estado: EstadoAcao }) {
@@ -47,7 +47,7 @@ export function AlterarPreco({ id, atual }: { id: string; atual: string }) {
   );
 }
 
-export function DarBaixa({ id }: { id: string }) {
+export function DarBaixa({ id, motivos }: { id: string; motivos: string[] }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(darBaixaAcao, {});
   const [aberto, setAberto] = useState(false);
   if (!aberto && !estado.erro) {
@@ -58,7 +58,7 @@ export function DarBaixa({ id }: { id: string }) {
       <input type="hidden" name="id" value={id} />
       <fieldset className="campo">
         <legend>Motivo da baixa</legend>
-        {MOTIVOS_BAIXA_PADRAO.map((m) => (
+        {motivos.map((m) => (
           <label key={m} className="opcao"><input type="radio" name="motivo" value={m} required /> {m}</label>
         ))}
       </fieldset>

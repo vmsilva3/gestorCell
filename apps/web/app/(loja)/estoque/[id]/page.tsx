@@ -8,6 +8,7 @@ import { lerFicha } from '@/lib/aparelho/ficha.ts';
 import { podeDarBaixa, transicoesManuais } from '@/lib/aparelho/regras.ts';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
 import { AlterarPreco, DarBaixa, MudarSituacao } from './AcoesAparelho.tsx';
 
@@ -24,14 +25,16 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
   const s = await exigirPermissaoTela('estoque.ver');
   const { id } = await params;
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
-  const f = await comEmpresa(contexto(s), (tx) => lerFicha(tx, id, verCusto));
+  const podeBaixaPerfil = pode(s.permissoes, 'estoque.baixa');
+  const [f, motivos] = await comEmpresa(contexto(s), async (tx) =>
+    [await lerFicha(tx, id, verCusto), podeBaixaPerfil ? await opcoesAtivas(tx, 'motivo_baixa') : []] as const);
   if (!f) notFound();
 
   const nome = nomeAparelho({ nome: f.modelo, capacidade_gb: f.capacidadeGb, cor: f.cor });
   const custoTotal = f.custo === null ? null : f.custo + (f.custoExtra ?? 0);
   const podeEditar = pode(s.permissoes, 'estoque.editar');
   const opcoesSituacao = podeEditar ? transicoesManuais(f.status) : [];
-  const podeBaixa = pode(s.permissoes, 'estoque.baixa') && podeDarBaixa(f.status);
+  const podeBaixa = podeBaixaPerfil && podeDarBaixa(f.status);
   const precoAberto = podeEditar && f.status !== 'vendido' && f.status !== 'baixado';
   const detalhes = [
     f.imei2 ? `IMEI 2: ${formatarImei(f.imei2)}` : null,
@@ -88,7 +91,7 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
           {f.garantiaFim ? <p className="discreto">Garantia da loja até {dataHora(f.garantiaFim)}.</p> : null}
           {precoAberto ? <AlterarPreco id={f.id} atual={f.preco === null ? '' : formatarReais(f.preco).replace('R$ ', '')} /> : null}
           {opcoesSituacao.length > 0 ? <MudarSituacao id={f.id} opcoes={opcoesSituacao} /> : null}
-          {podeBaixa ? <DarBaixa id={f.id} /> : null}
+          {podeBaixa ? <DarBaixa id={f.id} motivos={motivos} /> : null}
         </section>
       </div>
     </>

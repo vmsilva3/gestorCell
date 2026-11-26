@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarCnpj, pode, PERMISSOES, type Permissao } from '@gestorcell/core';
+import { formatarCnpj, pode, PERMISSOES, ROTULO_LISTA, TIPOS_LISTA, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
 import { NUMERACOES } from '@/lib/configuracoes/regras.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { lerListas } from '@/lib/listas/dados.ts';
+import { ListaEditavel } from './Listas.tsx';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes() {
   const s = await exigirPermissaoTela('config.loja');
-  const c = await comEmpresa(contexto(s), (tx) => lerConfiguracoes(tx));
+  const [c, listas] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx)] as const);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const todas = Object.keys(PERMISSOES) as Permissao[];
 
@@ -19,7 +21,7 @@ export default async function Configuracoes() {
     <div className="pagina">
       <header className="cabecalho-pagina">
         <h1>Configurações</h1>
-        <p className="discreto">Dados da loja, numeração e perfis de acesso.</p>
+        <p className="discreto">Dados da loja, numeração, listas e perfis de acesso.</p>
       </header>
 
       <section className="painel" aria-labelledby="t-dados">
@@ -34,6 +36,16 @@ export default async function Configuracoes() {
         <div className="grade-numeracao">
           {NUMERACOES.map((n) => (
             <FormularioNumeracao key={n.chave} chave={n.chave} rotulo={n.rotulo} prefixo={n.prefixo} proximo={c.numeracao[n.chave]} />
+          ))}
+        </div>
+      </section>
+
+      <section className="painel" aria-labelledby="t-listas">
+        <h2 id="t-listas">Listas</h2>
+        <p className="discreto">Opções que aparecem nas telas. Desativar esconde das telas novas e mantém o histórico.</p>
+        <div className="grade-listas">
+          {TIPOS_LISTA.map((t) => (
+            <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} />
           ))}
         </div>
       </section>
