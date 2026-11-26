@@ -120,7 +120,7 @@ function ListaAparelhos({ itens, verCusto }: { itens: Itens; verCusto: boolean }
         <tbody>
           {itens.map((i) => (
             <tr key={i.id}>
-              <td data-rotulo="Aparelho" className="forte">{nomeAparelho({ nome: i.modelo, capacidade_gb: i.capacidadeGb, cor: i.cor })}</td>
+              <td data-rotulo="Aparelho" className="forte"><Link href={`/estoque/${i.id}`} className="link-aparelho">{nomeAparelho({ nome: i.modelo, capacidade_gb: i.capacidadeGb, cor: i.cor })}</Link></td>
               <td data-rotulo="IMEI"><EtiquetaImei imei={i.imei1} serial={i.serial} /></td>
               <td data-rotulo="Condição">{ROTULO_CONDICAO[i.condicao] ?? i.condicao}</td>
               <td data-rotulo="Bateria" className="direita numero">{i.bateria === null ? '—' : `${i.bateria}%`}</td>
