@@ -69,6 +69,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   quem tem mais permissões. Telas de aceitar convite e criar senha.
 - "Esqueci minha senha" na tela Entrar, sem revelar quais e-mails têm conta.
 
+- Testes de ponta a ponta (Playwright) no CI contra um Supabase local
+  (banco, login e caixa de e-mail): criar conta, confirmar pelo e-mail,
+  criar a loja, entrada, busca por IMEI e ficha, CNPJ alfanumérico, convite
+  e aceite da vendedora e conferência de permissões, em celular (375),
+  tablet (768) e computador (1280), checando rolagem lateral em toda tela.
+- Tela "Sem acesso" quando o perfil abre uma página que não pode ver.
+
 ### Corrigido
 
 - Valores sensíveis (custo, margem) ficam ocultos por padrão em qualquer
