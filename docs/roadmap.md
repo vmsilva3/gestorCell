@@ -10,18 +10,22 @@ Cada etapa sai em PR próprio, com CI verde, e vira uma versão no CHANGELOG.
     entrada atômica, contas a pagar, numeração e auditoria
   - CI no GitHub Actions
 - [x] **Infra Supabase** (`v0.1.1`): decisão 0003, API pública fechada, backup diário
-- [ ] **1b · Aplicação web**
-  - Next.js (App Router) + TypeScript, PWA
+- [x] **1b · Aplicação web** (`v0.2.0`), no ar em https://gestorcell.vercel.app
+  - Next.js (App Router) + TypeScript
   - login com Supabase Auth e cadastro da loja (chama `criar_empresa` com `PERFIS_PADRAO`)
   - camada de acesso ao banco que sempre abre transação com `app.empresa_id`
   - checagem de permissão no servidor em toda ação
   - telas: Primeiro acesso, Estoque (lista, filtros, busca por IMEI),
     Entrada de aparelhos (tela única), Ficha do aparelho, Configurações
     (usuários e permissões, listas e numeração)
-  - testes de ponta a ponta (Playwright) dos fluxos de entrada e busca
+  - testes de ponta a ponta (Playwright) dos fluxos de entrada e busca, em
+    celular, tablet e computador
+  - também entrou: equipe com convite por e-mail, CNPJ alfanumérico
 - [ ] **1c · Estoque completo**
-  - acessórios e peças por quantidade, etiquetas, inventário, baixa,
+  - acessórios e peças por quantidade, etiquetas, inventário,
     importação por planilha, apagar dados de exemplo, fotos no Supabase Storage
+  - ficou da 1b: PWA (instalar no celular) e listas editáveis (origens de
+    cliente, motivos de baixa, defeitos)
 
 ## Etapa 2 — Vender
 
