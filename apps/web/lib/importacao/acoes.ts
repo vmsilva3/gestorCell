@@ -1,8 +1,11 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+import { ErroDominio } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
-import { limparMapa, salvarMapa } from './dados.ts';
+import { CAMPOS_PRODUTO, importarProdutos, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
+import { conferirProdutos } from './produtos.ts';
 
 /** Guarda o mapa de colunas e modelos da planilha de aparelhos para a próxima importação. */
 export async function salvarMapaAparelhosAcao(mapa: unknown): Promise<{ ok: boolean }> {
@@ -13,6 +16,33 @@ export async function salvarMapaAparelhosAcao(mapa: unknown): Promise<{ ok: bool
   } catch (e) {
     // não guardar o mapa não impede a entrada: só não fica lembrado
     if (e instanceof ErroBancoInesperado) { console.error(e.cause); return { ok: false }; }
+    throw e;
+  }
+}
+
+export type RespostaImportacaoProdutos =
+  | { ok: true; criados: number; comEntrada: number; semMudanca: number }
+  | { ok: false; erro?: string; problemas?: { origem: number; mensagem: string }[] };
+
+/** Confere de novo no servidor e grava tudo numa transação: ou entram todas as linhas, ou nenhuma. */
+export async function importarProdutosAcao(linhas: unknown, colunas: unknown): Promise<RespostaImportacaoProdutos> {
+  const s = await exigirPermissao('estoque.entrada');
+  const limpas = limparLinhasProdutos(linhas);
+  if (limpas.length === 0) return { ok: false, erro: 'Nenhuma linha para importar.' };
+  const { prontos, problemas } = conferirProdutos(limpas);
+  if (problemas.length > 0) return { ok: false, problemas };
+  try {
+    const r = await comEmpresa(contexto(s), async (tx) => {
+      const resumo = await importarProdutos(tx, prontos, { empresaId: s.empresaId, usuarioId: s.usuarioId });
+      const mapa = await limparMapa(tx, { colunas, modelos: {} }, CAMPOS_PRODUTO);
+      await salvarMapa(tx, 'produtos', mapa, s.empresaId);
+      return resumo;
+    });
+    revalidatePath('/estoque/produtos');
+    return { ok: true, ...r };
+  } catch (e) {
+    if (e instanceof ErroDominio) return { ok: false, erro: e.message };
+    if (e instanceof ErroBancoInesperado) { console.error(e.cause); return { ok: false, erro: e.message }; }
     throw e;
   }
 }

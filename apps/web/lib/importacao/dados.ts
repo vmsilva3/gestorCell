@@ -1,6 +1,9 @@
 // Mapa da importação por planilha, na transação do comEmpresa.
 import type { Transacao } from '../db/acesso.ts';
+import { ErroDominio } from '@gestorcell/core';
+import { criarProduto, movimentar, type Quem } from '../produtos/dados.ts';
 import { CAMPOS_APARELHO, type MapaSalvo } from './aparelhos.ts';
+import { CAMPOS_PRODUTO, LIMITE_PRODUTOS, type LinhaProdutoPlanilha, type ProdutoPronto } from './produtos.ts';
 
 export type TipoImportacao = 'entrada_aparelhos' | 'produtos';
 
@@ -14,11 +17,11 @@ export async function lerMapa(tx: Transacao, tipo: TipoImportacao): Promise<Mapa
 }
 
 /** Só aceita campos conhecidos, textos curtos e modelos que existem no catálogo. */
-export async function limparMapa(tx: Transacao, bruto: unknown): Promise<MapaSalvo> {
+export async function limparMapa(tx: Transacao, bruto: unknown, campos: readonly string[] = CAMPOS_APARELHO): Promise<MapaSalvo> {
   const b = (typeof bruto === 'object' && bruto !== null ? bruto : {}) as { colunas?: unknown; modelos?: unknown };
-  const colunas: MapaSalvo['colunas'] = {};
+  const colunas: Record<string, string> = {};
   if (typeof b.colunas === 'object' && b.colunas !== null) {
-    for (const campo of CAMPOS_APARELHO) {
+    for (const campo of campos) {
       const v = (b.colunas as Record<string, unknown>)[campo];
       if (typeof v === 'string' && v.length >= 1 && v.length <= 80) colunas[campo] = v;
     }
@@ -33,7 +36,7 @@ export async function limparMapa(tx: Transacao, bruto: unknown): Promise<MapaSal
   const existentes = ids.length === 0 ? new Set<string>()
     : new Set((await tx<{ id: string }[]>`select id from modelo where id = any(${ids}::text[])`).map((r) => r.id));
   const modelos = Object.fromEntries(pares.filter(([, v]) => existentes.has(v)));
-  return { colunas, modelos };
+  return { colunas: colunas as MapaSalvo['colunas'], modelos };
 }
 
 /**
@@ -41,7 +44,7 @@ export async function limparMapa(tx: Transacao, bruto: unknown): Promise<MapaSal
  * desta importação ficam e os antigos completam até o limite (o jsonb não
  * guarda a ordem das chaves, então não dá para saber qual antigo é o mais velho).
  */
-export async function salvarMapa(tx: Transacao, tipo: TipoImportacao, novo: MapaSalvo, empresaId: string): Promise<void> {
+export async function salvarMapa(tx: Transacao, tipo: TipoImportacao, novo: { colunas: Record<string, string>; modelos: Record<string, string> }, empresaId: string): Promise<void> {
   const antes = await lerMapa(tx, tipo);
   const novos = Object.entries(novo.modelos).slice(0, LIMITE_MODELOS_SALVOS);
   const chaves = new Set(novos.map(([k]) => k));
@@ -53,3 +56,65 @@ export async function salvarMapa(tx: Transacao, tipo: TipoImportacao, novo: Mapa
     on conflict (empresa_id, tipo) do update
        set colunas = excluded.colunas, modelos = excluded.modelos, atualizado_em = now()`;
 }
+
+// ---------------------------------------------------------------- acessórios
+
+/** Linhas vindas do navegador: tudo vira texto curto; o resto se confere em conferirProdutos. */
+export function limparLinhasProdutos(bruto: unknown): LinhaProdutoPlanilha[] {
+  if (!Array.isArray(bruto)) return [];
+  const texto = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : typeof v === 'number' ? String(v) : '');
+  return bruto.slice(0, LIMITE_PRODUTOS).map((x: unknown, i) => {
+    const o = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+    const origem = Number.isSafeInteger(o.origem) && (o.origem as number) > 0 ? (o.origem as number) : i + 2;
+    return {
+      origem, nome: texto(o.nome), codigoBarras: texto(o.codigoBarras), categoria: texto(o.categoria),
+      quantidade: texto(o.quantidade), custo: texto(o.custo), preco: texto(o.preco), estoqueMinimo: texto(o.estoqueMinimo),
+    };
+  });
+}
+
+export interface ResumoImportacaoProdutos {
+  criados: number;
+  /** Já existiam (mesmo código ou, sem código, mesmo nome) e receberam entrada. */
+  comEntrada: number;
+  /** Já existiam e a linha não trazia quantidade: nada mudou. */
+  semMudanca: number;
+}
+
+/**
+ * Grava tudo na MESMA transação: produto novo (com a primeira entrada, se a
+ * linha tiver quantidade) ou entrada no que já existe. Os dados do produto
+ * que já existe (nome, preço, mínimo) não mudam pela planilha.
+ */
+export async function importarProdutos(tx: Transacao, prontos: ProdutoPronto[], q: Quem): Promise<ResumoImportacaoProdutos> {
+  const codigos = prontos.map((p) => p.dados.codigoBarras).filter((c): c is string => c !== null);
+  const nomes = prontos.filter((p) => p.dados.codigoBarras === null).map((p) => p.dados.nome.toLowerCase());
+  const existentes = await tx<{ id: string; codigo: string | null; nome: string }[]>`
+    select id, codigo_barras as codigo, lower(nome) as nome from produto
+     where codigo_barras = any(${codigos}::text[]) or lower(nome) = any(${nomes}::text[])`;
+  const porCodigo = new Map(existentes.filter((e) => e.codigo).map((e) => [e.codigo!, e.id]));
+  const porNome = new Map(existentes.map((e) => [e.nome, e.id]));
+  const r: ResumoImportacaoProdutos = { criados: 0, comEntrada: 0, semMudanca: 0 };
+  for (const p of prontos) {
+    try {
+      const id = p.dados.codigoBarras ? porCodigo.get(p.dados.codigoBarras) : porNome.get(p.dados.nome.toLowerCase());
+      if (!id) {
+        await criarProduto(tx, p.dados, p.entrada, q);
+        r.criados++;
+      } else if (p.entrada) {
+        await movimentar(tx, id, { tipo: 'entrada', quantidade: p.entrada.quantidade, custoUnitario: p.entrada.custo, motivo: 'Importação de planilha' }, q);
+        r.comEntrada++;
+      } else {
+        r.semMudanca++;
+      }
+    } catch (e) {
+      if (e instanceof ErroDominio) throw new ErroDominio(e.codigo, `Linha ${p.origem}: ${e.message}`);
+      throw e;
+    }
+  }
+  await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
+           values (${q.empresaId}, ${q.usuarioId}, 'importar', 'produto', null, ${tx.json({ ...r })})`;
+  return r;
+}
+
+export { CAMPOS_PRODUTO };

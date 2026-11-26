@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { LIMITE_MODELOS_SALVOS, lerMapa, limparMapa, salvarMapa } from './dados.ts';
+import { LIMITE_MODELOS_SALVOS, importarProdutos, lerMapa, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
+import { conferirProdutos } from './produtos.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -52,4 +53,63 @@ test(`guarda no máximo ${LIMITE_MODELOS_SALVOS} textos de modelo, os desta impo
   const depois = await acesso.comEmpresa(outra, (tx) => lerMapa(tx, 'entrada_aparelhos'));
   assert.equal(Object.keys(depois!.modelos).length, LIMITE_MODELOS_SALVOS);
   assert.equal(depois!.modelos.novo, m!.id);
+});
+
+// ---------------------------------------------------------------- acessórios
+
+const linha = (origem: number, o: Partial<Record<'nome' | 'codigoBarras' | 'categoria' | 'quantidade' | 'custo' | 'preco' | 'estoqueMinimo', string>>) => ({
+  origem, nome: '', codigoBarras: '', categoria: '', quantidade: '', custo: '', preco: '', estoqueMinimo: '', ...o,
+});
+
+test('importa acessórios: cria os novos, dá entrada nos que já existem e não mexe nos sem quantidade', async () => {
+  const q = { empresaId: ctx.empresaId, usuarioId: ctx.usuarioId };
+  const primeira = conferirProdutos([
+    linha(2, { nome: 'Capinha iPhone 13', codigoBarras: '7891234567895', quantidade: '10', custo: '10,00', preco: '49,90', estoqueMinimo: '3' }),
+    linha(3, { nome: 'Película 3D', quantidade: '20', custo: '2,50' }),
+    linha(4, { nome: 'Cabo USB-C', preco: '29,90' }),
+  ]);
+  assert.deepEqual(primeira.problemas, []);
+  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => importarProdutos(tx, primeira.prontos, q)), { criados: 3, comEntrada: 0, semMudanca: 0 });
+
+  const segunda = conferirProdutos([
+    linha(2, { nome: 'Capinha (nome diferente)', codigoBarras: '7891234567895', quantidade: '5', custo: '13,00', preco: '99,00' }),
+    linha(3, { nome: 'película 3d', quantidade: '5', custo: '2,50' }),
+    linha(4, { nome: 'Cabo USB-C' }),
+    linha(5, { nome: 'Fonte 20W', quantidade: '2', custo: '30,00' }),
+  ]);
+  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => importarProdutos(tx, segunda.prontos, q)), { criados: 1, comEntrada: 2, semMudanca: 1 });
+
+  const produtos = await acesso.comEmpresa(ctx, (tx) => tx<{ nome: string; preco: number | null; saldo: number; custo: number }[]>`
+    select p.nome, p.preco, p.custo_medio as custo, coalesce((select sum(quantidade) from produto_saldo s where s.produto_id = p.id), 0)::int as saldo
+      from produto p order by p.nome`);
+  assert.deepEqual([...produtos], [
+    { nome: 'Cabo USB-C', preco: 2990, custo: 0, saldo: 0 },
+    // nome e preço do cadastro ficam; saldo soma e custo médio pondera (10 × 10,00 + 5 × 13,00) / 15
+    { nome: 'Capinha iPhone 13', preco: 4990, custo: 1100, saldo: 15 },
+    { nome: 'Fonte 20W', preco: null, custo: 3000, saldo: 2 },
+    { nome: 'Película 3D', preco: null, custo: 250, saldo: 25 },
+  ]);
+  const daOutra = await acesso.comEmpresa(outra, (tx) => tx`select 1 from produto`);
+  assert.equal(daOutra.length, 0);
+});
+
+test('importação de acessórios é tudo ou nada: erro numa linha desfaz as outras e diz a linha', async () => {
+  const q = { empresaId: outra.empresaId, usuarioId: outra.usuarioId };
+  // o servidor sempre confere antes (conferirProdutos barra repetidos); aqui o lote vem montado à mão
+  // para provar que um erro no meio desfaz o que já tinha sido gravado e aponta a linha
+  const [a] = conferirProdutos([linha(2, { nome: 'Novo A', codigoBarras: 'LOTE-1', quantidade: '1', custo: '1,00' })]).prontos;
+  const [b] = conferirProdutos([linha(9, { nome: 'Novo B', codigoBarras: 'LOTE-1' })]).prontos;
+  const lote = [a!, b!];
+  await assert.rejects(acesso.comEmpresa(outra, (tx) => importarProdutos(tx, lote, q)), (e: unknown) => e instanceof Error && /^Linha 9: /.test(e.message));
+  const nomes = await acesso.comEmpresa(outra, (tx) => tx<{ nome: string }[]>`select nome from produto order by nome`);
+  assert.deepEqual(nomes.map((n) => n.nome), []);
+});
+
+test('linhas do navegador viram texto curto', () => {
+  const l = limparLinhasProdutos([{ origem: 3, nome: 'x'.repeat(500), quantidade: 7, custo: { a: 1 } }, 'lixo']);
+  assert.equal(l[0]!.nome.length, 200);
+  assert.equal(l[0]!.quantidade, '7');
+  assert.equal(l[0]!.custo, '');
+  assert.equal(l[1]!.origem, 3);
+  assert.deepEqual(limparLinhasProdutos('nada'), []);
 });
