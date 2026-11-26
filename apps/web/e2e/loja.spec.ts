@@ -212,4 +212,43 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: 'Capinha iPhone 13' }).click();
     await expect(page.getByText('Saldo: 4')).toBeVisible();
   });
+
+  await test.step('importar aparelhos de planilha: colunas, modelo escolhido uma vez e lembrado', async () => {
+    const [a, b, c] = [imeiAleatorio(), imeiAleatorio(), imeiAleatorio()];
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByRole('button', { name: 'Importar de uma planilha (Excel ou CSV)' }).click();
+    // arquivo CSV como o Excel salva em português (ponto e vírgula), com título antes do cabeçalho
+    await page.getByLabel('Arquivo da planilha (.xlsx ou .csv)').setInputFiles({
+      name: 'fornecedor.csv', mimeType: 'text/csv',
+      buffer: Buffer.from(`Lista de novembro;;;\nAparelho;GB;Cor;IMEI;Valor\niPhone 13;128;Estelar;${a};2.100,00\niPhone 13;128;Midnight;${b};2.200,00\nTotal;;;;4.300,00\n`),
+    });
+    await expect(page.getByLabel('Coluna da planilha: IMEI')).toHaveValue('3');
+    await expect(page.getByLabel('Coluna da planilha: Custo')).toHaveValue('4');
+    await expect(page.getByText('Sem IMEI nem número de série, ficam de fora: linha 5.')).toBeVisible();
+    await page.getByLabel('“iPhone 13 128 GB Midnight” (1 aparelho)').fill('iPhone 13 128 GB Meia-noite');
+    await expect(page.getByText('2 aparelhos prontos para a entrada.')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Adicionar 2 aparelhos à entrada' }).click();
+    await expect(page.locator('#modelo-0')).toHaveValue('iPhone 13 128 GB Estelar');
+    await expect(page.locator('#modelo-1')).toHaveValue('iPhone 13 128 GB Meia-noite');
+    await expect(page.locator('#imei-1')).toHaveValue(b);
+    await expect(page.locator('#custo-1')).toHaveValue('2.200,00');
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page).toHaveURL(/\/estoque\?entrada=2$/);
+    await expect(page.getByText(/Entrada EN \d+ salva/)).toBeVisible();
+
+    // segunda planilha do mesmo fornecedor, colada: colunas e modelo já lembrados
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByRole('button', { name: 'Importar de uma planilha (Excel ou CSV)' }).click();
+    await page.getByLabel('Ou cole as células copiadas da planilha').fill(`Aparelho\tGB\tCor\tIMEI\tValor\niPhone 13\t128\tMidnight\t${c}\t2.250,00`);
+    await page.getByRole('button', { name: 'Ler células coladas' }).click();
+    await expect(page.getByText('1 aparelho pronto para a entrada.')).toBeVisible();
+    await expect(page.getByText('Modelos que não achei no catálogo')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Adicionar 1 aparelho à entrada' }).click();
+    await expect(page.locator('#modelo-0')).toHaveValue('iPhone 13 128 GB Meia-noite');
+  });
 });

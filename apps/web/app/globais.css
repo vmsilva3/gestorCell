@@ -326,3 +326,11 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
   .formulario-bipar { grid-template-columns: minmax(0, 1fr) 96px; }
   .formulario-bipar .botao-principal { grid-column: 1 / -1; }
 }
+
+/* Importação por planilha (Entrada de aparelhos) */
+.importar-planilha { margin-bottom: 16px; }
+.painel-importar { margin-top: 12px; padding: 16px; border: 1px dashed var(--linha); border-radius: 10px; display: grid; gap: 12px; }
+.painel-importar .titulo-secao { margin: 0; font-size: 16px; }
+.grade-mapa { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
+.modelos-planilha { display: grid; gap: 8px; }
+.previa-importacao { display: grid; gap: 6px; }
