@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 25/11/2026. Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 26/11/2026. Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -13,7 +13,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 4. Etapa 1a entregue: núcleo de regras (`packages/core`) e banco
    (`packages/db`), com CI.
 5. Infraestrutura no Supabase decidida e aplicada (decisão 0003).
-6. Etapa 1b em andamento: partes 1 a 4 entregues (PRs #6 a #12).
+6. Etapa 1b em andamento: partes 1 a 4 e telas 5a a 5c entregues (PRs #6 a #17).
 
 ## O que está pronto
 
@@ -21,7 +21,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 |---|---|
 | `packages/core` | Dinheiro, IMEI, taxas e calculadora de cobrança, preço e margem, status do aparelho, cálculo de entrada, permissões, garantia. 40 testes. |
 | `packages/db` | Migrações 0001 a 0005, 12 grupos de testes (RLS, regras, API pública fechada, `search_path`). |
-| `apps/web` | Next.js 16 (App Router). `lib/db`: `comEmpresa` e `buscarSessao`, a única porta para o banco. `lib/auth`: login com e-mail e senha (Supabase Auth), `exigirSessao`, `exigirPermissao`. `lib/cadastro`: criar conta e loja. Telas: Entrar, Criar conta, Concluir cadastro e Início (provisório). |
+| `apps/web` | Next.js 16 (App Router). `lib/db`: `comEmpresa` e `buscarSessao`, a única porta para o banco. `lib/auth`: login com e-mail e senha (Supabase Auth), `exigirSessao`, `exigirPermissao`. `lib/cadastro`: criar conta e loja. Telas: Entrar, Criar conta, Concluir cadastro, Início ("Começar a usar"), Estoque (filtros, busca por IMEI) e Entrada de aparelhos. Casca com menu lateral e barra inferior no celular. |
 | CI | GitHub Actions com pnpm e lockfile: tipos, testes (53), build, testes do banco e testes de integração do `lib/db` em Postgres 17. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, 30 dias. Testado em 23/11 com sucesso. |
 | Produção | Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, região São Paulo (`sa-east-1`), Postgres 17, plano Free. |
@@ -62,11 +62,22 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 - `APP_URL` só é obrigatório em produção (link de confirmação do e-mail).
 - Os testes de integração do `lib/db` rodam pelo `pnpm test:db` (precisa de Postgres 17).
 
-## Próximo passo: etapa 1b, a partir da parte 5
+## Próximo passo: etapa 1b, a partir da parte 5d (Ficha do aparelho)
 
 Feito: 1. base do `apps/web` (PR #6) · 2. `comEmpresa` (PR #7) · 3. login e
 permissão no servidor, migrações 0006 a 0008 (PRs #8 a #10) · 4. cadastro da
-loja (PR #12).
+loja (PR #12) · aviso de configuração e páginas de erro (PR #14) · 5a. casca
+e Início (PR #15) · 5b. Estoque (PR #16) · 5c. Entrada de aparelhos (PR #17).
+
+Testado de ponta a ponta com a conta de teste `vitorsilva.m33+teste@gmail.com`
+(Loja Teste, na produção): cadastro com confirmação de e-mail (ligada no
+Supabase), login, Estoque e uma entrada real (EN 000002). A Loja Teste tem
+também a entrada EN 000001 com 2 aparelhos marcados como exemplo.
+
+Padrão das telas: regras puras em `lib/<tela>/*.ts` com teste; consulta que
+recebe a transação (`tx`) do `comEmpresa`, testada em `*.banco.ts` (o
+`db-test.sh` roda todos); página chama `exigirPermissao` e só então o banco.
+Tela nova entra no menu em `lib/menu.ts`; passo do Início em `lib/inicio/passos.ts`.
 
 Cuidados aprendidos: parâmetro `jsonb` vai com `sql.json(objeto)` (string
 num parâmetro `jsonb` é codificada de novo e chega como texto); resultado do
@@ -77,11 +88,9 @@ Antes de abrir o cadastro para lojas reais: `APP_URL` no deploy, liberar
 SMTP próprio (o e-mail padrão do Supabase manda poucas mensagens por hora).
 
 5. Telas, seguindo o protótipo e o sistema visual da especificação (seção 11):
-   Primeiro acesso (lista de boas-vindas do protótipo, em `/primeiro-acesso`),
-   Estoque (lista, filtros, busca por IMEI), Entrada de
-   aparelhos (tela única, `calcularEntrada` no core e `registrar_entrada` no
-   banco), Ficha do aparelho, Configurações (usuários e permissões, listas e
-   numeração).
+   Falta: Ficha do aparelho (5d) e Configurações: dados da loja, usuários e
+   permissões, listas e numeração (5e). Primeiro acesso, Estoque e Entrada
+   já estão prontos.
 6. Testes de ponta a ponta (Playwright) para cadastro, entrada e busca por
    IMEI; CI atualizado; deploy na Vercel (região `gru1`, perto do banco).
 7. Versão `v0.2.0` no CHANGELOG ao final.
