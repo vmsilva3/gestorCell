@@ -85,7 +85,12 @@ export default async function Produtos({ searchParams }: { searchParams: Params 
           <h1>Estoque</h1>
           <p className="discreto">Acessórios e peças por quantidade, com saldo e estoque mínimo.</p>
         </div>
-        {pode(s.permissoes, 'estoque.entrada') ? <Link href="/estoque/produtos/novo" className="botao-principal botao-pequeno">Novo produto</Link> : null}
+        {pode(s.permissoes, 'estoque.entrada') ? (
+          <div className="acoes-cabecalho">
+            <Link href="/estoque/produtos/importar" className="botao-neutro botao-pequeno">Importar planilha</Link>
+            <Link href="/estoque/produtos/novo" className="botao-principal botao-pequeno">Novo produto</Link>
+          </div>
+        ) : null}
       </header>
       <AbasEstoque atual="produtos" />
       {verCusto ? <ValoresSensiveis rotulo="custo">{lista}</ValoresSensiveis> : lista}

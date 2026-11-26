@@ -3,7 +3,13 @@
 // cada texto do fornecedor); o mapa fica salvo para as próximas.
 import type { LinhaFormulario } from '../entrada/formulario.ts';
 import { nomeAparelho } from '../formato.ts';
+import {
+  dinheiroDaPlanilha, mapaParaSalvar as mapaParaSalvarGenerico, normalizar, separarCabecalho as separarCabecalhoGenerico,
+  sugerirColunas as sugerirColunasGenerico, type Leitura, type Mapa, type Sinonimos,
+} from './colunas.ts';
 import type { Tabela } from './tabela.ts';
+
+export { dinheiroDaPlanilha, normalizar };
 
 export const LIMITE_APARELHOS = 500;
 
@@ -23,7 +29,7 @@ export const ROTULO_CAMPO: Readonly<Record<CampoAparelho, string>> = {
 };
 
 /** Coluna escolhida para cada campo (índice na tabela) ou null. */
-export type MapaColunas = Record<CampoAparelho, number | null>;
+export type MapaColunas = Mapa<CampoAparelho>;
 
 /** O que fica salvo: campo → cabeçalho normalizado, e texto normalizado → modelo. */
 export interface MapaSalvo {
@@ -33,19 +39,8 @@ export interface MapaSalvo {
 
 export interface ModeloCatalogo { id: string; nome: string; capacidadeGb: number | null; cor: string | null }
 
-/** Minúsculas, sem acento, só letras e números separados por um espaço; "128GB" → "128 gb". */
-export function normalizar(s: string): string {
-  return s
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/(\d)(gb|tb)\b/g, '$1 $2')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
 // Cabeçalhos comuns. A ordem decide quem fica com a coluna quando dois servem.
-const SINONIMOS: readonly [CampoAparelho, readonly string[], readonly string[]][] = [
-  // [campo, nomes exatos, trechos]
+const SINONIMOS: Sinonimos<CampoAparelho> = [
   ['imei', ['imei', 'imei 1', 'imei1'], ['imei']],
   ['serial', ['serial', 'sn', 's n', 'numero de serie', 'n serie', 'no serie', 'serie'], ['serial', 'serie']],
   ['preco', ['preco venda', 'preco de venda', 'venda', 'valor venda', 'valor de venda'], ['venda']],
@@ -57,77 +52,21 @@ const SINONIMOS: readonly [CampoAparelho, readonly string[], readonly string[]][
   ['modelo', ['modelo', 'aparelho', 'produto', 'descricao', 'item', 'nome', 'model', 'description'], ['modelo', 'aparelho', 'descricao', 'produto']],
 ];
 
-function campoDoCabecalho(c: string, livres: Set<CampoAparelho>): CampoAparelho | null {
-  const n = normalizar(c);
-  if (!n) return null;
-  for (const [campo, exatos] of SINONIMOS) if (livres.has(campo) && exatos.includes(n)) return campo;
-  for (const [campo, , trechos] of SINONIMOS) if (livres.has(campo) && trechos.some((t) => ` ${n} `.includes(` ${t}`))) return campo;
-  return null;
-}
+export type { Leitura };
 
-const vazio = (): MapaColunas => Object.fromEntries(CAMPOS_APARELHO.map((c) => [c, null])) as MapaColunas;
-
-/** Quantos cabeçalhos de uma linha parecem nomes de campo. */
-function pontosDeCabecalho(linha: string[]): number {
-  const livres = new Set<CampoAparelho>(CAMPOS_APARELHO);
-  let n = 0;
-  for (const c of linha) {
-    const campo = campoDoCabecalho(c, livres);
-    if (campo) { livres.delete(campo); n++; }
-  }
-  return n;
-}
-
-export interface Leitura {
-  /** Índice da linha de cabeçalho, ou -1 quando a planilha não tem. */
-  linhaCabecalho: number;
-  cabecalhos: string[];
-  dados: string[][];
-}
-
-/** Acha o cabeçalho nas 10 primeiras linhas (planilha de fornecedor costuma ter título antes). */
 export function separarCabecalho(t: Tabela): Leitura {
-  let melhor = -1;
-  let pontos = 0;
-  for (let i = 0; i < Math.min(10, t.length); i++) {
-    const p = pontosDeCabecalho(t[i]!);
-    if (p > pontos) { pontos = p; melhor = i; }
-  }
-  const largura = Math.max(0, ...t.map((l) => l.length));
-  const letra = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : `A${String.fromCharCode(65 + i - 26)}`);
-  const cabecalhos = Array.from({ length: largura }, (_, i) =>
-    (melhor >= 0 ? t[melhor]![i]?.trim() : '') || `Coluna ${letra(i)}`);
-  const dados = t.slice(melhor + 1).filter((l) => l.some((c) => c.trim() !== ''));
-  return { linhaCabecalho: melhor, cabecalhos, dados };
+  return separarCabecalhoGenerico(t, SINONIMOS);
 }
 
 /** Sugere as colunas: primeiro o mapa salvo, depois o nome do cabeçalho, depois o conteúdo (IMEI). */
 export function sugerirColunas(l: Leitura, salvo: MapaSalvo | null): MapaColunas {
-  const mapa = vazio();
-  const usadas = new Set<number>();
-  const normais = l.cabecalhos.map(normalizar);
-  if (salvo) {
-    for (const campo of CAMPOS_APARELHO) {
-      const alvo = salvo.colunas[campo];
-      const i = alvo ? normais.indexOf(alvo) : -1;
-      if (i >= 0 && !usadas.has(i)) { mapa[campo] = i; usadas.add(i); }
-    }
-  }
-  if (l.linhaCabecalho >= 0) {
-    const livres = new Set(CAMPOS_APARELHO.filter((c) => mapa[c] === null));
-    l.cabecalhos.forEach((c, i) => {
-      if (usadas.has(i)) return;
-      const campo = campoDoCabecalho(c, livres);
-      if (campo) { mapa[campo] = i; usadas.add(i); livres.delete(campo); }
-    });
-  }
+  const { mapa, usadas } = sugerirColunasGenerico(l, CAMPOS_APARELHO, SINONIMOS, salvo?.colunas ?? null);
   if (mapa.imei === null) {
-    const largura = l.cabecalhos.length;
-    for (let i = 0; i < largura; i++) {
+    for (let i = 0; i < l.cabecalhos.length; i++) {
       if (usadas.has(i)) continue;
       const valores = l.dados.map((d) => (d[i] ?? '').replace(/\D/g, '')).filter(Boolean);
       if (valores.length > 0 && valores.filter((v) => v.length === 15).length >= valores.length * 0.8) {
-        mapa.imei = i; usadas.add(i); break;
+        mapa.imei = i; break;
       }
     }
   }
@@ -136,15 +75,7 @@ export function sugerirColunas(l: Leitura, salvo: MapaSalvo | null): MapaColunas
 
 /** O que guardar do mapa atual (cabeçalhos normalizados). */
 export function mapaParaSalvar(l: Leitura, mapa: MapaColunas): MapaSalvo['colunas'] {
-  const r: MapaSalvo['colunas'] = {};
-  for (const campo of CAMPOS_APARELHO) {
-    const i = mapa[campo];
-    if (i !== null && l.linhaCabecalho >= 0) {
-      const n = normalizar(l.cabecalhos[i] ?? '');
-      if (n) r[campo] = n;
-    }
-  }
-  return r;
+  return mapaParaSalvarGenerico(l, CAMPOS_APARELHO, mapa);
 }
 
 // ---------------------------------------------------------------- modelos
@@ -206,14 +137,6 @@ function condicaoDe(t: string): string {
   if (/\b(semi|seminovo|vitrine|swap|cpo|recondicionado|like new)\b/.test(n)) return 'seminovo';
   if (/\b(usado|used)\b/.test(n)) return 'usado';
   return 'seminovo';
-}
-
-/** "R$ 3.500,00", "3500.5", "3500" → texto que o formulário entende ("3.500,00", "3500,5"). */
-export function dinheiroDaPlanilha(t: string): string {
-  const s = t.replace(/r\$|us\$|\$/gi, '').replace(/\s/g, '');
-  if (/^-?\d+\.\d{1,2}$/.test(s)) return s.replace('.', ',');
-  if (/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) return s.replace(/,/g, '').replace('.', ',');
-  return s;
 }
 
 function bateriaDe(t: string): string {

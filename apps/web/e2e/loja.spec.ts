@@ -251,4 +251,32 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Adicionar 1 aparelho à entrada' }).click();
     await expect(page.locator('#modelo-0')).toHaveValue('iPhone 13 128 GB Meia-noite');
   });
+
+  await test.step('importar acessórios de planilha: problema por linha, depois novo e entrada no que já existe', async () => {
+    await page.goto('/estoque/produtos');
+    await page.getByRole('link', { name: 'Importar planilha' }).click();
+    await expect(page.getByRole('heading', { name: 'Importar acessórios e peças' })).toBeVisible();
+    await pronta(page);
+    const arquivo = (cabo: string) => ({
+      name: 'estoque.csv', mimeType: 'text/csv',
+      buffer: Buffer.from(`Código;Produto;Qtd;Custo;Preço\n7891234567895;Capinha iPhone 13;6;12,00;\n;Película 3D;20;2,50;19,90\n;Cabo USB-C;${cabo};1,00;\n`),
+    });
+    await page.getByLabel('Arquivo da planilha (.xlsx ou .csv)').setInputFiles(arquivo('abc'));
+    await expect(page.getByText('Linha 4: Informe uma quantidade inteira de 1 a 99.999.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Importar \d+ produtos?$/ })).toBeDisabled();
+    await semRolagemLateral(page);
+
+    await page.getByRole('button', { name: 'Escolher outra planilha' }).click();
+    await page.getByLabel('Arquivo da planilha (.xlsx ou .csv)').setInputFiles(arquivo(''));
+    await expect(page.getByText('3 produtos prontos.')).toBeVisible();
+    await page.getByRole('button', { name: 'Importar 3 produtos' }).click();
+    await expect(page.getByText('Importação concluída.')).toBeVisible();
+    await expect(page.getByText('2 produtos novos cadastrados, 1 já existia e recebeu entrada.')).toBeVisible();
+
+    await page.goto('/estoque/produtos?busca=7891234567895');
+    await page.getByRole('link', { name: 'Capinha iPhone 13' }).click();
+    await expect(page.getByText('Saldo: 10')).toBeVisible();
+    await page.goto('/estoque/produtos?busca=Película');
+    await expect(page.getByRole('link', { name: 'Película 3D' })).toBeVisible();
+  });
 });

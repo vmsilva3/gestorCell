@@ -35,6 +35,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   pergunta só o que não souber; colunas e modelos escolhidos ficam lembrados
   para a próxima planilha (migração 0014). As linhas entram no formulário,
   que confere e salva como sempre. Sem dependência nova.
+- Importar acessórios e peças de planilha (Estoque › Acessórios e peças ›
+  Importar planilha): mesmo leitor de .xlsx, .csv e células coladas. Produto
+  novo é cadastrado (com a primeira entrada, se tiver quantidade e custo); o
+  que já existe pelo código de barras ou, sem código, pelo nome recebe a
+  quantidade como entrada, sem mudar o cadastro. Problemas apontados por
+  linha antes de gravar; tudo numa transação (entra tudo ou nada). As colunas
+  ficam lembradas.
 
 - Registro dos erros que acontecem no navegador das pessoas (tela "Algo deu
   errado"): mensagem técnica, tela, navegador e idioma, sem dados da loja
