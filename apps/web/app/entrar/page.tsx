@@ -19,6 +19,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         <p className="aviso" role="status">O link expirou ou já foi usado. Entre com seu e-mail e senha.</p>
       ) : null}
       <FormularioEntrar volta={destino} />
+      <p className="rodape-formulario"><Link href="/esqueci-senha">Esqueci minha senha</Link></p>
       <p className="rodape-formulario">Ainda não usa o GestorCell? <Link href="/criar-conta">Criar conta da loja</Link></p>
     </main>
   );
