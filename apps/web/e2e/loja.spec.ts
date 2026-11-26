@@ -224,8 +224,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       name: 'fornecedor.csv', mimeType: 'text/csv',
       buffer: Buffer.from(`Lista de novembro;;;\nAparelho;GB;Cor;IMEI;Valor\niPhone 13;128;Estelar;${a};2.100,00\niPhone 13;128;Midnight;${b};2.200,00\nTotal;;;;4.300,00\n`),
     });
-    await expect(page.getByLabel('IMEI', { exact: true })).toHaveValue('3');
-    await expect(page.getByLabel('Custo', { exact: true })).toHaveValue('4');
+    await expect(page.getByLabel('Coluna da planilha: IMEI')).toHaveValue('3');
+    await expect(page.getByLabel('Coluna da planilha: Custo')).toHaveValue('4');
     await expect(page.getByText('Sem IMEI nem número de série, ficam de fora: linha 5.')).toBeVisible();
     await page.getByLabel('“iPhone 13 128 GB Midnight” (1 aparelho)').fill('iPhone 13 128 GB Meia-noite');
     await expect(page.getByText('2 aparelhos prontos para a entrada.')).toBeVisible();

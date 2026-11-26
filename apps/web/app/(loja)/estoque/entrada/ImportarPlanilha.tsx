@@ -129,7 +129,7 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
               <div className="grade-campos grade-mapa">
                 {CAMPOS_APARELHO.map((campo: CampoAparelho) => (
                   <div className="campo" key={campo}>
-                    <label htmlFor={`coluna-${campo}`}>{ROTULO_CAMPO[campo]}</label>
+                    <label htmlFor={`coluna-${campo}`}><span className="visualmente-oculto">Coluna da planilha: </span>{ROTULO_CAMPO[campo]}</label>
                     <select id={`coluna-${campo}`} value={mapa?.[campo] ?? ''}
                       onChange={(e) => setMapa((m) => (m ? { ...m, [campo]: e.target.value === '' ? null : Number(e.target.value) } : m))}>
                       <option value="">— não tem —</option>
