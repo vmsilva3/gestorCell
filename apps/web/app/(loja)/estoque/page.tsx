@@ -1,0 +1,134 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { formatarReais, margemBps, pode, ROTULO_STATUS } from '@gestorcell/core';
+import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
+import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
+import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { comEmpresa } from '@/lib/db/index.ts';
+import { consultarEstoque } from '@/lib/estoque/consulta.ts';
+import { enderecoEstoque, lerFiltros, POR_PAGINA, SITUACOES, type Situacao } from '@/lib/estoque/filtros.ts';
+import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
+
+export const metadata: Metadata = { title: 'Estoque · GestorCell' };
+
+type Params = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function Estoque({ searchParams }: { searchParams: Params }) {
+  const s = await exigirPermissao('estoque.ver');
+  const brutos = await searchParams;
+  const filtros = lerFiltros(brutos);
+  const verCusto = pode(s.permissoes, 'dados.custo_lucro');
+  const { itens, total, resumo } = await comEmpresa(contexto(s), (tx) => consultarEstoque(tx, filtros, verCusto));
+  const textoBusca = typeof brutos.busca === 'string' ? brutos.busca.slice(0, 80) : '';
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const temFiltro = filtros.situacao !== 'estoque' || filtros.busca.tipo !== 'nenhuma';
+
+  const conteudo = (
+    <>
+      <section aria-label="Resumo do estoque" className="cartoes-resumo">
+        <div className="cartao-numero"><span className="discreto">Aparelhos disponíveis</span><strong className="numero">{resumo.disponiveis}</strong></div>
+        <div className="cartao-numero"><span className="discreto">Em estoque</span><strong className="numero">{resumo.emEstoque}</strong></div>
+        <div className="cartao-numero"><span className="discreto">Valor de venda</span><strong className="numero">{formatarReais(resumo.valorVenda)}</strong></div>
+        {verCusto ? (
+          <>
+            <div className="cartao-numero"><span className="discreto">Valor em custo</span><strong className="numero"><Sensivel>{formatarReais(resumo.valorCusto ?? 0)}</Sensivel></strong></div>
+            <div className="cartao-numero"><span className="discreto">Margem média</span><strong className="numero"><Sensivel>{resumo.margemMediaBps === null ? '—' : formatarPercentual(resumo.margemMediaBps)}</Sensivel></strong></div>
+          </>
+        ) : null}
+      </section>
+
+      <section className="painel" aria-labelledby="titulo-lista">
+        <h2 id="titulo-lista" className="visualmente-oculto">Aparelhos</h2>
+        <div className="barra-filtros">
+          <nav aria-label="Filtrar por situação" className="filtros-situacao">
+            {(Object.keys(SITUACOES) as Situacao[]).map((sit) => (
+              <Link key={sit} href={enderecoEstoque({ situacao: sit, busca: textoBusca })} className="pilula"
+                aria-current={sit === filtros.situacao ? 'page' : undefined}>
+                {SITUACOES[sit].rotulo}
+              </Link>
+            ))}
+          </nav>
+          <form role="search" action="/estoque" className="busca-estoque">
+            {filtros.situacao !== 'estoque' ? <input type="hidden" name="situacao" value={filtros.situacao} /> : null}
+            <label htmlFor="busca" className="visualmente-oculto">Buscar no estoque</label>
+            <input id="busca" name="busca" type="search" defaultValue={textoBusca} inputMode="search" autoComplete="off"
+              placeholder="IMEI, modelo, cor ou fornecedor" />
+            <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
+          </form>
+        </div>
+
+        <ListaAparelhos itens={itens} verCusto={verCusto} />
+
+        {itens.length === 0 ? (
+          <p className="estado-vazio">
+            {temFiltro ? 'Nenhum aparelho encontrado com esses filtros.' : 'Nenhum aparelho ainda. A entrada de aparelhos chega na próxima parte.'}
+          </p>
+        ) : (
+          <footer className="rodape-lista">
+            <span className="discreto numero">{total} {total === 1 ? 'aparelho' : 'aparelhos'}{paginas > 1 ? ` · página ${filtros.pagina} de ${paginas}` : ''}</span>
+            {paginas > 1 ? (
+              <span className="paginacao">
+                {filtros.pagina > 1 ? <Link href={enderecoEstoque({ situacao: filtros.situacao, busca: textoBusca, pagina: filtros.pagina - 1 })}>Anterior</Link> : null}
+                {filtros.pagina < paginas ? <Link href={enderecoEstoque({ situacao: filtros.situacao, busca: textoBusca, pagina: filtros.pagina + 1 })}>Próxima</Link> : null}
+              </span>
+            ) : null}
+          </footer>
+        )}
+      </section>
+    </>
+  );
+
+  return (
+    <div className="pagina">
+      <header className="cabecalho-pagina">
+        <h1>Estoque</h1>
+        <p className="discreto">Cada aparelho com seu IMEI, condição, preço e situação.</p>
+      </header>
+      {verCusto ? <ValoresSensiveis rotulo="custo e margem">{conteudo}</ValoresSensiveis> : conteudo}
+    </div>
+  );
+}
+
+type Itens = Awaited<ReturnType<typeof consultarEstoque>>['itens'];
+
+function ListaAparelhos({ itens, verCusto }: { itens: Itens; verCusto: boolean }) {
+  if (itens.length === 0) return null;
+  return (
+    <div className="tabela-rolavel">
+      <table className="tabela">
+        <thead>
+          <tr>
+            <th scope="col">Aparelho</th>
+            <th scope="col">IMEI</th>
+            <th scope="col">Condição</th>
+            <th scope="col" className="direita">Bateria</th>
+            <th scope="col">Fornecedor</th>
+            {verCusto ? <th scope="col" className="direita">Custo</th> : null}
+            <th scope="col" className="direita">Preço</th>
+            {verCusto ? <th scope="col" className="direita">Margem</th> : null}
+            <th scope="col">Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {itens.map((i) => (
+            <tr key={i.id}>
+              <td data-rotulo="Aparelho" className="forte">{nomeAparelho({ nome: i.modelo, capacidade_gb: i.capacidadeGb, cor: i.cor })}</td>
+              <td data-rotulo="IMEI"><EtiquetaImei imei={i.imei1} serial={i.serial} /></td>
+              <td data-rotulo="Condição">{ROTULO_CONDICAO[i.condicao] ?? i.condicao}</td>
+              <td data-rotulo="Bateria" className="direita numero">{i.bateria === null ? '—' : `${i.bateria}%`}</td>
+              <td data-rotulo="Fornecedor" className="discreto">{i.fornecedor ?? '—'}</td>
+              {verCusto ? <td data-rotulo="Custo" className="direita numero"><Sensivel>{i.custoTotal === null ? '—' : formatarReais(i.custoTotal)}</Sensivel></td> : null}
+              <td data-rotulo="Preço" className="direita numero forte">{i.preco === null ? 'Sem preço' : formatarReais(i.preco)}</td>
+              {verCusto ? (
+                <td data-rotulo="Margem" className="direita numero">
+                  <Sensivel>{i.preco === null || i.custoTotal === null ? '—' : formatarPercentual(margemBps(i.preco, i.custoTotal))}</Sensivel>
+                </td>
+              ) : null}
+              <td data-rotulo="Situação"><span className={`situacao situacao-${i.status}`}>{ROTULO_STATUS[i.status]}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -64,9 +64,9 @@ PGUSER="$ANON" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/20
 # da aplicação. Precisam das dependências instaladas (pnpm install). No CI,
 # EXIGIR_TESTES_WEB=1 faz a falta delas quebrar o teste em vez de pular.
 if [ -d apps/web/node_modules/postgres ]; then
-  echo "testes de integração do apps/web (lib/db)"
+  echo "testes de integração do apps/web (lib/**/*.banco.ts)"
   PGUSER="$APP" PGPASSWORD="$SENHA" PGDATABASE="$DB" \
-    node --experimental-strip-types --no-warnings --test apps/web/lib/db/*.banco.ts
+    node --experimental-strip-types --no-warnings --test $(find apps/web/lib -name '*.banco.ts' | sort)
 elif [ "${EXIGIR_TESTES_WEB:-0}" = "1" ]; then
   echo "faltam as dependências do apps/web: rode pnpm install antes" >&2
   exit 1
