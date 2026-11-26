@@ -48,7 +48,13 @@ export async function criarConta(_anterior: EstadoCriarConta, form: FormData): P
   if (temErros(erros)) return { erros, valores };
 
   const h = await headers();
-  const origem = origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));
+  let origem: string;
+  try {
+    origem = origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));
+  } catch (e) {
+    console.error(e);
+    return { erroGeral: 'O cadastro não está disponível agora por um problema de configuração. Avise o suporte.', valores };
+  }
   const supabase = await clienteAuth();
   const { data, error } = await supabase.auth.signUp({
     email: dados.email,
