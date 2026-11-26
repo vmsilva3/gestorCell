@@ -24,6 +24,9 @@ test('rotas públicas', () => {
   assert.ok(ehRotaPublica('/api/saude'));
   assert.ok(ehRotaPublica('/criar-conta'));
   assert.ok(ehRotaPublica('/auth/confirmar'));
+  assert.ok(ehRotaPublica('/auth/convite'));
+  assert.ok(ehRotaPublica('/esqueci-senha'));
+  assert.ok(!ehRotaPublica('/definir-senha'));
   assert.ok(!ehRotaPublica('/concluir-cadastro'));
   assert.ok(!ehRotaPublica('/'));
   assert.ok(!ehRotaPublica('/entrarx'));

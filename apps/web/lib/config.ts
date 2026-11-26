@@ -53,6 +53,10 @@ export function conferirConfig(env: Env): ProblemaConfig[] {
     }
   }
 
+  if (producao && !env.SUPABASE_SECRET_KEY?.trim()) {
+    problemas.push({ variavel: 'SUPABASE_SECRET_KEY', problema: 'não configurada (usada para convidar a equipe)' });
+  }
+
   const app = env.APP_URL?.trim();
   if (app) {
     if (!urlValida(app, ['https:', 'http:'])) {

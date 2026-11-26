@@ -83,9 +83,15 @@ Cuidados aprendidos: parâmetro `jsonb` vai com `sql.json(objeto)` (string
 num parâmetro `jsonb` é codificada de novo e chega como texto); resultado do
 driver é `Result`, não `Array` (use `[...linhas]` antes de `deepEqual`).
 
-Antes de abrir o cadastro para lojas reais: `APP_URL` no deploy, liberar
-`<APP_URL>/auth/confirmar` em Supabase › Authentication › URL Configuration e
-SMTP próprio (o e-mail padrão do Supabase manda poucas mensagens por hora).
+Antes de abrir o cadastro para lojas reais: `APP_URL` e `SUPABASE_SECRET_KEY`
+no deploy, liberar `<APP_URL>/auth/confirmar` e `<APP_URL>/auth/convite` em
+Supabase › Authentication › URL Configuration e configurar SMTP próprio. O
+e-mail padrão do Supabase manda poucas mensagens por hora, em inglês, e não
+deixa editar os modelos. Com SMTP: modelos em português e com
+`token_hash` (funciona em qualquer aparelho) e um botão "Aceitar" dentro do
+app antes de usar o link, porque leitores de link podem gastar o link de uso
+único (aconteceu no teste do convite). Ligar também a proteção contra senhas
+vazadas (aviso do verificador de segurança; provavelmente só no plano Pro).
 
 5. Telas, seguindo o protótipo e o sistema visual da especificação (seção 11):
    Falta: Ficha do aparelho (5d) e Configurações: dados da loja, usuários e

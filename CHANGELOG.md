@@ -63,6 +63,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   verificador no core (`cnpjValido`, `formatarCnpj`) e migração 0009, que
   aceita o formato novo na empresa e no documento de clientes e fornecedores.
 
+- Equipe com convite por e-mail (Supabase Auth): convidar com perfil,
+  mudar perfil, reenviar, desativar (também bloqueia o login) e reativar.
+  Ninguém dá perfil acima do próprio, altera o próprio acesso ou mexe em
+  quem tem mais permissões. Telas de aceitar convite e criar senha.
+- "Esqueci minha senha" na tela Entrar, sem revelar quais e-mails têm conta.
+
 ### Corrigido
 
 - Valores sensíveis (custo, margem) ficam ocultos por padrão em qualquer

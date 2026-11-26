@@ -247,3 +247,15 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
   .tabela-perfis th.rotulo-permissao { display: block; padding: 12px 0 4px; }
   .tabela-perfis thead { display: none; }
 }
+
+/* Equipe */
+.lista-membros { list-style: none; margin: 8px 0 0; padding: 0; }
+.membro { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 16px 0; border-top: 1px solid var(--vidro); }
+.membro-dados { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.membro-selos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.acoes-membro { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.situacao-membro-ativo { background: #e6f4ec; color: #166534; }
+.situacao-membro-convite_pendente { background: #fff1e6; color: #8a3412; }
+.situacao-membro-desativado { background: #fbeae6; color: var(--alerta); }
+.texto-alerta { color: var(--alerta); }
+@media (max-width: 899px) { .acoes-membro { align-items: stretch; width: 100%; } }

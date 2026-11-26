@@ -8,6 +8,7 @@ const completa = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x',
   DATABASE_URL: 'postgresql://gestorcell_web.abc:s%40nha@host:6543/postgres',
   APP_URL: 'https://app.exemplo.com.br',
+  SUPABASE_SECRET_KEY: 'sb_secret_x',
 };
 
 const variaveis = (env: Record<string, string | undefined>) => conferirConfig(env).map((p) => p.variavel);
@@ -18,7 +19,8 @@ test('configuração completa não tem problemas', () => {
 
 test('aponta cada variável que falta', () => {
   assert.deepEqual(variaveis({ NODE_ENV: 'production' }),
-    ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'DATABASE_URL', 'APP_URL']);
+    ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'DATABASE_URL', 'SUPABASE_SECRET_KEY', 'APP_URL']);
+  assert.deepEqual(variaveis({ ...completa, NODE_ENV: 'development', SUPABASE_SECRET_KEY: undefined }), []);
   assert.deepEqual(variaveis({ ...completa, DATABASE_URL: '   ' }), ['DATABASE_URL']);
 });
 

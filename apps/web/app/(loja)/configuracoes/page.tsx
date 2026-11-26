@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { formatarCnpj, pode, PERMISSOES, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
@@ -63,7 +64,7 @@ export default async function Configuracoes() {
               </tbody>
             </table>
           </div>
-          <p className="ajuda">A equipe (convidar por e-mail, escolher perfil, desativar) chega na próxima parte.</p>
+          <p><Link href="/configuracoes/equipe" className="botao-neutro botao-pequeno">Gerenciar equipe</Link></p>
         </section>
       ) : null}
     </div>
