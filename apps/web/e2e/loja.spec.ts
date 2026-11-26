@@ -124,4 +124,40 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Motivo da baixa: Garantia do fornecedor: voltou para troca')).toBeVisible();
     await semRolagemLateral(page);
   });
+
+  await test.step('acessório por quantidade: cadastro, baixa, contagem e alerta de mínimo', async () => {
+    await page.goto('/estoque/produtos');
+    await expect(page.getByText('Nenhum acessório ou peça ainda. Cadastre o primeiro.')).toBeVisible();
+    await page.getByRole('link', { name: 'Novo produto' }).click();
+    await pronta(page);
+    await page.getByLabel('Nome').fill('Capinha iPhone 13');
+    await page.getByLabel('Código de barras').fill('7891234567895');
+    await page.getByLabel('Preço de venda (R$)').fill('49,90');
+    await page.getByLabel('Estoque mínimo').fill('6');
+    await page.getByLabel('Quantidade', { exact: true }).fill('10');
+    await page.getByLabel('Custo de cada unidade (R$)').fill('10,00');
+    await page.getByRole('button', { name: 'Cadastrar produto' }).click();
+    await expect(page.getByRole('heading', { name: 'Capinha iPhone 13' })).toBeVisible();
+    await expect(page.getByText('Saldo: 10')).toBeVisible();
+    await semRolagemLateral(page);
+    await pronta(page);
+
+    await page.getByRole('button', { name: 'Dar baixa (saiu sem venda)' }).click();
+    await page.getByLabel('Quantidade para baixar').fill('2');
+    await page.getByLabel('Perda').check();
+    await page.getByRole('button', { name: 'Registrar baixa' }).click();
+    await expect(page.getByText('Baixa de 2 registrada.')).toBeVisible();
+    await expect(page.getByText('Saldo: 8')).toBeVisible();
+
+    await page.getByLabel('Quantos há de fato').fill('5');
+    await page.getByRole('button', { name: 'Ajustar saldo' }).click();
+    await expect(page.getByText('Saldo ajustado para 5 (-3).')).toBeVisible();
+    await expect(page.getByText('Abaixo do mínimo (6)')).toBeVisible();
+
+    await page.goto('/estoque/produtos?abaixo=1');
+    await expect(page.getByRole('link', { name: 'Capinha iPhone 13' })).toBeVisible();
+    await page.goto('/estoque/produtos?busca=7891234567895');
+    await expect(page.getByRole('link', { name: 'Capinha iPhone 13' })).toBeVisible();
+    await semRolagemLateral(page);
+  });
 });

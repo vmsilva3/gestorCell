@@ -13,7 +13,8 @@ BEGIN
   END IF;
   FOREACH t IN ARRAY ARRAY['empresa', 'loja', 'perfil', 'usuario', 'pessoa', 'contador', 'entrada',
                            'item_serializado', 'lancamento', 'movimento_estoque', 'auditoria',
-                           'marca', 'modelo', 'transicao_status', 'lista_opcao']
+                           'marca', 'modelo', 'transicao_status', 'lista_opcao',
+                           'produto', 'produto_saldo', 'produto_movimento']
   LOOP
     PERFORM teste_esperar_erro(format('SELECT 1 FROM %I LIMIT 1', t), 'permission denied');
   END LOOP;

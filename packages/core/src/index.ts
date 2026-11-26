@@ -9,3 +9,4 @@ export * from './permissoes.ts';
 export * from './garantia.ts';
 export * from './documento.ts';
 export * from './listas.ts';
+export * from './produto.ts';

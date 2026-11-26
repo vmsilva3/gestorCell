@@ -70,7 +70,10 @@ não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo P
 7. **Auditoria e histórico são somente inclusão.**
 8. **Operação composta = uma transação** (ex.: `registrar_entrada`). O banco
    reconfere totais calculados pela aplicação.
-9. **Migração aplicada não se edita**: crie a próxima (`0006_...sql`). Toda
+9. **Migração aplicada não se edita**: crie a próxima (`00NN_...sql`). Na
+   produção, aplique a migração **depois do CI verde e antes do merge**: o
+   merge publica o código na Vercel na hora. Por isso toda migração só
+   acrescenta (não quebra o código que está no ar). Toda
    migração termina registrando a versão em `controle.migracao` quando a tabela
    existe (ver 0004), e toda função nova tem `search_path` fixo (teste 12).
 10. **A API automática do Supabase não acessa nada**: todo dado passa pelo
