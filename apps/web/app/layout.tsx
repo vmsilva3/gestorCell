@@ -8,6 +8,8 @@ const fonte = Hanken_Grotesk({ subsets: ['latin'], display: 'swap', variable: '-
 export const metadata: Metadata = {
   title: 'GestorCell',
   description: 'Gestão para lojas de celular: estoque por IMEI, vendas, assistência e financeiro.',
+  applicationName: 'GestorCell',
+  appleWebApp: { capable: true, title: 'GestorCell', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
