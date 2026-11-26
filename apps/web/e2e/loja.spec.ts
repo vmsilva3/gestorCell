@@ -236,7 +236,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('#imei-1')).toHaveValue(b);
     await expect(page.locator('#custo-1')).toHaveValue('2.200,00');
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
-    await expect(page).toHaveURL(/\/estoque\?entrada=1$/);
+    await expect(page).toHaveURL(/\/estoque\?entrada=2$/);
     await expect(page.getByText(/Entrada EN \d+ salva/)).toBeVisible();
 
     // segunda planilha do mesmo fornecedor, colada: colunas e modelo já lembrados
