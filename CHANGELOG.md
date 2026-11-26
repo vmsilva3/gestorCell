@@ -36,6 +36,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   marcados pela situação real da loja e "O que já vem pronto" com números
   reais do catálogo e dos perfis.
 
+- Tela Estoque: resumo (disponíveis, em estoque, valor de venda; custo e
+  margem só para quem pode ver, ocultos por padrão com botão Mostrar),
+  filtro por situação, busca por parte do IMEI (aceita o formato da
+  etiqueta), série, modelo, cor ou fornecedor, paginação, IMEI como etiqueta
+  amarela e lista em cartões no celular. Custo não sai do servidor para
+  perfis sem permissão.
+
 ### Corrigido
 
 - Configuração faltando não quebra mais a tela com erro genérico em inglês:

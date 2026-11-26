@@ -130,3 +130,55 @@ a { color: var(--verde-escuro); }
   .item-barra { flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #3a4248; font-size: 13px; font-weight: 500; }
   .item-barra[aria-current='page'] { color: var(--verde-escuro); font-weight: 700; box-shadow: inset 0 3px 0 var(--verde); }
 }
+
+/* Estoque */
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.valores-sensiveis { display: flex; flex-direction: column; gap: 20px; }
+.valores-sensiveis > .botao-neutro { align-self: flex-end; margin-top: -64px; }
+.valores-sensiveis[data-visivel='nao'] .sensivel-valor,
+.valores-sensiveis[data-visivel='sim'] .sensivel-oculto { display: none; }
+.sensivel-oculto { color: var(--discreto); letter-spacing: 0.1em; }
+.cartoes-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.cartao-numero { background: var(--superficie); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.cartao-numero .discreto { font-size: 13px; }
+.cartao-numero strong { font-size: 22px; }
+.barra-filtros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+.filtros-situacao { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilula { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); color: #3a4248; text-decoration: none; font-size: 14px; font-weight: 600; }
+.pilula[aria-current='page'] { border-color: var(--verde); background: #e3f1ec; color: var(--verde-escuro); }
+.busca-estoque { display: flex; gap: 8px; flex: 1 1 280px; max-width: 420px; }
+.busca-estoque input { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; font: inherit; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: inherit; }
+.tabela-rolavel { overflow-x: auto; }
+.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabela th { text-align: left; color: var(--discreto); font-weight: 500; padding: 10px 8px; white-space: nowrap; }
+.tabela td { padding: 12px 8px; border-top: 1px solid var(--vidro); vertical-align: middle; }
+.tabela .direita { text-align: right; }
+.forte { font-weight: 600; }
+.etiqueta-imei { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 4px; background: var(--etiqueta); border: 1px solid var(--etiqueta-borda); color: #4a3b00; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.codigo-barras { width: 14px; height: 12px; background: repeating-linear-gradient(90deg, #4a3b00 0 1px, transparent 1px 3px); }
+.situacao { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 10px; white-space: nowrap; background: var(--vidro); color: #3a4248; }
+.situacao-disponivel { background: #e6f4ec; color: #166534; }
+.situacao-em_revisao, .situacao-em_conserto { background: #fff1e6; color: #8a3412; }
+.situacao-reservado { background: #e3f1ec; color: var(--verde-escuro); }
+.situacao-baixado { background: #fbeae6; color: var(--alerta); }
+.estado-vazio { padding: 24px 0 8px; color: var(--discreto); }
+.rodape-lista { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; }
+.paginacao { display: flex; gap: 16px; }
+.paginacao a { min-height: 44px; display: inline-flex; align-items: center; }
+
+@media (max-width: 899px) {
+  .valores-sensiveis > .botao-neutro { margin-top: 0; align-self: stretch; justify-content: center; }
+  .tabela thead { display: none; }
+  .tabela, .tabela tbody, .tabela tr, .tabela td { display: block; width: 100%; }
+  .tabela tr { border-top: 1px solid var(--linha); padding: 12px 0; }
+  .tabela td { border: 0; padding: 4px 0; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+  .tabela td::before { content: attr(data-rotulo); color: var(--discreto); font-weight: 400; text-align: left; }
+  .tabela td[data-rotulo='Aparelho'] { font-size: 16px; }
+  .tabela td[data-rotulo='Aparelho']::before { content: none; }
+}
+.tabela .numero { white-space: nowrap; }
+@media (max-width: 899px) {
+  .cartoes-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cartao-numero { padding: 12px; }
+  .cartao-numero strong { font-size: 18px; }
+}
