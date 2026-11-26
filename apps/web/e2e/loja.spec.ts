@@ -173,4 +173,43 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('link', { name: 'Capinha iPhone 13' })).toBeVisible();
     await semRolagemLateral(page);
   });
+
+  await test.step('inventário: bipar, desfazer, conferir o resultado e ajustar o saldo', async () => {
+    await page.goto('/estoque');
+    await page.getByRole('link', { name: 'Inventário', exact: true }).click();
+    await page.getByRole('button', { name: 'Começar inventário' }).click();
+    await expect(page.getByRole('heading', { name: 'Inventário em andamento' })).toBeVisible();
+    await pronta(page);
+    const codigo = page.getByLabel('IMEI, número de série ou código do acessório');
+
+    await codigo.fill(imei);
+    await codigo.press('Enter');
+    await expect(page.locator('.retorno-bipe')).toContainText('não deveria estar na loja');
+
+    await codigo.fill('7891234567895');
+    await page.getByLabel('Qtd. (acessório)').fill('4');
+    await codigo.press('Enter');
+    await expect(page.locator('.retorno-bipe')).toContainText('Capinha iPhone 13: 4 contados até agora.');
+
+    await codigo.fill('nao-existe-1');
+    await codigo.press('Enter');
+    await expect(page.locator('.retorno-bipe')).toContainText('Código NAO-EXISTE-1 não encontrado');
+    await page.getByRole('button', { name: /Desfazer leitura de .*NAO-EXISTE-1/ }).click();
+    await expect(page.getByRole('button', { name: /Desfazer leitura de .*NAO-EXISTE-1/ })).toHaveCount(0);
+    await semRolagemLateral(page);
+
+    await page.getByRole('link', { name: 'Ver resultado e concluir' }).click();
+    await expect(page.getByRole('heading', { name: 'Resultado do inventário' })).toBeVisible();
+    const linha = page.getByRole('row', { name: /Capinha iPhone 13/ });
+    await expect(linha).toContainText('5');
+    await expect(linha).toContainText('-1');
+    await semRolagemLateral(page);
+    await pronta(page);
+    await page.getByRole('button', { name: 'Concluir inventário' }).click();
+    await expect(page.getByRole('heading', { name: 'Inventário concluído' })).toBeVisible();
+
+    await page.goto('/estoque/produtos?busca=7891234567895');
+    await page.getByRole('link', { name: 'Capinha iPhone 13' }).click();
+    await expect(page.getByText('Saldo: 4')).toBeVisible();
+  });
 });

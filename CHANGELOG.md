@@ -21,6 +21,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Etiquetas com código de barras (Code 128, `bwip-js`): escolher aparelhos e
   quantidades de acessórios, folha A4 (6180, 30 por folha) ou térmica
   50 × 30 mm; atalhos depois da entrada, na ficha do aparelho e do produto.
+- Inventário (Estoque › Inventário): bipar IMEI, serial ou código de barras
+  com retorno na hora (conferido, repetido, fora do estoque, não encontrado),
+  quantidade para acessórios e "Desfazer"; um inventário aberto por loja, que
+  várias pessoas podem bipar. O resultado mostra aparelhos faltando e
+  sobrando e a diferença de cada acessório; ao concluir, a pessoa escolhe
+  ajustar os saldos, zerar os não bipados e dar baixa (Balanço) nos
+  faltantes. O resultado fica guardado no histórico (migração 0013).
 
 - Registro dos erros que acontecem no navegador das pessoas (tela "Algo deu
   errado"): mensagem técnica, tela, navegador e idioma, sem dados da loja

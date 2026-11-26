@@ -311,3 +311,18 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
   .impressao-termica .folha-etiquetas { gap: 0; }
   .impressao-termica .etq { break-after: page; page-break-after: always; }
 }
+
+/* Inventário */
+.abas-estoque { overflow-x: auto; }
+.aba { white-space: nowrap; }
+.formulario-bipar { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 10px; align-items: end; }
+.campo-bipar input { font-size: 18px; min-height: 52px; }
+.retorno-bipe { grid-column: 1 / -1; margin: 4px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--vidro); font-weight: 600; }
+.retorno-bipe.ok { background: #e6f4ec; color: #14532d; }
+.retorno-bipe.alerta { background: #fbeae6; color: var(--alerta); }
+.linha-leitura, .linha-historico { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 0; }
+.linha-leitura form { margin-left: auto; }
+@media (max-width: 899px) {
+  .formulario-bipar { grid-template-columns: minmax(0, 1fr) 96px; }
+  .formulario-bipar .botao-principal { grid-column: 1 / -1; }
+}
