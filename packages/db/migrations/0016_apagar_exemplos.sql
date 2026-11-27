@@ -27,6 +27,12 @@ END
 $$;
 REVOKE ALL ON FUNCTION bloquear_alteracao_historico() FROM PUBLIC;
 
+-- movimento_estoque só tinha política de ler e incluir: com a RLS forçada,
+-- nem a função (dona) enxergava linha para apagar. Esta política vale só
+-- para o dono das tabelas (quem roda a função); a aplicação segue sem DELETE.
+CREATE POLICY movimento_estoque_apagar_exemplo ON movimento_estoque FOR DELETE TO CURRENT_USER
+  USING (empresa_id = empresa_atual());
+
 DROP TRIGGER movimento_somente_inclusao ON movimento_estoque;
 CREATE TRIGGER movimento_somente_inclusao BEFORE UPDATE OR DELETE ON movimento_estoque
   FOR EACH ROW EXECUTE FUNCTION bloquear_alteracao_historico();
