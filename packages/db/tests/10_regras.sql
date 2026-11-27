@@ -368,4 +368,24 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '20. fotos do aparelho: caminho começa pela empresa, só da empresa, sem editar'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_item uuid := (SELECT id FROM item_serializado LIMIT 1);
+  v_foto uuid;
+BEGIN
+  INSERT INTO aparelho_foto (empresa_id, item_id, caminho, tipo, tamanho)
+  VALUES (empresa_atual(), v_item, empresa_atual()::text || '/aparelho/' || v_item || '/a.jpg', 'image/jpeg', 1000) RETURNING id INTO v_foto;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO aparelho_foto (empresa_id, item_id, caminho, tipo, tamanho) VALUES (empresa_atual(), %L, %L, 'image/jpeg', 1000)$q$,
+    v_item, current_setting('teste.emp_b', true) || '/aparelho/x.jpg'), 'aparelho_foto_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO aparelho_foto (empresa_id, item_id, caminho, tipo, tamanho) VALUES (empresa_atual(), %L, empresa_atual()::text || '/b.gif', 'image/gif', 1000)$q$, v_item), 'aparelho_foto_tipo_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO aparelho_foto (empresa_id, item_id, caminho, tipo, tamanho) VALUES (%L, %L, %L, 'image/jpeg', 1000)$q$,
+    current_setting('teste.emp_b', true), v_item, current_setting('teste.emp_b', true) || '/c.jpg'), 'row-level security');
+  PERFORM teste_esperar_erro($q$UPDATE aparelho_foto SET caminho = 'x'$q$, 'permission denied');
+  DELETE FROM aparelho_foto WHERE id = v_foto;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

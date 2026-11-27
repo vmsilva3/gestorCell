@@ -42,6 +42,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   quantidade como entrada, sem mudar o cadastro. Problemas apontados por
   linha antes de gravar; tudo numa transação (entra tudo ou nada). As colunas
   ficam lembradas.
+- Fotos do aparelho na Ficha: até 10 por aparelho, reduzidas no navegador
+  (lado maior 1.600 px, JPEG) antes de enviar. Ficam no Supabase Storage em
+  bucket privado ("fotos"), com caminho começando pela empresa, e aparecem
+  por link assinado de 1 hora; o servidor confere o tipo pelo conteúdo
+  (JPEG, PNG ou WebP). Incluir e remover exigem "Editar itens e ajustar
+  estoque" e ficam na auditoria (migração 0015).
 
 - Registro dos erros que acontecem no navegador das pessoas (tela "Algo deu
   errado"): mensagem técnica, tela, navegador e idioma, sem dados da loja

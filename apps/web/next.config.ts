@@ -5,6 +5,8 @@ const config: NextConfig = {
   transpilePackages: ['@gestorcell/core'],
   poweredByHeader: false,
   reactStrictMode: true,
+  // fotos do aparelho chegam por ação do servidor (já reduzidas no navegador; o servidor aceita até 4 MB)
+  experimental: { serverActions: { bodySizeLimit: '4.5mb' } },
 };
 
 export default config;

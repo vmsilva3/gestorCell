@@ -8,9 +8,12 @@ import { lerFicha } from '@/lib/aparelho/ficha.ts';
 import { podeDarBaixa, transicoesManuais } from '@/lib/aparelho/regras.ts';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { armazemSupabase } from '@/lib/fotos/armazem.ts';
+import { assinarFotos, listarFotos } from '@/lib/fotos/dados.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
 import { AlterarPreco, DarBaixa, MudarSituacao } from './AcoesAparelho.tsx';
+import { Fotos } from './Fotos.tsx';
 
 export const metadata: Metadata = { title: 'Ficha do aparelho · GestorCell' };
 
@@ -26,9 +29,10 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const podeBaixaPerfil = pode(s.permissoes, 'estoque.baixa');
-  const [f, motivos] = await comEmpresa(contexto(s), async (tx) =>
-    [await lerFicha(tx, id, verCusto), podeBaixaPerfil ? await opcoesAtivas(tx, 'motivo_baixa') : []] as const);
+  const [f, motivos, guardadas] = await comEmpresa(contexto(s), async (tx) =>
+    [await lerFicha(tx, id, verCusto), podeBaixaPerfil ? await opcoesAtivas(tx, 'motivo_baixa') : [], await listarFotos(tx, id)] as const);
   if (!f) notFound();
+  const fotos = await assinarFotos(armazemSupabase, guardadas);
 
   const nome = nomeAparelho({ nome: f.modelo, capacidade_gb: f.capacidadeGb, cor: f.cor });
   const custoTotal = f.custo === null ? null : f.custo + (f.custoExtra ?? 0);
@@ -94,6 +98,8 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
           {podeBaixa ? <DarBaixa id={f.id} motivos={motivos} /> : null}
         </section>
       </div>
+
+      <Fotos itemId={f.id} fotos={fotos} podeEditar={podeEditar} />
     </>
   );
 

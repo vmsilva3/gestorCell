@@ -3,6 +3,8 @@ import { emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } fro
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
+// PNG de 2 × 2 pixels, para testar o envio de foto sem arquivo no repositório
+const PNG_2X2 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
 
 test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe', async ({ page, browser }, info) => {
   const dono = emailUnico(`dono-${info.project.name}`);
@@ -238,6 +240,22 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page).toHaveURL(/\/estoque\?entrada=2$/);
     await expect(page.getByText(/Entrada EN \d+ salva/)).toBeVisible();
+
+    // fotos do aparelho: vão reduzidas para o bucket privado e voltam por link assinado
+    await page.getByLabel('Buscar no estoque').fill(b);
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await page.getByRole('link', { name: 'iPhone 13 128 GB Meia-noite' }).click();
+    await expect(page.getByText('Nenhuma foto.', { exact: false })).toBeVisible();
+    await pronta(page);
+    await page.locator('#nova-foto').setInputFiles({ name: 'tela.png', mimeType: 'image/png', buffer: PNG_2X2 });
+    await expect(page.getByRole('status').filter({ hasText: 'Foto guardada.' })).toBeVisible();
+    const foto = page.getByRole('img', { name: 'Foto 1 do aparelho' });
+    await expect(foto).toBeVisible();
+    await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.getByText('1 de 10')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Remover foto 1' }).click();
+    await expect(page.getByText('Nenhuma foto.', { exact: false })).toBeVisible();
 
     // segunda planilha do mesmo fornecedor, colada: colunas e modelo já lembrados
     await page.goto('/estoque/entrada');

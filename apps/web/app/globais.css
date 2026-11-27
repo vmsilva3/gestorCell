@@ -338,3 +338,12 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .aviso-erro { background: #fbeae6; color: var(--alerta); border-radius: 8px; padding: 12px 14px; }
 .aviso-erro p, .aviso-erro ul { margin: 0 0 6px; }
 .aviso-ok p { margin: 0 0 6px; }
+
+/* Fotos do aparelho */
+.grade-fotos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.foto { display: grid; gap: 4px; font-size: 13px; }
+.foto img, .foto-indisponivel { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: 1px solid var(--linha); background: var(--vidro); display: block; }
+.foto-indisponivel { display: grid; place-items: center; text-align: center; padding: 8px; color: var(--discreto); }
+label.botao-neutro { display: inline-flex; cursor: pointer; width: fit-content; }
+label.desabilitado { opacity: .55; cursor: not-allowed; }
+input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid var(--verde); outline-offset: 2px; }
