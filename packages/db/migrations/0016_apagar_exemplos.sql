@@ -9,14 +9,17 @@
 CREATE FUNCTION bloquear_alteracao_historico() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
+  -- IFs aninhados: no PL/pgSQL o AND não evita avaliar OLD.item_id numa
+  -- linha de produto_movimento (que não tem essa coluna)
   IF TG_OP = 'DELETE' AND current_setting('gestorcell.apagando_exemplo', true) = 'on' THEN
-    IF TG_TABLE_NAME = 'movimento_estoque' AND EXISTS (
-         SELECT 1 FROM item_serializado i WHERE i.empresa_id = OLD.empresa_id AND i.id = OLD.item_id AND i.exemplo) THEN
-      RETURN OLD;
-    END IF;
-    IF TG_TABLE_NAME = 'produto_movimento' AND EXISTS (
-         SELECT 1 FROM produto p WHERE p.empresa_id = OLD.empresa_id AND p.id = OLD.produto_id AND p.exemplo) THEN
-      RETURN OLD;
+    IF TG_TABLE_NAME = 'movimento_estoque' THEN
+      IF EXISTS (SELECT 1 FROM item_serializado i WHERE i.empresa_id = OLD.empresa_id AND i.id = OLD.item_id AND i.exemplo) THEN
+        RETURN OLD;
+      END IF;
+    ELSIF TG_TABLE_NAME = 'produto_movimento' THEN
+      IF EXISTS (SELECT 1 FROM produto p WHERE p.empresa_id = OLD.empresa_id AND p.id = OLD.produto_id AND p.exemplo) THEN
+        RETURN OLD;
+      END IF;
     END IF;
   END IF;
   RAISE EXCEPTION 'SOMENTE_INCLUSAO: % não pode ser alterada nem apagada', TG_TABLE_NAME USING ERRCODE = '42501';

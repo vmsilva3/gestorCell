@@ -411,7 +411,7 @@ BEGIN
   INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, exemplo)
   VALUES (empresa_atual(), v_loja, 'iphone-13-128-estelar', '001000000000025', 'seminovo', 1, true) RETURNING id INTO v_ex;
   UPDATE item_serializado SET status = 'em_revisao' WHERE id = v_ex;
-  INSERT INTO produto (empresa_id, nome, exemplo) VALUES (empresa_atual(), 'Capinha exemplo', true) RETURNING id INTO v_prod;
+  INSERT INTO produto (empresa_id, nome, categoria, exemplo) VALUES (empresa_atual(), 'Capinha exemplo', 'acessorio', true) RETURNING id INTO v_prod;
   INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 3, 100);
   -- a aplicação nunca apaga histórico, nem de exemplo
   PERFORM teste_esperar_erro(format($q$DELETE FROM movimento_estoque WHERE item_id = %L$q$, v_ex), 'permission denied');
