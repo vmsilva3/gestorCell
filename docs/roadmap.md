@@ -21,11 +21,16 @@ Cada etapa sai em PR próprio, com CI verde, e vira uma versão no CHANGELOG.
   - testes de ponta a ponta (Playwright) dos fluxos de entrada e busca, em
     celular, tablet e computador
   - também entrou: equipe com convite por e-mail, CNPJ alfanumérico
-- [ ] **1c · Estoque completo**
-  - acessórios e peças por quantidade, etiquetas, inventário,
-    importação por planilha, apagar dados de exemplo, fotos no Supabase Storage
-  - ficou da 1b: PWA (instalar no celular) e listas editáveis (origens de
-    cliente, motivos de baixa, defeitos)
+- [x] **1c · Estoque completo** (`v0.3.0`)
+  - PWA (instalar no celular) e listas editáveis (origens de cliente,
+    motivos de baixa, defeitos)
+  - acessórios e peças por quantidade, com saldo e custo médio ponderado
+  - etiquetas com código de barras (A4 e térmica)
+  - inventário por leitura de código, com resultado e ajustes
+  - importação por planilha (aparelhos na entrada; acessórios e peças)
+  - fotos do aparelho no Supabase Storage (bucket privado)
+  - dados de exemplo na loja nova, com apagar num clique
+  - também entrou: registro de erros do navegador e página sem tradução automática
 
 ## Etapa 2 — Vender
 

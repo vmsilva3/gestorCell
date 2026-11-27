@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.3.0] — Etapa 1c: estoque completo
+
+PRs #25 a #34, todos com CI verde (tipos, testes, banco e ponta a ponta em
+celular, tablet e computador). Migrações 0010 a 0016 aplicadas na produção
+antes de cada merge.
+
 ### Adicionado
 
 - PWA: o GestorCell pode ser instalado na tela inicial do celular e do
@@ -59,6 +65,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Registro dos erros que acontecem no navegador das pessoas (tela "Algo deu
   errado"): mensagem técnica, tela, navegador e idioma, sem dados da loja
   (migração 0012; a aplicação só inclui, não lê).
+
+### Corrigido
+
+- Elementos escondidos para leitor de tela (como o campo de arquivo das
+  fotos) não ganham mais largura das regras de campo, o que criava rolagem
+  lateral no tablet e no computador.
 
 ### Alterado
 
