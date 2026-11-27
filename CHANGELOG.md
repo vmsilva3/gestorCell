@@ -48,6 +48,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   por link assinado de 1 hora; o servidor confere o tipo pelo conteúdo
   (JPEG, PNG ou WebP). Incluir e remover exigem "Editar itens e ajustar
   estoque" e ficam na auditoria (migração 0015).
+- Dados de exemplo: a loja nova já vem com 4 aparelhos, 4 acessórios, uma
+  entrada (número 0, sem gastar a numeração) e um fornecedor fictícios,
+  marcados como "Exemplo". Um aviso no Início e uma seção em Configurações
+  apagam tudo num clique; Configurações também carrega de novo, para
+  demonstração. Apagar é uma função do banco que só toca o que é exemplo; o
+  histórico continua somente inclusão, com a única exceção do histórico dos
+  próprios exemplos (migração 0016).
 
 - Registro dos erros que acontecem no navegador das pessoas (tela "Algo deu
   errado"): mensagem técnica, tela, navegador e idioma, sem dados da loja

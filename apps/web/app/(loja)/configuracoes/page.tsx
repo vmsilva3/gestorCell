@@ -6,15 +6,18 @@ import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
 import { NUMERACOES } from '@/lib/configuracoes/regras.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerListas } from '@/lib/listas/dados.ts';
+import { ApagarExemplos, AvisoExemplos, CarregarExemplos } from '@/components/DadosExemplo.tsx';
+import { contarExemplos } from '@/lib/exemplos/dados.ts';
 import { ListaEditavel } from './Listas.tsx';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
-export default async function Configuracoes() {
+export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx)] as const);
+  const [c, listas, exemplos] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx)] as const);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
+  const { exemplos: avisoExemplos } = await searchParams;
   const todas = Object.keys(PERMISSOES) as Permissao[];
 
   return (
@@ -48,6 +51,24 @@ export default async function Configuracoes() {
             <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} />
           ))}
         </div>
+      </section>
+
+      <section className="painel" aria-labelledby="t-exemplos">
+        <h2 id="t-exemplos">Dados de exemplo</h2>
+        <AvisoExemplos aviso={avisoExemplos} />
+        {exemplos.aparelhos + exemplos.produtos > 0 ? (
+          <>
+            <p className="discreto">
+              A loja tem {exemplos.aparelhos} {exemplos.aparelhos === 1 ? 'aparelho' : 'aparelhos'} e {exemplos.produtos} {exemplos.produtos === 1 ? 'acessório' : 'acessórios'} de exemplo.
+            </p>
+            <ApagarExemplos idPrefixo="config-exemplos" voltar="configuracoes" />
+          </>
+        ) : (
+          <>
+            <p className="discreto">Sem dados de exemplo. Para mostrar o sistema a alguém, carregue aparelhos e acessórios fictícios; depois apague tudo num clique.</p>
+            <CarregarExemplos />
+          </>
+        )}
       </section>
 
       {verPerfis ? (

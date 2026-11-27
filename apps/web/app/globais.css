@@ -348,3 +348,7 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 label.botao-neutro { display: inline-flex; cursor: pointer; width: fit-content; }
 label.desabilitado { opacity: .55; cursor: not-allowed; }
 input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid var(--verde); outline-offset: 2px; }
+
+/* Dados de exemplo */
+.selo-exemplo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--etiqueta); border: 1px solid var(--etiqueta-borda); color: var(--grafite); vertical-align: middle; }
+.aviso-exemplo { border-left: 4px solid var(--etiqueta-borda); }

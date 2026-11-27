@@ -18,6 +18,7 @@ export interface AparelhoNaLista {
   custoTotal: number | null;
   preco: number | null;
   status: StatusItem;
+  exemplo: boolean;
 }
 
 export interface ResumoEstoque {
@@ -49,7 +50,7 @@ export async function consultarEstoque(tx: Transacao, f: FiltrosEstoque, verCust
 
   const linhas = await tx<(Omit<AparelhoNaLista, 'custoTotal'> & { custoTotal: number; total: number })[]>`
     select i.id, m.nome as modelo, m.capacidade_gb as "capacidadeGb", m.cor, i.imei1, i.serial, i.condicao,
-           i.bateria, p.nome as fornecedor, (i.custo + i.custo_extra) as "custoTotal", i.preco, i.status,
+           i.bateria, p.nome as fornecedor, (i.custo + i.custo_extra) as "custoTotal", i.preco, i.status, i.exemplo,
            count(*) over ()::int as total
       from item_serializado i
       join modelo m on m.id = i.modelo_id

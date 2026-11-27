@@ -2,7 +2,8 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { buscarSessao, criarEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
+import { buscarSessao, comEmpresa, criarEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
+import { carregarExemplos } from '@/lib/exemplos/dados.ts';
 import { clienteAuth } from '@/lib/auth/supabase.ts';
 import { lerLogin } from '@/lib/auth/sessao.ts';
 import {
@@ -31,7 +32,14 @@ async function criarLojaDoLogin(dados: DadosLoja): Promise<string | null> {
   if (await buscarSessao(login.authId)) return null;
   if (!login.email) return 'Seu login não tem e-mail confirmado. Entre de novo pelo link enviado.';
   try {
-    await criarEmpresa({ empresa: dados.loja, loja: dados.loja, usuario: dados.nome, email: login.email, authId: login.authId });
+    const criada = await criarEmpresa({ empresa: dados.loja, loja: dados.loja, usuario: dados.nome, email: login.email, authId: login.authId });
+    // a loja nova já vem com dados de exemplo (apagáveis num clique); falhar aqui não impede o cadastro
+    try {
+      await comEmpresa({ empresaId: criada.empresaId, usuarioId: criada.usuarioId },
+        (tx) => carregarExemplos(tx, { empresaId: criada.empresaId, usuarioId: criada.usuarioId }));
+    } catch (e) {
+      console.error('dados de exemplo da loja nova:', e);
+    }
     return null;
   } catch (e) {
     // Dois envios ao mesmo tempo: o segundo bate na regra de um login por usuário.

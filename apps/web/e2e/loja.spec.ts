@@ -35,6 +35,21 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('loja nova vem com dados de exemplo, que saem num clique', async () => {
+    await expect(page.getByRole('heading', { name: 'Sua loja está com dados de exemplo' })).toBeVisible();
+    await page.goto('/estoque');
+    await expect(page.locator('.selo-exemplo')).toHaveCount(4);
+    await page.goto('/estoque/produtos');
+    await expect(page.getByRole('link', { name: 'Capinha iPhone 13 (exemplo)' })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.goto('/');
+    await pronta(page);
+    await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
+    await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
+    await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sua loja está com dados de exemplo' })).toHaveCount(0);
+  });
+
   await test.step('entrada de aparelhos', async () => {
     await page.goto('/estoque/entrada');
     await pronta(page);
@@ -296,5 +311,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Saldo: 10')).toBeVisible();
     await page.goto('/estoque/produtos?busca=Película');
     await expect(page.getByRole('link', { name: 'Película 3D' })).toBeVisible();
+  });
+
+  await test.step('dados de exemplo pelas Configurações: carregar e apagar sem tocar no que é da loja', async () => {
+    await page.goto('/configuracoes');
+    await pronta(page);
+    await page.getByRole('button', { name: 'Carregar dados de exemplo' }).click();
+    await expect(page.getByText('Dados de exemplo carregados. Veja no Estoque.')).toBeVisible();
+    await page.goto('/estoque/produtos?busca=7891234567895');
+    await page.getByRole('link', { name: 'Capinha iPhone 13', exact: true }).click();
+    await expect(page.getByText('Saldo: 10')).toBeVisible();
+    await page.goto('/configuracoes');
+    await pronta(page);
+    await expect(page.getByText('A loja tem 4 aparelhos e 4 acessórios de exemplo.')).toBeVisible();
+    await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
+    await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
+    await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
+    await page.goto('/estoque/produtos?busca=7891234567895');
+    await page.getByRole('link', { name: 'Capinha iPhone 13', exact: true }).click();
+    await expect(page.getByText('Saldo: 10')).toBeVisible();
   });
 });
