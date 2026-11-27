@@ -18,7 +18,7 @@ O app (`apps/web`) roda na Vercel, perto do banco (Supabase em São Paulo).
 | `NEXT_PUBLIC_SUPABASE_URL` | todos | `https://<ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | todos | chave pública (`sb_publishable_…`) |
 | `DATABASE_URL` | só Production, Sensitive | pooler em modo transação (porta 6543), usuário `gestorcell_web` |
-| `SUPABASE_SECRET_KEY` | só Production, Sensitive | chave secreta (`sb_secret_…`), usada para convidar a equipe |
+| `SUPABASE_SECRET_KEY` | só Production, Sensitive | chave secreta (`sb_secret_…`), usada para convidar a equipe e para as fotos (Storage) |
 | `APP_URL` | só Production | endereço público do app, sem barra no fim |
 
 As variáveis `NEXT_PUBLIC_…` entram no build: depois de mudá-las, faça
@@ -35,6 +35,10 @@ Em Authentication › URL Configuration:
 - Site URL: o `APP_URL`.
 - Redirect URLs: `<APP_URL>/auth/confirmar` e `<APP_URL>/auth/convite`
   (mais os de `http://localhost:3123` para testar no computador).
+
+Storage: o bucket privado `fotos` é criado pela migração 0015 (não marque
+como público). Nenhuma política para `anon` ou `authenticated` no
+`storage.objects`: só o servidor, com a chave secreta, lê e grava.
 
 ## Migrações
 
