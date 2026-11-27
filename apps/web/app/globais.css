@@ -133,7 +133,8 @@ a { color: var(--verde-escuro); }
 }
 
 /* Estoque */
-.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* utilitário: vale mais que regras de campo (.campo input) que dariam largura ao elemento escondido */
+.visualmente-oculto { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; border: 0 !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
 .valores-sensiveis { display: flex; flex-direction: column; gap: 20px; }
 .valores-sensiveis > .botao-neutro { align-self: flex-end; margin-top: -64px; }
 /* Oculto por padrão em qualquer lugar; só aparece dentro de um ValoresSensiveis ativo. */
