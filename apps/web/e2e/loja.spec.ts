@@ -46,8 +46,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
     await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
-    await expect(page.getByText('Dados de exemplo apagados: 4 aparelhos e 4 acessórios.')).toBeVisible();
-    await page.reload();
+    await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sua loja está com dados de exemplo' })).toHaveCount(0);
   });
 
@@ -327,7 +326,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('A loja tem 4 aparelhos e 4 acessórios de exemplo.')).toBeVisible();
     await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
     await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
-    await expect(page.getByText('Dados de exemplo apagados: 4 aparelhos e 4 acessórios.')).toBeVisible();
+    await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
     await page.goto('/estoque/produtos?busca=7891234567895');
     await page.getByRole('link', { name: 'Capinha iPhone 13', exact: true }).click();
     await expect(page.getByText('Saldo: 10')).toBeVisible();

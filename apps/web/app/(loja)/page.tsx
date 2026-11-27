@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import { pode } from '@gestorcell/core';
-import { ApagarExemplos } from '@/components/DadosExemplo.tsx';
+import { ApagarExemplos, AvisoExemplos } from '@/components/DadosExemplo.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerDadosInicio } from '@/lib/inicio/dados.ts';
 import { passosPrimeiroAcesso, resumoPassos } from '@/lib/inicio/passos.ts';
 
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('inicio.ver');
   const dados = await lerDadosInicio(contexto(s));
   const passos = passosPrimeiroAcesso(dados);
   const resumo = resumoPassos(passos);
   const primeiroNome = s.usuarioNome.split(' ')[0];
+  const { exemplos: avisoExemplos } = await searchParams;
 
   return (
     <div className="pagina">
@@ -22,6 +23,7 @@ export default async function Inicio() {
             : `Faltam ${resumo.total - resumo.feitos} ${resumo.total - resumo.feitos === 1 ? 'passo' : 'passos'} para começar de verdade.`}
         </p>
       </header>
+      <AvisoExemplos aviso={avisoExemplos} />
       {dados.exemplos > 0 ? (
         <section className="painel aviso-exemplo" aria-labelledby="t-exemplo">
           <h2 id="t-exemplo">Sua loja está com dados de exemplo</h2>
@@ -30,7 +32,7 @@ export default async function Inicio() {
             Quando quiser começar de verdade, apague tudo de uma vez.
           </p>
           {pode(s.permissoes, 'config.loja')
-            ? <ApagarExemplos idPrefixo="inicio-exemplos" />
+            ? <ApagarExemplos idPrefixo="inicio-exemplos" voltar="inicio" />
             : <p className="discreto">Peça ao dono da loja para apagar os dados de exemplo.</p>}
         </section>
       ) : null}
