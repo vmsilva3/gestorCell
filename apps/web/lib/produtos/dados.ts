@@ -18,6 +18,7 @@ export interface ProdutoNaLista {
   estoqueMinimo: number;
   saldo: number;
   ativo: boolean;
+  exemplo: boolean;
 }
 
 export interface FiltrosProduto {
@@ -39,7 +40,7 @@ export async function listarProdutos(tx: Transacao, f: FiltrosProduto, verCusto:
   const codigo = busca.replace(/\s/g, '').toUpperCase();
   const linhas = await tx<(Omit<ProdutoNaLista, 'custoMedio'> & { custoMedio: number })[]>`
     select p.id, p.nome, p.categoria, p.codigo_barras as "codigoBarras", p.preco, p.custo_medio as "custoMedio",
-           p.estoque_minimo as "estoqueMinimo", coalesce(sum(s.quantidade), 0)::int as saldo, p.ativo
+           p.estoque_minimo as "estoqueMinimo", coalesce(sum(s.quantidade), 0)::int as saldo, p.ativo, p.exemplo
       from produto p left join produto_saldo s on s.empresa_id = p.empresa_id and s.produto_id = p.id
      where (${f.inativos} or p.ativo)
        and (${f.categoria} = 'todas' or p.categoria = ${f.categoria})
@@ -64,7 +65,7 @@ export async function lerProduto(tx: Transacao, id: string, verCusto: boolean): 
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [p] = await tx<(Omit<ProdutoNaLista, 'custoMedio'> & { custoMedio: number })[]>`
     select p.id, p.nome, p.categoria, p.codigo_barras as "codigoBarras", p.preco, p.custo_medio as "custoMedio",
-           p.estoque_minimo as "estoqueMinimo", p.ativo,
+           p.estoque_minimo as "estoqueMinimo", p.ativo, p.exemplo,
            (select coalesce(sum(quantidade), 0)::int from produto_saldo s where s.produto_id = p.id) as saldo
       from produto p where p.id = ${id}`;
   if (!p) return null;

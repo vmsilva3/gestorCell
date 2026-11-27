@@ -388,4 +388,50 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '21. apagar exemplos: só o que é exemplo e só da empresa; o histórico de verdade continua intocável'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+DECLARE v_loja uuid := (SELECT id FROM loja LIMIT 1);
+BEGIN
+  -- exemplo da OUTRA empresa, que não pode sumir
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, exemplo)
+  VALUES (empresa_atual(), v_loja, 'iphone-13-128-estelar', '001000000000017', 'seminovo', 1, true);
+END $$;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_ex uuid;
+  v_real uuid := (SELECT id FROM item_serializado WHERE NOT exemplo LIMIT 1);
+  v_prod uuid;
+  v_r jsonb;
+  v_mov_real integer := (SELECT count(*) FROM movimento_estoque WHERE item_id = v_real);
+BEGIN
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, exemplo)
+  VALUES (empresa_atual(), v_loja, 'iphone-13-128-estelar', '001000000000025', 'seminovo', 1, true) RETURNING id INTO v_ex;
+  UPDATE item_serializado SET status = 'em_revisao' WHERE id = v_ex;
+  INSERT INTO produto (empresa_id, nome, exemplo) VALUES (empresa_atual(), 'Capinha exemplo', true) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 3, 100);
+  -- a aplicação nunca apaga histórico, nem de exemplo
+  PERFORM teste_esperar_erro(format($q$DELETE FROM movimento_estoque WHERE item_id = %L$q$, v_ex), 'permission denied');
+  PERFORM set_config('gestorcell.apagando_exemplo', 'on', true);
+  PERFORM teste_esperar_erro(format($q$DELETE FROM movimento_estoque WHERE item_id = %L$q$, v_real), 'permission denied');
+  PERFORM set_config('gestorcell.apagando_exemplo', 'off', true);
+
+  v_r := apagar_dados_exemplo();
+  IF (v_r ->> 'aparelhos')::int <> 1 OR (v_r ->> 'produtos')::int <> 1 THEN RAISE EXCEPTION 'apagou errado: %', v_r; END IF;
+  IF EXISTS (SELECT 1 FROM item_serializado WHERE exemplo) OR EXISTS (SELECT 1 FROM produto WHERE exemplo) THEN RAISE EXCEPTION 'sobrou exemplo'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM item_serializado WHERE id = v_real) THEN RAISE EXCEPTION 'apagou aparelho de verdade'; END IF;
+  IF (SELECT count(*) FROM movimento_estoque WHERE item_id = v_real) <> v_mov_real THEN RAISE EXCEPTION 'mexeu no histórico de verdade'; END IF;
+  -- a marca não fica ligada depois da função
+  IF current_setting('gestorcell.apagando_exemplo', true) = 'on' THEN RAISE EXCEPTION 'marca ficou ligada'; END IF;
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM item_serializado WHERE exemplo) THEN RAISE EXCEPTION 'apagou exemplo de outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

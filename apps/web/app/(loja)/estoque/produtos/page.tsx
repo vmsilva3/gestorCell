@@ -57,7 +57,7 @@ export default async function Produtos({ searchParams }: { searchParams: Params 
                 const sit = situacaoSaldo(x.saldo, x.estoqueMinimo);
                 return (
                   <tr key={x.id}>
-                    <td data-rotulo="Produto" className="forte"><Link href={`/estoque/produtos/${x.id}`} className="link-aparelho">{x.nome}</Link>{x.ativo ? '' : ' (inativo)'}</td>
+                    <td data-rotulo="Produto" className="forte"><Link href={`/estoque/produtos/${x.id}`} className="link-aparelho">{x.nome}</Link>{x.ativo ? '' : ' (inativo)'}{x.exemplo ? <span className="selo-exemplo">Exemplo</span> : null}</td>
                     <td data-rotulo="Código" className="numero discreto">{x.codigoBarras ?? '—'}</td>
                     <td data-rotulo="Categoria">{ROTULO_CATEGORIA[x.categoria]}</td>
                     <td data-rotulo="Saldo" className="direita numero">

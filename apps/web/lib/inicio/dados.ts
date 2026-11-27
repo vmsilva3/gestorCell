@@ -5,6 +5,8 @@ import type { SituacaoLoja } from './passos.ts';
 export interface DadosInicio extends SituacaoLoja {
   modelosNoCatalogo: number;
   perfis: number;
+  /** Aparelhos e acessórios de exemplo que ainda estão na loja. */
+  exemplos: number;
 }
 
 export function lerDadosInicio(ctx: ContextoBanco): Promise<DadosInicio> {
@@ -15,7 +17,8 @@ export function lerDadosInicio(ctx: ContextoBanco): Promise<DadosInicio> {
         (select count(*)::int from item_serializado where not exemplo) as aparelhos,
         (select count(*)::int from usuario where ativo) as "usuariosAtivos",
         (select count(*)::int from modelo where ativo) as "modelosNoCatalogo",
-        (select count(*)::int from perfil) as perfis`;
+        (select count(*)::int from perfil) as perfis,
+        (select count(*)::int from item_serializado where exemplo) + (select count(*)::int from produto where exemplo) as exemplos`;
     if (!d) throw new Error('dados do Início não vieram');
     return { ...d, temCnpj: Boolean(d.temCnpj) };
   });

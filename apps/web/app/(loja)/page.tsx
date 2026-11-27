@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { pode } from '@gestorcell/core';
+import { ApagarExemplos } from '@/components/DadosExemplo.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerDadosInicio } from '@/lib/inicio/dados.ts';
 import { passosPrimeiroAcesso, resumoPassos } from '@/lib/inicio/passos.ts';
@@ -20,6 +22,18 @@ export default async function Inicio() {
             : `Faltam ${resumo.total - resumo.feitos} ${resumo.total - resumo.feitos === 1 ? 'passo' : 'passos'} para começar de verdade.`}
         </p>
       </header>
+      {dados.exemplos > 0 ? (
+        <section className="painel aviso-exemplo" aria-labelledby="t-exemplo">
+          <h2 id="t-exemplo">Sua loja está com dados de exemplo</h2>
+          <p className="discreto">
+            Aparelhos, acessórios e um fornecedor fictícios, marcados como "Exemplo", para você ver o sistema funcionando.
+            Quando quiser começar de verdade, apague tudo de uma vez.
+          </p>
+          {pode(s.permissoes, 'config.loja')
+            ? <ApagarExemplos idPrefixo="inicio-exemplos" />
+            : <p className="discreto">Peça ao dono da loja para apagar os dados de exemplo.</p>}
+        </section>
+      ) : null}
       <div className="colunas">
         <section className="painel painel-largo" aria-labelledby="titulo-passos">
           <h2 id="titulo-passos">Começar a usar · {resumo.feitos} de {resumo.total}</h2>
