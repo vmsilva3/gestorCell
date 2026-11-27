@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 26/11/2026 (v0.2.0). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 27/11/2026 (v0.3.0). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -9,40 +9,48 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 2. Mapeamento funcional de dois sistemas concorrentes, documentos privados do
    dono do produto: não copie nomes, textos nem dados de demonstração deles.
 3. Especificação do produto e protótipo de 25 telas (links no `CLAUDE.md`).
-   O protótipo é a referência visual e de fluxo para as telas da etapa 1b.
+   O protótipo é a referência visual e de fluxo das telas.
 4. Etapa 1a entregue: núcleo de regras (`packages/core`) e banco
    (`packages/db`), com CI.
 5. Infraestrutura no Supabase decidida e aplicada (decisão 0003).
 6. Etapa 1b entregue (`v0.2.0`, PRs #6 a #24): aplicação web no ar em
    https://gestorcell.vercel.app.
+7. Etapa 1c entregue (`v0.3.0`, PRs #25 a #34): estoque completo.
 
 ## O que está pronto
 
 | Parte | Situação |
 |---|---|
-| `packages/core` | Dinheiro, IMEI, CNPJ (numérico e alfanumérico), taxas e calculadora de cobrança, preço e margem, status do aparelho, cálculo de entrada, permissões, garantia. |
-| `packages/db` | Migrações 0001 a 0009, 14 grupos de testes (RLS, regras, API pública fechada, `search_path`, sessão do login, CNPJ). |
-| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início, Estoque, Entrada de aparelhos, Ficha do aparelho, Configurações e Equipe (convite por e-mail). |
-| CI | GitHub Actions: tipos, 107 testes, build, testes do banco e 39 de integração em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local em celular, tablet e computador. |
+| `packages/core` | Dinheiro, IMEI, CNPJ (numérico e alfanumérico), taxas e calculadora de cobrança, preço e margem, status do aparelho, cálculo de entrada, permissões, garantia, listas padrão, produtos (custo médio, quantidade, código de barras). |
+| `packages/db` | Migrações 0001 a 0016. Testes do banco numerados de 1 a 21 (RLS, regras, API pública fechada, `search_path`, sessão do login, CNPJ, produtos, inventário, importação, fotos, apagar exemplos). |
+| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com importação de planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, listas, dados de exemplo, perfis) e Equipe. PWA instalável. |
+| CI | GitHub Actions: tipos, 157 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, 30 dias. Testado em 23/11 com sucesso. |
-| Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco e login: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
+| Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
 
 ### Banco de produção
 
-- Migrações 0001 a 0009 aplicadas e registradas em `controle.migracao`. Esse
+- Migrações 0001 a 0016 aplicadas e registradas em `controle.migracao`. Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
-- Migrações novas: aplicar pelo conector do Supabase (`apply_migration`) só
-  depois de passarem no CI, e conferir em seguida com `get_advisors`
-  (segurança e desempenho).
+- Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
+  **depois do CI verde e antes do merge** (o merge publica o código na hora),
+  e conferir em seguida com `get_advisors` (segurança e desempenho).
 - Data API do Supabase desativada no projeto; `anon` e `authenticated` sem
-  nenhum acesso (conferido).
+  nenhum acesso (conferido a cada migração).
+- Storage: bucket privado `fotos` (5 MB, JPG, PNG e WebP), sem política para
+  `anon` ou `authenticated`; só o servidor, com a chave secreta, lê e grava.
 - Verificador de segurança: só o aviso de proteção contra senhas vazadas
   (configuração do Supabase Auth). Avisos de "índice não usado" são
-  esperados enquanto o banco estiver vazio.
+  esperados enquanto o banco estiver quase vazio.
 - Usuário de conexão da aplicação: `gestorcell_web` (LOGIN, membro de
   `gestorcell_app`, sem superusuário nem bypass de RLS). A senha está com o
   dono do produto, nunca no repositório.
+- Tabelas e funções pertencem a `postgres`. Funções `SECURITY DEFINER`
+  continuam sujeitas à RLS forçada (o dono não é superusuário) e mesmo assim
+  filtram a empresa explicitamente, porque nos testes o dono é superusuário.
+- Erros do navegador ficam em `erro_cliente` (só o suporte lê, pelo painel ou
+  `execute_sql`). A linha 1 é um teste do deploy.
 - Segredos do GitHub Actions: `SUPABASE_DB_URL` (session pooler, usuário
   `postgres`) e `BACKUP_PASSPHRASE`.
 
@@ -50,28 +58,37 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 
 - Testar a restauração de uma cópia do backup quando houver dados reais, e
   documentar o passo a passo.
-- Subir o Supabase para o plano Pro antes da primeira loja real registrar vendas.
+- Testes que dependem do dono do produto: leitor de código de barras no
+  inventário, impressora de etiquetas (A4 6180 e térmica 50 × 30 mm) e uma
+  planilha real de fornecedor e de estoque de sistema antigo na importação.
+- A pessoa que viu "Algo deu errado" no Edge ia tentar de novo: conferir o
+  `erro_cliente` se ela relatar outra vez.
 
 ## Ambiente local
 
 - Node 22 e pnpm (via corepack). `pnpm install`, depois `pnpm dev`.
 - `apps/web/.env.local` (fora do git), modelo em `apps/web/.env.example`:
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (valores
-  públicos, no painel do Supabase) e `DATABASE_URL` do pooler em modo
-  transação com o usuário `gestorcell_web` (senha com o dono do produto).
+  públicos, no painel do Supabase), `SUPABASE_SECRET_KEY` (convites e fotos) e
+  `DATABASE_URL` do pooler em modo transação com o usuário `gestorcell_web`
+  (senha com o dono do produto).
 - `APP_URL` só é obrigatório em produção (link de confirmação do e-mail).
-- Os testes de integração do `lib/db` rodam pelo `pnpm test:db` (precisa de Postgres 17).
+- Os testes de integração do `lib/**` rodam pelo `pnpm test:db` (precisa de Postgres 17).
 
 ## Dados de teste na produção
 
 Loja Teste, da conta `vitorsilva.m33+teste@gmail.com` (Dono), com o
 Vendedor Teste (`vitorsilva.m33+vendedor@gmail.com`). Entradas EN 000001
 (2 aparelhos de exemplo, um deles baixado) e EN 000002 (Fornecedor Teste).
-Podem ser apagados quando o dono do produto pedir.
+Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
+v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações);
+a Loja Teste, anterior, não tem.
 
-## Próximo passo: etapa 1c (estoque completo)
+## Próximo passo: etapa 2 (vender)
 
-Ver `docs/roadmap.md`. Antes de lojas reais, fora do código:
+Ver `docs/roadmap.md`: PDV numa tela, troca com avaliação e termo, pagamento
+misto, calculadora de cobrança (já pronta no core), caixa, recibo e garantia.
+Antes de lojas reais, fora do código:
 
 - **SMTP próprio** no Supabase: e-mails em português, mais envios por hora e
   modelos editáveis. Com ele: links com `token_hash` (funcionam em qualquer
@@ -80,21 +97,33 @@ Ver `docs/roadmap.md`. Antes de lojas reais, fora do código:
   convite).
 - **Plano Pro** do Supabase e proteção contra senhas vazadas.
 - **Vercel Pro** antes de cobrar das lojas (o Hobby é só para uso não comercial).
-- Conferir o app num celular de verdade (Safari no iPhone, Chrome no Android).
+- Conferir o app num celular Android de verdade (no iPhone o PWA já foi
+  instalado e as fotos funcionaram).
 
 Padrão das telas: regras puras em `lib/<tela>/regras.ts` com teste; consulta
 e gravação que recebem a transação (`tx`) do `comEmpresa`, testadas em
 `*.banco.ts`; página chama `exigirPermissaoTela`, ação chama
 `exigirPermissao`; tela nova entra no menu (`lib/menu.ts`) e no fluxo de
-ponta a ponta (`apps/web/e2e/`).
+ponta a ponta (`apps/web/e2e/`). Serviço externo (como o Storage) entra por
+uma interface, com um falso nos testes do banco.
 
-Cuidados aprendidos: parâmetro `jsonb` vai com `sql.json(objeto)` (string num
-parâmetro `jsonb` é codificada de novo e chega como texto); resultado do
-driver é `Result`, não `Array` (use `[...linhas]` antes de `deepEqual`);
-valores sensíveis usam `Sensivel` dentro de `ValoresSensiveis` (o CSS os
-esconde por padrão).
+Cuidados aprendidos:
+
+- Parâmetro `jsonb` vai com `sql.json(objeto)`: uma string num parâmetro
+  `jsonb` é codificada de novo e chega como texto.
+- O resultado do driver é `Result`, não `Array`: use `[...linhas]` antes de
+  `deepEqual`.
+- Valores sensíveis usam `Sensivel` dentro de `ValoresSensiveis`, e o CSS os
+  esconde por padrão.
+- O jsonb não guarda a ordem das chaves.
+- Uma tabela com RLS forçada e sem política para um comando faz o comando
+  afetar zero linhas, sem erro.
+- No PL/pgSQL, o `AND` não evita avaliar um campo inexistente de `OLD`: use
+  IFs aninhados.
+- A ação que some com a seção da própria mensagem deve redirecionar com o
+  aviso no endereço.
 
 ### Mensagem sugerida para abrir a sessão nova
 
-> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 1c, uma parte
+> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 2, uma parte
 > por PR, com CI verde antes de cada merge.
