@@ -451,4 +451,31 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '23. caixa: um aberto por loja, movimento só com ele aberto e somente inclusão, fechado não muda'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cx uuid;
+BEGIN
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), %L)$q$, v_loja), 'caixa_um_aberto');
+  INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), v_cx, 'abertura', 'dinheiro', 20000);
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), %L, 'abertura', 'dinheiro', 1)$q$, v_cx), 'caixa_movimento_uma_abertura');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), %L, 'sangria', 'dinheiro', 100)$q$, v_cx), 'caixa_movimento_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), %L, 'suprimento', 'pix', 100)$q$, v_cx), 'caixa_movimento_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), %L, 'venda', 'pix', 0)$q$, v_cx), 'caixa_movimento_valor_check');
+  PERFORM teste_esperar_erro($q$UPDATE caixa_movimento SET valor = 1$q$, 'permission denied');
+  -- diferença sem motivo é recusada
+  PERFORM teste_esperar_erro(format($q$UPDATE caixa SET status = 'fechado', fechado_em = now(), esperado = '{}', contado = '{}', diferenca = -500 WHERE id = %L$q$, v_cx), 'caixa_check');
+  UPDATE caixa SET status = 'fechado', fechado_em = now(), esperado = '{}', contado = '{}', diferenca = -500, motivo_diferenca = 'troco errado' WHERE id = v_cx;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), %L, 'venda', 'pix', 100)$q$, v_cx), 'CAIXA_FECHADO');
+  PERFORM teste_esperar_erro(format($q$UPDATE caixa SET motivo_diferenca = 'outro' WHERE id = %L$q$, v_cx), 'CAIXA_FECHADO');
+  -- fechado, pode abrir outro
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja);
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa (empresa_id, loja_id) VALUES (%L, %L)$q$, current_setting('teste.emp_b', true), v_loja), 'row-level security');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

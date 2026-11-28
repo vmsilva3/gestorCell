@@ -15,6 +15,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   iguais e a loja recebendo pelo menos o valor; copia a simulação para o
   cliente sem mostrar taxas. Contas no core (`simularCobranca`,
   `lerPercentual`).
+- Caixa (menu Caixa): abrir com o troco da gaveta, sangria (com motivo, sem
+  passar do dinheiro do caixa) e suprimento, e fechar com conferência por
+  forma de pagamento: o sistema mostra o esperado, a pessoa informa o
+  contado e a diferença exige motivo. Um caixa aberto por loja; movimentos
+  somente inclusão e só com o caixa aberto; caixa fechado não muda
+  (migração 0018). Histórico de fechamentos para quem vê o financeiro.
 
 ## [0.3.0] — Etapa 1c: estoque completo
 
