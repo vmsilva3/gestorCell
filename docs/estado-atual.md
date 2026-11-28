@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 27/11/2026 (v0.3.0). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 28/11/2026 (v0.4.0). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -16,30 +16,37 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 6. Etapa 1b entregue (`v0.2.0`, PRs #6 a #24): aplicação web no ar em
    https://gestorcell.vercel.app.
 7. Etapa 1c entregue (`v0.3.0`, PRs #25 a #34): estoque completo.
+8. Etapa 2 entregue (`v0.4.0`, PRs #36 a #42): vender.
 
 ## O que está pronto
 
 | Parte | Situação |
 |---|---|
-| `packages/core` | Dinheiro, IMEI, CNPJ (numérico e alfanumérico), taxas e calculadora de cobrança, preço e margem, status do aparelho, cálculo de entrada, permissões, garantia, listas padrão, produtos (custo médio, quantidade, código de barras). |
-| `packages/db` | Migrações 0001 a 0016. Testes do banco numerados de 1 a 21 (RLS, regras, API pública fechada, `search_path`, sessão do login, CNPJ, produtos, inventário, importação, fotos, apagar exemplos). |
-| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com importação de planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, listas, dados de exemplo, perfis) e Equipe. PWA instalável. |
-| CI | GitHub Actions: tipos, 157 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
+| `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro) e troca (checklist, termo). |
+| `packages/db` | Migrações 0001 a 0022. Testes do banco numerados de 1 a 27 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento). |
+| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Menu: Início, Vender, Estoque, Caixa, Configurações. Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (atalho da calculadora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, garantia e desconto, recibo e termo, maquininhas, listas, dados de exemplo, perfis) e Equipe. PWA instalável. |
+| CI | GitHub Actions: tipos, 183 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, 30 dias. Testado em 23/11 com sucesso. |
 | Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
 
 ### Banco de produção
 
-- Migrações 0001 a 0016 aplicadas e registradas em `controle.migracao`. Esse
+- Migrações 0001 a 0022 aplicadas e registradas em `controle.migracao`. Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
   **depois do CI verde e antes do merge** (o merge publica o código na hora),
-  e conferir em seguida com `get_advisors` (segurança e desempenho).
+  e conferir em seguida com `get_advisors` (segurança e desempenho). Toda
+  migração só acrescenta: o código que está no ar continua funcionando.
 - Data API do Supabase desativada no projeto; `anon` e `authenticated` sem
   nenhum acesso (conferido a cada migração).
 - Storage: bucket privado `fotos` (5 MB, JPG, PNG e WebP), sem política para
   `anon` ou `authenticated`; só o servidor, com a chave secreta, lê e grava.
+- Venda: só as funções `registrar_venda` (confere totais e usa o custo do
+  banco) e `cancelar_venda` (`SECURITY DEFINER`) gravam e mudam a venda; a
+  aplicação não tem UPDATE no status nem DELETE.
+- Recibo pelo link: `recibo_publico(token)` roda como a aplicação; a política
+  `venda_por_recibo` libera só a venda do token ligado naquela chamada.
 - Verificador de segurança: só o aviso de proteção contra senhas vazadas
   (configuração do Supabase Auth). Avisos de "índice não usado" são
   esperados enquanto o banco estiver quase vazio.
@@ -58,9 +65,14 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 
 - Testar a restauração de uma cópia do backup quando houver dados reais, e
   documentar o passo a passo.
-- Testes que dependem do dono do produto: leitor de código de barras no
-  inventário, impressora de etiquetas (A4 6180 e térmica 50 × 30 mm) e uma
-  planilha real de fornecedor e de estoque de sistema antigo na importação.
+- Testes que dependem do dono do produto: leitor de código de barras (PDV e
+  inventário), impressora de etiquetas (A4 6180 e térmica 50 × 30 mm),
+  impressora de recibo de 80 mm, planilha real de fornecedor e de estoque de
+  sistema antigo, taxas reais da maquininha, e o link do recibo aberto no
+  WhatsApp de um cliente.
+- **Revisão jurídica** dos textos padrão do termo de garantia
+  (`TERMO_GARANTIA_PADRAO`) e do termo de responsabilidade da troca
+  (`termoDaTroca`) antes de usar com cliente real.
 - A pessoa que viu "Algo deu errado" no Edge ia tentar de novo: conferir o
   `erro_cliente` se ela relatar outra vez.
 
@@ -72,7 +84,8 @@ conversa onde o projeto começou não fica disponível para outras sessões.
   públicos, no painel do Supabase), `SUPABASE_SECRET_KEY` (convites e fotos) e
   `DATABASE_URL` do pooler em modo transação com o usuário `gestorcell_web`
   (senha com o dono do produto).
-- `APP_URL` só é obrigatório em produção (link de confirmação do e-mail).
+- `APP_URL` só é obrigatório em produção (link de confirmação do e-mail e do
+  recibo).
 - Os testes de integração do `lib/**` rodam pelo `pnpm test:db` (precisa de Postgres 17).
 
 ## Dados de teste na produção
@@ -81,14 +94,12 @@ Loja Teste, da conta `vitorsilva.m33+teste@gmail.com` (Dono), com o
 Vendedor Teste (`vitorsilva.m33+vendedor@gmail.com`). Entradas EN 000001
 (2 aparelhos de exemplo, um deles baixado) e EN 000002 (Fornecedor Teste).
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
-v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações);
-a Loja Teste, anterior, não tem.
+v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
 
-## Próximo passo: etapa 2 (vender)
+## Próximo passo: etapa 3 (assistência)
 
-Ver `docs/roadmap.md`: PDV numa tela, troca com avaliação e termo, pagamento
-misto, calculadora de cobrança (já pronta no core), caixa, recibo e garantia.
-Antes de lojas reais, fora do código:
+Ver `docs/roadmap.md`: OS em 3 passos, kanban, orçamento com link de
+aprovação, peças do estoque. Antes de lojas reais, fora do código:
 
 - **SMTP próprio** no Supabase: e-mails em português, mais envios por hora e
   modelos editáveis. Com ele: links com `token_hash` (funcionam em qualquer
@@ -100,12 +111,15 @@ Antes de lojas reais, fora do código:
 - Conferir o app num celular Android de verdade (no iPhone o PWA já foi
   instalado e as fotos funcionaram).
 
-Padrão das telas: regras puras em `lib/<tela>/regras.ts` com teste; consulta
-e gravação que recebem a transação (`tx`) do `comEmpresa`, testadas em
-`*.banco.ts`; página chama `exigirPermissaoTela`, ação chama
-`exigirPermissao`; tela nova entra no menu (`lib/menu.ts`) e no fluxo de
-ponta a ponta (`apps/web/e2e/`). Serviço externo (como o Storage) entra por
-uma interface, com um falso nos testes do banco.
+Padrão das telas: regras puras em `lib/<tela>/regras.ts` (ou no core, se for
+cálculo) com teste; consulta e gravação que recebem a transação (`tx`) do
+`comEmpresa`, testadas em `*.banco.ts`; página chama `exigirPermissaoTela`,
+ação chama `exigirPermissao`; tela nova entra no menu (`lib/menu.ts`) e no
+fluxo de ponta a ponta (`apps/web/e2e/`). Serviço externo (como o Storage)
+entra por uma interface, com um falso nos testes do banco. Formulário com ação
+do servidor usa `components/Formulario.tsx` (não `<form action={fn}>`).
+Operação composta que mexe em dinheiro ou estoque é uma função do banco que
+confere os totais de novo (ex.: `registrar_venda`).
 
 Cuidados aprendidos:
 
@@ -122,8 +136,15 @@ Cuidados aprendidos:
   IFs aninhados.
 - A ação que some com a seção da própria mensagem deve redirecionar com o
   aviso no endereço.
+- O React 19 limpa o `<form action={fn}>` depois de cada envio, até com erro:
+  use `Formulario` (envia pelo `onSubmit`, limpa só quando dá certo, se
+  pedido) ou campos controlados.
+- `.visualmente-oculto` usa `!important`: regras de campo (`.campo input`)
+  davam largura ao elemento escondido e criavam rolagem lateral.
+- Leitura sem login de um registro só: política de RLS que compara com um
+  `current_setting` ligado pela própria função (padrão do recibo pelo link).
 
 ### Mensagem sugerida para abrir a sessão nova
 
-> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 2, uma parte
+> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 3, uma parte
 > por PR, com CI verde antes de cada merge.
