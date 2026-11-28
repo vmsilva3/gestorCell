@@ -577,7 +577,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('group', { name: 'Liga' }).getByLabel('Ok').check();
     await page.getByRole('group', { name: 'Tela sem trincas' }).getByLabel('Problema').check();
     await page.getByLabel('Senha do aparelho').selectOption('padrao');
-    await page.getByLabel('Desenho: pontos de 1 a 9 na ordem').fill('1-4-7-8-9');
+    await page.getByLabel('Desenho (pontos 1 a 9)').fill('1-4-7-8-9');
     await page.getByLabel(/Risco do reparo/).fill('Na troca de tela o Face ID pode parar.');
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Abrir OS' }).click();

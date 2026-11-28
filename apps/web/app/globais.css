@@ -445,3 +445,21 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 .cartao-os { display: grid; gap: 2px; padding: 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--vidro); font-size: 14px; overflow-wrap: anywhere; }
 .mover-os { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
 .mover-os select { flex: 1; min-width: 0; min-height: 36px; }
+
+/* Revisão de layout: ritmo vertical e alinhamento dos campos.
+   :where() zera a especificidade, então regras de componente continuam valendo. */
+:where(.painel:not(.coluna-acoes, .faixa-aparelho, .pdv-resumo, .entrada-resumo), .painel form:not([class]), .formulario-troca > div:not([class])) > :where(* + *) { margin-top: 14px; }
+:where(.painel) > :where(h2 + *) { margin-top: 0; }
+:where(.campo, .grade-campos, .resultados-pdv) + :where(.botao-neutro, .botao-pequeno, button) { margin-top: 12px; }
+.grade-campos { align-items: start; gap: 14px 16px; }
+.grade-campos > .campo { align-content: start; }
+.campo input, .campo select { height: 44px; }
+.campo input[type='checkbox'], .campo input[type='radio'], .opcao input { height: 20px; }
+.campo textarea { min-height: 88px; }
+.campo legend { padding: 0; margin-bottom: 6px; }
+fieldset.campo > legend + * { margin-top: 0; }
+.checklist-os .opcao, .item-checklist-os .opcao { min-height: 36px; }
+.item-checklist-os { padding: 8px 12px 10px; align-items: center; }
+.cabecalho-com-acoes { align-items: center; }
+.cabecalho-com-acoes h1, .cabecalho-com-acoes p:last-child { margin-bottom: 0; }
+.lista-editavel .linha-acao > input { flex: 1 1 160px; min-height: 44px; }

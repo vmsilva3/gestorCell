@@ -185,9 +185,9 @@ export function NovaOs({ modelos, defeitos, origens, tecnicos, hoje }: Props) {
           </div>
           {senhaTipo !== 'nenhuma' ? (
             <div className="campo">
-              <label htmlFor="os-senha">{senhaTipo === 'senha' ? 'Senha' : 'Desenho: pontos de 1 a 9 na ordem'}</label>
+              <label htmlFor="os-senha">{senhaTipo === 'senha' ? 'Senha' : 'Desenho (pontos 1 a 9)'}</label>
               <input id="os-senha" autoComplete="off" value={senhaValor} onChange={(e) => setSenhaValor(e.target.value)} placeholder={senhaTipo === 'padrao' ? '1-4-7-8-9' : ''} />
-              <p className="ajuda">Guardada cifrada. Só quem mexe na OS vê, e fica registrado.</p>
+              <p className="ajuda">{senhaTipo === 'padrao' ? 'Os pontos na ordem do desenho. ' : ''}Guardada cifrada. Só quem mexe na OS vê, e fica registrado.</p>
             </div>
           ) : null}
           <div className="campo"><label htmlFor="os-acessorios">Deixou junto</label><input id="os-acessorios" maxLength={300} value={acessorios} onChange={(e) => setAcessorios(e.target.value)} placeholder="Capa, chip, carregador…" /></div>
@@ -200,8 +200,9 @@ export function NovaOs({ modelos, defeitos, origens, tecnicos, hoje }: Props) {
           </div>
         </div>
         <div className="campo">
-          <label htmlFor="os-risco">Risco do reparo (o cliente vê e aceita no comprovante)</label>
+          <label htmlFor="os-risco">Risco do reparo</label>
           <textarea id="os-risco" rows={2} maxLength={500} value={risco} onChange={(e) => setRisco(e.target.value)} placeholder="Ex.: na troca de tela, o Face ID pode parar de funcionar." />
+          <p className="ajuda">O cliente vê e aceita no comprovante.</p>
         </div>
       </section>
 
