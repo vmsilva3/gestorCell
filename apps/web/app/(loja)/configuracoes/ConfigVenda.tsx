@@ -14,7 +14,7 @@ export function ConfigVenda({ config }: { config: Config }) {
         <div className="campo">
           <label htmlFor="descontoMaximo">Desconto máximo (%)</label>
           <input id="descontoMaximo" name="descontoMaximo" inputMode="decimal" defaultValue={formatarPercentualBps(config.descontoMaximoBps)} />
-          <p className="ajuda">Sem pedir liberação. Acima disso, só quem tem "Dar desconto acima do limite".</p>
+          <p className="ajuda">Acima disso, precisa de liberação.</p>
         </div>
         <div className="campo">
           <label htmlFor="garantiaLacrado">Garantia de lacrado (dias)</label>
