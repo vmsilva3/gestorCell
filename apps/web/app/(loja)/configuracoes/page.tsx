@@ -8,6 +8,8 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { lerListas } from '@/lib/listas/dados.ts';
 import { ApagarExemplos, AvisoExemplos, CarregarExemplos } from '@/components/DadosExemplo.tsx';
 import { contarExemplos } from '@/lib/exemplos/dados.ts';
+import { configVenda } from '@/lib/vendas/dados.ts';
+import { ConfigVenda } from './ConfigVenda.tsx';
 import { ListaEditavel } from './Listas.tsx';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 
@@ -15,7 +17,7 @@ export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx)] as const);
+  const [c, listas, exemplos, cfgVenda] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx)] as const);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const { exemplos: avisoExemplos } = await searchParams;
   const todas = Object.keys(PERMISSOES) as Permissao[];
@@ -51,6 +53,12 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} />
           ))}
         </div>
+      </section>
+
+      <section className="painel" aria-labelledby="t-garantia">
+        <h2 id="t-garantia">Garantia e desconto</h2>
+        <p className="discreto">Dias de garantia da loja por condição (contam do dia da venda) e o desconto que o vendedor pode dar sozinho.</p>
+        <ConfigVenda config={cfgVenda} />
       </section>
 
       <section className="painel" aria-labelledby="t-maquininhas">

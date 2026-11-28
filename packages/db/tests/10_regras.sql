@@ -478,4 +478,51 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '24. venda: só com caixa aberto, totais conferidos pelo banco, gravada não se altera'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cx uuid;
+  v_prod uuid;
+  v_r jsonb;
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Capinha venda', 'acessorio', 5000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 3, 1000);
+  -- sem caixa aberto
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, jsonb_build_object('loja_id', v_loja, 'caixa_id', gen_random_uuid(),
+    'subtotal', 5000, 'desconto', 0, 'total', 5000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 5000)))), 'CAIXA_FECHADO');
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  -- total da venda não bate com os itens
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx,
+    'subtotal', 4000, 'desconto', 0, 'total', 4000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 4000)))), 'TOTAL_NAO_CONFERE');
+  -- pagamento não fecha
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx,
+    'subtotal', 5000, 'desconto', 0, 'total', 5000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 4999)))), 'PAGAMENTO_NAO_CONFERE');
+  -- mais do que tem no estoque
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx,
+    'subtotal', 20000, 'desconto', 0, 'total', 20000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 4, 'preco_unitario', 5000, 'desconto', 0, 'total', 20000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 20000)))), 'SALDO_INSUFICIENTE');
+  v_r := registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 10000, 'desconto', 500, 'total', 9500,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 2, 'preco_unitario', 5000, 'desconto', 500, 'total', 9500)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'dinheiro', 'valor', 9500))));
+  IF (SELECT custo FROM venda WHERE id = (v_r ->> 'venda_id')::uuid) <> 2000 THEN RAISE EXCEPTION 'custo da venda não veio do banco'; END IF;
+  IF (SELECT quantidade FROM produto_saldo WHERE produto_id = v_prod) <> 1 THEN RAISE EXCEPTION 'estoque não baixou'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND tipo = 'venda' AND valor = 9500) THEN
+    RAISE EXCEPTION 'venda não entrou no caixa';
+  END IF;
+  PERFORM teste_esperar_erro($q$UPDATE venda SET total = 1$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$DELETE FROM venda_item$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE venda_pagamento SET valor = 1$q$, 'permission denied');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

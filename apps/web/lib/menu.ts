@@ -13,6 +13,7 @@ export interface ItemMenu {
 /** Em ordem. Telas novas entram aqui quando ficam prontas. */
 export const MENU: readonly ItemMenu[] = [
   { rotulo: 'Início', href: '/', permissao: 'inicio.ver', celular: true },
+  { rotulo: 'Vender', href: '/vender', permissao: 'venda.criar', celular: true },
   { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', celular: true },
   { rotulo: 'Caixa', href: '/caixa', permissao: 'venda.criar', celular: true },
   { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', celular: true },

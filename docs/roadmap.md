@@ -39,7 +39,7 @@ cobrança, caixa, recibo e garantia. Uma parte por PR:
 
 - [x] **2-1 · Maquininhas e calculadora de cobrança**: taxas do débito e de
   cada parcela, prazo de recebimento; "quero receber X, quanto cobro"
-- [ ] **2-2 · Caixa**: abrir, sangria, suprimento, fechar com conferência por
+- [x] **2-2 · Caixa**: abrir, sangria, suprimento, fechar com conferência por
   forma de pagamento e diferença com motivo
 - [ ] **2-3 · Vender (PDV)**: busca por IMEI ou código, carrinho, cliente
   rápido com origem, preço e desconto com limite, pagamento misto, lucro ao

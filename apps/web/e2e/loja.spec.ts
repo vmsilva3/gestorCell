@@ -404,4 +404,55 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/caixa');
     await expect(page.getByText('O caixa está fechado.')).toBeVisible();
   });
+
+  await test.step('vender: aparelho e acessório, desconto, cliente novo, Pix e crédito em 3x', async () => {
+    await page.goto('/vender');
+    await expect(page.getByText('O caixa está fechado. Abra o caixa para começar a vender.')).toBeVisible();
+    await page.getByRole('link', { name: 'Abrir caixa' }).click();
+    await pronta(page);
+    await page.getByLabel('Dinheiro na gaveta para troco (R$)').fill('100,00');
+    await page.getByRole('button', { name: 'Abrir caixa' }).click();
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Dinheiro na gaveta' })).toContainText('R$ 100,00');
+
+    await page.goto('/vender');
+    await pronta(page);
+    const busca = page.getByLabel('Buscar aparelho ou produto');
+    await busca.fill('Meia-noite');
+    await page.getByRole('button', { name: 'Adicionar iPhone 13 128 GB Meia-noite' }).click();
+    await page.getByLabel('Preço de iPhone 13 128 GB Meia-noite (R$)').fill('3.000,00');
+    // leitor de código de barras: código + Enter adiciona direto
+    await busca.fill('7891234567895');
+    await busca.press('Enter');
+    await expect(page.getByLabel('Quantidade de Capinha iPhone 13', { exact: true })).toHaveValue('1');
+    await page.getByLabel('Quantidade de Capinha iPhone 13', { exact: true }).fill('2');
+    await page.getByLabel('Desconto', { exact: true }).fill('100,00');
+
+    await page.getByRole('button', { name: 'Cadastrar cliente novo' }).click();
+    await page.getByLabel('Nome do cliente').fill('Maria Souza');
+    await page.getByLabel('WhatsApp').fill('(11) 98765-4321');
+    await page.getByLabel('Como conheceu a loja').selectOption('Instagram');
+    await page.getByRole('button', { name: 'Salvar cliente' }).click();
+    await expect(page.getByText('Maria Souza')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
+    await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('2.999,80');
+    await page.getByLabel('Valor do pagamento 1 (R$)').fill('1.000,00');
+    await page.getByRole('button', { name: 'Adicionar outra forma' }).click();
+    await page.getByLabel('Forma do pagamento 2').selectOption('credito');
+    await expect(page.getByLabel('Valor do pagamento 2 (R$)')).toHaveValue('1.999,80');
+    await page.getByLabel('Parcelas do pagamento 2').selectOption('3');
+    await expect(page.locator('.linhas-resumo')).toContainText('Lucro');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+
+    await expect(page.getByText(/Venda VD 000001 finalizada/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Venda VD 000001' })).toBeVisible();
+    await expect(page.getByText('Maria Souza', { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole('row', { name: /iPhone 13 128 GB Meia-noite/ })).toBeVisible();
+    await semRolagemLateral(page);
+
+    await page.goto('/caixa');
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Pix' })).toContainText('R$ 1.000,00');
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Crédito' })).toContainText('R$ 1.999,80');
+  });
 });
