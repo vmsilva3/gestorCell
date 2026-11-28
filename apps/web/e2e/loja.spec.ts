@@ -161,6 +161,12 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Preço de venda (R$)').fill('49,90');
     await page.getByLabel('Estoque mínimo').fill('6');
     await page.getByLabel('Quantidade', { exact: true }).fill('10');
+    // erro do servidor não apaga o que foi digitado (o React 19 limparia o formulário)
+    await page.getByRole('button', { name: 'Cadastrar produto' }).click();
+    await expect(page.getByText('Informe o custo de cada unidade.')).toBeVisible();
+    await expect(page.getByLabel('Nome')).toHaveValue('Capinha iPhone 13');
+    await expect(page.getByLabel('Código de barras')).toHaveValue('7891234567895');
+    await expect(page.getByLabel('Quantidade', { exact: true })).toHaveValue('10');
     await page.getByLabel('Custo de cada unidade (R$)').fill('10,00');
     await page.getByRole('button', { name: 'Cadastrar produto' }).click();
     await expect(page.getByRole('heading', { name: 'Capinha iPhone 13' })).toBeVisible();

@@ -2,11 +2,12 @@
 
 import { useActionState } from 'react';
 import { concluirInventarioAcao, type EstadoConclusao } from '@/lib/inventario/acoes.ts';
+import { Formulario } from '@/components/Formulario.tsx';
 
 export function Concluir({ id, faltando, naoContados, podeBaixa }: { id: string; faltando: number; naoContados: number; podeBaixa: boolean }) {
   const [estado, acao, enviando] = useActionState<EstadoConclusao, FormData>(concluirInventarioAcao, {});
   return (
-    <form action={acao} className="formulario-acao sem-borda">
+    <Formulario action={acao} className="formulario-acao sem-borda">
       <input type="hidden" name="id" value={id} />
       <fieldset className="campo">
         <legend>Ao concluir</legend>
@@ -23,6 +24,6 @@ export function Concluir({ id, faltando, naoContados, podeBaixa }: { id: string;
       <div className="linha-acao">
         <button type="submit" className="botao-principal botao-pequeno" disabled={enviando}>{enviando ? 'Concluindo…' : 'Concluir inventário'}</button>
       </div>
-    </form>
+    </Formulario>
   );
 }

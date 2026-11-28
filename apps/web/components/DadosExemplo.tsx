@@ -2,12 +2,13 @@
 
 import { useActionState } from 'react';
 import { apagarExemplosAcao, carregarExemplosAcao, type EstadoExemplos } from '@/lib/exemplos/acoes.ts';
+import { Formulario } from '@/components/Formulario.tsx';
 
 /** Apagar os dados de exemplo, com confirmação. Usado no Início e em Configurações. */
 export function ApagarExemplos({ idPrefixo, voltar }: { idPrefixo: string; voltar: 'inicio' | 'configuracoes' }) {
   const [estado, acao, enviando] = useActionState<EstadoExemplos, FormData>(apagarExemplosAcao, {});
   return (
-    <form action={acao} className="formulario-acao sem-borda">
+    <Formulario action={acao} className="formulario-acao sem-borda">
       <input type="hidden" name="voltar" value={voltar} />
       <label className="opcao" htmlFor={`${idPrefixo}-confirmar`}>
         <input id={`${idPrefixo}-confirmar`} type="checkbox" name="confirmar" value="sim" required />
@@ -17,7 +18,7 @@ export function ApagarExemplos({ idPrefixo, voltar }: { idPrefixo: string; volta
       <div className="linha-acao">
         <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Apagando…' : 'Apagar dados de exemplo'}</button>
       </div>
-    </form>
+    </Formulario>
   );
 }
 
