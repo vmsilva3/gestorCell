@@ -136,7 +136,7 @@ a { color: var(--verde-escuro); }
 /* utilitário: vale mais que regras de campo (.campo input) que dariam largura ao elemento escondido */
 .visualmente-oculto { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; border: 0 !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
 .valores-sensiveis { display: flex; flex-direction: column; gap: 20px; }
-.valores-sensiveis > .botao-neutro { align-self: flex-end; margin-top: -64px; }
+.valores-sensiveis > .botao-neutro { align-self: flex-end; margin-top: 0; }
 /* Oculto por padrão em qualquer lugar; só aparece dentro de um ValoresSensiveis ativo. */
 .sensivel-valor { display: none; }
 .valores-sensiveis[data-visivel='sim'] .sensivel-valor { display: inline; }
