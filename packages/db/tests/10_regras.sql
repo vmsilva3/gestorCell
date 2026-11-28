@@ -561,4 +561,48 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '26. troca na venda: precisa de cliente e conta desvinculada; aparelho entra em revisão com custo da troca'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cx uuid;
+  v_prod uuid;
+  v_cli uuid;
+  v_r jsonb;
+  v_base jsonb;
+  v_ok jsonb := '{"conta": true, "tela": false}';
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Fone troca', 'acessorio', 50000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 3, 1000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente troca', true) RETURNING id INTO v_cli;
+  v_base := jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 50000, 'desconto', 0, 'total', 50000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 50000, 'desconto', 0, 'total', 50000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 20000)));
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, v_base || jsonb_build_object('trocas', jsonb_build_array(jsonb_build_object(
+    'modelo_id', 'iphone-13-128-estelar', 'imei1', '356938035643817', 'condicao', 'usado', 'valor', 30000, 'checklist', v_ok)))), 'TROCA_SEM_CLIENTE');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, v_base || jsonb_build_object('cliente_id', v_cli, 'trocas', jsonb_build_array(jsonb_build_object(
+    'modelo_id', 'iphone-13-128-estelar', 'imei1', '356938035643817', 'condicao', 'usado', 'valor', 30000, 'checklist', '{"conta": false}'::jsonb)))), 'TROCA_BLOQUEADA');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, v_base || jsonb_build_object('pagamentos', jsonb_build_array(
+    jsonb_build_object('forma', 'troca', 'valor', 50000)))), 'PAGAMENTO_INVALIDO');
+  v_r := registrar_venda(v_base || jsonb_build_object('cliente_id', v_cli, 'trocas', jsonb_build_array(jsonb_build_object(
+    'modelo_id', 'iphone-13-128-estelar', 'imei1', '356938035643817', 'condicao', 'usado', 'bateria', 81, 'valor', 30000, 'checklist', v_ok))));
+  IF NOT EXISTS (SELECT 1 FROM item_serializado WHERE imei1 = '356938035643817' AND status = 'em_revisao' AND custo = 30000) THEN
+    RAISE EXCEPTION 'aparelho da troca não entrou em revisão com o custo da troca';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM entrada e JOIN item_serializado i ON i.entrada_id = e.id WHERE i.imei1 = '356938035643817' AND e.tipo = 'troca' AND e.fornecedor_id = v_cli) THEN
+    RAISE EXCEPTION 'entrada da troca errada';
+  END IF;
+  IF (SELECT sum(valor) FROM venda_pagamento WHERE venda_id = (v_r ->> 'venda_id')::uuid) <> 50000
+     OR NOT EXISTS (SELECT 1 FROM venda_pagamento WHERE venda_id = (v_r ->> 'venda_id')::uuid AND forma = 'troca' AND valor = 30000) THEN
+    RAISE EXCEPTION 'pagamento da troca errado';
+  END IF;
+  IF (SELECT checklist ->> 'tela' FROM venda_troca WHERE venda_id = (v_r ->> 'venda_id')::uuid) <> 'false' THEN RAISE EXCEPTION 'checklist não guardado'; END IF;
+  -- troca não entra no caixa (não é dinheiro)
+  IF EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND valor = 30000) THEN RAISE EXCEPTION 'troca entrou no caixa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

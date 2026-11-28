@@ -1,5 +1,5 @@
 // PDV, na transação do comEmpresa: busca, clientes, configuração e venda.
-import { ErroDominio, hojeNoFuso, lerWhatsapp, type Centavos, type FormaPagamento } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso, lerChecklist, lerWhatsapp, problemasDoChecklist, type Centavos, type FormaPagamento } from '@gestorcell/core';
 import { caixaAbertoId } from '../caixa/dados.ts';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
@@ -122,6 +122,15 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
   const lojaId = await lojaPrincipal(tx);
   const [itens, maquininhas, config] = [await itensDoBanco(tx, carrinho), await maquininhasTaxas(tx), await configVenda(tx)];
   const { corpo } = montarVenda(carrinho, itens, maquininhas, config, pode, hojeNoFuso(), { lojaId, caixaId });
+  if (carrinho.trocas.length > 0) {
+    const ids = [...new Set(carrinho.trocas.map((t) => t.modeloId))];
+    const achados = await tx<{ id: string }[]>`select id from modelo where id = any(${ids}::text[]) and ativo`;
+    if (achados.length !== ids.length) throw new ErroDominio('TROCA_SEM_MODELO', 'Escolha o modelo do aparelho da troca na lista do catálogo.');
+  }
+  // CPF informado na troca fica no cadastro do cliente (sai no termo)
+  if (carrinho.cpfCliente && carrinho.clienteId) {
+    await tx`update pessoa set documento = ${carrinho.cpfCliente} where id = ${carrinho.clienteId} and eh_cliente`;
+  }
   const [r] = await tx<{ r: { venda_id: string; numero: number } }[]>`select registrar_venda(${tx.json(corpo as never)}) as r`;
   if (!r) throw new Error('registrar_venda não devolveu resultado');
   return { vendaId: r.r.venda_id, numero: Number(r.r.numero) };
@@ -141,7 +150,8 @@ export interface VendaNaTela {
   taxas: Centavos | null;
   custo: Centavos | null;
   itens: { descricao: string; quantidade: number; precoUnitario: Centavos; desconto: Centavos; total: Centavos; garantiaFim: string | null; itemId: string | null }[];
-  pagamentos: { forma: FormaPagamento; valor: Centavos; parcelas: number; maquininha: string | null; previsao: string }[];
+  pagamentos: { forma: FormaPagamento | 'troca'; valor: Centavos; parcelas: number; maquininha: string | null; previsao: string }[];
+  trocas: { itemId: string; descricao: string; identificacao: string; valor: Centavos; problemas: string[] }[];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -165,6 +175,12 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
     select p.forma, p.valor, p.parcelas, m.nome as maquininha, to_char(p.previsao, 'DD/MM/YYYY') as previsao
       from venda_pagamento p left join maquininha m on m.empresa_id = p.empresa_id and m.id = p.maquininha_id
      where p.venda_id = ${id} order by p.id`;
+  const trocas = await tx<{ itemId: string; descricao: string; identificacao: string; valor: number; checklist: Record<string, boolean> }[]>`
+    select t.item_id as "itemId",
+           m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as descricao,
+           coalesce('IMEI ' || i.imei1, 'Série ' || i.serial) as identificacao, t.valor, t.checklist
+      from venda_troca t join item_serializado i on i.empresa_id = t.empresa_id and i.id = t.item_id join modelo m on m.id = i.modelo_id
+     where t.venda_id = ${id} order by t.id`;
   const { clienteNome, clienteWhatsapp, ...resto } = v;
   return {
     ...resto,
@@ -173,6 +189,7 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
     cliente: clienteNome ? { nome: clienteNome, whatsapp: clienteWhatsapp } : null,
     itens: [...itens],
     pagamentos: [...pagamentos],
+    trocas: trocas.map((t) => ({ itemId: t.itemId, descricao: t.descricao, identificacao: t.identificacao, valor: Number(t.valor), problemas: problemasDoChecklist(lerChecklist(t.checklist)) })),
   };
 }
 

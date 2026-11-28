@@ -1,7 +1,8 @@
 // PDV: carrinho da tela → venda conferida → corpo da registrar_venda. Puro.
 // As contas são do core (calcularVenda); aqui entram preço, garantia e taxa.
 import {
-  calcularVenda, conferirDesconto, ErroDominio, fimDaGarantia, taxaDaForma, vendaFechada,
+  calcularVenda, conferirDesconto, conferirTroca, ErroDominio, exigirImei, fimDaGarantia, lerChecklist, lerCpf, normalizarSerial,
+  taxaDaForma, vendaFechada, type Checklist,
   type Centavos, type DescontoInformado, type FormaPagamento, type PagamentoInformado, type PontosBase, type VendaCalculada,
 } from '@gestorcell/core';
 
@@ -20,11 +21,26 @@ export interface PagamentoCarrinho {
   parcelas?: number;
 }
 
+/** Aparelho do cliente que entra como parte do pagamento. */
+export interface TrocaCarrinho {
+  modeloId: string;
+  imei: string | null;
+  serial: string | null;
+  condicao: 'lacrado' | 'seminovo' | 'usado';
+  bateria: number | null;
+  valor: Centavos;
+  checklist: Checklist;
+  observacao: string;
+}
+
 export interface Carrinho {
   linhas: LinhaCarrinho[];
   desconto: DescontoInformado | null;
   pagamentos: PagamentoCarrinho[];
+  trocas: TrocaCarrinho[];
   clienteId: string | null;
+  /** CPF do cliente para o termo da troca (opcional). */
+  cpfCliente: string | null;
   observacao: string;
 }
 
@@ -75,7 +91,33 @@ export function lerCarrinho(bruto: unknown): Carrinho {
   if (d && d.tipo === 'percentual' && inteiro(d.bps) > 0) desconto = { tipo: 'percentual', bps: inteiro(d.bps) };
   const clienteId = typeof o.clienteId === 'string' && UUID.test(o.clienteId) ? o.clienteId : null;
   const observacao = typeof o.observacao === 'string' ? o.observacao.slice(0, 500) : '';
-  return { linhas, desconto, pagamentos, clienteId, observacao };
+  const trocas = (Array.isArray(o.trocas) ? o.trocas : []).slice(0, 5).map((t: unknown) => lerTroca(t));
+  const cpfTexto = typeof o.cpfCliente === 'string' ? o.cpfCliente.trim() : '';
+  const cpfCliente = cpfTexto ? lerCpf(cpfTexto) : null;
+  return { linhas, desconto, pagamentos, trocas, clienteId, cpfCliente, observacao };
+}
+
+/** Uma troca vinda da tela: modelo do catálogo, IMEI válido (ou série), condição, bateria, valor e checklist. */
+export function lerTroca(bruto: unknown): TrocaCarrinho {
+  const x = (bruto ?? {}) as Record<string, unknown>;
+  const modeloId = typeof x.modeloId === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(x.modeloId) ? x.modeloId : '';
+  if (!modeloId) throw new ErroDominio('TROCA_SEM_MODELO', 'Escolha o modelo do aparelho da troca na lista do catálogo.');
+  const imeiTexto = typeof x.imei === 'string' ? x.imei.trim() : '';
+  const serialTexto = typeof x.serial === 'string' ? x.serial.trim() : '';
+  let imei: string | null = null;
+  let serial: string | null = null;
+  if (imeiTexto) imei = exigirImei(imeiTexto);
+  else if (serialTexto) {
+    serial = normalizarSerial(serialTexto);
+    if (!/^[A-Z0-9]{6,20}$/.test(serial)) throw new ErroDominio('SERIAL_INVALIDO', 'O número de série tem de 6 a 20 letras e números.');
+  } else throw new ErroDominio('TROCA_SEM_IDENTIFICACAO', 'Informe o IMEI (ou o número de série) do aparelho da troca.');
+  const condicao = x.condicao === 'lacrado' || x.condicao === 'seminovo' ? x.condicao : 'usado';
+  const bateria = typeof x.bateria === 'number' && Number.isInteger(x.bateria) && x.bateria >= 0 && x.bateria <= 100 ? x.bateria : null;
+  const valor = typeof x.valor === 'number' && Number.isSafeInteger(x.valor) ? x.valor : 0;
+  const checklist = lerChecklist(x.checklist);
+  conferirTroca({ valor, checklist });
+  const observacao = typeof x.observacao === 'string' ? x.observacao.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+  return { modeloId, imei, serial, condicao, bateria, valor, checklist, observacao };
 }
 
 /** Taxa do pagamento pela maquininha (débito ou parcela do crédito). */
@@ -130,16 +172,19 @@ export function montarVenda(
       ...(p.maquininhaId && (p.forma === 'debito' || p.forma === 'credito') ? { maquininhaId: p.maquininhaId } : {}),
     };
   });
+  if (carrinho.trocas.length > 0 && !carrinho.clienteId) {
+    throw new ErroDominio('TROCA_SEM_CLIENTE', 'Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.');
+  }
   const calculada = calcularVenda({
     itens: comBanco.map(({ l, item }) => ({ chave: `${l.tipo}:${l.id}`, quantidade: l.quantidade, precoUnitario: l.preco, custoUnitario: item.custo })),
     desconto: carrinho.desconto,
-    pagamentos,
+    pagamentos: [...carrinho.trocas.map((t) => ({ forma: 'troca' as const, valor: t.valor })), ...pagamentos],
   });
   conferirDesconto(calculada.descontoBps, config.descontoMaximoBps, pode.descontoAcimaDoLimite);
   if (!vendaFechada(calculada)) {
     throw new ErroDominio('PAGAMENTO_INCOMPLETO', 'Os pagamentos não fecham o total da venda.');
   }
-  const pagamentosCorpo = calculada.pagamentos.map((p) => ({
+  const pagamentosCorpo = calculada.pagamentos.filter((p) => p.forma !== 'troca').map((p) => ({
     forma: p.forma, valor: p.valor,
     ...(p.parcelas ? { parcelas: p.parcelas } : {}),
     ...(p.forma === 'debito' || p.forma === 'credito'
@@ -166,6 +211,17 @@ export function montarVenda(
       };
     }),
     pagamentos: pagamentosCorpo,
+    ...(carrinho.trocas.length > 0 ? {
+      trocas: carrinho.trocas.map((t) => ({
+        modelo_id: t.modeloId,
+        ...(t.imei ? { imei1: t.imei } : { serial: t.serial }),
+        condicao: t.condicao,
+        ...(t.bateria !== null ? { bateria: t.bateria } : {}),
+        valor: t.valor,
+        checklist: t.checklist,
+        ...(t.observacao ? { observacao: t.observacao } : {}),
+      })),
+    } : {}),
   };
   return { calculada, corpo };
 }

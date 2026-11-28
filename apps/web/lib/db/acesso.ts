@@ -11,12 +11,14 @@ export interface ReciboPublico {
   status: string;
   quando: string;
   cliente: string | null;
+  cliente_documento: string | null;
   vendedor: string | null;
   subtotal: number;
   desconto: number;
   total: number;
   itens: { descricao: string; quantidade: number; preco: number; desconto: number; total: number; garantia: string | null }[];
-  pagamentos: { forma: 'dinheiro' | 'pix' | 'debito' | 'credito'; valor: number; parcelas: number }[];
+  pagamentos: { forma: 'dinheiro' | 'pix' | 'debito' | 'credito' | 'troca'; valor: number; parcelas: number }[];
+  trocas: { descricao: string; identificacao: string; valor: number }[];
 }
 
 export interface ContextoBanco {

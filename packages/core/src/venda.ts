@@ -16,8 +16,11 @@ export interface ItemVendaInformado {
 
 export type DescontoInformado = { tipo: 'valor'; valor: Centavos } | { tipo: 'percentual'; bps: PontosBase };
 
+/** Forma de pagamento na venda: as do caixa e a troca (aparelho do cliente entra como parte do pagamento). */
+export type FormaVenda = FormaPagamento | 'troca';
+
 export interface PagamentoInformado {
-  forma: FormaPagamento;
+  forma: FormaVenda;
   valor: Centavos;
   /** Cartão: parcelas e taxa da maquininha para essa forma e parcelas. */
   parcelas?: number;
@@ -92,6 +95,10 @@ export function calcularVenda(entrada: { itens: readonly ItemVendaInformado[]; d
       throw new ErroDominio('PAGAMENTO_SEM_TAXA', 'Escolha a maquininha do pagamento no cartão.');
     }
   }
+  const trocas = entrada.pagamentos.filter((p) => p.forma === 'troca').reduce((a, p) => a + p.valor, 0);
+  if (trocas > total) {
+    throw new ErroDominio('TROCA_MAIOR_QUE_VENDA', 'O aparelho da troca vale mais que a venda. Registre a compra pela Entrada de aparelhos.');
+  }
   const informado = entrada.pagamentos.reduce((a, p) => a + p.valor, 0);
   const dinheiro = entrada.pagamentos.filter((p) => p.forma === 'dinheiro').reduce((a, p) => a + p.valor, 0);
   const excesso = Math.max(0, informado - total);
@@ -140,3 +147,7 @@ export function conferirDesconto(descontoBps: number, limiteBps: PontosBase, pod
 export function vendaFechada(v: VendaCalculada): boolean {
   return v.itens.length > 0 && v.restante === 0 && v.pago === v.total;
 }
+
+export const ROTULO_FORMA_VENDA: Readonly<Record<FormaVenda, string>> = {
+  dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito', troca: 'Troca',
+};

@@ -13,11 +13,16 @@ export async function reciboDaVenda(tx: Transacao, id: string): Promise<ReciboPu
       'loja', jsonb_build_object('nome', e.nome, 'cnpj', e.cnpj, 'endereco', e.endereco, 'whatsapp', e.whatsapp, 'termo', e.termo_garantia),
       'numero', v.numero, 'status', v.status,
       'quando', to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'),
-      'cliente', c.nome, 'vendedor', u.nome,
+      'cliente', c.nome, 'cliente_documento', c.documento, 'vendedor', u.nome,
       'subtotal', v.subtotal, 'desconto', v.desconto, 'total', v.total,
       'itens', (select coalesce(jsonb_agg(jsonb_build_object('descricao', i.descricao, 'quantidade', i.quantidade, 'preco', i.preco_unitario,
                   'desconto', i.desconto, 'total', i.total, 'garantia', to_char(i.garantia_fim, 'DD/MM/YYYY')) order by i.id), '[]')
                   from venda_item i where i.venda_id = v.id),
+      'trocas', (select coalesce(jsonb_agg(jsonb_build_object('descricao',
+                  m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, ''),
+                  'identificacao', coalesce('IMEI ' || i.imei1, 'Série ' || i.serial), 'valor', t.valor) order by t.id), '[]')
+                  from venda_troca t join item_serializado i on i.empresa_id = t.empresa_id and i.id = t.item_id join modelo m on m.id = i.modelo_id
+                 where t.venda_id = v.id),
       'pagamentos', (select coalesce(jsonb_agg(jsonb_build_object('forma', p.forma, 'valor', p.valor, 'parcelas', p.parcelas) order by p.id), '[]')
                   from venda_pagamento p where p.venda_id = v.id)) as r
       from venda v

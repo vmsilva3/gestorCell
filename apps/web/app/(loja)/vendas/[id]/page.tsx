@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatarReais, formatarWhatsapp, margemBps, pode, ROTULO_FORMA } from '@gestorcell/core';
+import { formatarReais, formatarWhatsapp, margemBps, pode, ROTULO_FORMA_VENDA } from '@gestorcell/core';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
@@ -42,13 +42,29 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
           </table>
         </div>
       </section>
+      {v.trocas.length > 0 ? (
+        <section className="painel" aria-labelledby="t-troca-venda">
+          <h2 id="t-troca-venda">Aparelho na troca</h2>
+          <ul className="lista-escolha">
+            {v.trocas.map((t) => (
+              <li key={t.itemId} className="linha-historico">
+                <Link href={`/estoque/${t.itemId}`} className="forte">{t.descricao}</Link>
+                <span className="numero discreto">{t.identificacao}</span>
+                <span className="numero">{formatarReais(t.valor)}</span>
+                <span className="discreto">{t.problemas.length ? `Com problema: ${t.problemas.join(', ')}` : 'Checklist sem problemas'}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="ajuda">Entrou no estoque como Em revisão. Abra a ficha para tirar as fotos do estado do aparelho.</p>
+        </section>
+      ) : null}
       <div className="colunas">
         <section className="painel painel-largo" aria-labelledby="t-pag-venda">
           <h2 id="t-pag-venda">Pagamento</h2>
           <ul className="lista-escolha">
             {v.pagamentos.map((p, n) => (
               <li key={n} className="linha-historico">
-                <span className="forte">{ROTULO_FORMA[p.forma]}{p.parcelas > 1 ? ` ${p.parcelas}x` : ''}{p.maquininha ? ` · ${p.maquininha}` : ''}</span>
+                <span className="forte">{ROTULO_FORMA_VENDA[p.forma]}{p.parcelas > 1 ? ` ${p.parcelas}x` : ''}{p.maquininha ? ` · ${p.maquininha}` : ''}</span>
                 <span className="numero">{formatarReais(p.valor)}</span>
                 {p.forma === 'debito' || p.forma === 'credito' ? <span className="discreto">cai em {p.previsao}</span> : null}
               </li>

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
-  calcularVenda, ErroDominio, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
-  type DescontoInformado, type FormaPagamento, type PagamentoInformado,
+  calcularVenda, CHECKLIST_TROCA, ErroDominio, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
+  type ChaveChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
 import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao } from '@/lib/vendas/acoes.ts';
 import type { ClienteNaVenda, ItemParaVenda } from '@/lib/vendas/dados.ts';
@@ -13,6 +13,8 @@ interface Maq { id: string; nome: string; debitoBps: number; creditoBps: number[
 
 interface Props {
   maquininhas: Maq[];
+  /** Catálogo para o aparelho da troca: id e nome como o lojista fala. */
+  modelos: { id: string; rotulo: string }[];
   origens: string[];
   descontoMaximoBps: number;
   pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean };
@@ -20,6 +22,19 @@ interface Props {
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
 interface Pagamento { forma: FormaPagamento; valorTexto: string; maquininhaId: string; parcelas: number }
+interface Troca {
+  modeloTexto: string;
+  imei: string;
+  condicao: 'seminovo' | 'usado';
+  bateria: string;
+  valorTexto: string;
+  checklist: Record<ChaveChecklist, boolean>;
+  observacao: string;
+}
+const trocaVazia = (): Troca => ({
+  modeloTexto: '', imei: '', condicao: 'usado', bateria: '', valorTexto: '', observacao: '',
+  checklist: Object.fromEntries(CHECKLIST_TROCA.map((i) => [i.chave, false])) as Record<ChaveChecklist, boolean>,
+});
 
 const reais = (c: number | null) => (c === null ? '' : formatarReais(c).replace('R$ ', ''));
 function centavos(t: string): number | null {
@@ -27,7 +42,7 @@ function centavos(t: string): number | null {
   try { return lerReais(t); } catch (e) { if (e instanceof ErroDominio) return null; throw e; }
 }
 
-export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
+export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode }: Props) {
   const padrao = maquininhas.find((m) => m.padrao)?.id ?? maquininhas[0]?.id ?? '';
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ItemParaVenda[] | null>(null);
@@ -40,6 +55,10 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
   const [novoCliente, setNovoCliente] = useState<{ nome: string; whatsapp: string; origem: string } | null>(null);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [observacao, setObservacao] = useState('');
+  const [trocas, setTrocas] = useState<Troca[]>([]);
+  const [trocaAberta, setTrocaAberta] = useState<Troca | null>(null);
+  const [cpf, setCpf] = useState('');
+  const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [enviando, iniciar] = useTransition();
@@ -100,7 +119,7 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
   const calc = useMemo(() => {
     const itens = linhas.map((l) => ({ chave: l.chave, quantidade: l.quantidade, precoUnitario: centavos(l.precoTexto) ?? -1, custoUnitario: l.custo ?? 0 }));
     if (itens.length === 0 || itens.some((i) => i.precoUnitario < 0)) return { problema: itens.length ? 'Confira o preço dos itens.' : '' };
-    const pags: PagamentoInformado[] = [];
+    const pags: PagamentoInformado[] = trocas.map((t) => ({ forma: 'troca', valor: centavos(t.valorTexto) ?? 0 }));
     for (const p of pagamentos) {
       const v = centavos(p.valorTexto);
       if (v === null || v <= 0) continue;
@@ -121,14 +140,16 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
       if (e instanceof ErroDominio) return { problema: e.message };
       throw e;
     }
-  }, [linhas, desconto, pagamentos, maquininhas]);
+  }, [linhas, desconto, pagamentos, maquininhas, trocas]);
 
   const venda = 'venda' in calc ? calc.venda : null;
   const acimaDoLimite = venda ? venda.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
-  const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite;
+  const faltaCliente = trocas.length > 0 && !cliente;
+  const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite && !faltaCliente;
 
   function adicionarPagamento() {
-    const restante = venda ? venda.total - pagamentos.reduce((a, p) => a + (centavos(p.valorTexto) ?? 0), 0) : 0;
+    const restante = venda ? venda.total - trocas.reduce((a, t) => a + (centavos(t.valorTexto) ?? 0), 0)
+      - pagamentos.reduce((a, p) => a + (centavos(p.valorTexto) ?? 0), 0) : 0;
     setPagamentos((ps) => [...ps, { forma: 'pix', valorTexto: restante > 0 ? reais(restante) : '', maquininhaId: padrao, parcelas: 1 }]);
   }
   const mudaPagamento = (i: number, p: Partial<Pagamento>) => setPagamentos((ps) => ps.map((x, n) => (n === i ? { ...x, ...p } : x)));
@@ -153,6 +174,16 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
         ...(p.forma === 'credito' ? { parcelas: p.parcelas } : {}),
       })),
       clienteId: cliente?.id ?? null,
+      cpfCliente: trocas.length > 0 && cpf.trim() ? cpf : null,
+      trocas: trocas.map((t) => ({
+        modeloId: modeloPorRotulo.get(t.modeloTexto.trim().toLowerCase()) ?? '',
+        ...(/^\d[\d\s.-]{13,}$/.test(t.imei.trim()) ? { imei: t.imei } : { serial: t.imei }),
+        condicao: t.condicao,
+        bateria: t.bateria.trim() ? Number(t.bateria.replace('%', '')) : null,
+        valor: centavos(t.valorTexto),
+        checklist: t.checklist,
+        observacao: t.observacao,
+      })),
       observacao,
     };
     iniciar(async () => {
@@ -162,6 +193,17 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
   }
 
   const maqDe = (id: string) => maquininhas.find((m) => m.id === id);
+
+  function confirmarTroca() {
+    if (!trocaAberta) return;
+    setErro('');
+    if (!modeloPorRotulo.get(trocaAberta.modeloTexto.trim().toLowerCase())) { setErro('Escolha o modelo do aparelho da troca na lista do catálogo.'); return; }
+    if (!trocaAberta.imei.trim()) { setErro('Informe o IMEI (ou o número de série) do aparelho da troca.'); return; }
+    if (!((centavos(trocaAberta.valorTexto) ?? 0) > 0)) { setErro('Informe quanto a loja paga pelo aparelho da troca.'); return; }
+    if (!trocaAberta.checklist.conta) { setErro('Sem a conta (iCloud ou Google) desvinculada a loja não aceita o aparelho.'); return; }
+    setTrocas((ts) => [...ts, trocaAberta]);
+    setTrocaAberta(null);
+  }
 
   return (
     <div className="pdv">
@@ -221,6 +263,86 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
               ))}
             </ul>
           )}
+        </section>
+
+        <section className="painel" aria-labelledby="t-troca">
+          <h2 id="t-troca">Troca</h2>
+          {trocas.length > 0 ? (
+            <ul className="carrinho">
+              {trocas.map((t, i) => (
+                <li key={i} className="linha-carrinho">
+                  <div className="linha-carrinho-nome">
+                    <span className="forte">{t.modeloTexto}</span>
+                    <span className="discreto">{t.imei} · {t.condicao}{t.bateria ? ` · bateria ${t.bateria}%` : ''}</span>
+                  </div>
+                  <span className="numero forte">−{formatarReais(centavos(t.valorTexto) ?? 0)}</span>
+                  <button type="button" className="link-botao" aria-label={`Remover troca ${t.modeloTexto}`} onClick={() => setTrocas((ts) => ts.filter((_, n) => n !== i))}>Remover</button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {trocaAberta ? (
+            <div className="formulario-troca">
+              <datalist id="modelos-troca">{modelos.map((m) => <option key={m.id} value={m.rotulo} />)}</datalist>
+              <div className="grade-campos">
+                <div className="campo">
+                  <label htmlFor="troca-modelo">Modelo do aparelho da troca</label>
+                  <input id="troca-modelo" list="modelos-troca" autoComplete="off" value={trocaAberta.modeloTexto} placeholder="iPhone 11 64 GB Preto"
+                    onChange={(e) => setTrocaAberta({ ...trocaAberta, modeloTexto: e.target.value })} />
+                </div>
+                <div className="campo">
+                  <label htmlFor="troca-imei">IMEI ou número de série</label>
+                  <input id="troca-imei" autoComplete="off" value={trocaAberta.imei} onChange={(e) => setTrocaAberta({ ...trocaAberta, imei: e.target.value })} />
+                </div>
+                <div className="campo">
+                  <label htmlFor="troca-condicao">Condição</label>
+                  <select id="troca-condicao" value={trocaAberta.condicao} onChange={(e) => setTrocaAberta({ ...trocaAberta, condicao: e.target.value as Troca['condicao'] })}>
+                    <option value="seminovo">Seminovo</option>
+                    <option value="usado">Usado</option>
+                  </select>
+                </div>
+                <div className="campo">
+                  <label htmlFor="troca-bateria">Saúde da bateria (%)</label>
+                  <input id="troca-bateria" inputMode="numeric" value={trocaAberta.bateria} onChange={(e) => setTrocaAberta({ ...trocaAberta, bateria: e.target.value })} />
+                </div>
+                <div className="campo">
+                  <label htmlFor="troca-valor">Valor da troca (R$)</label>
+                  <input id="troca-valor" inputMode="decimal" className="numero" value={trocaAberta.valorTexto} onChange={(e) => setTrocaAberta({ ...trocaAberta, valorTexto: e.target.value })} />
+                </div>
+              </div>
+              <fieldset className="campo">
+                <legend>Checklist (marque o que está ok)</legend>
+                <div className="checklist-troca">
+                  {CHECKLIST_TROCA.map((i) => (
+                    <label key={i.chave} className="opcao">
+                      <input type="checkbox" checked={trocaAberta.checklist[i.chave]}
+                        onChange={(e) => setTrocaAberta({ ...trocaAberta, checklist: { ...trocaAberta.checklist, [i.chave]: e.target.checked } })} />
+                      {i.rotulo}{i.obrigatorio ? ' (obrigatório)' : ''}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="campo">
+                <label htmlFor="troca-obs">Observação da avaliação</label>
+                <input id="troca-obs" maxLength={300} value={trocaAberta.observacao} onChange={(e) => setTrocaAberta({ ...trocaAberta, observacao: e.target.value })} placeholder="Riscos na lateral, sem caixa…" />
+              </div>
+              <div className="linha-acao">
+                <button type="button" className="botao-neutro botao-pequeno" onClick={confirmarTroca}>Usar na venda</button>
+                <button type="button" className="link-botao" onClick={() => setTrocaAberta(null)}>Cancelar</button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="botao-neutro botao-pequeno" onClick={() => setTrocaAberta(trocaVazia())} disabled={linhas.length === 0}>
+              Adicionar aparelho na troca
+            </button>
+          )}
+          {trocas.length > 0 ? (
+            <div className="campo">
+              <label htmlFor="cpf-cliente">CPF do cliente (vai no termo da troca)</label>
+              <input id="cpf-cliente" inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
+              <p className="ajuda">O aparelho entra no estoque como Em revisão. Fotos: na ficha dele, depois da venda.</p>
+            </div>
+          ) : null}
         </section>
 
         <section className="painel" aria-labelledby="t-cliente">
@@ -346,6 +468,7 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
         <dl className="linhas-resumo numero">
           <div><dt>Subtotal</dt><dd>{venda ? formatarReais(venda.subtotal) : '—'}</dd></div>
           {venda && venda.desconto > 0 ? <div><dt>Desconto</dt><dd>−{formatarReais(venda.desconto)}</dd></div> : null}
+          {trocas.length > 0 ? <div><dt>Troca</dt><dd>−{formatarReais(trocas.reduce((a, t) => a + (centavos(t.valorTexto) ?? 0), 0))}</dd></div> : null}
           <div className="total"><dt>Total</dt><dd>{venda ? formatarReais(venda.total) : '—'}</dd></div>
           {venda && venda.restante > 0 ? <div><dt>Falta pagar</dt><dd className="texto-alerta">{formatarReais(venda.restante)}</dd></div> : null}
           {venda && venda.troco > 0 ? <div><dt>Troco</dt><dd className="forte">{formatarReais(venda.troco)}</dd></div> : null}
@@ -357,6 +480,7 @@ export function Pdv({ maquininhas, origens, descontoMaximoBps, pode }: Props) {
           ) : null}
         </dl>
         {'problema' in calc && calc.problema ? <p className="ajuda">{calc.problema}</p> : null}
+        {faltaCliente ? <p className="erro">Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.</p> : null}
 
         <div className="campo">
           <label htmlFor="obs-venda">Observação (opcional)</label>

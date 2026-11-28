@@ -416,3 +416,6 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 }
 .botoes-recibo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .botoes-recibo .ajuda { flex-basis: 100%; margin: 0; }
+.recibo-troca { margin-bottom: 8px; }
+.formulario-troca { display: grid; gap: 12px; padding: 12px; border: 1px dashed var(--linha); border-radius: 10px; margin: 8px 0; }
+.checklist-troca { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 4px 12px; }

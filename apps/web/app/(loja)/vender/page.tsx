@@ -7,6 +7,8 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
 import { configVenda } from '@/lib/vendas/dados.ts';
+import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
+import { nomeAparelho } from '@/lib/formato.ts';
 import { Pdv } from './Pdv.tsx';
 
 export const metadata: Metadata = { title: 'Vender · GestorCell' };
@@ -18,6 +20,7 @@ export default async function Vender() {
     maquininhas: await listarMaquininhas(tx, true),
     origens: await opcoesAtivas(tx, 'origem_cliente'),
     config: await configVenda(tx),
+    modelos: (await opcoesDaEntrada(tx)).modelos,
   }));
   return (
     <div className="pagina pagina-larga">
@@ -37,6 +40,7 @@ export default async function Vender() {
         <Pdv
           maquininhas={dados.maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao }))}
           origens={dados.origens}
+          modelos={dados.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
           descontoMaximoBps={dados.config.descontoMaximoBps}
           pode={{
             editarPreco: pode(s.permissoes, 'venda.editar_preco'),

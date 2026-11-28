@@ -1,4 +1,4 @@
-import { formatarCnpj, formatarReais, formatarWhatsapp, ROTULO_FORMA, TERMO_GARANTIA_PADRAO } from '@gestorcell/core';
+import { formatarCnpj, formatarCpf, formatarReais, formatarWhatsapp, ROTULO_FORMA_VENDA, TERMO_GARANTIA_PADRAO, termoDaTroca } from '@gestorcell/core';
 import type { ReciboPublico } from '@/lib/db/index.ts';
 
 /** Recibo e termo de garantia. O mesmo para imprimir (A4 ou bobina de 80 mm) e para o link do cliente. */
@@ -38,10 +38,24 @@ export function Recibo({ r, formato }: { r: ReciboPublico; formato: 'a4' | '80mm
         {r.desconto ? <><dt>Subtotal</dt><dd>{formatarReais(r.subtotal)}</dd><dt>Desconto</dt><dd>−{formatarReais(r.desconto)}</dd></> : null}
         <dt className="forte">Total</dt><dd className="forte">{formatarReais(r.total)}</dd>
         {r.pagamentos.map((p, n) => (
-          <span key={n} className="recibo-pag"><dt>{ROTULO_FORMA[p.forma]}{p.parcelas > 1 ? ` ${p.parcelas}x` : ''}</dt><dd>{formatarReais(p.valor)}</dd></span>
+          <span key={n} className="recibo-pag"><dt>{ROTULO_FORMA_VENDA[p.forma]}{p.parcelas > 1 ? ` ${p.parcelas}x` : ''}</dt><dd>{formatarReais(p.valor)}</dd></span>
         ))}
       </dl>
 
+      {r.trocas.length > 0 ? (
+        <section className="recibo-termo" aria-labelledby="t-troca">
+          <h2 id="t-troca">Aparelho recebido na troca</h2>
+          {r.trocas.map((t, n) => (
+            <div key={n} className="recibo-troca">
+              <p className="forte">{t.descricao} · {t.identificacao} · {formatarReais(t.valor)}</p>
+              {termoDaTroca({
+                loja: r.loja.nome, cliente: r.cliente ?? 'o cliente', documento: r.cliente_documento ? formatarCpf(r.cliente_documento) : null,
+                aparelho: t.descricao, identificacao: t.identificacao, valor: t.valor,
+              }).map((p, k) => <p key={k}>{p}</p>)}
+            </div>
+          ))}
+        </section>
+      ) : null}
       {comGarantia ? (
         <section className="recibo-termo" aria-labelledby="t-termo">
           <h2 id="t-termo">Termo de garantia</h2>
