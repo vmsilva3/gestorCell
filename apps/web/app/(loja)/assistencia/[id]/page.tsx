@@ -1,0 +1,70 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { CHECKLIST_ENTRADA_OS, formatarWhatsapp, pode, ROTULO_STATUS_OS } from '@gestorcell/core';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
+import { comEmpresa } from '@/lib/db/index.ts';
+import { lerOs } from '@/lib/os/dados.ts';
+import { BotoesOs, VerSenha } from './AcoesOs.tsx';
+
+export const metadata: Metadata = { title: 'OS · GestorCell' };
+const ESTADO: Record<string, string> = { ok: 'Ok', problema: 'Problema', nao_testado: 'Não testado' };
+
+export default async function FichaOs({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string }> }) {
+  const s = await exigirPermissaoTela('os.ver');
+  const [{ id }, { nova }] = await Promise.all([params, searchParams]);
+  const os = await comEmpresa(contexto(s), (tx) => lerOs(tx, id));
+  if (!os) notFound();
+  const numero = `OS ${String(os.numero).padStart(6, '0')}`;
+  return (
+    <div className="pagina">
+      <header className="cabecalho-pagina">
+        <Link href="/assistencia" className="voltar">‹ Assistência</Link>
+        <h1>{numero} · {os.aparelho}</h1>
+        <p className="discreto">
+          <span className={`situacao situacao-os-${os.status}`}>{ROTULO_STATUS_OS[os.status]}</span>
+          {' '}Aberta em {os.quando}{os.criadoPor ? ` por ${os.criadoPor}` : ''}{os.tipo === 'garantia' ? ` · Retorno em garantia da OS ${os.origemNumero}` : ''}
+        </p>
+      </header>
+      {nova ? <p className="aviso-ok" role="status">{numero} aberta. Imprima ou mande o comprovante de entrada ao cliente.</p> : null}
+      <section className="painel" aria-labelledby="t-comprovante">
+        <h2 id="t-comprovante">Comprovante de entrada</h2>
+        <BotoesOs id={os.id} temWhatsapp={Boolean(os.cliente.whatsapp)} />
+      </section>
+      <div className="colunas">
+        <section className="painel painel-largo" aria-labelledby="t-dados-os">
+          <h2 id="t-dados-os">Aparelho e defeito</h2>
+          <dl className="lista-dados">
+            <dt>Cliente</dt><dd>{os.cliente.nome}{os.cliente.whatsapp ? ` · ${formatarWhatsapp(os.cliente.whatsapp)}` : ''}</dd>
+            <dt>Aparelho</dt><dd>{os.itemId ? <Link href={`/estoque/${os.itemId}`}>{os.aparelho}</Link> : os.aparelho}</dd>
+            {os.imei ? <><dt>IMEI</dt><dd className="numero">{os.imei}</dd></> : null}
+            {os.serial ? <><dt>Série</dt><dd className="numero">{os.serial}</dd></> : null}
+            <dt>Defeito</dt><dd>{os.defeitos.length ? os.defeitos.join(', ') : '—'}</dd>
+            {os.relato ? <><dt>Relato</dt><dd>{os.relato}</dd></> : null}
+            {os.acessorios ? <><dt>Deixou junto</dt><dd>{os.acessorios}</dd></> : null}
+            <dt>Senha</dt><dd>{os.senhaTipo === 'nenhuma' ? 'Não informada' : <>{os.senhaTipo === 'padrao' ? 'Desenho' : 'Senha'} · {pode(s.permissoes, 'os.criar') ? <VerSenha id={os.id} /> : 'guardada'}</>}</dd>
+            {os.risco ? <><dt>Risco</dt><dd>{os.risco}</dd></> : null}
+            <dt>Previsão</dt><dd>{os.previsao ?? '—'}</dd>
+            <dt>Técnico</dt><dd>{os.tecnico ?? 'A definir'}</dd>
+          </dl>
+          <h3 className="subtitulo">Como chegou</h3>
+          <ul className="lista-checklist-os">
+            {CHECKLIST_ENTRADA_OS.map((i) => <li key={i.chave}><span>{i.rotulo}</span> <span className={os.checklist[i.chave] === 'problema' ? 'texto-alerta forte' : 'discreto'}>{ESTADO[os.checklist[i.chave]]}</span></li>)}
+          </ul>
+        </section>
+        <section className="painel coluna-acoes" aria-labelledby="t-hist-os">
+          <h2 id="t-hist-os">Histórico</h2>
+          <ol className="lista-escolha">
+            {os.historico.map((h, n) => (
+              <li key={n} className="linha-historico">
+                <span className="numero discreto">{h.quando}</span>
+                <span>{h.para ? (h.de ? `${ROTULO_STATUS_OS[h.de]} → ${ROTULO_STATUS_OS[h.para]}` : `Aberta em ${ROTULO_STATUS_OS[h.para]}`) : h.nota}</span>
+                <span className="discreto">{h.quem ?? ''}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </div>
+  );
+}

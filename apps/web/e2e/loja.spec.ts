@@ -563,4 +563,46 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/vender');
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
   });
+
+  await test.step('assistência: abrir OS com checklist e senha cifrada, comprovante e link do cliente', async () => {
+    await page.goto('/assistencia');
+    await expect(page.getByText('Nenhuma OS aqui.')).toBeVisible();
+    await page.getByRole('link', { name: 'Nova OS' }).click();
+    await pronta(page);
+    await page.getByLabel('Buscar cliente').fill('Maria');
+    await page.getByRole('button', { name: /Maria Souza/ }).click();
+    await page.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
+    await page.getByLabel('Aparelho', { exact: true }).fill('iPhone 11 64 GB Preto');
+    await page.getByLabel('Tela quebrada').check();
+    await page.getByRole('group', { name: 'Liga' }).getByLabel('Ok').check();
+    await page.getByRole('group', { name: 'Tela sem trincas' }).getByLabel('Problema').check();
+    await page.getByLabel('Senha do aparelho').selectOption('padrao');
+    await page.getByLabel('Desenho: pontos de 1 a 9 na ordem').fill('1-4-7-8-9');
+    await page.getByLabel(/Risco do reparo/).fill('Na troca de tela o Face ID pode parar.');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Abrir OS' }).click();
+
+    await expect(page.getByText('OS 000001 aberta.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Ver senha' }).click();
+    await expect(page.getByLabel('Senha do aparelho')).toHaveText('1-4-7-8-9');
+    await semRolagemLateral(page);
+    await page.getByRole('link', { name: 'Imprimir comprovante (A4)' }).click();
+    await expect(page.getByRole('heading', { name: 'Comprovante de entrada OS 000001' })).toBeVisible();
+    await expect(page.getByText('Na troca de tela o Face ID pode parar.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Informada (guardada com segurança)')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('1-4-7-8-9');
+    await page.getByRole('link', { name: '‹ OS' }).click();
+    await pronta(page);
+    await page.getByRole('button', { name: 'Copiar link de acompanhamento' }).click();
+    await expect(page.getByText('Link de acompanhamento copiado.')).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const cliente = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const aba = await cliente.newPage();
+    await aba.goto(link);
+    await expect(aba.getByRole('heading', { name: 'Comprovante de entrada OS 000001' })).toBeVisible();
+    await expect(aba.getByRole('heading', { name: 'Andamento' })).toBeVisible();
+    await expect(aba.locator('body')).not.toContainText('1-4-7-8-9');
+    await semRolagemLateral(aba);
+    await cliente.close();
+  });
 });

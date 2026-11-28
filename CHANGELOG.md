@@ -5,6 +5,22 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Assistência (menu Assistência): nova OS com cliente (busca ou cadastro
+  rápido), aparelho (pelo IMEI acha o do estoque e as OS anteriores),
+  defeitos da lista da loja, relato, checklist de entrada (ok, problema ou
+  não testado), senha ou desenho cifrados pelo servidor (quem vê fica na
+  auditoria), acessórios, risco do reparo, previsão e técnico; tipo Nova ou
+  Retorno em garantia (com a OS original). Lista por situação, ficha com
+  histórico, comprovante de entrada (A4 e 80 mm, com termo e o risco) e link
+  de acompanhamento para o cliente sem login (migração 0023).
+
+### Alterado
+
+- No celular, a barra de baixo tem Início, Vender, Assistência, Estoque e
+  Caixa; Configurações vai para o topo da tela.
+
 ## [0.4.0] — Etapa 2: vender
 
 PRs #36 a #42, todos com CI verde (tipos, testes, banco e ponta a ponta em

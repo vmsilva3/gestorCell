@@ -419,3 +419,19 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 .recibo-troca { margin-bottom: 8px; }
 .formulario-troca { display: grid; gap: 12px; padding: 12px; border: 1px dashed var(--linha); border-radius: 10px; margin: 8px 0; }
 .checklist-troca { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 4px 12px; }
+
+/* Topo do celular: telas que não cabem na barra de baixo */
+.link-topo { font-size: 14px; font-weight: 600; color: var(--verde); text-decoration: none; white-space: nowrap; }
+.andamento-os { margin: 0; padding-left: 18px; }
+
+/* Assistência */
+.filtros-rolaveis { overflow-x: auto; flex-wrap: nowrap; }
+.filtros-rolaveis .pilula { white-space: nowrap; }
+.nova-os { display: grid; gap: 16px; }
+.checklist-os { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px 16px; margin-bottom: 12px; }
+.item-checklist-os { border: 1px solid var(--linha); border-radius: 8px; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.item-checklist-os legend { font-weight: 600; padding: 0 4px; }
+.lista-checklist-os { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px 16px; }
+.ver-senha { display: inline-flex; gap: 8px; align-items: center; }
+.situacao-os-pronto { background: #e6f4ec; color: #14532d; }
+.situacao-os-sem_conserto { background: #fbeae6; color: var(--alerta); }

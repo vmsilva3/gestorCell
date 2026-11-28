@@ -1,0 +1,140 @@
+// OS, na transação do comEmpresa. A senha chega aqui já cifrada.
+import { randomBytes } from 'node:crypto';
+import { ErroDominio, type ChecklistOs, type StatusOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
+import type { Transacao } from '../db/acesso.ts';
+import { lojaPrincipal } from '../produtos/dados.ts';
+import type { NovaOs } from './regras.ts';
+
+export interface Quem { empresaId: string; usuarioId: string }
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** O que se sabe de um aparelho pelo IMEI ou série: do estoque ou de OS anteriores. */
+export interface AparelhoConhecido {
+  itemId: string | null;
+  modeloId: string | null;
+  aparelho: string;
+  osAnteriores: { numero: number; status: StatusOs; quando: string }[];
+}
+
+
+export async function aparelhoPorCodigo(tx: Transacao, codigo: string): Promise<AparelhoConhecido | null> {
+  const c = codigo.replace(/[\s.-]/g, '').toUpperCase();
+  if (c.length < 6) return null;
+  const [item] = await tx<{ itemId: string; modeloId: string; aparelho: string }[]>`
+    select i.id as "itemId", i.modelo_id as "modeloId",
+           m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as aparelho
+      from item_serializado i join modelo m on m.id = i.modelo_id
+     where i.imei1 = ${c} or i.imei2 = ${c} or i.serial = ${c}
+     order by i.criado_em desc limit 1`;
+  const anteriores = await tx<{ numero: number; status: StatusOs; quando: string; aparelho: string; modeloId: string | null }[]>`
+    select numero::int as numero, status, to_char(criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as quando, aparelho, modelo_id as "modeloId"
+      from os where imei = ${c} or serial = ${c} order by criado_em desc limit 10`;
+  if (!item && anteriores.length === 0) return null;
+  return {
+    itemId: item?.itemId ?? null,
+    modeloId: item?.modeloId ?? anteriores[0]?.modeloId ?? null,
+    aparelho: item?.aparelho ?? anteriores[0]!.aparelho,
+    osAnteriores: anteriores.map(({ numero, status, quando }) => ({ numero, status, quando })),
+  };
+}
+
+export async function abrirOs(tx: Transacao, os: NovaOs, senhaCifrada: string | null, q: Quem): Promise<{ id: string; numero: number }> {
+  let origem: string | null = null;
+  if (os.tipo === 'garantia') {
+    const [o] = await tx<{ id: string }[]>`select id from os where numero = ${os.osOrigemNumero}`;
+    if (!o) throw new ErroDominio('OS_ORIGEM_NAO_ENCONTRADA', `Não achei a OS ${os.osOrigemNumero} desta loja.`);
+    origem = o.id;
+  }
+  if (os.modeloId) {
+    const [m] = await tx`select 1 from modelo where id = ${os.modeloId}`;
+    if (!m) throw new ErroDominio('MODELO_NAO_ENCONTRADO', 'Modelo não encontrado no catálogo.');
+  }
+  const loja = await lojaPrincipal(tx);
+  const [r] = await tx<{ id: string; numero: number }[]>`
+    insert into os (empresa_id, loja_id, numero, tipo, os_origem_id, cliente_id, item_id, modelo_id, aparelho, imei, serial, defeitos,
+                    relato, checklist, senha_tipo, senha_cifrada, acessorios, risco, previsao, tecnico_id)
+    values (${q.empresaId}, ${loja}, proximo_numero('os'), ${os.tipo}, ${origem}, ${os.clienteId}, ${os.itemId}, ${os.modeloId}, ${os.aparelho},
+            ${os.imei}, ${os.serial}, ${os.defeitos}::text[], ${os.relato}, ${tx.json(os.checklist)}, ${os.senha.tipo}, ${senhaCifrada},
+            ${os.acessorios}, ${os.risco}, ${os.previsao}, ${os.tecnicoId})
+    returning id, numero::int as numero`;
+  if (!r) throw new Error('OS não foi gravada');
+  await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
+           values (${q.empresaId}, ${q.usuarioId}, 'criar', 'os', ${r.id}, ${tx.json({ numero: r.numero, tipo: os.tipo })})`;
+  return r;
+}
+
+export interface OsNaLista { id: string; numero: number; status: StatusOs; tipo: TipoOs; cliente: string; aparelho: string; quando: string; previsao: string | null; tecnico: string | null }
+
+export async function listarOs(tx: Transacao, status: StatusOs | 'abertas' | 'todas'): Promise<OsNaLista[]> {
+  const linhas = await tx<OsNaLista[]>`
+    select o.id, o.numero::int as numero, o.status, o.tipo, c.nome as cliente, o.aparelho,
+           to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando, to_char(o.previsao, 'DD/MM') as previsao, u.nome as tecnico
+      from os o join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
+      left join usuario u on u.empresa_id = o.empresa_id and u.id = o.tecnico_id
+     where ${status} = 'todas' or (${status} = 'abertas' and o.status not in ('entregue', 'sem_conserto')) or o.status = ${status}
+     order by o.criado_em desc limit 200`;
+  return [...linhas];
+}
+
+export interface OsNaTela {
+  id: string; numero: number; tipo: TipoOs; origemNumero: number | null; status: StatusOs; quando: string; criadoPor: string | null;
+  cliente: { id: string; nome: string; whatsapp: string | null };
+  itemId: string | null; aparelho: string; imei: string | null; serial: string | null;
+  defeitos: string[]; relato: string | null; checklist: ChecklistOs; senhaTipo: TipoSenha;
+  acessorios: string | null; risco: string | null; previsao: string | null; tecnico: string | null;
+  historico: { quando: string; de: StatusOs | null; para: StatusOs | null; nota: string | null; quem: string | null }[];
+}
+
+export async function lerOs(tx: Transacao, id: string): Promise<OsNaTela | null> {
+  if (!UUID.test(id)) return null;
+  const [o] = await tx<(Omit<OsNaTela, 'cliente' | 'historico'> & { clienteId: string; clienteNome: string; clienteWhatsapp: string | null })[]>`
+    select o.id, o.numero::int as numero, o.tipo, origem.numero::int as "origemNumero", o.status,
+           to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando, uc.nome as "criadoPor",
+           c.id as "clienteId", c.nome as "clienteNome", c.whatsapp as "clienteWhatsapp",
+           o.item_id as "itemId", o.aparelho, o.imei, o.serial, o.defeitos, o.relato, o.checklist, o.senha_tipo as "senhaTipo",
+           o.acessorios, o.risco, to_char(o.previsao, 'DD/MM/YYYY') as previsao, ut.nome as tecnico
+      from os o
+      join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
+      left join os origem on origem.empresa_id = o.empresa_id and origem.id = o.os_origem_id
+      left join usuario uc on uc.empresa_id = o.empresa_id and uc.id = o.criado_por
+      left join usuario ut on ut.empresa_id = o.empresa_id and ut.id = o.tecnico_id
+     where o.id = ${id}`;
+  if (!o) return null;
+  const historico = await tx<OsNaTela['historico']>`
+    select to_char(h.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando, h.status_de as de, h.status_para as para, h.nota, u.nome as quem
+      from os_historico h left join usuario u on u.empresa_id = h.empresa_id and u.id = h.usuario_id
+     where h.os_id = ${id} order by h.id`;
+  const { clienteId, clienteNome, clienteWhatsapp, ...resto } = o;
+  return { ...resto, cliente: { id: clienteId, nome: clienteNome, whatsapp: clienteWhatsapp }, historico: [...historico] };
+}
+
+/** Senha cifrada para o servidor decifrar; quem viu fica na auditoria. */
+export async function senhaCifradaDaOs(tx: Transacao, id: string, q: Quem): Promise<string | null> {
+  if (!UUID.test(id)) return null;
+  const [o] = await tx<{ s: string | null }[]>`select senha_cifrada as s from os where id = ${id}`;
+  if (!o?.s) return null;
+  await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id) values (${q.empresaId}, ${q.usuarioId}, 'ver_senha', 'os', ${id})`;
+  return o.s;
+}
+
+export async function tokenDaOs(tx: Transacao, id: string): Promise<string> {
+  if (!UUID.test(id)) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  const [o] = await tx<{ token: string | null }[]>`select acompanhar_token as token from os where id = ${id} for update`;
+  if (!o) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  if (o.token) return o.token;
+  const token = randomBytes(32).toString('base64url');
+  await tx`update os set acompanhar_token = ${token} where id = ${id}`;
+  return token;
+}
+
+export async function tecnicosDaLoja(tx: Transacao): Promise<{ id: string; nome: string }[]> {
+  const linhas = await tx<{ id: string; nome: string }[]>`
+    select u.id, u.nome from usuario u join perfil p on p.empresa_id = u.empresa_id and p.id = u.perfil_id
+     where u.ativo and 'os.criar' = any(p.permissoes) order by lower(u.nome)`;
+  return [...linhas];
+}
+
+export async function diasRetirada(tx: Transacao): Promise<number> {
+  const [e] = await tx<{ d: number }[]>`select os_dias_retirada as d from empresa`;
+  return e?.d ?? 90;
+}

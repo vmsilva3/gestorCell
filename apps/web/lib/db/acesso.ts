@@ -21,6 +21,27 @@ export interface ReciboPublico {
   trocas: { descricao: string; identificacao: string; valor: number }[];
 }
 
+/** OS como a função os_publica devolve (sem senha nem dados internos). */
+export interface OsPublica {
+  loja: { nome: string; cnpj: string | null; endereco: string | null; whatsapp: string | null; dias_retirada: number };
+  numero: number;
+  tipo: 'nova' | 'garantia';
+  status: 'orcamento' | 'aguardando_aprovacao' | 'aguardando_peca' | 'em_reparo' | 'pronto' | 'entregue' | 'sem_conserto';
+  quando: string;
+  cliente: string;
+  aparelho: string;
+  imei: string | null;
+  serial: string | null;
+  defeitos: string[];
+  relato: string | null;
+  checklist: Record<string, string>;
+  acessorios: string | null;
+  risco: string | null;
+  previsao: string | null;
+  tem_senha: boolean;
+  historico: { status: OsPublica['status']; quando: string }[];
+}
+
 export interface ContextoBanco {
   empresaId: string;
   usuarioId: string;
@@ -156,7 +177,18 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico };
+  /** OS pelo link de acompanhamento do cliente (sem login), no mesmo padrão do recibo. */
+  async function lerOsPublica(token: string): Promise<OsPublica | null> {
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null;
+    try {
+      const [linha] = await sql<{ r: OsPublica | null }[]>`select os_publica(${token}) as r`;
+      return linha?.r ?? null;
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico, lerOsPublica };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

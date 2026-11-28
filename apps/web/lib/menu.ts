@@ -14,9 +14,11 @@ export interface ItemMenu {
 export const MENU: readonly ItemMenu[] = [
   { rotulo: 'Início', href: '/', permissao: 'inicio.ver', celular: true },
   { rotulo: 'Vender', href: '/vender', permissao: 'venda.criar', celular: true },
+  { rotulo: 'Assistência', href: '/assistencia', permissao: 'os.ver', celular: true },
   { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', celular: true },
   { rotulo: 'Caixa', href: '/caixa', permissao: 'venda.criar', celular: true },
-  { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', celular: true },
+  // fora da barra do celular (cabem 5): fica no topo da tela
+  { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', celular: false },
 ];
 
 export function itensDoMenu(permissoes: readonly string[]): ItemMenu[] {
