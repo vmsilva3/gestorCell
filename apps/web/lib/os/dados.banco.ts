@@ -69,3 +69,22 @@ test('link do cliente: token criado uma vez, abre sem login e sem senha', async 
   assert.ok(!JSON.stringify(pub).includes('v1.aaa'));
   assert.equal(await acesso.lerOsPublica(token.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'))), null);
 });
+
+test('quadro: move pelas transições com nota, anota, troca técnico e previsão (vai para o histórico)', async () => {
+  const { mudarStatusOs, anotarOs, atualizarOs } = await import('./dados.ts');
+  const a = await acesso.comEmpresa(ctx, (tx) => abrirOs(tx, nova({ imei: null }), null, q()));
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => mudarStatusOs(tx, a.id, 'pronto', '')),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_TRANSICAO_INVALIDA');
+  await acesso.comEmpresa(ctx, (tx) => mudarStatusOs(tx, a.id, 'em_reparo', 'Cliente aprovou no balcão'));
+  await acesso.comEmpresa(ctx, (tx) => anotarOs(tx, a.id, 'Peça encomendada', q()));
+  await acesso.comEmpresa(ctx, (tx) => atualizarOs(tx, a.id, { tecnicoId: ctx.usuarioId, previsao: '2026-12-10' }, q()));
+  const os = await acesso.comEmpresa(ctx, (tx) => lerOs(tx, a.id));
+  assert.equal(os!.status, 'em_reparo');
+  assert.equal(os!.tecnico, 'Dono');
+  assert.deepEqual(os!.historico.map((h) => [h.para, h.nota]), [
+    ['orcamento', null], ['em_reparo', 'Cliente aprovou no balcão'], [null, 'Peça encomendada'], [null, 'Técnico: Dono · Previsão: 10/12/2026'],
+  ]);
+  await assert.rejects(acesso.comEmpresa(outra, (tx) => mudarStatusOs(tx, a.id, 'pronto', '')),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_NAO_ENCONTRADA');
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => anotarOs(tx, a.id, '  ', q())), (e: unknown) => e instanceof ErroDominio && e.codigo === 'NOTA_VAZIA');
+});

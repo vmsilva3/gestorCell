@@ -59,7 +59,7 @@ cancela a venda inteira), NFC-e (etapa 5).
 OS em 3 passos, kanban, orçamento com link de aprovação, peças do estoque.
 Uma parte por PR:
 
-- [ ] **3-1 · Nova OS e comprovante de entrada**: cliente, aparelho, defeitos,
+- [x] **3-1 · Nova OS e comprovante de entrada**: cliente, aparelho, defeitos,
   checklist, senha cifrada, risco, previsão, técnico, garantia; comprovante e
   link de acompanhamento
 - [ ] **3-2 · Quadro (kanban)**: colunas por situação, mudar situação,

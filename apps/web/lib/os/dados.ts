@@ -81,7 +81,7 @@ export interface OsNaTela {
   cliente: { id: string; nome: string; whatsapp: string | null };
   itemId: string | null; aparelho: string; imei: string | null; serial: string | null;
   defeitos: string[]; relato: string | null; checklist: ChecklistOs; senhaTipo: TipoSenha;
-  acessorios: string | null; risco: string | null; previsao: string | null; tecnico: string | null;
+  acessorios: string | null; risco: string | null; previsao: string | null; previsaoIso: string | null; tecnico: string | null; tecnicoId: string | null;
   historico: { quando: string; de: StatusOs | null; para: StatusOs | null; nota: string | null; quem: string | null }[];
 }
 
@@ -92,7 +92,8 @@ export async function lerOs(tx: Transacao, id: string): Promise<OsNaTela | null>
            to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando, uc.nome as "criadoPor",
            c.id as "clienteId", c.nome as "clienteNome", c.whatsapp as "clienteWhatsapp",
            o.item_id as "itemId", o.aparelho, o.imei, o.serial, o.defeitos, o.relato, o.checklist, o.senha_tipo as "senhaTipo",
-           o.acessorios, o.risco, to_char(o.previsao, 'DD/MM/YYYY') as previsao, ut.nome as tecnico
+           o.acessorios, o.risco, to_char(o.previsao, 'DD/MM/YYYY') as previsao, to_char(o.previsao, 'YYYY-MM-DD') as "previsaoIso",
+           ut.nome as tecnico, o.tecnico_id as "tecnicoId"
       from os o
       join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
       left join os origem on origem.empresa_id = o.empresa_id and origem.id = o.os_origem_id
@@ -137,4 +138,41 @@ export async function tecnicosDaLoja(tx: Transacao): Promise<{ id: string; nome:
 export async function diasRetirada(tx: Transacao): Promise<number> {
   const [e] = await tx<{ d: number }[]>`select os_dias_retirada as d from empresa`;
   return e?.d ?? 90;
+}
+
+/** Muda a situação (o banco confere a transição e grava no histórico com a nota). */
+export async function mudarStatusOs(tx: Transacao, id: string, para: StatusOs, nota: string): Promise<void> {
+  if (!UUID.test(id)) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  await tx`select mudar_status_os(${id}, ${para}, ${nota.replace(/\s+/g, ' ').trim().slice(0, 1000) || null})`;
+}
+
+/** Anotação interna: só a equipe vê; fica no histórico (não se apaga). */
+export async function anotarOs(tx: Transacao, id: string, nota: string, q: Quem): Promise<void> {
+  const texto = nota.replace(/\r\n/g, '\n').trim().slice(0, 1000);
+  if (!texto) throw new ErroDominio('NOTA_VAZIA', 'Escreva a anotação.');
+  if (!UUID.test(id)) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  const [o] = await tx`select 1 from os where id = ${id}`;
+  if (!o) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  await tx`insert into os_historico (empresa_id, os_id, nota) values (${q.empresaId}, ${id}, ${texto})`;
+}
+
+/** Técnico e previsão; a mudança vai para o histórico como anotação. */
+export async function atualizarOs(tx: Transacao, id: string, d: { tecnicoId: string | null; previsao: string | null }, q: Quem): Promise<void> {
+  if (!UUID.test(id)) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  if (d.tecnicoId) {
+    const [t] = await tx`select 1 from usuario where id = ${d.tecnicoId} and ativo`;
+    if (!t) throw new ErroDominio('TECNICO_INVALIDO', 'Escolha um técnico ativo da loja.');
+  }
+  const [antes] = await tx<{ tecnico: string | null; previsao: string | null; status: StatusOs }[]>`
+    select u.nome as tecnico, to_char(o.previsao, 'DD/MM/YYYY') as previsao, o.status
+      from os o left join usuario u on u.empresa_id = o.empresa_id and u.id = o.tecnico_id where o.id = ${id} for update of o`;
+  if (!antes) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  if (antes.status === 'entregue') throw new ErroDominio('OS_ENTREGUE', 'OS entregue não muda mais.');
+  const [depois] = await tx<{ tecnico: string | null; previsao: string | null }[]>`
+    update os set tecnico_id = ${d.tecnicoId}, previsao = ${d.previsao} where id = ${id}
+    returning (select nome from usuario where id = ${d.tecnicoId}) as tecnico, to_char(previsao, 'DD/MM/YYYY') as previsao`;
+  const partes: string[] = [];
+  if ((antes.tecnico ?? null) !== (depois?.tecnico ?? null)) partes.push(`Técnico: ${depois?.tecnico ?? 'a definir'}`);
+  if ((antes.previsao ?? null) !== (depois?.previsao ?? null)) partes.push(`Previsão: ${depois?.previsao ?? 'sem data'}`);
+  if (partes.length) await tx`insert into os_historico (empresa_id, os_id, nota) values (${q.empresaId}, ${id}, ${partes.join(' · ')})`;
 }

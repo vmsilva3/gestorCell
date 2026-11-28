@@ -435,3 +435,13 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 .ver-senha { display: inline-flex; gap: 8px; align-items: center; }
 .situacao-os-pronto { background: #e6f4ec; color: #14532d; }
 .situacao-os-sem_conserto { background: #fbeae6; color: var(--alerta); }
+
+/* Quadro da assistência */
+.alternar-visao { margin: 0 0 8px; }
+.quadro-os { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; max-width: 100%; }
+.coluna-quadro { background: var(--superficie); border-radius: 12px; padding: 10px; min-width: 0; }
+.titulo-coluna { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; }
+.cartoes-os { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cartao-os { display: grid; gap: 2px; padding: 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--vidro); font-size: 14px; overflow-wrap: anywhere; }
+.mover-os { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+.mover-os select { flex: 1; min-width: 0; min-height: 36px; }

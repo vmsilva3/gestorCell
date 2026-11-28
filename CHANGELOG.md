@@ -15,6 +15,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   Retorno em garantia (com a OS original). Lista por situação, ficha com
   histórico, comprovante de entrada (A4 e 80 mm, com termo e o risco) e link
   de acompanhamento para o cliente sem login (migração 0023).
+- Quadro da assistência: colunas por situação (Orçamento, Aguardando
+  aprovação, Aguardando peça, Em reparo, Pronto, Sem conserto) com "Mover
+  para" em cada OS e previsão atrasada destacada; alterna para a lista. Na
+  ficha: mudar situação com nota, anotação interna (o cliente não vê),
+  técnico e previsão, tudo no histórico. Só as mudanças permitidas passam
+  (tabela igual no core e no banco); "Entregue" só pela entrega (migração
+  0024).
 
 ### Alterado
 

@@ -605,4 +605,30 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(aba);
     await cliente.close();
   });
+
+  await test.step('quadro da assistência: mover no quadro, mudar situação com nota, anotar, técnico e previsão', async () => {
+    await page.goto('/assistencia');
+    await pronta(page);
+    const colOrcamento = page.getByRole('region', { name: 'Orçamento' });
+    await expect(colOrcamento.getByRole('link', { name: 'OS 000001' })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByLabel('Mover OS 000001 para').selectOption('em_reparo');
+    await page.getByRole('button', { name: 'Mover OS 000001' }).click();
+    await expect(page.getByRole('region', { name: 'Em reparo' }).getByRole('link', { name: 'OS 000001' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'OS 000001' }).click();
+    await pronta(page);
+    await page.getByLabel('Mudar situação para').selectOption('pronto');
+    await page.getByLabel('Nota (opcional, vai para o histórico)').fill('Testado e aprovado');
+    await page.getByRole('button', { name: 'Mudar situação' }).click();
+    await expect(page.getByText('Em reparo → Pronto')).toBeVisible();
+    await expect(page.getByText('Testado e aprovado')).toBeVisible();
+    await page.getByLabel('Anotação interna (o cliente não vê)').fill('Cliente avisado por telefone');
+    await page.getByRole('button', { name: 'Guardar anotação' }).click();
+    await expect(page.getByText('Cliente avisado por telefone')).toBeVisible();
+    await page.getByLabel('Técnico', { exact: true }).selectOption({ label: 'Dona E2E' });
+    await page.getByRole('button', { name: 'Salvar técnico e previsão' }).click();
+    await expect(page.getByText('Técnico: Dona E2E')).toBeVisible();
+    await semRolagemLateral(page);
+  });
 });

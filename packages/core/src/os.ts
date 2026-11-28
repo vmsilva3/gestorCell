@@ -68,3 +68,25 @@ export function termoEntradaOs(d: { loja: string; risco: string | null; diasReti
     `Aparelho não retirado em até ${d.diasRetirada} dias depois do aviso de pronto pode ser considerado abandonado, conforme a lei.`,
   ];
 }
+
+/**
+ * Mudanças de situação feitas no quadro. "Entregue" não está aqui: só sai
+ * por Entregar e faturar (ou devolver sem conserto). Mantida igual à tabela
+ * os_transicao do banco (há teste).
+ */
+export const TRANSICOES_OS: Readonly<Record<StatusOs, readonly StatusOs[]>> = {
+  orcamento: ['aguardando_aprovacao', 'em_reparo', 'sem_conserto'],
+  aguardando_aprovacao: ['orcamento', 'aguardando_peca', 'em_reparo', 'sem_conserto'],
+  aguardando_peca: ['em_reparo', 'sem_conserto'],
+  em_reparo: ['aguardando_peca', 'pronto', 'sem_conserto'],
+  pronto: ['em_reparo'],
+  entregue: [],
+  sem_conserto: ['orcamento'],
+};
+
+export function podeMudarOs(de: StatusOs, para: StatusOs): boolean {
+  return TRANSICOES_OS[de].includes(para);
+}
+
+/** Colunas do quadro: as abertas, na ordem do trabalho. */
+export const COLUNAS_QUADRO: readonly StatusOs[] = ['orcamento', 'aguardando_aprovacao', 'aguardando_peca', 'em_reparo', 'pronto', 'sem_conserto'];

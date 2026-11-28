@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 import { CHECKLIST_ENTRADA_OS, formatarWhatsapp, pode, ROTULO_STATUS_OS } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
-import { lerOs } from '@/lib/os/dados.ts';
+import { lerOs, tecnicosDaLoja } from '@/lib/os/dados.ts';
+import { MoverOs } from '../MoverOs.tsx';
+import { Anotar, TecnicoPrevisao } from './AcoesEquipe.tsx';
 import { BotoesOs, VerSenha } from './AcoesOs.tsx';
 
 export const metadata: Metadata = { title: 'OS · GestorCell' };
@@ -13,7 +15,8 @@ const ESTADO: Record<string, string> = { ok: 'Ok', problema: 'Problema', nao_tes
 export default async function FichaOs({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string }> }) {
   const s = await exigirPermissaoTela('os.ver');
   const [{ id }, { nova }] = await Promise.all([params, searchParams]);
-  const os = await comEmpresa(contexto(s), (tx) => lerOs(tx, id));
+  const podeMexer = pode(s.permissoes, 'os.criar');
+  const [os, tecnicos] = await comEmpresa(contexto(s), async (tx) => [await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : []] as const);
   if (!os) notFound();
   const numero = `OS ${String(os.numero).padStart(6, '0')}`;
   return (
@@ -31,6 +34,16 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
         <h2 id="t-comprovante">Comprovante de entrada</h2>
         <BotoesOs id={os.id} temWhatsapp={Boolean(os.cliente.whatsapp)} />
       </section>
+      {podeMexer && os.status !== 'entregue' ? (
+        <section className="painel" aria-labelledby="t-andamento-os">
+          <h2 id="t-andamento-os">Andamento</h2>
+          <div className="colunas">
+            <div className="painel-largo"><MoverOs id={os.id} status={os.status} numero={numero} comNota /></div>
+            <div className="coluna-acoes"><TecnicoPrevisao id={os.id} tecnicos={tecnicos} tecnicoId={os.tecnicoId} previsao={os.previsaoIso} /></div>
+          </div>
+          <Anotar id={os.id} />
+        </section>
+      ) : null}
       <div className="colunas">
         <section className="painel painel-largo" aria-labelledby="t-dados-os">
           <h2 id="t-dados-os">Aparelho e defeito</h2>
@@ -58,7 +71,11 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
             {os.historico.map((h, n) => (
               <li key={n} className="linha-historico">
                 <span className="numero discreto">{h.quando}</span>
-                <span>{h.para ? (h.de ? `${ROTULO_STATUS_OS[h.de]} → ${ROTULO_STATUS_OS[h.para]}` : `Aberta em ${ROTULO_STATUS_OS[h.para]}`) : h.nota}</span>
+                <span>
+                  {h.para ? (h.de ? `${ROTULO_STATUS_OS[h.de]} → ${ROTULO_STATUS_OS[h.para]}` : `Aberta em ${ROTULO_STATUS_OS[h.para]}`) : null}
+                  {h.para && h.nota ? <br /> : null}
+                  {h.nota ? <span className={h.para ? 'discreto' : undefined}>{h.nota}</span> : null}
+                </span>
                 <span className="discreto">{h.quem ?? ''}</span>
               </li>
             ))}
