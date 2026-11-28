@@ -116,6 +116,14 @@ jobs:
         run: pnpm --filter @gestorcell/web exec playwright install --with-deps chromium
       - name: Testes de ponta a ponta
         run: pnpm --filter @gestorcell/web e2e
+      - name: Fotos das telas (galeria do ponta a ponta)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telas
+          path: apps/web/telas
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Relatório do Playwright (se falhar)
         if: failure()
         uses: actions/upload-artifact@v4

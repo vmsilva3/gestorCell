@@ -577,7 +577,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('group', { name: 'Liga' }).getByLabel('Ok').check();
     await page.getByRole('group', { name: 'Tela sem trincas' }).getByLabel('Problema').check();
     await page.getByLabel('Senha do aparelho').selectOption('padrao');
-    await page.getByLabel('Desenho: pontos de 1 a 9 na ordem').fill('1-4-7-8-9');
+    await page.getByLabel('Desenho (pontos 1 a 9)').fill('1-4-7-8-9');
     await page.getByLabel(/Risco do reparo/).fill('Na troca de tela o Face ID pode parar.');
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Abrir OS' }).click();
@@ -630,5 +630,44 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Salvar técnico e previsão' }).click();
     await expect(page.getByText('Técnico: Dona E2E')).toBeVisible();
     await semRolagemLateral(page);
+  });
+
+  await test.step('galeria: foto de cada tela para revisar o layout', async () => {
+    // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
+    const projeto = info.project.name;
+    const telas: [string, string][] = [
+      ['inicio', '/'], ['vender', '/vender'], ['vendas', '/vendas'], ['assistencia-quadro', '/assistencia'],
+      ['assistencia-lista', '/assistencia?ver=lista'], ['assistencia-nova', '/assistencia/nova'], ['caixa', '/caixa'],
+      ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
+      ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
+      ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
+      ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+    ];
+    for (const [nome, url] of telas) {
+      await page.goto(url);
+      await pronta(page);
+      await page.screenshot({ path: `telas/${projeto}/${nome}.png`, fullPage: true });
+    }
+    // fichas: a primeira de cada lista
+    await page.goto('/vendas');
+    await page.getByRole('link', { name: /^VD / }).first().click();
+    await pronta(page);
+    await page.screenshot({ path: `telas/${projeto}/venda.png`, fullPage: true });
+    await page.goto('/assistencia?ver=lista');
+    await page.getByRole('link', { name: /^OS / }).first().click();
+    await pronta(page);
+    await page.screenshot({ path: `telas/${projeto}/os.png`, fullPage: true });
+    await page.goto('/estoque');
+    await page.locator('.link-aparelho').first().click();
+    await pronta(page);
+    await page.screenshot({ path: `telas/${projeto}/aparelho.png`, fullPage: true });
+    // telas sem login
+    const anonimo = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const aba = await anonimo.newPage();
+    for (const [nome, url] of [['entrar', '/entrar'], ['criar-conta', '/criar-conta'], ['esqueci-senha', '/esqueci-senha']] as const) {
+      await aba.goto(url);
+      await aba.screenshot({ path: `telas/${projeto}/${nome}.png`, fullPage: true });
+    }
+    await anonimo.close();
   });
 });
