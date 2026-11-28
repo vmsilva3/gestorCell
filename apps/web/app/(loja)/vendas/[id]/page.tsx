@@ -7,6 +7,7 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { lerVenda } from '@/lib/vendas/dados.ts';
+import { BotoesRecibo } from './BotoesRecibo.tsx';
 
 export const metadata: Metadata = { title: 'Venda · GestorCell' };
 
@@ -86,6 +87,10 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
         {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal botao-pequeno">Nova venda</Link> : null}
       </header>
       {nova ? <p className="aviso-ok" role="status">Venda {numero} finalizada. O aparelho saiu do estoque e o pagamento entrou no caixa.</p> : null}
+      <section className="painel" aria-labelledby="t-recibo">
+        <h2 id="t-recibo">Recibo e garantia</h2>
+        <BotoesRecibo vendaId={v.id} temWhatsapp={Boolean(v.cliente?.whatsapp)} />
+      </section>
       {verCusto ? <ValoresSensiveis rotulo="lucro">{conteudo}</ValoresSensiveis> : conteudo}
     </div>
   );

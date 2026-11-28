@@ -455,4 +455,41 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Pix' })).toContainText('R$ 1.000,00');
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Crédito' })).toContainText('R$ 1.999,80');
   });
+
+  await test.step('recibo e termo de garantia: impressão e link para o cliente sem login', async () => {
+    await page.goto('/configuracoes');
+    await pronta(page);
+    await page.getByLabel('Endereço no recibo').fill('Rua das Flores, 100, Centro');
+    await page.getByLabel('Termo de garantia').fill('Garantia especial da Loja E2E.\n\nTraga o recibo.');
+    await page.getByRole('button', { name: 'Salvar recibo e termo' }).click();
+    await expect(page.getByText('Recibo e termo salvos.')).toBeVisible();
+
+    await page.goto('/vendas');
+    await page.getByRole('link', { name: 'VD 000001' }).click();
+    await page.getByRole('link', { name: 'Imprimir recibo (A4)' }).click();
+    await expect(page.getByRole('heading', { name: 'Recibo de venda VD 000001' })).toBeVisible();
+    await expect(page.getByText('Rua das Flores, 100, Centro')).toBeVisible();
+    await expect(page.getByText('Garantia especial da Loja E2E.')).toBeVisible();
+    await expect(page.getByText(/Garantia da loja até \d{2}\/\d{2}\/\d{4}/).first()).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('link', { name: 'Ver em bobina de 80 mm' }).click();
+    await expect(page.locator('.recibo-80mm')).toBeVisible();
+
+    await page.getByRole('link', { name: '‹ Venda' }).click();
+    await pronta(page);
+    await page.getByRole('button', { name: 'Copiar link do recibo' }).click();
+    await expect(page.getByText('Link do recibo copiado.')).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toMatch(/\/r\/[A-Za-z0-9_-]{43}$/);
+    // o cliente abre sem estar logado
+    const cliente = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const aba = await cliente.newPage();
+    await aba.goto(link);
+    await expect(aba.getByRole('heading', { name: 'Recibo de venda VD 000001' })).toBeVisible();
+    await expect(aba.getByText('Cliente: Maria Souza')).toBeVisible();
+    await semRolagemLateral(aba);
+    await aba.goto(link.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')));
+    await expect(aba.getByRole('heading', { name: 'Recibo não encontrado' })).toBeVisible();
+    await cliente.close();
+  });
 });

@@ -10,6 +10,8 @@ import { ApagarExemplos, AvisoExemplos, CarregarExemplos } from '@/components/Da
 import { contarExemplos } from '@/lib/exemplos/dados.ts';
 import { configVenda } from '@/lib/vendas/dados.ts';
 import { ConfigVenda } from './ConfigVenda.tsx';
+import { ConfigRecibo } from './ConfigRecibo.tsx';
+import { configRecibo } from '@/lib/recibo/dados.ts';
 import { ListaEditavel } from './Listas.tsx';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 
@@ -17,7 +19,7 @@ export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx)] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx)] as const);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const { exemplos: avisoExemplos } = await searchParams;
   const todas = Object.keys(PERMISSOES) as Permissao[];
@@ -59,6 +61,12 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         <h2 id="t-garantia">Garantia e desconto</h2>
         <p className="discreto">Dias de garantia da loja por condição (contam do dia da venda) e o desconto que o vendedor pode dar sozinho.</p>
         <ConfigVenda config={cfgVenda} />
+      </section>
+
+      <section className="painel" aria-labelledby="t-recibo-cfg">
+        <h2 id="t-recibo-cfg">Recibo e termo de garantia</h2>
+        <p className="discreto">O que sai no recibo impresso e no link que vai para o cliente.</p>
+        <ConfigRecibo config={cfgRecibo} />
       </section>
 
       <section className="painel" aria-labelledby="t-maquininhas">

@@ -22,6 +22,9 @@ test('caminhoSeguro não volta para a própria tela de entrar', () => {
 test('rotas públicas', () => {
   assert.ok(ehRotaPublica('/entrar'));
   assert.ok(ehRotaPublica('/api/saude'));
+  // recibo pelo link do cliente abre sem login; o resto que começa com /r não
+  assert.ok(ehRotaPublica('/r/abc'));
+  assert.ok(!ehRotaPublica('/recibo/abc'));
   assert.ok(ehRotaPublica('/criar-conta'));
   assert.ok(ehRotaPublica('/auth/confirmar'));
   assert.ok(ehRotaPublica('/auth/convite'));
