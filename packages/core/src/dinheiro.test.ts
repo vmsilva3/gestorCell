@@ -71,3 +71,18 @@ test('ratear valida entradas', () => {
   assert.throws(() => ratear(10, [1.5]), ErroDominio);
   assert.throws(() => ratear(10, [-1, 2]), ErroDominio);
 });
+
+test('lerPercentual: vírgula, ponto, símbolo e limites', async () => {
+  const { lerPercentual, formatarPercentualBps } = await import('./dinheiro.ts');
+  assert.equal(lerPercentual('3,15'), 315);
+  assert.equal(lerPercentual('3.15%'), 315);
+  assert.equal(lerPercentual('12'), 1200);
+  assert.equal(lerPercentual('0,5'), 50);
+  assert.equal(lerPercentual(' 99,99 '), 9999);
+  assert.throws(() => lerPercentual('3,155'), /formato 3,15/);
+  assert.throws(() => lerPercentual('100'), /formato 3,15|99,99/);
+  assert.throws(() => lerPercentual('abc'));
+  assert.equal(formatarPercentualBps(315), '3,15');
+  assert.equal(formatarPercentualBps(1200), '12,00');
+  assert.equal(formatarPercentualBps(5), '0,05');
+});

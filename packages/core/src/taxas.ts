@@ -77,3 +77,34 @@ export function taxaDaForma(tabela: TabelaTaxas, forma: 'debito' | 'credito', pa
   }
   return garantirPontosBase(bps);
 }
+
+export interface LinhaSimulacao {
+  forma: 'debito' | 'credito';
+  parcelas: number;
+  bps: PontosBase;
+  cobranca: Cobranca;
+}
+
+/**
+ * Calculadora de cobrança completa: para receber `liquidoDesejado`, quanto
+ * cobrar no débito e em cada parcela do crédito que a maquininha tem.
+ */
+export function simularCobranca(liquidoDesejado: Centavos, tabela: TabelaTaxas): LinhaSimulacao[] {
+  const linhas: LinhaSimulacao[] = [
+    { forma: 'debito', parcelas: 1, bps: tabela.debitoBps, cobranca: cobrarParaReceber(liquidoDesejado, tabela.debitoBps, 1) },
+  ];
+  tabela.creditoBps.forEach((bps, i) => {
+    linhas.push({ forma: 'credito', parcelas: i + 1, bps, cobranca: cobrarParaReceber(liquidoDesejado, bps, i + 1) });
+  });
+  return linhas;
+}
+
+/** Texto para mandar ao cliente pelo WhatsApp (sem taxas nem o líquido da loja). */
+export function textoSimulacao(linhas: readonly LinhaSimulacao[], formatar: (c: Centavos) => string): string {
+  const partes = linhas.map((l) => {
+    if (l.forma === 'debito') return `Débito: ${formatar(l.cobranca.bruto)}`;
+    if (l.parcelas === 1) return `Crédito à vista: ${formatar(l.cobranca.bruto)}`;
+    return `${l.parcelas}x de ${formatar(l.cobranca.valorParcela)} (total ${formatar(l.cobranca.bruto)})`;
+  });
+  return partes.join('\n');
+}

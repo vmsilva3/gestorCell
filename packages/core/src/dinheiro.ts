@@ -109,3 +109,20 @@ export function ratear(total: Centavos, pesos: readonly number[]): Centavos[] {
 export function somar(valores: readonly Centavos[]): Centavos {
   return garantirCentavos(valores.reduce((a, b) => a + garantirCentavos(b), 0), 'total');
 }
+
+/**
+ * Percentual digitado ("3,15", "3.15", "3,15%", "12") → pontos-base (315).
+ * Até duas casas, de 0% a 99,99%. Recusa em vez de arredondar escondido.
+ */
+export function lerPercentual(texto: string, campo = 'taxa'): PontosBase {
+  const t = texto.replace('%', '').replace(/\s/g, '').replace('.', ',');
+  const m = /^(\d{1,2})(?:,(\d{1,2}))?$/.exec(t);
+  if (!m) throw new ErroDominio('PERCENTUAL_ILEGIVEL', `Não entendi a ${campo} "${texto}". Use o formato 3,15.`);
+  return garantirPontosBase(Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')), campo);
+}
+
+/** Pontos-base como texto brasileiro com duas casas: 315 → "3,15". */
+export function formatarPercentualBps(bps: PontosBase): string {
+  garantirPontosBase(bps);
+  return `${Math.floor(bps / 100)},${String(bps % 100).padStart(2, '0')}`;
+}

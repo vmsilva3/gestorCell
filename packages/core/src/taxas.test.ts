@@ -58,3 +58,20 @@ test('taxaDaForma', () => {
   assert.equal(taxaDaForma(tabela, 'credito', 3), 529);
   assert.throws(() => taxaDaForma(tabela, 'credito', 4), ErroDominio);
 });
+
+test('simulação: débito e cada parcela do crédito, todas pagando pelo menos o desejado', async () => {
+  const { simularCobranca, textoSimulacao } = await import('./taxas.ts');
+  const { formatarReais } = await import('./dinheiro.ts');
+  const linhas = simularCobranca(100000, { debitoBps: 199, creditoBps: [349, 499, 549] });
+  assert.equal(linhas.length, 4);
+  assert.deepEqual(linhas.map((l) => [l.forma, l.parcelas]), [['debito', 1], ['credito', 1], ['credito', 2], ['credito', 3]]);
+  for (const l of linhas) {
+    assert.ok(l.cobranca.liquido >= 100000);
+    assert.equal(l.cobranca.valorParcela * l.parcelas, l.cobranca.bruto);
+  }
+  assert.equal(linhas[0]!.cobranca.bruto, 102030);
+  const texto = textoSimulacao(linhas, formatarReais);
+  assert.match(texto, /^Débito: R\$ 1\.020,30\nCrédito à vista: R\$ /);
+  assert.match(texto, /\n3x de R\$ [\d.,]+ \(total R\$ [\d.,]+\)$/);
+  assert.doesNotMatch(texto, /taxa|líquido/i);
+});

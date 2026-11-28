@@ -58,6 +58,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             ))}
           </ol>
         </section>
+        {pode(s.permissoes, 'venda.criar') ? (
+          <section className="painel" aria-labelledby="titulo-atalhos">
+            <h2 id="titulo-atalhos">Atalhos</h2>
+            <p><Link href="/calculadora" className="botao-neutro botao-pequeno">Calculadora de cobrança</Link></p>
+            <p className="discreto">Quanto cobrar no cartão para receber o valor que você quer.</p>
+          </section>
+        ) : null}
         <section className="painel" aria-labelledby="titulo-pronto">
           <h2 id="titulo-pronto">O que já vem pronto</h2>
           <dl className="lista-dados">

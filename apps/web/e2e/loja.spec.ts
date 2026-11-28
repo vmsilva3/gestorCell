@@ -331,4 +331,33 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: 'Capinha iPhone 13', exact: true }).click();
     await expect(page.getByText('Saldo: 10')).toBeVisible();
   });
+
+  await test.step('maquininha e calculadora de cobrança', async () => {
+    await page.goto('/configuracoes');
+    await page.getByRole('link', { name: 'Maquininhas e taxas' }).click();
+    await expect(page.getByText('Nenhuma maquininha ainda.', { exact: false })).toBeVisible();
+    await pronta(page);
+    await page.getByLabel('Nome', { exact: true }).fill('Azul');
+    await page.getByLabel('Taxa do débito (%)').fill('1,99');
+    await page.getByLabel('Parcela até').selectOption('3');
+    await page.getByLabel('À vista', { exact: true }).fill('3,49');
+    await page.getByLabel('2x', { exact: true }).fill('4,99');
+    await page.getByLabel('3x', { exact: true }).fill('5,49');
+    await page.getByRole('button', { name: 'Cadastrar maquininha' }).click();
+    await expect(page.getByText('"Azul" cadastrada.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Azul\s*Padrão/ })).toBeVisible();
+    await semRolagemLateral(page);
+
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Calculadora de cobrança' }).click();
+    await pronta(page);
+    await page.getByLabel('Quero receber (R$)').fill('1.000,00');
+    const debito = page.getByRole('row', { name: /Débito/ });
+    await expect(debito).toContainText('R$ 1.020,30');
+    await expect(page.getByRole('row', { name: /Crédito 3x/ })).toContainText('3x de');
+    await semRolagemLateral(page);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Copiar simulação para o cliente' }).click();
+    await expect(page.getByText('Copiado. Cole na conversa do cliente.')).toBeVisible();
+  });
 });
