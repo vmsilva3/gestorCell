@@ -27,7 +27,7 @@ async function empresa(nome: string) {
 const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
 const todos = { editarPreco: true, descontoAcimaDoLimite: false };
 const erro = (codigo: string) => (e: unknown) => e instanceof ErroDominio && e.codigo === codigo;
-const carrinho = (c: Partial<Carrinho>): Carrinho => ({ linhas: [], desconto: null, pagamentos: [], clienteId: null, observacao: '', ...c });
+const carrinho = (c: Partial<Carrinho>): Carrinho => ({ linhas: [], desconto: null, pagamentos: [], trocas: [], clienteId: null, cpfCliente: null, observacao: '', ...c }) as Carrinho;
 
 before(async () => {
   ctx = await empresa('Vendas (teste web)');
@@ -111,4 +111,27 @@ test('vender exemplo e depois apagar os exemplos: a venda fica, sem o vínculo',
   const v = await acesso.comEmpresa(ctx, (tx) => lerVenda(tx, r.vendaId, false));
   assert.equal(v!.itens[0]!.itemId, null);
   assert.match(v!.itens[0]!.descricao, /iPhone/);
+});
+
+test('troca: aparelho do cliente entra em revisão, CPF vai para o cadastro e a venda mostra a troca', async () => {
+  const cliente = await acesso.comEmpresa(ctx, (tx) => criarClienteRapido(tx, { nome: 'João Troca', whatsapp: '11912345678', origem: '' }, q()));
+  const checklist = { conta: true, liga: true, tela: false, biometria: true, cameras: true, audio: true, botoes: true, sinal: true };
+  const r = await acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
+    linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }],
+    pagamentos: [{ forma: 'pix', valor: 2000 }],
+    trocas: [{ modeloId: 'iphone-13-128-estelar', imei: '356938035643817', serial: null, condicao: 'usado', bateria: 80, valor: 3000, checklist, observacao: 'tela riscada' }],
+    clienteId: cliente.id, cpfCliente: '52998224725',
+  }), todos));
+  const v = await acesso.comEmpresa(ctx, (tx) => lerVenda(tx, r.vendaId, true));
+  assert.deepEqual(v!.trocas.map((t) => [t.identificacao, t.valor, t.problemas]), [['IMEI 356938035643817', 3000, ['Tela sem trincas, manchas ou toque falhando']]]);
+  assert.deepEqual(v!.pagamentos.map((p) => p.forma).sort(), ['pix', 'troca']);
+  const item = await acesso.comEmpresa(ctx, (tx) => tx<{ status: string; custo: number }[]>`select status, custo from item_serializado where id = ${v!.trocas[0]!.itemId}`);
+  assert.deepEqual([item[0]!.status, Number(item[0]!.custo)], ['em_revisao', 3000]);
+  const doc = await acesso.comEmpresa(ctx, (tx) => tx<{ documento: string }[]>`select documento from pessoa where id = ${cliente.id}`);
+  assert.equal(doc[0]!.documento, '52998224725');
+  // sem cliente a troca é recusada antes de gravar
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
+    linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }],
+    trocas: [{ modeloId: 'iphone-13-128-estelar', imei: '356938035643825', serial: null, condicao: 'usado', bateria: null, valor: 5000, checklist, observacao: '' }],
+  }), todos)), erro('TROCA_SEM_CLIENTE'));
 });

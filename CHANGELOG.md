@@ -38,6 +38,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   aleatório por venda; a função `recibo_publico` libera só aquela venda e não
   mostra custo). Configurações › Recibo e termo de garantia: endereço,
   WhatsApp da loja e texto do termo (vem um padrão) (migração 0020).
+- Troca na venda: o aparelho do cliente entra como parte do pagamento, com
+  modelo do catálogo, IMEI ou série, condição, bateria, checklist (sem a
+  conta iCloud/Google desvinculada a loja não aceita) e valor. Precisa do
+  cliente (CPF opcional, vai para o cadastro). Vira entrada do tipo troca e
+  o aparelho fica "Em revisão" com custo igual ao valor da troca; não entra
+  no caixa. O recibo traz o termo de responsabilidade da troca (migração
+  0021).
 
 ### Corrigido
 

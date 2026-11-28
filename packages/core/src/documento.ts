@@ -70,3 +70,26 @@ export function formatarWhatsapp(d: string): string {
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return d;
 }
+
+/** CPF: 11 dígitos com os dois dígitos verificadores. Recusa sequências repetidas (111.111.111-11). */
+export function cpfValido(texto: string): boolean {
+  const d = texto.replace(/\D/g, '');
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = (n: number) => {
+    let soma = 0;
+    for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+    const r = (soma * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+}
+
+export function lerCpf(texto: string): string {
+  const d = texto.replace(/\D/g, '');
+  if (!cpfValido(d)) throw new ErroDominio('CPF_INVALIDO', 'Confira o CPF: os números não batem.');
+  return d;
+}
+
+export function formatarCpf(d: string): string {
+  return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : d;
+}

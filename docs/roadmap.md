@@ -44,7 +44,7 @@ cobrança, caixa, recibo e garantia. Uma parte por PR:
 - [x] **2-3 · Vender (PDV)**: busca por IMEI ou código, carrinho, cliente
   rápido com origem, preço e desconto com limite, pagamento misto, lucro ao
   vivo, garantia
-- [ ] **2-4 · Recibo e termo de garantia**: A4 e 80 mm, link para o WhatsApp
+- [x] **2-4 · Recibo e termo de garantia**: A4 e 80 mm, link para o WhatsApp
 - [ ] **2-5 · Troca na venda**: aparelho de entrada com checklist e fotos,
   entra "Em revisão"; termo de responsabilidade da troca
 - [ ] **2-6 · Venda em espera e cancelamento**: retomar orçamento; cancelar

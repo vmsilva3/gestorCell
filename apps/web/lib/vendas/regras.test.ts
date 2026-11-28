@@ -30,7 +30,7 @@ test('monta a venda: garantia pela condição, taxa da maquininha, desconto rate
     linhas: [{ tipo: 'aparelho', id: A, quantidade: 1, preco: 300000 }, { tipo: 'produto', id: P, quantidade: 2, preco: 5000 }],
     desconto: { tipo: 'valor', valor: 10000 },
     pagamentos: [{ forma: 'pix', valor: 100000 }, { forma: 'credito', valor: 200000, maquininhaId: M, parcelas: 3 }],
-    clienteId: null, observacao: '',
+    trocas: [], clienteId: null, cpfCliente: null, observacao: '',
   }, ITENS, MAQ, CONFIG, todos, '2026-11-28', IDS);
   assert.equal(calculada.total, 300000);
   const itens = corpo.itens as Record<string, unknown>[];
@@ -43,7 +43,7 @@ test('monta a venda: garantia pela condição, taxa da maquininha, desconto rate
 });
 
 test('sem permissão: preço igual ao da tabela e aparelho sem preço não vende; desconto acima do limite recusado', () => {
-  const base = { desconto: null, pagamentos: [{ forma: 'pix' as const, valor: 300000 }], clienteId: null, observacao: '' };
+  const base = { desconto: null, pagamentos: [{ forma: 'pix' as const, valor: 300000 }], trocas: [], clienteId: null, cpfCliente: null, observacao: '' };
   assert.throws(() => montarVenda({ ...base, linhas: [{ tipo: 'aparelho', id: A, quantidade: 1, preco: 290000 }], pagamentos: [{ forma: 'pix', valor: 290000 }] },
     ITENS, MAQ, CONFIG, { editarPreco: false, descontoAcimaDoLimite: false }, '2026-11-28', IDS), codigo('PRECO_SEM_PERMISSAO'));
   assert.throws(() => montarVenda({ ...base, linhas: [{ tipo: 'aparelho', id: A, quantidade: 1, preco: 300000 }] },
@@ -59,4 +59,29 @@ test('sem permissão: preço igual ao da tabela e aparelho sem preço não vende
 test('garantia: lacrado um ano, zero dias não dá garantia', () => {
   assert.equal(garantiaDoItem({ ...ITENS[0]!, condicao: 'lacrado' }, CONFIG, '2026-11-28'), '2027-11-27');
   assert.equal(garantiaDoItem(ITENS[1]!, CONFIG, '2026-11-28'), null);
+});
+
+const OK = { conta: true, liga: true, tela: false, biometria: true, cameras: true, audio: true, botoes: true, sinal: true };
+
+test('troca: lida da tela com IMEI válido e checklist; vira pagamento e vai no corpo', async () => {
+  const { lerTroca } = await import('./regras.ts');
+  const t = lerTroca({ modeloId: 'iphone-11-64-preto', imei: '35 693803 564380 9', condicao: 'usado', bateria: 81, valor: 150000, checklist: OK });
+  assert.equal(t.imei, '356938035643809');
+  assert.equal(t.checklist.tela, false);
+  assert.throws(() => lerTroca({ modeloId: 'iphone-11-64-preto', imei: '356938035643808', valor: 1, checklist: OK }), (e: unknown) => e instanceof ErroDominio);
+  assert.throws(() => lerTroca({ modeloId: 'iphone-11-64-preto', imei: '356938035643809', valor: 1, checklist: { ...OK, conta: false } }), codigo('TROCA_BLOQUEADA'));
+  assert.throws(() => lerTroca({ modeloId: '', imei: '356938035643809', valor: 1, checklist: OK }), codigo('TROCA_SEM_MODELO'));
+  assert.throws(() => lerTroca({ modeloId: 'x', valor: 1, checklist: OK }), codigo('TROCA_SEM_IDENTIFICACAO'));
+
+  const base = { linhas: [{ tipo: 'aparelho' as const, id: A, quantidade: 1, preco: 300000 }], desconto: null, pagamentos: [{ forma: 'pix' as const, valor: 150000 }], trocas: [t], cpfCliente: null, observacao: '' };
+  assert.throws(() => montarVenda({ ...base, clienteId: null }, ITENS, MAQ, CONFIG, todos, '2026-11-28', IDS), codigo('TROCA_SEM_CLIENTE'));
+  const { calculada, corpo } = montarVenda({ ...base, clienteId: P }, ITENS, MAQ, CONFIG, todos, '2026-11-28', IDS);
+  assert.equal(calculada.pago, 300000);
+  assert.deepEqual((corpo.pagamentos as unknown[]).length, 1);
+  assert.deepEqual(corpo.trocas, [{ modelo_id: 'iphone-11-64-preto', imei1: '356938035643809', condicao: 'usado', bateria: 81, valor: 150000, checklist: t.checklist }]);
+});
+
+test('carrinho: CPF do cliente conferido', () => {
+  assert.equal(lerCarrinho({ cpfCliente: '529.982.247-25' }).cpfCliente, '52998224725');
+  assert.throws(() => lerCarrinho({ cpfCliente: '123' }), codigo('CPF_INVALIDO'));
 });

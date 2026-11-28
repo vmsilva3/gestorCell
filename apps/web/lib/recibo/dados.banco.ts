@@ -30,7 +30,7 @@ before(async () => {
     await salvarConfigRecibo(tx, { endereco: 'Rua A, 1', whatsapp: '11987654321', termo: null }, q);
     const r = await finalizarVenda(tx, {
       linhas: [{ tipo: 'produto', id: p, quantidade: 1, preco: 3000 }], desconto: null,
-      pagamentos: [{ forma: 'pix', valor: 3000 }], clienteId: null, observacao: '',
+      pagamentos: [{ forma: 'pix', valor: 3000 }], trocas: [], clienteId: null, cpfCliente: null, observacao: '',
     }, { editarPreco: true, descontoAcimaDoLimite: false });
     return r.vendaId;
   });

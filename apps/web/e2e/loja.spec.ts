@@ -492,4 +492,48 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(aba.getByRole('heading', { name: 'Recibo não encontrado' })).toBeVisible();
     await cliente.close();
   });
+
+  await test.step('troca na venda: checklist, cliente com CPF, aparelho entra em revisão e termo no recibo', async () => {
+    const imeiTroca = imeiAleatorio();
+    await page.goto('/vender');
+    await pronta(page);
+    await page.getByLabel('Buscar aparelho ou produto').fill('Estelar');
+    await page.getByRole('button', { name: 'Adicionar iPhone 13 128 GB Estelar' }).click();
+    await page.getByLabel('Preço de iPhone 13 128 GB Estelar (R$)').fill('3.500,00');
+
+    await page.getByRole('button', { name: 'Adicionar aparelho na troca' }).click();
+    await page.getByLabel('Modelo do aparelho da troca').fill('iPhone 11 64 GB Preto');
+    await page.getByLabel('IMEI ou número de série').fill(imeiTroca);
+    await page.getByLabel('Condição', { exact: true }).selectOption('usado');
+    await page.getByLabel('Saúde da bateria (%)').fill('82');
+    await page.getByLabel('Valor da troca (R$)').fill('1.200,00');
+    // sem a conta desvinculada a loja não aceita
+    await page.getByRole('button', { name: 'Usar na venda' }).click();
+    await expect(page.getByText('Sem a conta (iCloud ou Google) desvinculada', { exact: false })).toBeVisible();
+    for (const item of ['iCloud ou conta Google desvinculada (obrigatório)', 'Liga e funciona normalmente', 'Face ID ou digital funcionando',
+      'Câmeras frontal e traseira', 'Alto-falante e microfone', 'Botões e conector de carga', 'Sinal de operadora e Wi-Fi']) {
+      await page.getByLabel(item).check();
+    }
+    await page.getByRole('button', { name: 'Usar na venda' }).click();
+    await expect(page.getByRole('button', { name: 'Remover troca iPhone 11 64 GB Preto' })).toBeVisible();
+    await expect(page.getByText('Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.')).toBeVisible();
+
+    await page.getByLabel('Buscar cliente (opcional)').fill('Maria');
+    await page.getByRole('button', { name: /Maria Souza/ }).click();
+    await page.getByLabel('CPF do cliente (vai no termo da troca)').fill('529.982.247-25');
+    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
+    await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('2.300,00');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+
+    await expect(page.getByRole('heading', { name: 'Venda VD 000002' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aparelho na troca' })).toBeVisible();
+    await expect(page.getByText('Com problema: Tela sem trincas, manchas ou toque falhando')).toBeVisible();
+    await page.getByRole('link', { name: 'Imprimir recibo (A4)' }).click();
+    await expect(page.getByRole('heading', { name: 'Aparelho recebido na troca' })).toBeVisible();
+    await expect(page.getByText(/Eu, Maria Souza, CPF 529\.982\.247-25, entrego/)).toBeVisible();
+    await page.goBack();
+    await page.getByRole('link', { name: 'iPhone 11 64 GB Preto' }).click();
+    await expect(page.locator('.faixa-aparelho')).toContainText('Em revisão');
+  });
 });

@@ -58,3 +58,12 @@ test('limite de desconto: acima só com permissão', () => {
   assert.throws(() => conferirDesconto(1001, 1000, false), (e: unknown) => e instanceof ErroDominio && /limite de 10%/.test(e.message));
   assert.doesNotThrow(() => conferirDesconto(5000, 1000, true));
 });
+
+test('troca entra como pagamento sem taxa e não vira troco nem passa da venda', () => {
+  const v = calcularVenda({ itens: [ITENS[0]!], desconto: null, pagamentos: [{ forma: 'troca', valor: 150000 }, { forma: 'pix', valor: 150000 }] });
+  assert.equal(v.pago, 300000);
+  assert.equal(v.taxas, 0);
+  assert.equal(v.lucro, 300000 - 220000);
+  assert.throws(() => calcularVenda({ itens: [ITENS[1]!], desconto: null, pagamentos: [{ forma: 'troca', valor: 10001 }] }),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'TROCA_MAIOR_QUE_VENDA');
+});

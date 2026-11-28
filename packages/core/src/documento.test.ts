@@ -42,3 +42,14 @@ test('WhatsApp: com ou sem 55, máscara e DDD obrigatório', async () => {
   assert.equal(formatarWhatsapp('11987654321'), '(11) 98765-4321');
   assert.equal(formatarWhatsapp('1132654321'), '(11) 3265-4321');
 });
+
+test('CPF: dígitos verificadores, máscara e sequências repetidas', async () => {
+  const { cpfValido, lerCpf, formatarCpf } = await import('./documento.ts');
+  assert.equal(cpfValido('529.982.247-25'), true);
+  assert.equal(cpfValido('529.982.247-24'), false);
+  assert.equal(cpfValido('111.111.111-11'), false);
+  assert.equal(cpfValido('1234'), false);
+  assert.equal(lerCpf('529.982.247-25'), '52998224725');
+  assert.throws(() => lerCpf('000'), /CPF/);
+  assert.equal(formatarCpf('52998224725'), '529.982.247-25');
+});

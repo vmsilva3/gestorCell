@@ -12,3 +12,4 @@ export * from './listas.ts';
 export * from './produto.ts';
 export * from './caixa.ts';
 export * from './venda.ts';
+export * from './troca.ts';
