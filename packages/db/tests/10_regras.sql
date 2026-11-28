@@ -434,4 +434,21 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '22. maquininhas: taxas válidas, nome único, uma padrão por empresa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+BEGIN
+  INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps, padrao) VALUES (empresa_atual(), 'Azul', 199, '{349,499,549}', true);
+  PERFORM teste_esperar_erro($q$INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps) VALUES (empresa_atual(), 'azul', 199, '{349}')$q$, 'maquininha_nome');
+  PERFORM teste_esperar_erro($q$INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps, padrao) VALUES (empresa_atual(), 'Verde', 199, '{349}', true)$q$, 'maquininha_uma_padrao');
+  PERFORM teste_esperar_erro($q$INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps) VALUES (empresa_atual(), 'X', 199, '{}')$q$, 'maquininha_credito_bps_check');
+  PERFORM teste_esperar_erro($q$INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps) VALUES (empresa_atual(), 'X', 199, '{349,10000}')$q$, 'maquininha_credito_bps_check');
+  PERFORM teste_esperar_erro($q$INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps) VALUES (empresa_atual(), 'X', 199, '{349,NULL}')$q$, 'maquininha_credito_bps_check');
+  PERFORM teste_esperar_erro($q$INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps) VALUES (empresa_atual(), 'X', -1, '{349}')$q$, 'maquininha_debito_bps_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO maquininha (empresa_id, nome, debito_bps, credito_bps) VALUES (%L, 'X', 1, '{1}')$q$, current_setting('teste.emp_b', true)), 'row-level security');
+  PERFORM teste_esperar_erro($q$DELETE FROM maquininha$q$, 'permission denied');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

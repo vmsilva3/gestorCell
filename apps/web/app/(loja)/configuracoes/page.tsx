@@ -53,6 +53,12 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         </div>
       </section>
 
+      <section className="painel" aria-labelledby="t-maquininhas">
+        <h2 id="t-maquininhas">Maquininhas</h2>
+        <p className="discreto">Taxas do débito e de cada parcela, usadas na calculadora de cobrança e no PDV.</p>
+        <p><Link href="/configuracoes/maquininhas" className="botao-neutro botao-pequeno">Maquininhas e taxas</Link></p>
+      </section>
+
       <section className="painel" aria-labelledby="t-exemplos">
         <h2 id="t-exemplos">Dados de exemplo</h2>
         <AvisoExemplos aviso={avisoExemplos} />

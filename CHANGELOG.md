@@ -5,6 +5,17 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Maquininhas (Configurações › Maquininhas e taxas): taxa do débito, taxa de
+  cada parcela do crédito (até 21x), prazos de recebimento e uma padrão
+  (migração 0017).
+- Calculadora de cobrança (atalho no Início): o lojista digita quanto quer
+  receber e vê quanto cobrar no débito e em cada parcela, com parcelas
+  iguais e a loja recebendo pelo menos o valor; copia a simulação para o
+  cliente sem mostrar taxas. Contas no core (`simularCobranca`,
+  `lerPercentual`).
+
 ## [0.3.0] — Etapa 1c: estoque completo
 
 PRs #25 a #34, todos com CI verde (tipos, testes, banco e ponta a ponta em

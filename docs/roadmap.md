@@ -35,7 +35,22 @@ Cada etapa sai em PR próprio, com CI verde, e vira uma versão no CHANGELOG.
 ## Etapa 2 — Vender
 
 PDV numa tela, troca com avaliação e termo, pagamento misto, calculadora de
-cobrança (já pronta no core), caixa, recibo e garantia.
+cobrança, caixa, recibo e garantia. Uma parte por PR:
+
+- [ ] **2-1 · Maquininhas e calculadora de cobrança**: taxas do débito e de
+  cada parcela, prazo de recebimento; "quero receber X, quanto cobro"
+- [ ] **2-2 · Caixa**: abrir, sangria, suprimento, fechar com conferência por
+  forma de pagamento e diferença com motivo
+- [ ] **2-3 · Vender (PDV)**: busca por IMEI ou código, carrinho, cliente
+  rápido com origem, preço e desconto com limite, pagamento misto, lucro ao
+  vivo, garantia
+- [ ] **2-4 · Recibo e termo de garantia**: A4 e 80 mm, link para o WhatsApp
+- [ ] **2-5 · Troca na venda**: aparelho de entrada com checklist e fotos,
+  entra "Em revisão"; termo de responsabilidade da troca
+- [ ] **2-6 · Venda em espera e cancelamento**: retomar orçamento; cancelar
+  com motivo devolve ao estoque e estorna
+
+Crediário fica na etapa 4 (financeiro).
 
 ## Etapa 3 — Assistência
 
