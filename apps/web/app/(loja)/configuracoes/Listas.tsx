@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { adicionarItemAcao, definirAtivoItemAcao, type EstadoLista } from '@/lib/listas/acoes.ts';
 import type { ItemLista } from '@/lib/listas/dados.ts';
+import { Formulario } from '@/components/Formulario.tsx';
 
 function ItemDaLista({ item }: { item: ItemLista }) {
   const [estado, acao, enviando] = useActionState<EstadoLista, FormData>(definirAtivoItemAcao, {});
@@ -30,12 +31,12 @@ export function ListaEditavel({ tipo, titulo, ajuda, itens }: { tipo: string; ti
       <h3>{titulo}</h3>
       <p className="ajuda">{ajuda}</p>
       <ul className="itens-lista">{itens.map((i) => <ItemDaLista key={i.id} item={i} />)}</ul>
-      <form action={acao} className="linha-acao">
+      <Formulario action={acao} estado={estado} limparAoSalvar className="linha-acao">
         <input type="hidden" name="tipo" value={tipo} />
         <label htmlFor={id} className="visualmente-oculto">Novo item em {titulo}</label>
         <input id={id} name="nome" maxLength={60} placeholder="Novo item" autoComplete="off" />
         <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>Adicionar</button>
-      </form>
+      </Formulario>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
       {estado.ok ? <p className="aviso-ok" role="status">{estado.ok}</p> : null}
     </div>

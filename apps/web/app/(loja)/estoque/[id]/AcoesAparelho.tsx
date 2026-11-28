@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react';
 import { ROTULO_STATUS, type StatusItem } from '@gestorcell/core';
 import { alterarPrecoAcao, darBaixaAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
+import { Formulario } from '@/components/Formulario.tsx';
 
 function Retorno({ estado }: { estado: EstadoAcao }) {
   if (estado.erro) return <p className="erro" role="alert">{estado.erro}</p>;
@@ -13,7 +14,7 @@ function Retorno({ estado }: { estado: EstadoAcao }) {
 export function MudarSituacao({ id, opcoes }: { id: string; opcoes: StatusItem[] }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(mudarSituacaoAcao, {});
   return (
-    <form action={acao} className="formulario-acao">
+    <Formulario action={acao} estado={estado} className="formulario-acao">
       <input type="hidden" name="id" value={id} />
       <div className="campo">
         <label htmlFor="para">Mudar situação para</label>
@@ -25,14 +26,14 @@ export function MudarSituacao({ id, opcoes }: { id: string; opcoes: StatusItem[]
         </div>
       </div>
       <Retorno estado={estado} />
-    </form>
+    </Formulario>
   );
 }
 
 export function AlterarPreco({ id, atual }: { id: string; atual: string }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(alterarPrecoAcao, {});
   return (
-    <form action={acao} className="formulario-acao">
+    <Formulario action={acao} estado={estado} className="formulario-acao">
       <input type="hidden" name="id" value={id} />
       <div className="campo">
         <label htmlFor="preco">Preço de venda (R$)</label>
@@ -43,7 +44,7 @@ export function AlterarPreco({ id, atual }: { id: string; atual: string }) {
         <p id="preco-ajuda" className="ajuda">Deixe vazio para ficar sem preço.</p>
       </div>
       <Retorno estado={estado} />
-    </form>
+    </Formulario>
   );
 }
 
@@ -54,7 +55,7 @@ export function DarBaixa({ id, motivos }: { id: string; motivos: string[] }) {
     return <button type="button" className="botao-neutro botao-pequeno" onClick={() => setAberto(true)}>Dar baixa (saiu sem venda)</button>;
   }
   return (
-    <form action={acao} className="formulario-acao">
+    <Formulario action={acao} estado={estado} className="formulario-acao">
       <input type="hidden" name="id" value={id} />
       <fieldset className="campo">
         <legend>Motivo da baixa</legend>
@@ -72,6 +73,6 @@ export function DarBaixa({ id, motivos }: { id: string; motivos: string[] }) {
         <button type="button" className="botao-neutro botao-pequeno" onClick={() => setAberto(false)}>Cancelar</button>
       </div>
       <Retorno estado={estado} />
-    </form>
+    </Formulario>
   );
 }

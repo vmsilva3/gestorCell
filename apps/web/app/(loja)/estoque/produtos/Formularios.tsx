@@ -5,6 +5,7 @@ import { Campo } from '@/components/Campo.tsx';
 import {
   ajusteProdutoAcao, baixaProdutoAcao, criarProdutoAcao, editarProdutoAcao, entradaProdutoAcao, type EstadoProduto,
 } from '@/lib/produtos/acoes.ts';
+import { Formulario } from '@/components/Formulario.tsx';
 
 function Retorno({ estado }: { estado: EstadoProduto }) {
   if (estado.erro) return <p className="erro" role="alert">{estado.erro}</p>;
@@ -38,7 +39,7 @@ export function FormularioNovoProduto() {
   const [estado, acao, enviando] = useActionState<EstadoProduto, FormData>(criarProdutoAcao, {});
   const e = estado.erros;
   return (
-    <form action={acao} className="formulario-acao sem-borda" noValidate>
+    <Formulario action={acao} estado={estado} className="formulario-acao sem-borda" noValidate>
       <CamposProduto e={e} inicial={{ nome: '', categoria: 'acessorio', codigoBarras: '', preco: '', estoqueMinimo: '' }} />
       <h3 className="subtitulo">Quantidade inicial (opcional)</h3>
       <div className="grade-campos">
@@ -50,14 +51,14 @@ export function FormularioNovoProduto() {
       <div className="linha-acao">
         <button type="submit" className="botao-principal botao-pequeno" disabled={enviando}>{enviando ? 'Salvando…' : 'Cadastrar produto'}</button>
       </div>
-    </form>
+    </Formulario>
   );
 }
 
 export function FormularioEditarProduto({ id, inicial }: { id: string; inicial: Inicial }) {
   const [estado, acao, enviando] = useActionState<EstadoProduto, FormData>(editarProdutoAcao, {});
   return (
-    <form action={acao} className="formulario-acao" noValidate>
+    <Formulario action={acao} estado={estado} className="formulario-acao" noValidate>
       <input type="hidden" name="id" value={id} />
       <CamposProduto e={estado.erros} inicial={inicial} />
       <label className="opcao"><input type="checkbox" name="ativo" value="nao" defaultChecked={inicial.ativo === false} /> Inativo (some das listas e da venda)</label>
@@ -65,14 +66,14 @@ export function FormularioEditarProduto({ id, inicial }: { id: string; inicial: 
       <div className="linha-acao">
         <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar produto'}</button>
       </div>
-    </form>
+    </Formulario>
   );
 }
 
 export function FormularioEntradaProduto({ id }: { id: string }) {
   const [estado, acao, enviando] = useActionState<EstadoProduto, FormData>(entradaProdutoAcao, {});
   return (
-    <form action={acao} className="formulario-acao">
+    <Formulario action={acao} estado={estado} limparAoSalvar className="formulario-acao">
       <h3 className="subtitulo">Entrada</h3>
       <input type="hidden" name="id" value={id} />
       <div className="grade-campos">
@@ -81,20 +82,20 @@ export function FormularioEntradaProduto({ id }: { id: string }) {
       </div>
       <Retorno estado={estado} />
       <div className="linha-acao"><button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>Registrar entrada</button></div>
-    </form>
+    </Formulario>
   );
 }
 
 export function FormularioAjusteProduto({ id, saldo }: { id: string; saldo: number }) {
   const [estado, acao, enviando] = useActionState<EstadoProduto, FormData>(ajusteProdutoAcao, {});
   return (
-    <form action={acao} className="formulario-acao">
+    <Formulario action={acao} estado={estado} limparAoSalvar className="formulario-acao">
       <h3 className="subtitulo">Ajustar pela contagem</h3>
       <input type="hidden" name="id" value={id} />
       <Campo nome="contagem" rotulo="Quantos há de fato" inputMode="numeric" defaultValue={String(saldo)} ajuda={`No sistema: ${saldo}.`} />
       <Retorno estado={estado} />
       <div className="linha-acao"><button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>Ajustar saldo</button></div>
-    </form>
+    </Formulario>
   );
 }
 
@@ -103,7 +104,7 @@ export function FormularioBaixaProduto({ id, motivos }: { id: string; motivos: s
   const [aberto, setAberto] = useState(false);
   if (!aberto) return <button type="button" className="botao-neutro botao-pequeno" onClick={() => setAberto(true)}>Dar baixa (saiu sem venda)</button>;
   return (
-    <form action={acao} className="formulario-acao">
+    <Formulario action={acao} estado={estado} limparAoSalvar className="formulario-acao">
       <h3 className="subtitulo">Baixa</h3>
       <input type="hidden" name="id" value={id} />
       <Campo nome="quantidade" id="baixa-quantidade" rotulo="Quantidade para baixar" inputMode="numeric" />
@@ -117,6 +118,6 @@ export function FormularioBaixaProduto({ id, motivos }: { id: string; motivos: s
         <button type="submit" className="botao-perigo botao-pequeno" disabled={enviando}>Registrar baixa</button>
         <button type="button" className="botao-neutro botao-pequeno" onClick={() => setAberto(false)}>Cancelar</button>
       </div>
-    </form>
+    </Formulario>
   );
 }

@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { Campo } from '@/components/Campo.tsx';
 import { convidarAcao, definirAtivoAcao, mudarPerfilAcao, reenviarAcao, type EstadoEquipe } from '@/lib/equipe/acoes.ts';
+import { Formulario } from '@/components/Formulario.tsx';
 
 function Retorno({ estado }: { estado: EstadoEquipe }) {
   if (estado.erro) return <p className="erro" role="alert">{estado.erro}</p>;
@@ -13,7 +14,7 @@ function Retorno({ estado }: { estado: EstadoEquipe }) {
 export function FormularioConvite({ perfis }: { perfis: { id: string; nome: string }[] }) {
   const [estado, acao, enviando] = useActionState<EstadoEquipe, FormData>(convidarAcao, {});
   return (
-    <form action={acao} className="formulario-acao sem-borda" noValidate>
+    <Formulario action={acao} estado={estado} limparAoSalvar className="formulario-acao sem-borda" noValidate>
       <div className="grade-campos">
         <Campo nome="nome" rotulo="Nome" autoComplete="off" maxLength={120} required erro={estado.erros?.nome} />
         <Campo nome="email" rotulo="E-mail" type="email" inputMode="email" autoComplete="off" required erro={estado.erros?.email} />
@@ -30,7 +31,7 @@ export function FormularioConvite({ perfis }: { perfis: { id: string; nome: stri
       </div>
       <p className="ajuda">A pessoa recebe um e-mail e cria a própria senha. Você só vê os perfis que pode dar.</p>
       <Retorno estado={estado} />
-    </form>
+    </Formulario>
   );
 }
 

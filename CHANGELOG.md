@@ -22,6 +22,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   somente inclusão e só com o caixa aberto; caixa fechado não muda
   (migração 0018). Histórico de fechamentos para quem vê o financeiro.
 
+### Corrigido
+
+- Formulários não perdem mais o que foi digitado quando o servidor recusa
+  (o React 19 limpava todos os campos a cada envio): cadastro e movimentos
+  de produto, ações da ficha do aparelho, dados da loja, numeração, listas,
+  convite da equipe, inventário, dados de exemplo, caixa e maquininhas.
+  Componente `Formulario`; os de adicionar e registrar limpam só quando dá
+  certo.
+
 ## [0.3.0] — Etapa 1c: estoque completo
 
 PRs #25 a #34, todos com CI verde (tipos, testes, banco e ponta a ponta em
