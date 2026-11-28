@@ -605,4 +605,54 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '27. cancelar venda: com motivo e caixa aberto; aparelho volta, acessório volta, estorno no caixa, troca devolvida'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cx uuid;
+  v_prod uuid;
+  v_cli uuid;
+  v_item uuid;
+  v_r jsonb;
+  v_venda uuid;
+  v_troca uuid;
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Cabo cancelamento', 'acessorio', 3000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 5, 1000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente cancela', true) RETURNING id INTO v_cli;
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, preco)
+  VALUES (empresa_atual(), v_loja, 'iphone-13-128-estelar', '356938035643841', 'seminovo', 70000, 100000) RETURNING id INTO v_item;
+  v_r := registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'cliente_id', v_cli, 'subtotal', 106000, 'desconto', 0, 'total', 106000,
+    'itens', jsonb_build_array(
+      jsonb_build_object('item_id', v_item, 'quantidade', 1, 'preco_unitario', 100000, 'desconto', 0, 'total', 100000, 'garantia_fim', '2027-01-01'),
+      jsonb_build_object('produto_id', v_prod, 'quantidade', 2, 'preco_unitario', 3000, 'desconto', 0, 'total', 6000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 56000)),
+    'trocas', jsonb_build_array(jsonb_build_object('modelo_id', 'iphone-13-128-estelar', 'imei1', '356938035643858', 'condicao', 'usado',
+      'valor', 50000, 'checklist', '{"conta": true}'::jsonb))));
+  v_venda := (v_r ->> 'venda_id')::uuid;
+  v_troca := (SELECT item_id FROM venda_troca WHERE venda_id = v_venda);
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_venda(%L, '  ')$q$, v_venda), 'MOTIVO_OBRIGATORIO');
+  PERFORM teste_esperar_erro(format($q$UPDATE venda SET status = 'cancelada' WHERE id = %L$q$, v_venda), 'permission denied');
+  v_r := cancelar_venda(v_venda, 'Cliente desistiu');
+  IF (v_r ->> 'estorno')::bigint <> 56000 THEN RAISE EXCEPTION 'estorno errado: %', v_r; END IF;
+  IF (SELECT status FROM venda WHERE id = v_venda) <> 'cancelada' THEN RAISE EXCEPTION 'venda não cancelou'; END IF;
+  IF (SELECT status FROM item_serializado WHERE id = v_item) <> 'disponivel' OR (SELECT garantia_fim FROM item_serializado WHERE id = v_item) IS NOT NULL THEN
+    RAISE EXCEPTION 'aparelho não voltou ao estoque';
+  END IF;
+  IF (SELECT quantidade FROM produto_saldo WHERE produto_id = v_prod) <> 5 THEN RAISE EXCEPTION 'acessório não voltou ao saldo'; END IF;
+  IF (SELECT status FROM item_serializado WHERE id = v_troca) <> 'baixado' THEN RAISE EXCEPTION 'troca não foi devolvida'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = v_venda AND tipo = 'estorno' AND forma = 'pix' AND valor = 56000) THEN
+    RAISE EXCEPTION 'estorno não entrou no caixa';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_venda(%L, 'de novo')$q$, v_venda), 'VENDA_JA_CANCELADA');
+  -- espera: guarda e apaga
+  INSERT INTO venda_espera (empresa_id, descricao, total, carrinho) VALUES (empresa_atual(), 'Orçamento', 1000, '{"linhas": []}');
+  PERFORM teste_esperar_erro($q$INSERT INTO venda_espera (empresa_id, descricao, carrinho) VALUES (empresa_atual(), 'x', '[]')$q$, 'venda_espera_carrinho_check');
+  DELETE FROM venda_espera;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

@@ -45,6 +45,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   o aparelho fica "Em revisão" com custo igual ao valor da troca; não entra
   no caixa. O recibo traz o termo de responsabilidade da troca (migração
   0021).
+- Venda em espera: "Guardar para depois" no PDV salva o carrinho (orçamento ou
+  pedido) sem reservar estoque; a lista em Vender retoma ou descarta. Ao
+  retomar, os itens vêm do banco de novo e o que não está mais à venda sai
+  do carrinho; finalizar tira a venda da espera.
+- Cancelar venda (permissão "Cancelar venda"): com motivo, pela função
+  `cancelar_venda`: aparelhos voltam como disponíveis (sem garantia),
+  acessórios voltam ao saldo, pagamentos saem do caixa aberto como estorno,
+  previsões de cartão ficam canceladas e o aparelho da troca é devolvido ao
+  cliente (sai do estoque como baixa; se já foi vendido, não deixa
+  cancelar). A aplicação não altera a venda direto (migração 0022).
 
 ### Corrigido
 

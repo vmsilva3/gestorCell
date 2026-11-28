@@ -8,12 +8,13 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { lerVenda } from '@/lib/vendas/dados.ts';
 import { BotoesRecibo } from './BotoesRecibo.tsx';
+import { CancelarVenda } from './Cancelar.tsx';
 
 export const metadata: Metadata = { title: 'Venda · GestorCell' };
 
-export default async function VendaDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string }> }) {
+export default async function VendaDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string }> }) {
   const s = await exigirPermissaoTela('venda.ver');
-  const [{ id }, { nova }] = await Promise.all([params, searchParams]);
+  const [{ id }, { nova, cancelada }] = await Promise.all([params, searchParams]);
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const v = await comEmpresa(contexto(s), (tx) => lerVenda(tx, id, verCusto));
   if (!v) notFound();
@@ -103,11 +104,21 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
         {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal botao-pequeno">Nova venda</Link> : null}
       </header>
       {nova ? <p className="aviso-ok" role="status">Venda {numero} finalizada. O aparelho saiu do estoque e o pagamento entrou no caixa.</p> : null}
+      {cancelada ? <p className="aviso-ok" role="status">Venda {numero} cancelada. Itens de volta ao estoque e estorno lançado no caixa.</p> : null}
+      {v.cancelamento ? (
+        <p className="aviso-erro" role="status">Cancelada em {v.cancelamento.quando}{v.cancelamento.quem ? ` por ${v.cancelamento.quem}` : ''}. Motivo: {v.cancelamento.motivo}</p>
+      ) : null}
       <section className="painel" aria-labelledby="t-recibo">
         <h2 id="t-recibo">Recibo e garantia</h2>
         <BotoesRecibo vendaId={v.id} temWhatsapp={Boolean(v.cliente?.whatsapp)} />
       </section>
       {verCusto ? <ValoresSensiveis rotulo="lucro">{conteudo}</ValoresSensiveis> : conteudo}
+      {v.status === 'concluida' && pode(s.permissoes, 'venda.cancelar') ? (
+        <details className="painel">
+          <summary>Cancelar esta venda</summary>
+          <CancelarVenda id={v.id} temTroca={v.trocas.length > 0} />
+        </details>
+      ) : null}
     </div>
   );
 }
