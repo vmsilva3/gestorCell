@@ -7,6 +7,7 @@ test('menu respeita a permissão de ver', () => {
   assert.deepEqual(itensDoMenu(['inicio.ver', 'estoque.ver']).map((i) => i.href), ['/', '/estoque']);
   assert.deepEqual(itensDoMenu(['estoque.ver']).map((i) => i.href), ['/estoque']);
   assert.deepEqual(itensDoMenu(['inicio.ver', 'config.loja']).map((i) => i.href), ['/', '/configuracoes']);
+  assert.deepEqual(itensDoMenu(['inicio.ver', 'estoque.ver', 'venda.criar']).map((i) => i.href), ['/', '/estoque', '/caixa']);
   assert.deepEqual(itensDoMenu([]), []);
 });
 

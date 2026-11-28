@@ -360,4 +360,42 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Copiar simulação para o cliente' }).click();
     await expect(page.getByText('Copiado. Cole na conversa do cliente.')).toBeVisible();
   });
+
+  await test.step('caixa: abrir com troco, sangria, suprimento e fechar com diferença explicada', async () => {
+    await page.goto('/caixa');
+    await expect(page.getByText('O caixa está fechado.')).toBeVisible();
+    await pronta(page);
+    await page.getByLabel('Dinheiro na gaveta para troco (R$)').fill('200,00');
+    await page.getByRole('button', { name: 'Abrir caixa' }).click();
+    const gaveta = page.locator('.cartao-numero').filter({ hasText: 'Dinheiro na gaveta' });
+    await expect(gaveta).toContainText('R$ 200,00');
+    await pronta(page);
+
+    await page.getByLabel('Valor (R$)').fill('300,00');
+    await page.getByLabel('Motivo').fill('Depósito no banco');
+    await page.getByRole('button', { name: 'Registrar sangria' }).click();
+    await expect(page.getByText('Não há esse valor em dinheiro no caixa.', { exact: false })).toBeVisible();
+    await page.getByLabel('Valor (R$)').fill('50,00');
+    await page.getByRole('button', { name: 'Registrar sangria' }).click();
+    await expect(page.getByText('Sangria registrada.')).toBeVisible();
+    await expect(gaveta).toContainText('R$ 150,00');
+    await page.getByRole('radio', { name: 'Suprimento (pôr)' }).click();
+    await page.getByLabel('Valor (R$)').fill('10,00');
+    await page.getByRole('button', { name: 'Registrar suprimento' }).click();
+    await expect(page.getByText('Suprimento registrado.')).toBeVisible();
+    await expect(gaveta).toContainText('R$ 160,00');
+    await semRolagemLateral(page);
+
+    await page.getByRole('link', { name: 'Fechar caixa' }).click();
+    await pronta(page);
+    await page.getByLabel('Contado em Dinheiro (R$)').fill('155,00');
+    await expect(page.getByRole('row', { name: /Dinheiro/ })).toContainText('-R$ 5,00');
+    await page.getByLabel(/O que aconteceu com a diferença/).fill('Troco dado a mais');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Fechar caixa' }).click();
+    await expect(page.getByRole('heading', { name: 'Fechamento do caixa' })).toBeVisible();
+    await expect(page.getByText('Diferença de -R$ 5,00. Motivo: Troco dado a mais')).toBeVisible();
+    await page.goto('/caixa');
+    await expect(page.getByText('O caixa está fechado.')).toBeVisible();
+  });
 });

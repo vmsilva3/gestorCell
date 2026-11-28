@@ -37,7 +37,7 @@ Cada etapa sai em PR próprio, com CI verde, e vira uma versão no CHANGELOG.
 PDV numa tela, troca com avaliação e termo, pagamento misto, calculadora de
 cobrança, caixa, recibo e garantia. Uma parte por PR:
 
-- [ ] **2-1 · Maquininhas e calculadora de cobrança**: taxas do débito e de
+- [x] **2-1 · Maquininhas e calculadora de cobrança**: taxas do débito e de
   cada parcela, prazo de recebimento; "quero receber X, quanto cobro"
 - [ ] **2-2 · Caixa**: abrir, sangria, suprimento, fechar com conferência por
   forma de pagamento e diferença com motivo
