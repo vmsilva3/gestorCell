@@ -5,7 +5,8 @@ import {
   calcularVenda, CHECKLIST_TROCA, ErroDominio, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
   type ChaveChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
-import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao } from '@/lib/vendas/acoes.ts';
+import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
+import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
 import type { ClienteNaVenda, ItemParaVenda } from '@/lib/vendas/dados.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 
@@ -18,6 +19,8 @@ interface Props {
   origens: string[];
   descontoMaximoBps: number;
   pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean };
+  /** Venda em espera sendo retomada. */
+  inicial?: EsperaRetomada | null;
 }
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
@@ -42,25 +45,34 @@ function centavos(t: string): number | null {
   try { return lerReais(t); } catch (e) { if (e instanceof ErroDominio) return null; throw e; }
 }
 
-export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode }: Props) {
+function trocaValida(t: unknown): t is Troca {
+  const x = t as Troca;
+  return typeof x?.modeloTexto === 'string' && typeof x.imei === 'string' && typeof x.valorTexto === 'string' && typeof x.checklist === 'object';
+}
+
+export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, inicial }: Props) {
   const padrao = maquininhas.find((m) => m.padrao)?.id ?? maquininhas[0]?.id ?? '';
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ItemParaVenda[] | null>(null);
-  const [linhas, setLinhas] = useState<Linha[]>([]);
-  const [descTipo, setDescTipo] = useState<'valor' | 'percentual'>('valor');
-  const [descTexto, setDescTexto] = useState('');
-  const [cliente, setCliente] = useState<ClienteNaVenda | null>(null);
+  const [linhas, setLinhas] = useState<Linha[]>(() => (inicial?.estado.linhas ?? []).flatMap((l) => {
+    const i = inicial?.itens.find((x) => x.tipo === l.tipo && x.id === l.id);
+    if (!i) return [];
+    return [{ ...i, chave: `${i.tipo}:${i.id}`, quantidade: Math.min(l.quantidade, i.saldo ?? 1), precoTexto: pode.editarPreco && l.precoTexto ? l.precoTexto : reais(i.preco) }];
+  }));
+  const [descTipo, setDescTipo] = useState<'valor' | 'percentual'>(inicial?.estado.descTipo ?? 'valor');
+  const [descTexto, setDescTexto] = useState(inicial?.estado.descTexto ?? '');
+  const [cliente, setCliente] = useState<ClienteNaVenda | null>(inicial?.estado.cliente ?? null);
   const [buscaCliente, setBuscaCliente] = useState('');
   const [clientes, setClientes] = useState<ClienteNaVenda[] | null>(null);
   const [novoCliente, setNovoCliente] = useState<{ nome: string; whatsapp: string; origem: string } | null>(null);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
-  const [observacao, setObservacao] = useState('');
-  const [trocas, setTrocas] = useState<Troca[]>([]);
+  const [observacao, setObservacao] = useState(inicial?.estado.observacao ?? '');
+  const [trocas, setTrocas] = useState<Troca[]>(() => (inicial?.estado.trocas ?? []).filter(trocaValida));
   const [trocaAberta, setTrocaAberta] = useState<Troca | null>(null);
   const [cpf, setCpf] = useState('');
   const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
   const [erro, setErro] = useState('');
-  const [aviso, setAviso] = useState('');
+  const [aviso, setAviso] = useState(inicial?.indisponiveis ? `${inicial.indisponiveis} ${inicial.indisponiveis === 1 ? 'item guardado não está' : 'itens guardados não estão'} mais à venda e ${inicial.indisponiveis === 1 ? 'saiu' : 'saíram'} do carrinho.` : '');
   const [enviando, iniciar] = useTransition();
   const campoBusca = useRef<HTMLInputElement>(null);
 
@@ -187,7 +199,20 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode }: 
       observacao,
     };
     iniciar(async () => {
-      const r = await finalizarVendaAcao(carrinho);
+      const r = await finalizarVendaAcao(carrinho, inicial?.id ?? null);
+      if (r?.erro) setErro(r.erro);
+    });
+  }
+
+  function guardar() {
+    if (linhas.length === 0) return;
+    setErro('');
+    const estado = {
+      linhas: linhas.map((l) => ({ tipo: l.tipo, id: l.id, quantidade: l.quantidade, precoTexto: l.precoTexto })),
+      descTipo, descTexto, cliente, trocas, observacao,
+    };
+    iniciar(async () => {
+      const r = await guardarEsperaAcao(estado, venda?.total ?? 0);
       if (r?.erro) setErro(r.erro);
     });
   }
@@ -489,6 +514,9 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode }: 
         {erro ? <p className="erro" role="alert">{erro}</p> : null}
         <button type="button" className="botao-principal" disabled={!pronta || enviando} onClick={finalizar}>
           {enviando ? 'Finalizando…' : venda ? `Finalizar venda · ${formatarReais(venda.total)}` : 'Finalizar venda'}
+        </button>
+        <button type="button" className="botao-neutro botao-pequeno" disabled={linhas.length === 0 || enviando} onClick={guardar}>
+          Guardar para depois (orçamento)
         </button>
       </aside>
     </div>

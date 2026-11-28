@@ -536,4 +536,31 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: 'iPhone 11 64 GB Preto' }).click();
     await expect(page.locator('.faixa-aparelho')).toContainText('Em revisão');
   });
+
+  await test.step('venda em espera: guardar, retomar e finalizar; depois cancelar com estorno', async () => {
+    await page.goto('/vender');
+    await pronta(page);
+    await page.getByLabel('Buscar aparelho ou produto').fill('Película');
+    await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
+    await page.getByRole('button', { name: 'Guardar para depois (orçamento)' }).click();
+    await expect(page.getByText('Venda guardada. Retome quando o cliente voltar.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toBeVisible();
+    await page.getByRole('link', { name: /^Retomar Orçamento/ }).click();
+    await expect(page.getByLabel('Quantidade de Película 3D', { exact: true })).toHaveValue('1');
+    await pronta(page);
+    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
+    await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('19,90');
+    await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+    await expect(page.getByRole('heading', { name: 'Venda VD 000003' })).toBeVisible();
+
+    await page.getByText('Cancelar esta venda').click();
+    await page.getByLabel('Motivo do cancelamento').fill('Cliente desistiu');
+    await page.getByLabel(/^Cancelar: os itens voltam ao estoque/).check();
+    await page.getByRole('button', { name: 'Cancelar venda' }).click();
+    await expect(page.getByText('Venda VD 000003 cancelada.', { exact: false })).toBeVisible();
+    await expect(page.getByText(/Cancelada em .* Motivo: Cliente desistiu/)).toBeVisible();
+    await semRolagemLateral(page);
+    await page.goto('/vender');
+    await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
+  });
 });

@@ -9,7 +9,8 @@ import { criarCliente } from '../db/conexao.ts';
 import { apagarExemplos, carregarExemplos } from '../exemplos/dados.ts';
 import { criarMaquininha } from '../maquininhas/dados.ts';
 import { criarProduto } from '../produtos/dados.ts';
-import { buscarClientes, buscarParaVenda, criarClienteRapido, finalizarVenda, lerVenda, listarVendas } from './dados.ts';
+import { buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, finalizarVenda, lerVenda, listarVendas } from './dados.ts';
+import { descartarEspera, guardarEspera, lerEstadoPdv, listarEsperas, retomarEspera } from './espera.ts';
 import type { Carrinho } from './regras.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -134,4 +135,39 @@ test('troca: aparelho do cliente entra em revisão, CPF vai para o cadastro e a 
     linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }],
     trocas: [{ modeloId: 'iphone-13-128-estelar', imei: '356938035643825', serial: null, condicao: 'usado', bateria: null, valor: 5000, checklist, observacao: '' }],
   }), todos)), erro('TROCA_SEM_CLIENTE'));
+});
+
+test('espera: guarda, retoma com itens do banco, some ao finalizar e pode ser descartada', async () => {
+  const estado = lerEstadoPdv({ linhas: [{ tipo: 'produto', id: produto, quantidade: 1, precoTexto: '50,00' }], descTipo: 'valor', descTexto: '', cliente: null, trocas: [], observacao: '' });
+  const id = await acesso.comEmpresa(ctx, (tx) => guardarEspera(tx, estado, 5000, q()));
+  const lista = await acesso.comEmpresa(ctx, (tx) => listarEsperas(tx));
+  assert.equal(lista[0]!.id, id);
+  const r = await acesso.comEmpresa(ctx, (tx) => retomarEspera(tx, id, false));
+  assert.equal(r!.itens[0]!.custo, null);
+  assert.equal(r!.estado.linhas.length, 1);
+  assert.equal(await acesso.comEmpresa(outra, (tx) => retomarEspera(tx, id, true)), null);
+  await acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
+    linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }], pagamentos: [{ forma: 'pix', valor: 5000 }],
+  }), todos, id));
+  assert.equal(await acesso.comEmpresa(ctx, (tx) => retomarEspera(tx, id, false)), null);
+  const outraId = await acesso.comEmpresa(ctx, (tx) => guardarEspera(tx, estado, 5000, q()));
+  await acesso.comEmpresa(ctx, (tx) => descartarEspera(tx, outraId));
+  assert.equal((await acesso.comEmpresa(ctx, (tx) => listarEsperas(tx))).length, 0);
+  assert.throws(() => lerEstadoPdv({ linhas: [] }), erro('VENDA_VAZIA'));
+});
+
+test('cancelar: produto volta ao saldo, estorno no caixa, venda marcada; não cancela duas vezes', async () => {
+  const antes = await acesso.comEmpresa(ctx, (tx) => tx<{ q: number }[]>`select quantidade as q from produto_saldo where produto_id = ${produto}`);
+  const r = await acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
+    linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }], pagamentos: [{ forma: 'dinheiro', valor: 5000 }],
+  }), todos));
+  const c = await acesso.comEmpresa(ctx, (tx) => cancelarVenda(tx, r.vendaId, 'Cliente desistiu'));
+  assert.equal(c.estorno, 5000);
+  const depois = await acesso.comEmpresa(ctx, (tx) => tx<{ q: number }[]>`select quantidade as q from produto_saldo where produto_id = ${produto}`);
+  assert.equal(depois[0]!.q, antes[0]!.q);
+  const v = await acesso.comEmpresa(ctx, (tx) => lerVenda(tx, r.vendaId, false));
+  assert.equal(v!.status, 'cancelada');
+  assert.equal(v!.cancelamento!.motivo, 'Cliente desistiu');
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => cancelarVenda(tx, r.vendaId, 'de novo')), erro('VENDA_JA_CANCELADA'));
+  await assert.rejects(acesso.comEmpresa(outra, (tx) => cancelarVenda(tx, r.vendaId, 'x')), erro('VENDA_NAO_ENCONTRADA'));
 });

@@ -116,7 +116,7 @@ export async function maquininhasTaxas(tx: Transacao): Promise<MaquininhaTaxas[]
 export interface VendaRegistrada { vendaId: string; numero: number }
 
 /** Confere tudo de novo no servidor e grava pela registrar_venda (que confere mais uma vez no banco). */
-export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes): Promise<VendaRegistrada> {
+export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes, esperaId: string | null = null): Promise<VendaRegistrada> {
   const caixaId = await caixaAbertoId(tx);
   if (!caixaId) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa antes de vender.');
   const lojaId = await lojaPrincipal(tx);
@@ -133,7 +133,16 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
   }
   const [r] = await tx<{ r: { venda_id: string; numero: number } }[]>`select registrar_venda(${tx.json(corpo as never)}) as r`;
   if (!r) throw new Error('registrar_venda não devolveu resultado');
+  // venda retomada da espera: sai da lista junto com a venda
+  if (esperaId && /^[0-9a-f-]{36}$/i.test(esperaId)) await tx`delete from venda_espera where id = ${esperaId}`;
   return { vendaId: r.r.venda_id, numero: Number(r.r.numero) };
+}
+
+/** Cancela pela função do banco (estorno, estoque, troca devolvida). */
+export async function cancelarVenda(tx: Transacao, id: string, motivo: string): Promise<{ numero: number; estorno: number }> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ErroDominio('VENDA_NAO_ENCONTRADA', 'Venda não encontrada.');
+  const [r] = await tx<{ r: { numero: number; estorno: number } }[]>`select cancelar_venda(${id}, ${motivo}) as r`;
+  return { numero: Number(r!.r.numero), estorno: Number(r!.r.estorno) };
 }
 
 export interface VendaNaTela {
@@ -146,6 +155,7 @@ export interface VendaNaTela {
   subtotal: Centavos;
   desconto: Centavos;
   total: Centavos;
+  cancelamento: { quando: string; quem: string | null; motivo: string } | null;
   /** Só com permissão de ver custo e lucro. */
   taxas: Centavos | null;
   custo: Centavos | null;
@@ -158,12 +168,17 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Promise<VendaNaTela | null> {
   if (!UUID.test(id)) return null;
-  const [v] = await tx<(Omit<VendaNaTela, 'cliente' | 'itens' | 'pagamentos'> & { clienteNome: string | null; clienteWhatsapp: string | null })[]>`
+  const [v] = await tx<(Omit<VendaNaTela, 'cliente' | 'itens' | 'pagamentos' | 'trocas' | 'cancelamento'> & {
+    clienteNome: string | null; clienteWhatsapp: string | null; canceladaEm: string | null; canceladaPor: string | null; motivoCancelamento: string | null;
+  })[]>`
     select v.id, v.numero::int as numero, v.status, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando,
            u.nome as vendedor, c.nome as "clienteNome", c.whatsapp as "clienteWhatsapp",
-           v.subtotal, v.desconto, v.total, v.taxas, v.custo
+           v.subtotal, v.desconto, v.total, v.taxas, v.custo,
+           to_char(v.cancelada_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as "canceladaEm", uc.nome as "canceladaPor",
+           v.motivo_cancelamento as "motivoCancelamento"
       from venda v
       left join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
+      left join usuario uc on uc.empresa_id = v.empresa_id and uc.id = v.cancelada_por
       left join pessoa c on c.empresa_id = v.empresa_id and c.id = v.cliente_id
      where v.id = ${id}`;
   if (!v) return null;
@@ -181,12 +196,13 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
            coalesce('IMEI ' || i.imei1, 'Série ' || i.serial) as identificacao, t.valor, t.checklist
       from venda_troca t join item_serializado i on i.empresa_id = t.empresa_id and i.id = t.item_id join modelo m on m.id = i.modelo_id
      where t.venda_id = ${id} order by t.id`;
-  const { clienteNome, clienteWhatsapp, ...resto } = v;
+  const { clienteNome, clienteWhatsapp, canceladaEm, canceladaPor, motivoCancelamento, ...resto } = v;
   return {
     ...resto,
     taxas: verCusto ? Number(v.taxas) : null,
     custo: verCusto ? Number(v.custo) : null,
     cliente: clienteNome ? { nome: clienteNome, whatsapp: clienteWhatsapp } : null,
+    cancelamento: canceladaEm ? { quando: canceladaEm, quem: canceladaPor, motivo: motivoCancelamento ?? '' } : null,
     itens: [...itens],
     pagamentos: [...pagamentos],
     trocas: trocas.map((t) => ({ itemId: t.itemId, descricao: t.descricao, identificacao: t.identificacao, valor: Number(t.valor), problemas: problemasDoChecklist(lerChecklist(t.checklist)) })),

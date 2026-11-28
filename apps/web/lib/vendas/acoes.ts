@@ -6,9 +6,10 @@ import { ErroDominio, lerPercentual, pode } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import {
-  buscarClientes, buscarParaVenda, criarClienteRapido, finalizarVenda, salvarConfigVenda,
+  buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, finalizarVenda, salvarConfigVenda,
   type ClienteNaVenda, type ItemParaVenda,
 } from './dados.ts';
+import { descartarEspera, guardarEspera, lerEstadoPdv } from './espera.ts';
 import { lerCarrinho } from './regras.ts';
 
 function mensagem(e: unknown): string {
@@ -39,7 +40,7 @@ export async function criarClienteAcao(d: { nome: string; whatsapp: string; orig
   }
 }
 
-export async function finalizarVendaAcao(carrinhoBruto: unknown): Promise<{ erro: string }> {
+export async function finalizarVendaAcao(carrinhoBruto: unknown, esperaId: string | null = null): Promise<{ erro: string }> {
   const s = await exigirPermissao('venda.criar');
   let vendaId: string;
   try {
@@ -47,7 +48,7 @@ export async function finalizarVendaAcao(carrinhoBruto: unknown): Promise<{ erro
     const r = await comEmpresa(contexto(s), (tx) => finalizarVenda(tx, carrinho, {
       editarPreco: pode(s.permissoes, 'venda.editar_preco'),
       descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),
-    }));
+    }, typeof esperaId === 'string' ? esperaId : null));
     vendaId = r.vendaId;
   } catch (e) {
     return { erro: mensagem(e) };
@@ -83,4 +84,38 @@ export async function salvarConfigVendaAcao(_a: EstadoConfigVenda, form: FormDat
   }
   revalidatePath('/configuracoes');
   return { ok: 'Garantia e desconto salvos.' };
+}
+
+/** Guarda o carrinho para retomar depois (orçamento ou pedido). */
+export async function guardarEsperaAcao(estadoBruto: unknown, total: number): Promise<{ erro: string }> {
+  const s = await exigirPermissao('venda.criar');
+  try {
+    const estado = lerEstadoPdv(estadoBruto);
+    await comEmpresa(contexto(s), (tx) => guardarEspera(tx, estado, Number.isSafeInteger(total) ? total : 0, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  redirect('/vender?guardada=1');
+}
+
+export async function descartarEsperaAcao(form: FormData): Promise<void> {
+  const s = await exigirPermissao('venda.criar');
+  await comEmpresa(contexto(s), (tx) => descartarEspera(tx, String(form.get('id') ?? '')));
+  revalidatePath('/vender');
+}
+
+export interface EstadoCancelar { erro?: string }
+
+export async function cancelarVendaAcao(_a: EstadoCancelar, form: FormData): Promise<EstadoCancelar> {
+  const s = await exigirPermissao('venda.cancelar');
+  const id = String(form.get('id') ?? '');
+  if (form.get('confirmar') !== 'sim') return { erro: 'Marque a confirmação para cancelar.' };
+  try {
+    await comEmpresa(contexto(s), (tx) => cancelarVenda(tx, id, String(form.get('motivo') ?? '')));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/caixa');
+  revalidatePath('/vendas');
+  redirect(`/vendas/${id}?cancelada=1`);
 }
