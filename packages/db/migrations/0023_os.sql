@@ -75,9 +75,11 @@ CREATE INDEX os_historico_usuario ON os_historico (empresa_id, usuario_id);
 CREATE TRIGGER os_historico_somente_inclusao BEFORE UPDATE OR DELETE ON os_historico
   FOR EACH ROW EXECUTE FUNCTION bloquear_alteracao();
 
--- Abertura e mudança de status entram sozinhas no histórico.
+-- Abertura e mudança de status entram sozinhas no histórico. Roda como dono:
+-- a aplicação só inclui anotações (não forja mudança de situação); o dono
+-- também passa pela RLS forçada, com a empresa da sessão.
 CREATE FUNCTION os_registrar_historico() RETURNS trigger
-LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   IF TG_OP = 'INSERT' OR NEW.status IS DISTINCT FROM OLD.status THEN
     INSERT INTO os_historico (empresa_id, os_id, status_de, status_para)
