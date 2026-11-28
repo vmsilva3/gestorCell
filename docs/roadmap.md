@@ -62,7 +62,7 @@ Uma parte por PR:
 - [x] **3-1 · Nova OS e comprovante de entrada**: cliente, aparelho, defeitos,
   checklist, senha cifrada, risco, previsão, técnico, garantia; comprovante e
   link de acompanhamento
-- [ ] **3-2 · Quadro (kanban)**: colunas por situação, mudar situação,
+- [x] **3-2 · Quadro (kanban)**: colunas por situação, mudar situação,
   anotações internas com histórico
 - [ ] **3-3 · Orçamento**: cadastro de serviços, peças do estoque, link para
   o cliente aprovar

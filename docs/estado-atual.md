@@ -81,7 +81,9 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 - Node 22 e pnpm (via corepack). `pnpm install`, depois `pnpm dev`.
 - `apps/web/.env.local` (fora do git), modelo em `apps/web/.env.example`:
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (valores
-  públicos, no painel do Supabase), `SUPABASE_SECRET_KEY` (convites e fotos) e
+  públicos, no painel do Supabase), `SUPABASE_SECRET_KEY` (convites, fotos e a chave que cifra a senha do
+  aparelho na OS: **trocar essa chave torna ilegíveis as senhas já
+  guardadas**) e
   `DATABASE_URL` do pooler em modo transação com o usuário `gestorcell_web`
   (senha com o dono do produto).
 - `APP_URL` só é obrigatório em produção (link de confirmação do e-mail e do
@@ -97,6 +99,10 @@ Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
 
 ## Próximo passo: etapa 3 (assistência)
+
+Feito: 3-1 (nova OS e comprovante) e 3-2 (quadro). Próximo: 3-3 (orçamento).
+O CI guarda o artefato `telas` com a foto de cada tela nas três larguras:
+use para revisar o layout depois de mexer no CSS.
 
 Ver `docs/roadmap.md`: OS em 3 passos, kanban, orçamento com link de
 aprovação, peças do estoque. Antes de lojas reais, fora do código:

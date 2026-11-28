@@ -25,6 +25,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Revisão de layout em todas as telas: espaço entre campo e botão, entre
+  linhas de campos e entre seções; campos da mesma linha alinhados e com a
+  mesma altura; rótulos longos encurtados (o detalhe foi para a ajuda);
+  campos da ficha da OS com o visual padrão; links neutros em verde; botão
+  "Mostrar lucro" não invade mais o painel de cima. O CI guarda uma foto de
+  cada tela (celular, tablet e computador) para revisar o layout.
 - No celular, a barra de baixo tem Início, Vender, Assistência, Estoque e
   Caixa; Configurações vai para o topo da tela.
 
