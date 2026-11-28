@@ -33,6 +33,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   recebimento (migração 0019). Lista e detalhe das vendas.
 - Configurações › Garantia e desconto: dias de garantia por condição e limite
   de desconto sem liberação.
+- Recibo e termo de garantia: imprimir em folha A4 ou bobina de 80 mm, e
+  mandar ao cliente pelo WhatsApp um link que abre o recibo sem login (token
+  aleatório por venda; a função `recibo_publico` libera só aquela venda e não
+  mostra custo). Configurações › Recibo e termo de garantia: endereço,
+  WhatsApp da loja e texto do termo (vem um padrão) (migração 0020).
 
 ### Corrigido
 

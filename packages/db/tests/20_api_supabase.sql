@@ -26,6 +26,7 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT sessao_por_auth('auth|a')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT * FROM listas_padrao()$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT registrar_venda('{}')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT recibo_publico('x')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT apagar_dados_exemplo()$q$, 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'

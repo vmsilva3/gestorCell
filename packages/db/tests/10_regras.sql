@@ -525,4 +525,40 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '25. recibo pelo link: só a venda do token, sem empresa ligada, e o token não vaza outras vendas'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cx uuid;
+  v_prod uuid;
+  v_r jsonb;
+  v_v1 uuid;
+  v_v2 uuid;
+  v_token text := repeat('a', 40);
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Capinha recibo', 'acessorio', 5000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 3, 1234);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  FOR i IN 1..2 LOOP
+    v_r := registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 5000, 'desconto', 0, 'total', 5000,
+      'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+      'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 5000))));
+    IF i = 1 THEN v_v1 := (v_r ->> 'venda_id')::uuid; ELSE v_v2 := (v_r ->> 'venda_id')::uuid; END IF;
+  END LOOP;
+  UPDATE venda SET recibo_token = v_token WHERE id = v_v1;
+  PERFORM teste_esperar_erro(format($q$UPDATE venda SET recibo_token = 'curto' WHERE id = %L$q$, v_v2), 'venda_recibo_token_check');
+  -- sem empresa na sessão: só o token abre, e só aquela venda
+  PERFORM set_config('app.empresa_id', '', true);
+  IF (SELECT count(*) FROM venda) <> 0 THEN RAISE EXCEPTION 'venda visível sem empresa'; END IF;
+  v_r := recibo_publico(v_token);
+  IF v_r IS NULL OR (v_r ->> 'total')::bigint <> 5000 OR jsonb_array_length(v_r -> 'itens') <> 1 THEN RAISE EXCEPTION 'recibo errado: %', v_r; END IF;
+  IF v_r::text LIKE '%1234%' THEN RAISE EXCEPTION 'recibo mostrou custo'; END IF;
+  IF recibo_publico(repeat('b', 40)) IS NOT NULL OR recibo_publico('x') IS NOT NULL THEN RAISE EXCEPTION 'token errado abriu recibo'; END IF;
+  -- depois da função, nada fica ligado
+  IF (SELECT count(*) FROM venda) <> 0 OR coalesce(current_setting('app.empresa_id', true), '') <> '' THEN RAISE EXCEPTION 'empresa ficou ligada'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

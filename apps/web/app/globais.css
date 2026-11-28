@@ -386,3 +386,33 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
   .linha-carrinho { grid-template-columns: minmax(0, 1fr) auto; }
   .linha-carrinho-nome { grid-column: 1 / -1; }
 }
+
+/* Recibo e termo de garantia */
+.recibo { background: #fff; color: #000; margin: 0 auto; font-family: var(--fonte-base); }
+.recibo-a4 { width: 100%; max-width: 180mm; padding: 10mm; font-size: 10.5pt; }
+.recibo-80mm { width: 74mm; padding: 2mm; font-size: 9pt; }
+.recibo-topo { display: grid; justify-items: center; text-align: center; gap: 1px; border-bottom: 1px dashed #999; padding-bottom: 6px; }
+.recibo-loja { font-size: 1.25em; }
+.recibo-titulo { font-size: 1.1em; margin: 8px 0 2px; text-align: center; }
+.recibo-cancelada { text-align: center; font-weight: 700; border: 2px solid #000; padding: 4px; }
+.recibo-meta { margin: 2px 0; text-align: center; }
+.recibo-itens { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.recibo-itens th { text-align: left; border-bottom: 1px solid #000; font-size: 0.9em; padding: 2px 0; }
+.recibo-itens td { border-bottom: 1px dashed #bbb; padding: 4px 0; vertical-align: top; overflow-wrap: anywhere; }
+.recibo-itens td.direita, .recibo-itens th.direita { text-align: right; white-space: nowrap; padding-left: 8px; }
+.recibo-sub { display: block; font-size: 0.85em; color: #333; }
+.recibo-totais { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 8px 0; }
+.recibo-totais dt, .recibo-totais dd { margin: 0; }
+.recibo-totais dd { text-align: right; font-variant-numeric: tabular-nums; }
+.recibo-pag { display: contents; }
+.recibo-termo { border-top: 1px dashed #999; margin-top: 8px; padding-top: 6px; font-size: 0.85em; }
+.recibo-termo h2 { font-size: 1em; margin: 0 0 4px; }
+.recibo-termo p { margin: 0 0 6px; }
+.recibo-assinatura { margin-top: 28px; border-top: 1px solid #000; text-align: center; font-size: 0.85em; padding-top: 2px; width: 70%; margin-left: auto; margin-right: auto; }
+.impressao-recibo-80mm .barra-impressao { max-width: 80mm; }
+.impressao-recibo-a4 .barra-impressao { max-width: 180mm; }
+@media print {
+  .recibo-a4, .recibo-80mm { padding: 0; }
+}
+.botoes-recibo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.botoes-recibo .ajuda { flex-basis: 100%; margin: 0; }

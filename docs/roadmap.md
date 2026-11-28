@@ -41,7 +41,7 @@ cobrança, caixa, recibo e garantia. Uma parte por PR:
   cada parcela, prazo de recebimento; "quero receber X, quanto cobro"
 - [x] **2-2 · Caixa**: abrir, sangria, suprimento, fechar com conferência por
   forma de pagamento e diferença com motivo
-- [ ] **2-3 · Vender (PDV)**: busca por IMEI ou código, carrinho, cliente
+- [x] **2-3 · Vender (PDV)**: busca por IMEI ou código, carrinho, cliente
   rápido com origem, preço e desconto com limite, pagamento misto, lucro ao
   vivo, garantia
 - [ ] **2-4 · Recibo e termo de garantia**: A4 e 80 mm, link para o WhatsApp

@@ -4,6 +4,21 @@ import type { Cliente } from './conexao.ts';
 import { traduzirErroBanco } from './erros.ts';
 
 /** Quem está agindo. Vem sempre da sessão conferida no servidor, nunca do navegador. */
+/** Recibo como a função recibo_publico devolve (sem custo nem dados internos). */
+export interface ReciboPublico {
+  loja: { nome: string; cnpj: string | null; endereco: string | null; whatsapp: string | null; termo: string | null };
+  numero: number;
+  status: string;
+  quando: string;
+  cliente: string | null;
+  vendedor: string | null;
+  subtotal: number;
+  desconto: number;
+  total: number;
+  itens: { descricao: string; quantidade: number; preco: number; desconto: number; total: number; garantia: string | null }[];
+  pagamentos: { forma: 'dinheiro' | 'pix' | 'debito' | 'credito'; valor: number; parcelas: number }[];
+}
+
 export interface ContextoBanco {
   empresaId: string;
   usuarioId: string;
@@ -125,7 +140,21 @@ export function criarAcesso(sql: Cliente) {
               values (${r.rota}, ${r.mensagem}, ${r.pilha}, ${r.digest}, ${r.navegador}, ${r.idioma})`;
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente };
+  /**
+   * Recibo pelo link que a loja mandou ao cliente (sem login). A função do
+   * banco liga só aquele token e aquela empresa, dentro da própria chamada.
+   */
+  async function lerReciboPublico(token: string): Promise<ReciboPublico | null> {
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null;
+    try {
+      const [linha] = await sql<{ r: ReciboPublico | null }[]>`select recibo_publico(${token}) as r`;
+      return linha?.r ?? null;
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

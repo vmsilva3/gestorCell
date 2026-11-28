@@ -39,3 +39,15 @@ export function diasRestantes(fim: DataISO, hoje: DataISO): number {
 export function hojeNoFuso(agora: Date = new Date(), fuso = 'America/Sao_Paulo'): DataISO {
   return new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);
 }
+
+/**
+ * Termo de garantia que vem pronto. A loja pode trocar o texto em
+ * Configurações; a garantia legal (Código de Defesa do Consumidor) vale
+ * sempre, com ou sem termo.
+ */
+export const TERMO_GARANTIA_PADRAO = [
+  'A loja garante o funcionamento dos itens deste recibo até a data indicada em cada um, contada a partir do dia da compra.',
+  'A garantia cobre defeitos de funcionamento. Não cobre danos por queda, pressão, contato com líquido, uso de carregador inadequado, mau uso, desgaste natural da bateria ou aparelho aberto ou consertado fora da loja.',
+  'Para usar a garantia, traga o aparelho e este recibo. A loja avalia o defeito e faz o reparo, a troca ou a devolução do valor, conforme o caso.',
+  'Esta garantia da loja não substitui a garantia legal do Código de Defesa do Consumidor.',
+].join('\n\n');
