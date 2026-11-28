@@ -71,7 +71,11 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
             {os.historico.map((h, n) => (
               <li key={n} className="linha-historico">
                 <span className="numero discreto">{h.quando}</span>
-                <span>{h.para ? (h.de ? `${ROTULO_STATUS_OS[h.de]} → ${ROTULO_STATUS_OS[h.para]}` : `Aberta em ${ROTULO_STATUS_OS[h.para]}`) : h.nota}</span>
+                <span>
+                  {h.para ? (h.de ? `${ROTULO_STATUS_OS[h.de]} → ${ROTULO_STATUS_OS[h.para]}` : `Aberta em ${ROTULO_STATUS_OS[h.para]}`) : null}
+                  {h.para && h.nota ? <br /> : null}
+                  {h.nota ? <span className={h.para ? 'discreto' : undefined}>{h.nota}</span> : null}
+                </span>
                 <span className="discreto">{h.quem ?? ''}</span>
               </li>
             ))}
