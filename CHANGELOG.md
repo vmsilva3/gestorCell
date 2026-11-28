@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.4.0] — Etapa 2: vender
+
+PRs #36 a #42, todos com CI verde (tipos, testes, banco e ponta a ponta em
+celular, tablet e computador). Migrações 0017 a 0022 aplicadas na produção
+antes de cada merge.
+
 ### Adicionado
 
 - Maquininhas (Configurações › Maquininhas e taxas): taxa do débito, taxa de

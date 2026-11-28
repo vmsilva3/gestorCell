@@ -32,7 +32,7 @@ Cada etapa sai em PR próprio, com CI verde, e vira uma versão no CHANGELOG.
   - dados de exemplo na loja nova, com apagar num clique
   - também entrou: registro de erros do navegador e página sem tradução automática
 
-## Etapa 2 — Vender
+## Etapa 2 — Vender (`v0.4.0`)
 
 PDV numa tela, troca com avaliação e termo, pagamento misto, calculadora de
 cobrança, caixa, recibo e garantia. Uma parte por PR:
@@ -47,10 +47,12 @@ cobrança, caixa, recibo e garantia. Uma parte por PR:
 - [x] **2-4 · Recibo e termo de garantia**: A4 e 80 mm, link para o WhatsApp
 - [x] **2-5 · Troca na venda**: aparelho de entrada com checklist e fotos,
   entra "Em revisão"; termo de responsabilidade da troca
-- [ ] **2-6 · Venda em espera e cancelamento**: retomar orçamento; cancelar
+- [x] **2-6 · Venda em espera e cancelamento**: retomar orçamento; cancelar
   com motivo devolve ao estoque e estorna
 
-Crediário fica na etapa 4 (financeiro).
+Crediário fica na etapa 4 (financeiro). Ficou para depois: valor sugerido
+da troca por tabela de avaliação, devolução parcial de item vendido (hoje
+cancela a venda inteira), NFC-e (etapa 5).
 
 ## Etapa 3 — Assistência
 
