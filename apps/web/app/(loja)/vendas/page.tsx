@@ -1,0 +1,44 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { formatarReais, pode } from '@gestorcell/core';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
+import { comEmpresa } from '@/lib/db/index.ts';
+import { listarVendas } from '@/lib/vendas/dados.ts';
+
+export const metadata: Metadata = { title: 'Vendas · GestorCell' };
+
+export default async function Vendas() {
+  const s = await exigirPermissaoTela('venda.ver');
+  const vendas = await comEmpresa(contexto(s), (tx) => listarVendas(tx));
+  return (
+    <div className="pagina">
+      <header className="cabecalho-pagina cabecalho-com-acoes">
+        <div>
+          <h1>Vendas</h1>
+          <p className="discreto">As últimas 100 vendas da loja.</p>
+        </div>
+        {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal botao-pequeno">Nova venda</Link> : null}
+      </header>
+      <section className="painel">
+        {vendas.length === 0 ? <p className="estado-vazio">Nenhuma venda ainda.</p> : (
+          <div className="tabela-rolavel">
+            <table className="tabela">
+              <thead><tr><th scope="col">Venda</th><th scope="col">Quando</th><th scope="col">Cliente</th><th scope="col">Vendedor</th><th scope="col" className="direita">Total</th></tr></thead>
+              <tbody>
+                {vendas.map((v) => (
+                  <tr key={v.id}>
+                    <td data-rotulo="Venda" className="forte"><Link href={`/vendas/${v.id}`}>VD {String(v.numero).padStart(6, '0')}</Link>{v.status === 'cancelada' ? <span className="discreto"> (cancelada)</span> : null}</td>
+                    <td data-rotulo="Quando" className="numero">{v.quando}</td>
+                    <td data-rotulo="Cliente">{v.cliente ?? 'Consumidor'}</td>
+                    <td data-rotulo="Vendedor">{v.vendedor ?? '—'}</td>
+                    <td data-rotulo="Total" className="direita numero">{formatarReais(v.total)} <span className="discreto">· {v.itens} {v.itens === 1 ? 'item' : 'itens'}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

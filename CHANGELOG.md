@@ -21,6 +21,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   contado e a diferença exige motivo. Um caixa aberto por loja; movimentos
   somente inclusão e só com o caixa aberto; caixa fechado não muda
   (migração 0018). Histórico de fechamentos para quem vê o financeiro.
+- Vender (PDV, menu Vender): busca por IMEI, série, código de barras ou nome
+  (código + Enter do leitor adiciona direto), carrinho com aparelhos e
+  acessórios, preço editável para quem pode, desconto em R$ ou % com limite
+  por perfil, cliente opcional com cadastro rápido (nome, WhatsApp e de onde
+  conheceu a loja), pagamento misto (Pix, dinheiro com troco, débito e
+  crédito parcelado pela maquininha) e lucro ao vivo para quem vê custo.
+  Finalizar grava tudo pela `registrar_venda`, que confere os totais de
+  novo e usa o custo do banco: aparelho vendido com garantia, acessório sai
+  do estoque, pagamento entra no caixa e cartão vira previsão de
+  recebimento (migração 0019). Lista e detalhe das vendas.
+- Configurações › Garantia e desconto: dias de garantia por condição e limite
+  de desconto sem liberação.
 
 ### Corrigido
 

@@ -31,3 +31,14 @@ test('normaliza, exige e formata', () => {
   assert.equal(formatarCnpj('12ABC34501DE35'), '12.ABC.345/01DE-35');
   assert.equal(formatarCnpj('11222333000181'), '11.222.333/0001-81');
 });
+
+test('WhatsApp: com ou sem 55, máscara e DDD obrigatório', async () => {
+  const { lerWhatsapp, formatarWhatsapp } = await import('./documento.ts');
+  assert.equal(lerWhatsapp('(11) 98765-4321'), '11987654321');
+  assert.equal(lerWhatsapp('+55 11 98765-4321'), '11987654321');
+  assert.equal(lerWhatsapp('1132654321'), '1132654321');
+  assert.throws(() => lerWhatsapp('98765-4321'), /DDD/);
+  assert.throws(() => lerWhatsapp('0198765432'), /DDD/);
+  assert.equal(formatarWhatsapp('11987654321'), '(11) 98765-4321');
+  assert.equal(formatarWhatsapp('1132654321'), '(11) 3265-4321');
+});

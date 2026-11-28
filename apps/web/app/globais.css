@@ -361,3 +361,28 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 /* Caixa */
 .campo-tabela { max-width: 160px; }
 .formulario-maquininha-campos { display: grid; gap: 12px; }
+
+/* PDV */
+.pdv { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; }
+.pdv-principal { display: grid; gap: 16px; min-width: 0; }
+.pdv-resumo { position: sticky; top: 16px; display: grid; gap: 12px; }
+.resultados-pdv, .carrinho, .pagamentos-pdv { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.resultado-pdv { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; text-align: left; padding: 10px 12px;
+  border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); cursor: pointer; font: inherit; color: inherit; }
+.resultado-pdv .discreto { grid-column: 1; font-size: 13px; }
+.resultado-pdv .numero { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.resultado-pdv:hover, .resultado-pdv:focus-visible { border-color: var(--verde); }
+.linha-carrinho { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px 12px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.linha-carrinho-nome { display: grid; min-width: 0; }
+.linha-carrinho-nome .discreto { font-size: 13px; overflow-wrap: anywhere; }
+.campo-qtd-pdv input { width: 64px; }
+.campo-preco-pdv input { width: 120px; }
+.linha-desconto { display: flex; gap: 8px; align-items: center; }
+.linha-desconto input { flex: 1; min-width: 0; }
+.pagamento-pdv { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--linha); border-radius: 8px; }
+@media (max-width: 899px) {
+  .pdv { grid-template-columns: minmax(0, 1fr); }
+  .pdv-resumo { position: static; }
+  .linha-carrinho { grid-template-columns: minmax(0, 1fr) auto; }
+  .linha-carrinho-nome { grid-column: 1 / -1; }
+}

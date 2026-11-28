@@ -50,3 +50,23 @@ export function formatarCnpj(cnpj: string): string {
   const c = normalizarCnpj(cnpj);
   return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;
 }
+
+/**
+ * WhatsApp do cliente: só dígitos, com DDD (10 ou 11 dígitos) e, opcional, o
+ * 55 do Brasil na frente. Devolve sem o 55: "(11) 98765-4321" → "11987654321".
+ */
+export function lerWhatsapp(texto: string): string {
+  let d = texto.replace(/\D/g, '');
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+  if (!/^[1-9]\d{9,10}$/.test(d)) {
+    throw new ErroDominio('WHATSAPP_INVALIDO', 'Informe o WhatsApp com DDD, como (11) 98765-4321.');
+  }
+  return d;
+}
+
+/** "11987654321" → "(11) 98765-4321". */
+export function formatarWhatsapp(d: string): string {
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return d;
+}
