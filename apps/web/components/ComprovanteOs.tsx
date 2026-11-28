@@ -1,0 +1,49 @@
+import { CHECKLIST_ENTRADA_OS, formatarCnpj, formatarWhatsapp, ROTULO_STATUS_OS, termoEntradaOs } from '@gestorcell/core';
+import type { OsPublica } from '@/lib/db/index.ts';
+
+const ESTADO: Record<string, string> = { ok: 'ok', problema: 'com problema', nao_testado: 'não testado' };
+
+/** Comprovante de entrada da OS: o mesmo para imprimir e para o link do cliente. */
+export function ComprovanteOs({ os, formato, mostrarHistorico = false }: { os: OsPublica; formato: 'a4' | '80mm'; mostrarHistorico?: boolean }) {
+  const numero = `OS ${String(os.numero).padStart(6, '0')}`;
+  return (
+    <article className={formato === '80mm' ? 'recibo recibo-80mm' : 'recibo recibo-a4'} aria-label={`Comprovante da ${numero}`}>
+      <header className="recibo-topo">
+        <strong className="recibo-loja">{os.loja.nome}</strong>
+        {os.loja.cnpj ? <span>CNPJ {formatarCnpj(os.loja.cnpj)}</span> : null}
+        {os.loja.endereco ? <span>{os.loja.endereco}</span> : null}
+        {os.loja.whatsapp ? <span>WhatsApp {formatarWhatsapp(os.loja.whatsapp)}</span> : null}
+      </header>
+      <h1 className="recibo-titulo">Comprovante de entrada {numero}</h1>
+      <p className="recibo-meta">{os.quando}{os.tipo === 'garantia' ? ' · Retorno em garantia' : ''}</p>
+      <p className="recibo-meta">Situação: <strong>{ROTULO_STATUS_OS[os.status]}</strong>{os.previsao ? ` · Previsão: ${os.previsao}` : ''}</p>
+      <dl className="recibo-totais">
+        <dt>Cliente</dt><dd>{os.cliente}</dd>
+        <dt>Aparelho</dt><dd>{os.aparelho}</dd>
+        {os.imei ? <><dt>IMEI</dt><dd className="numero">{os.imei}</dd></> : null}
+        {os.serial ? <><dt>Série</dt><dd className="numero">{os.serial}</dd></> : null}
+        {os.defeitos.length ? <><dt>Defeito</dt><dd>{os.defeitos.join(', ')}</dd></> : null}
+        {os.acessorios ? <><dt>Deixou junto</dt><dd>{os.acessorios}</dd></> : null}
+        <dt>Senha</dt><dd>{os.tem_senha ? 'Informada (guardada com segurança)' : 'Não informada'}</dd>
+      </dl>
+      {os.relato ? <p><strong>Relato do cliente:</strong> {os.relato}</p> : null}
+      <section className="recibo-termo" aria-label="Como o aparelho chegou">
+        <h2>Como o aparelho chegou</h2>
+        <p>{CHECKLIST_ENTRADA_OS.map((i) => `${i.rotulo}: ${ESTADO[os.checklist[i.chave] ?? 'nao_testado']}`).join(' · ')}</p>
+      </section>
+      {mostrarHistorico && os.historico.length > 0 ? (
+        <section className="recibo-termo" aria-label="Andamento">
+          <h2>Andamento</h2>
+          <ol className="andamento-os">
+            {os.historico.map((h, n) => <li key={n}><strong>{ROTULO_STATUS_OS[h.status]}</strong> · {h.quando}</li>)}
+          </ol>
+        </section>
+      ) : null}
+      <section className="recibo-termo" aria-label="Termo de entrada">
+        <h2>Termo de entrada</h2>
+        {termoEntradaOs({ loja: os.loja.nome, risco: os.risco, diasRetirada: os.loja.dias_retirada }).map((p, n) => <p key={n}>{p}</p>)}
+      </section>
+      <div className="recibo-assinatura"><span>Assinatura do cliente</span></div>
+    </article>
+  );
+}

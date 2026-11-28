@@ -57,6 +57,18 @@ cancela a venda inteira), NFC-e (etapa 5).
 ## Etapa 3 — Assistência
 
 OS em 3 passos, kanban, orçamento com link de aprovação, peças do estoque.
+Uma parte por PR:
+
+- [ ] **3-1 · Nova OS e comprovante de entrada**: cliente, aparelho, defeitos,
+  checklist, senha cifrada, risco, previsão, técnico, garantia; comprovante e
+  link de acompanhamento
+- [ ] **3-2 · Quadro (kanban)**: colunas por situação, mudar situação,
+  anotações internas com histórico
+- [ ] **3-3 · Orçamento**: cadastro de serviços, peças do estoque, link para
+  o cliente aprovar
+- [ ] **3-4 · Entregar e faturar**: pagamentos do PDV, laudo, garantia do
+  reparo e termo; peça sai do estoque, pagamento entra no caixa
+- [ ] **3-5 · Fotos da OS pelo celular** (QR Code)
 
 ## Etapa 4 — Financeiro e clientes
 

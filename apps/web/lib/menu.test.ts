@@ -8,6 +8,11 @@ test('menu respeita a permissão de ver', () => {
   assert.deepEqual(itensDoMenu(['estoque.ver']).map((i) => i.href), ['/estoque']);
   assert.deepEqual(itensDoMenu(['inicio.ver', 'config.loja']).map((i) => i.href), ['/', '/configuracoes']);
   assert.deepEqual(itensDoMenu(['inicio.ver', 'estoque.ver', 'venda.criar']).map((i) => i.href), ['/', '/vender', '/estoque', '/caixa']);
+  assert.deepEqual(itensDoMenu(['inicio.ver', 'os.ver']).map((i) => i.href), ['/', '/assistencia']);
+  // no celular a barra tem no máximo 5; Configurações vai para o topo
+  const todos = itensDoMenu(['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver', 'config.loja']);
+  assert.equal(todos.filter((i) => i.celular).length, 5);
+  assert.equal(todos.find((i) => i.href === '/configuracoes')!.celular, false);
   assert.deepEqual(itensDoMenu([]), []);
 });
 

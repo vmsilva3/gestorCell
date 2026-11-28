@@ -655,4 +655,47 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '28. OS: número da empresa, histórico automático e só inclusão, senha só cifrada, garantia com OS de origem, link do cliente'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cli uuid;
+  v_os uuid;
+  v_r jsonb;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente OS', true) RETURNING id INTO v_cli;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho, defeitos, senha_tipo, senha_cifrada, checklist)
+  VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'iPhone 11 64 GB Preto', '{Tela quebrada}', 'senha', 'v1.aaa.bbb.ccc', '{"liga": "ok"}')
+  RETURNING id INTO v_os;
+  IF (SELECT count(*) FROM os_historico WHERE os_id = v_os AND status_para = 'orcamento') <> 1 THEN RAISE EXCEPTION 'abertura fora do histórico'; END IF;
+  -- senha em texto não entra
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho, senha_tipo, senha_cifrada)
+    VALUES (empresa_atual(), %L, 999, %L, 'X aparelho', 'senha', '1234')$q$, v_loja, v_cli), 'os_senha_cifrada_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho, senha_tipo)
+    VALUES (empresa_atual(), %L, 998, %L, 'X aparelho', 'senha')$q$, v_loja, v_cli), 'os_check');
+  -- garantia precisa da OS de origem
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os (empresa_id, loja_id, numero, tipo, cliente_id, aparelho)
+    VALUES (empresa_atual(), %L, 997, 'garantia', %L, 'X aparelho')$q$, v_loja, v_cli), 'os_check');
+  INSERT INTO os (empresa_id, loja_id, numero, tipo, os_origem_id, cliente_id, aparelho)
+  VALUES (empresa_atual(), v_loja, proximo_numero('os'), 'garantia', v_os, v_cli, 'iPhone 11 64 GB Preto');
+  UPDATE os SET status = 'em_reparo' WHERE id = v_os;
+  IF (SELECT count(*) FROM os_historico WHERE os_id = v_os) <> 2 THEN RAISE EXCEPTION 'mudança de status fora do histórico'; END IF;
+  INSERT INTO os_historico (empresa_id, os_id, nota) VALUES (empresa_atual(), v_os, 'Cliente ligou');
+  PERFORM teste_esperar_erro($q$UPDATE os_historico SET nota = 'x'$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE os SET aparelho = 'outro'$q$, 'permission denied');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (%L, %L, 1, %L, 'X')$q$,
+    current_setting('teste.emp_b', true), v_loja, v_cli), 'row-level security');
+  -- link: sem empresa, só o token abre, sem senha
+  UPDATE os SET acompanhar_token = repeat('t', 40) WHERE id = v_os;
+  PERFORM set_config('app.empresa_id', '', true);
+  v_r := os_publica(repeat('t', 40));
+  IF v_r IS NULL OR v_r ->> 'aparelho' <> 'iPhone 11 64 GB Preto' OR (v_r ->> 'tem_senha')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'link errado: %', v_r; END IF;
+  IF v_r::text LIKE '%v1.aaa%' THEN RAISE EXCEPTION 'link mostrou a senha'; END IF;
+  IF jsonb_array_length(v_r -> 'historico') <> 2 THEN RAISE EXCEPTION 'histórico do link errado'; END IF;
+  IF os_publica(repeat('u', 40)) IS NOT NULL OR (SELECT count(*) FROM os) <> 0 THEN RAISE EXCEPTION 'token errado abriu ou empresa ficou ligada'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
