@@ -360,3 +360,4 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 
 /* Caixa */
 .campo-tabela { max-width: 160px; }
+.formulario-maquininha-campos { display: grid; gap: 12px; }

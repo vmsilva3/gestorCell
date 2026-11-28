@@ -13,6 +13,7 @@ export function Fechar({ id, esperado }: { id: string; esperado: PorForma }) {
   // dinheiro sempre se conta; as outras formas só quando tiveram movimento
   const formas = FORMAS_PAGAMENTO.filter((f) => f === 'dinheiro' || esperado[f] !== 0);
   const [texto, setTexto] = useState<Partial<Record<FormaPagamento, string>>>({});
+  const [motivo, setMotivo] = useState('');
 
   const conf = useMemo(() => {
     const contado: Partial<PorForma> = {};
@@ -63,7 +64,7 @@ export function Fechar({ id, esperado }: { id: string; esperado: PorForma }) {
       {conf?.precisaMotivo ? (
         <div className="campo">
           <label htmlFor="motivo">O que aconteceu com a diferença de {formatarReais(conf.total)}?</label>
-          <input id="motivo" name="motivo" maxLength={500} placeholder="Troco dado a mais, venda não registrada…" />
+          <input id="motivo" name="motivo" maxLength={500} placeholder="Troco dado a mais, venda não registrada…" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </div>
       ) : <input type="hidden" name="motivo" value="" />}
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
