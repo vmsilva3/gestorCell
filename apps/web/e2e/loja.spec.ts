@@ -460,7 +460,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/configuracoes');
     await pronta(page);
     await page.getByLabel('Endereço no recibo').fill('Rua das Flores, 100, Centro');
-    await page.getByLabel('Termo de garantia').fill('Garantia especial da Loja E2E.\n\nTraga o recibo.');
+    await page.getByRole('textbox', { name: 'Termo de garantia', exact: true }).fill('Garantia especial da Loja E2E.\n\nTraga o recibo.');
     await page.getByRole('button', { name: 'Salvar recibo e termo' }).click();
     await expect(page.getByText('Recibo e termo salvos.')).toBeVisible();
 
