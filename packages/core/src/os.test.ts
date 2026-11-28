@@ -24,3 +24,16 @@ test('termo de entrada com o risco informado ou o texto padrão', () => {
   assert.match(termoEntradaOs({ loja: 'Loja X', risco: null, diasRetirada: 90 })[1]!, /Todo reparo tem risco/);
   assert.match(termoEntradaOs({ loja: 'L', risco: null, diasRetirada: 90 })[3]!, /90 dias/);
 });
+
+test('transições da OS: iguais às da migração 0024; entregue não sai do quadro', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { TRANSICOES_OS, STATUS_OS, podeMudarOs } = await import('./os.ts');
+  const sql = readFileSync(new URL('../../db/migrations/0024_os_quadro.sql', import.meta.url), 'utf8');
+  const bloco = /-- transicoes_os:inicio([\s\S]*?)-- transicoes_os:fim/.exec(sql);
+  assert.ok(bloco);
+  const doBanco = new Set([...(bloco[1] ?? '').matchAll(/\('(\w+)',\s*'(\w+)'\)/g)].map((m) => `${m[1]}>${m[2]}`));
+  const doCodigo = new Set(STATUS_OS.flatMap((de) => TRANSICOES_OS[de].map((para) => `${de}>${para}`)));
+  assert.deepEqual([...doBanco].sort(), [...doCodigo].sort());
+  assert.equal(STATUS_OS.some((s) => podeMudarOs(s, 'entregue')), false);
+  assert.deepEqual(TRANSICOES_OS.entregue, []);
+});

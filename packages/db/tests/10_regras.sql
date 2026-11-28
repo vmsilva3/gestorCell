@@ -698,4 +698,33 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '29. quadro da OS: só transições permitidas, nota no histórico, entregue só pela entrega'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cli uuid;
+  v_os uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente quadro', true) RETURNING id INTO v_cli;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho, relato)
+  VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'Galaxy S23', 'não liga') RETURNING id INTO v_os;
+  PERFORM teste_esperar_erro(format($q$SELECT mudar_status_os(%L, 'pronto', null)$q$, v_os), 'OS_TRANSICAO_INVALIDA');
+  PERFORM mudar_status_os(v_os, 'aguardando_aprovacao', 'Orçamento mandado por WhatsApp');
+  PERFORM mudar_status_os(v_os, 'em_reparo', null);
+  PERFORM mudar_status_os(v_os, 'pronto', null);
+  PERFORM teste_esperar_erro(format($q$SELECT mudar_status_os(%L, 'entregue', null)$q$, v_os), 'OS_ENTREGA_PELO_FATURAMENTO');
+  IF (SELECT nota FROM os_historico WHERE os_id = v_os AND status_para = 'aguardando_aprovacao') <> 'Orçamento mandado por WhatsApp' THEN
+    RAISE EXCEPTION 'nota da mudança não foi para o histórico';
+  END IF;
+  IF (SELECT nota FROM os_historico WHERE os_id = v_os AND status_para = 'em_reparo') IS NOT NULL THEN RAISE EXCEPTION 'nota vazou para a mudança seguinte'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT mudar_status_os(%L, 'orcamento', null)$q$, gen_random_uuid()), 'OS_NAO_ENCONTRADA');
+  -- a aplicação ligando a marca sozinha não marca entregue (só a função de entrega, como dono)
+  PERFORM set_config('gestorcell.entregando_os', 'on', true);
+  PERFORM teste_esperar_erro(format($q$UPDATE os SET status = 'entregue' WHERE id = %L$q$, v_os), 'OS_ENTREGA_PELO_FATURAMENTO');
+  PERFORM set_config('gestorcell.entregando_os', 'off', true);
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

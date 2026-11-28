@@ -2,14 +2,15 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ErroDominio, hojeNoFuso } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso, STATUS_OS, type StatusOs } from '@gestorcell/core';
+import { revalidatePath } from 'next/cache';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { buscarClientes, criarClienteRapido, type ClienteNaVenda } from '@/lib/vendas/dados.ts';
-import { abrirOs, aparelhoPorCodigo, senhaCifradaDaOs, tokenDaOs, type AparelhoConhecido } from './dados.ts';
+import { abrirOs, anotarOs, aparelhoPorCodigo, atualizarOs, mudarStatusOs, senhaCifradaDaOs, tokenDaOs, type AparelhoConhecido } from './dados.ts';
 import { lerNovaOs } from './regras.ts';
 import { cifrarSenha, decifrarSenha } from './segredo.ts';
 
@@ -89,4 +90,54 @@ export async function linkDaOsAcao(id: string): Promise<{ link?: string; whatsap
   } catch (e) {
     return { erro: mensagem(e) };
   }
+}
+
+export interface EstadoOs { ok?: string; erro?: string }
+
+function revalidarOs(id: string) {
+  revalidatePath('/assistencia');
+  revalidatePath(`/assistencia/${id}`);
+}
+
+/** Mover no quadro ou na ficha. */
+export async function mudarStatusOsAcao(_a: EstadoOs, form: FormData): Promise<EstadoOs> {
+  const s = await exigirPermissao('os.criar');
+  const id = String(form.get('id') ?? '');
+  const para = String(form.get('para') ?? '');
+  if (!(STATUS_OS as readonly string[]).includes(para)) return { erro: 'Escolha para onde mover.' };
+  try {
+    await comEmpresa(contexto(s), (tx) => mudarStatusOs(tx, id, para as StatusOs, String(form.get('nota') ?? '')));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidarOs(id);
+  return { ok: 'Situação atualizada.' };
+}
+
+export async function anotarOsAcao(_a: EstadoOs, form: FormData): Promise<EstadoOs> {
+  const s = await exigirPermissao('os.criar');
+  const id = String(form.get('id') ?? '');
+  try {
+    await comEmpresa(contexto(s), (tx) => anotarOs(tx, id, String(form.get('nota') ?? ''), { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidarOs(id);
+  return { ok: 'Anotação guardada.' };
+}
+
+export async function atualizarOsAcao(_a: EstadoOs, form: FormData): Promise<EstadoOs> {
+  const s = await exigirPermissao('os.criar');
+  const id = String(form.get('id') ?? '');
+  const tecnico = String(form.get('tecnicoId') ?? '');
+  const previsao = String(form.get('previsao') ?? '');
+  try {
+    if (previsao && !/^\d{4}-\d{2}-\d{2}$/.test(previsao)) throw new ErroDominio('PREVISAO_INVALIDA', 'Data de previsão inválida.');
+    await comEmpresa(contexto(s), (tx) => atualizarOs(tx, id, { tecnicoId: /^[0-9a-f-]{36}$/i.test(tecnico) ? tecnico : null, previsao: previsao || null },
+      { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidarOs(id);
+  return { ok: 'OS atualizada.' };
 }
