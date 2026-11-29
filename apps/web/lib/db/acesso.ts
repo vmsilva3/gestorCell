@@ -17,7 +17,7 @@ export interface ReciboPublico {
   desconto: number;
   total: number;
   itens: { descricao: string; quantidade: number; preco: number; desconto: number; total: number; garantia: string | null }[];
-  pagamentos: { forma: 'dinheiro' | 'pix' | 'debito' | 'credito' | 'troca'; valor: number; parcelas: number }[];
+  pagamentos: { forma: 'dinheiro' | 'pix' | 'debito' | 'credito' | 'troca' | 'sinal'; valor: number; parcelas: number }[];
   trocas: { descricao: string; identificacao: string; valor: number }[];
 }
 
@@ -43,6 +43,9 @@ export interface OsPublica {
   /** Só depois de enviado ao cliente. */
   orcamento?: OrcamentoPublico | null;
   entrega?: EntregaPublica | null;
+  sinal?: { valor: number; forma: 'dinheiro' | 'pix'; quando: string } | null;
+  /** Chave Pix da loja, só quando a loja pede sinal. */
+  pix?: { chave: string; nome: string; cidade: string; sinal_bps: number } | null;
 }
 
 export interface EntregaPublica {

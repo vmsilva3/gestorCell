@@ -10,6 +10,8 @@ import { ApagarExemplos, AvisoExemplos, CarregarExemplos } from '@/components/Da
 import { contarExemplos } from '@/lib/exemplos/dados.ts';
 import { configVenda } from '@/lib/vendas/dados.ts';
 import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
+import { configPix } from '@/lib/os/sinal.ts';
+import { ConfigPix } from './ConfigPix.tsx';
 import { ConfigVenda } from './ConfigVenda.tsx';
 import { ConfigRecibo } from './ConfigRecibo.tsx';
 import { configRecibo } from '@/lib/recibo/dados.ts';
@@ -20,7 +22,7 @@ export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx)] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx)] as const);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const { exemplos: avisoExemplos } = await searchParams;
   const todas = Object.keys(PERMISSOES) as Permissao[];
@@ -68,6 +70,12 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         <h2 id="t-recibo-cfg">Recibo e termo de garantia</h2>
         <p className="discreto">O que sai no recibo impresso e no link que vai para o cliente.</p>
         <ConfigRecibo config={cfgRecibo} />
+      </section>
+
+      <section className="painel" aria-labelledby="t-pix-cfg">
+        <h2 id="t-pix-cfg">Pix e sinal da assistência</h2>
+        <p className="discreto">Com sinal configurado, o link do orçamento mostra o valor do sinal e o Pix copia e cola para o cliente pagar.</p>
+        <ConfigPix config={cfgPix} />
       </section>
 
       <section className="painel" aria-labelledby="t-maquininhas">

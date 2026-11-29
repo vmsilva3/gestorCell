@@ -489,3 +489,5 @@ fieldset.campo > legend + * { margin-top: 0; }
 .item-servico.inativo input { color: var(--discreto); }
 /* rótulos escondidos (position: absolute) dos cartões ficam presos na rolagem do quadro */
 .quadro-os, .cartao-os, .filtros-rolaveis, .tabela-rolavel { position: relative; }
+.pix-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; min-height: 72px; }
+.sinal-cliente { border-top: 1px dashed #999; margin-top: 10px; padding-top: 10px; }

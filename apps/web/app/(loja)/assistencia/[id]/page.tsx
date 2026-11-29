@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CHECKLIST_ENTRADA_OS, formatarReais, formatarWhatsapp, pode, ROTULO_STATUS_OS } from '@gestorcell/core';
+import { CHECKLIST_ENTRADA_OS, formatarReais, formatarWhatsapp, pode, ROTULO_STATUS_OS, valorDoSinal } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerOs, tecnicosDaLoja } from '@/lib/os/dados.ts';
@@ -11,6 +11,8 @@ import { Entregar } from './Entregar.tsx';
 import { caixaAbertoId } from '@/lib/caixa/dados.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
 import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
+import { configPix, sinalDaOs } from '@/lib/os/sinal.ts';
+import { Sinal } from './Sinal.tsx';
 import { MoverOs } from '../MoverOs.tsx';
 import { Anotar, TecnicoPrevisao } from './AcoesEquipe.tsx';
 import { BotoesOs, VerSenha } from './AcoesOs.tsx';
@@ -24,7 +26,8 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
   const podeMexer = pode(s.permissoes, 'os.criar');
   const [os, tecnicos, orcamento, servicos, entrega] = await comEmpresa(contexto(s), async (tx) => [
     await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : [], await lerOrcamento(tx, id), podeMexer ? await listarServicos(tx, true) : [],
-    podeMexer ? { caixaAberto: Boolean(await caixaAbertoId(tx)), maquininhas: await listarMaquininhas(tx, true), garantia: await garantiaReparoPadrao(tx) } : null,
+    podeMexer ? { caixaAberto: Boolean(await caixaAbertoId(tx)), maquininhas: await listarMaquininhas(tx, true), garantia: await garantiaReparoPadrao(tx),
+      sinal: await sinalDaOs(tx, id), sinalBps: (await configPix(tx)).sinalBps } : null,
   ] as const);
   if (!os || !orcamento) notFound();
   const numero = `OS ${String(os.numero).padStart(6, '0')}`;
@@ -48,7 +51,14 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
           <h2 id="t-entregar-os">Entregar ao cliente</h2>
           <Entregar osId={os.id} cobrar={os.status === 'pronto' && orcamento.total > 0} total={orcamento.total}
             maquininhas={entrega.maquininhas.map((m) => ({ id: m.id, nome: m.nome, parcelas: m.creditoBps.length, padrao: m.padrao }))}
-            garantiaPadrao={entrega.garantia} caixaAberto={entrega.caixaAberto} podeVender={pode(s.permissoes, 'venda.criar')} />
+            garantiaPadrao={entrega.garantia} caixaAberto={entrega.caixaAberto} podeVender={pode(s.permissoes, 'venda.criar')}
+            sinal={os.status === 'pronto' ? entrega.sinal?.valor ?? 0 : 0} />
+        </section>
+      ) : null}
+      {entrega && os.status !== 'entregue' && (entrega.sinal || (os.status !== 'sem_conserto' && (orcamento.situacao === 'enviado' || orcamento.situacao === 'aprovado'))) ? (
+        <section className="painel" aria-labelledby="t-sinal-os">
+          <h2 id="t-sinal-os">Sinal</h2>
+          <Sinal osId={os.id} sinal={entrega.sinal} sugerido={valorDoSinal(orcamento.totalEnviado ?? 0, entrega.sinalBps)} />
         </section>
       ) : null}
       {os.entrega ? (

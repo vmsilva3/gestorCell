@@ -10,6 +10,7 @@ import { lojaPrincipal } from '../produtos/dados.ts';
 import { configVenda, maquininhasTaxas } from '../vendas/dados.ts';
 import { taxaDoPagamento, type MaquininhaTaxas, type PagamentoCarrinho } from '../vendas/regras.ts';
 import { lerOrcamento, type ItemNaOs } from './orcamento.ts';
+import { sinalDaOs } from './sinal.ts';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -28,9 +29,9 @@ export interface Entrega {
 /** Monta o corpo da registrar_venda com os itens do orçamento, na ordem dele. Puro. */
 export function montarCobranca(
   itens: readonly ItemNaOs[], e: Entrega, maquininhas: readonly MaquininhaTaxas[], limiteBps: number, podeAcima: boolean,
-  hoje: string, ids: { lojaId: string; caixaId: string },
+  hoje: string, ids: { lojaId: string; caixaId: string }, sinal: Centavos = 0,
 ): Record<string, unknown> {
-  const pagamentos: (PagamentoInformado & { maquininhaId?: string })[] = e.pagamentos.map((p) => {
+  const pagamentos: (PagamentoInformado & { maquininhaId?: string })[] = [...(sinal > 0 ? [{ forma: 'sinal' as const, valor: sinal }] : []), ...e.pagamentos.map((p) => {
     const taxaBps = taxaDoPagamento(p, maquininhas);
     return {
       forma: p.forma, valor: p.valor,
@@ -38,7 +39,7 @@ export function montarCobranca(
       ...(taxaBps !== undefined ? { taxaBps } : {}),
       ...(p.maquininhaId && (p.forma === 'debito' || p.forma === 'credito') ? { maquininhaId: p.maquininhaId } : {}),
     };
-  });
+  })];
   const desconto: DescontoInformado | null = e.desconto > 0 ? { tipo: 'valor', valor: e.desconto } : null;
   const v = calcularVenda({
     itens: itens.map((i) => ({ chave: i.id, quantidade: i.quantidade, precoUnitario: i.precoUnitario, custoUnitario: 0 })),
@@ -84,7 +85,8 @@ export async function entregarOs(
     const caixaId = await caixaAbertoId(tx);
     if (!caixaId) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa para receber o pagamento da OS.');
     const [maquininhas, config, lojaId] = [await maquininhasTaxas(tx), await configVenda(tx), await lojaPrincipal(tx)];
-    corpo = montarCobranca(orc.itens, e, maquininhas, config.descontoMaximoBps, pode.descontoAcima, hojeNoFuso(), { lojaId, caixaId });
+    const sinal = await sinalDaOs(tx, osId);
+    corpo = montarCobranca(orc.itens, e, maquininhas, config.descontoMaximoBps, pode.descontoAcima, hojeNoFuso(), { lojaId, caixaId }, sinal?.valor ?? 0);
   }
   const [r] = await tx<{ r: { venda_id: string | null; venda_numero: number | null } }[]>`
     select entregar_os(${osId}, ${corpo ? tx.json(corpo as never) : null}, ${e.laudo}, ${e.garantiaDias}) as r`;
