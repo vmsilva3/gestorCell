@@ -767,7 +767,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Lançar conta' }).click();
     await expect(page.getByText('Conta lançada.')).toBeVisible();
-    await expect(page.getByText('Aluguel da loja (1/12)')).toBeVisible();
+    await expect(page.getByText('Aluguel da loja (1/12)', { exact: true })).toBeVisible();
     await page.getByText('Pagar Aluguel da loja (1/12)').click();
     const valorPago = page.getByLabel('Valor pago (R$)').first();
     await expect(valorPago).toHaveValue('1500,00');
