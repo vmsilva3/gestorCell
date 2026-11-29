@@ -7,7 +7,7 @@ ALTER TABLE pessoa
   ADD COLUMN email       text CHECK (email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' AND length(email) <= 120),
   ADD COLUMN endereco    text CHECK (length(endereco) <= 200),
   ADD COLUMN observacao  text CHECK (length(observacao) <= 500);
-CREATE INDEX pessoa_aniversario ON pessoa (empresa_id, (to_char(aniversario, 'MM-DD'))) WHERE aniversario IS NOT NULL AND eh_cliente;
+CREATE INDEX pessoa_aniversario ON pessoa (empresa_id, (extract(month FROM aniversario)), (extract(day FROM aniversario))) WHERE aniversario IS NOT NULL AND eh_cliente;
 CREATE INDEX venda_cliente_data ON venda (empresa_id, cliente_id, criado_em DESC) WHERE cliente_id IS NOT NULL AND status = 'concluida';
 
 DO $$
