@@ -649,7 +649,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(aba.getByText('R$ 290,00')).toBeVisible();
     await semRolagemLateral(aba);
     await aba.getByRole('button', { name: 'Aprovar orçamento' }).click();
-    await expect(aba.getByText('Orçamento aprovado. A loja já pode fazer o conserto.')).toBeVisible();
+    // a página recarrega com a decisão gravada (o aviso de sucesso dá lugar à data da aprovação)
+    await expect(aba.getByText(/Aprovado em/)).toBeVisible();
     await aba.reload();
     await expect(aba.getByText(/Aprovado em/)).toBeVisible();
     await expect(aba.getByRole('button', { name: 'Aprovar orçamento' })).toHaveCount(0);
