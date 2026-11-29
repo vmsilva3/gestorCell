@@ -626,14 +626,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(orcamento.getByLabel('Serviço', { exact: true })).toHaveValue(/.+/);
     await expect(orcamento.getByLabel('Preço (R$)')).toHaveValue('250,00');
     await orcamento.getByRole('button', { name: 'Incluir no orçamento' }).click();
-    await expect(orcamento.getByRole('cell', { name: /Troca de tela/ })).toBeVisible();
+    await expect(orcamento.getByRole('cell', { name: /^Troca de tela/ })).toBeVisible();
     await orcamento.getByRole('radio', { name: 'Peça do estoque' }).click();
     await orcamento.getByLabel('Peça ou acessório').fill('Película');
     await orcamento.getByRole('button', { name: /Película 3D/ }).click();
     await orcamento.getByLabel('Quantidade').fill('2');
     await orcamento.getByLabel('Preço (R$)').fill('20');
     await orcamento.getByRole('button', { name: 'Incluir no orçamento' }).click();
-    await expect(orcamento.getByRole('cell', { name: /Película 3D/ })).toBeVisible();
+    await expect(orcamento.getByRole('cell', { name: /^Película 3D/ })).toBeVisible();
     await expect(orcamento.getByText('R$ 290,00')).toBeVisible();
     await semRolagemLateral(page);
     await orcamento.getByRole('button', { name: 'Enviar para o cliente aprovar' }).click();
