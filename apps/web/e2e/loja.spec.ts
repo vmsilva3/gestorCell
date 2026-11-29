@@ -796,6 +796,44 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('crediário: limite da cliente, venda em 2x no PDV e recebimento da parcela', async () => {
+    await page.goto('/financeiro/crediario');
+    await pronta(page);
+    await page.getByLabel('Cliente', { exact: true }).fill('Maria');
+    await page.getByRole('button', { name: /Maria Souza/ }).click();
+    await page.getByLabel('Limite de crediário (R$)').fill('1.000,00');
+    await page.getByRole('button', { name: 'Salvar limite' }).click();
+    await expect(page.getByText('Limite salvo.')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Maria Souza' })).toBeVisible();
+    await semRolagemLateral(page);
+
+    await page.goto('/vender');
+    await pronta(page);
+    await page.getByLabel('Buscar aparelho ou produto').fill('Película');
+    await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
+    await page.getByLabel('Buscar cliente (opcional)').fill('Maria');
+    await page.getByRole('button', { name: /Maria Souza/ }).click();
+    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
+    await page.getByLabel('Forma do pagamento 1').selectOption('crediario');
+    await page.getByLabel('Parcelas do crediário').selectOption('2');
+    await expect(page.getByLabel('Primeiro vencimento')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+    await expect(page.getByText(/Venda VD \d{6} finalizada/)).toBeVisible();
+
+    await page.goto('/financeiro/crediario');
+    await pronta(page);
+    const credito = page.getByRole('article', { name: 'Crediário de Maria Souza' });
+    await expect(credito.getByText('Parcela 1/2')).toBeVisible();
+    await expect(credito.getByRole('link', { name: 'Cobrar no WhatsApp' })).toHaveAttribute('href', /wa\.me/);
+    await credito.getByText('Receber parcela 1/2 de Maria Souza').click();
+    await credito.getByRole('button', { name: 'Registrar recebimento' }).first().click();
+    // quitada, a parcela sai da lista (o formulário vai junto); fica a 2/2
+    await expect(credito.getByText('Parcela 1/2')).toHaveCount(0);
+    await expect(credito.getByText('Parcela 2/2')).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
@@ -805,7 +843,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

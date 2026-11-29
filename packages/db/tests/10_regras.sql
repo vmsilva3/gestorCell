@@ -1028,4 +1028,53 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '36. crediário: parcelas a receber dentro do limite, fora do caixa; cancelar a venda cancela as parcelas se nada foi pago'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_cli uuid;
+  v_sem uuid;
+  v_prod uuid;
+  v_cx uuid;
+  v_r jsonb;
+  v_corpo jsonb;
+  v_l uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, limite_crediario) VALUES (empresa_atual(), 'Cliente crediário', true, 50000) RETURNING id INTO v_cli;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente sem limite', true) RETURNING id INTO v_sem;
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Fone crediário', 'acessorio', 30000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 5, 10000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_corpo := jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'cliente_id', v_cli, 'subtotal', 30000, 'desconto', 0, 'total', 30000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 30000, 'desconto', 0, 'total', 30000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'crediario', 'valor', 30000, 'parcelas', 3, 'vencimento', v_hoje + 30)));
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, v_corpo - 'cliente_id'), 'CREDIARIO_SEM_CLIENTE');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, jsonb_set(v_corpo, '{cliente_id}', to_jsonb(v_sem))), 'CREDIARIO_SEM_LIMITE');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, jsonb_set(v_corpo, '{pagamentos,0,vencimento}', to_jsonb(v_hoje - 1))), 'CREDIARIO_VENCIMENTO');
+  v_r := registrar_venda(v_corpo);
+  IF (SELECT count(*) FROM lancamento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND crediario) <> 3
+     OR (SELECT sum(valor) FROM lancamento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND crediario) <> 30000 THEN
+    RAISE EXCEPTION 'parcelas do crediário erradas';
+  END IF;
+  IF EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = (v_r ->> 'venda_id')::uuid) THEN RAISE EXCEPTION 'crediário entrou no caixa'; END IF;
+  IF (SELECT vencimento FROM lancamento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND parcela = 3) <> (v_hoje + 30 + interval '2 months')::date THEN
+    RAISE EXCEPTION 'vencimento da 3ª parcela errado';
+  END IF;
+  -- limite: devendo 300 de 500, outra de 300 não passa
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, v_corpo), 'CREDIARIO_LIMITE');
+  -- cancelar sem nada pago: parcelas canceladas, sem estorno no caixa
+  PERFORM cancelar_venda((v_r ->> 'venda_id')::uuid, 'Desistiu');
+  IF EXISTS (SELECT 1 FROM lancamento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND cancelado_em IS NULL) THEN RAISE EXCEPTION 'parcelas não cancelaram'; END IF;
+  IF EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = (v_r ->> 'venda_id')::uuid) THEN RAISE EXCEPTION 'cancelar crediário estornou no caixa'; END IF;
+  -- com parcela paga, não cancela
+  v_r := registrar_venda(v_corpo);
+  SELECT id INTO v_l FROM lancamento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND parcela = 1;
+  PERFORM baixar_lancamento(v_l, 1000, v_hoje, null, (SELECT conta_dinheiro_id FROM empresa));
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_venda(%L, 'x')$q$, v_r ->> 'venda_id'), 'CREDIARIO_COM_PAGAMENTO');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

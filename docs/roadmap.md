@@ -81,7 +81,7 @@ relatórios essenciais. Uma parte por PR:
   parcelada ou mensal, categoria fixa/variável, baixa parcial
 - [x] **4-2 · Contas onde o dinheiro fica**: caixa, bancos e conta da
   maquininha, com saldo e transferência; baixas e vendas caem numa conta
-- [ ] **4-3 · Crediário**: limite por cliente, parcelas, juros e multa,
+- [x] **4-3 · Crediário**: limite por cliente, parcelas, juros e multa,
   lembrete de cobrança, baixa parcial
 - [ ] **4-4 · Quanto sobrou e fluxo de caixa**: DRE simples do mês e
   previsão de 30/60/90 dias

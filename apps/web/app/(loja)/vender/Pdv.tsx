@@ -24,7 +24,10 @@ interface Props {
 }
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
-interface Pagamento { forma: FormaPagamento; valorTexto: string; maquininhaId: string; parcelas: number }
+type FormaPdv = FormaPagamento | 'crediario';
+interface Pagamento { forma: FormaPdv; valorTexto: string; maquininhaId: string; parcelas: number; vencimento?: string }
+const ROTULO_PDV: Record<FormaPdv, string> = { ...ROTULO_FORMA, crediario: 'Crediário' };
+const daquiA30Dias = () => new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 interface Troca {
   modeloTexto: string;
   imei: string;
@@ -144,6 +147,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
         } catch (e) { if (e instanceof ErroDominio) return { problema: e.message }; throw e; }
         if (p.forma === 'credito') pg.parcelas = p.parcelas;
       }
+      if (p.forma === 'crediario') pg.parcelas = p.parcelas;
       pags.push(pg);
     }
     try {
@@ -156,7 +160,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
 
   const venda = 'venda' in calc ? calc.venda : null;
   const acimaDoLimite = venda ? venda.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
-  const faltaCliente = trocas.length > 0 && !cliente;
+  const faltaCliente = (trocas.length > 0 || pagamentos.some((p) => p.forma === 'crediario')) && !cliente;
   const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite && !faltaCliente;
 
   function adicionarPagamento() {
@@ -183,7 +187,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
       pagamentos: pagamentos.filter((p) => (centavos(p.valorTexto) ?? 0) > 0).map((p) => ({
         forma: p.forma, valor: centavos(p.valorTexto),
         ...(p.forma === 'debito' || p.forma === 'credito' ? { maquininhaId: p.maquininhaId } : {}),
-        ...(p.forma === 'credito' ? { parcelas: p.parcelas } : {}),
+        ...(p.forma === 'credito' || p.forma === 'crediario' ? { parcelas: p.parcelas } : {}),
+        ...(p.forma === 'crediario' ? { vencimento: p.vencimento ?? daquiA30Dias() } : {}),
       })),
       clienteId: cliente?.id ?? null,
       cpfCliente: trocas.length > 0 && cpf.trim() ? cpf : null,
@@ -448,10 +453,10 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
               <li key={i} className="pagamento-pdv">
                 <div className="campo">
                   <label htmlFor={`forma-${i}`}>Forma do pagamento {i + 1}</label>
-                  <select id={`forma-${i}`} value={p.forma} onChange={(e) => mudaPagamento(i, { forma: e.target.value as FormaPagamento, parcelas: 1 })}>
-                    {(['pix', 'dinheiro', 'debito', 'credito'] as const)
+                  <select id={`forma-${i}`} value={p.forma} onChange={(e) => mudaPagamento(i, { forma: e.target.value as FormaPdv, parcelas: 1, ...(e.target.value === 'crediario' ? { vencimento: daquiA30Dias() } : {}) })}>
+                    {(['pix', 'dinheiro', 'debito', 'credito', 'crediario'] as const)
                       .filter((f) => maquininhas.length > 0 || (f !== 'debito' && f !== 'credito'))
-                      .map((f) => <option key={f} value={f}>{ROTULO_FORMA[f]}</option>)}
+                      .map((f) => <option key={f} value={f}>{ROTULO_PDV[f]}</option>)}
                   </select>
                 </div>
                 <div className="campo">
@@ -479,6 +484,24 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
                         </select>
                       </div>
                     ) : null}
+                  </>
+                ) : null}
+                {p.forma === 'crediario' ? (
+                  <>
+                    <div className="campo">
+                      <label htmlFor={`parcelas-${i}`}>Parcelas do crediário</label>
+                      <select id={`parcelas-${i}`} value={p.parcelas} onChange={(e) => mudaPagamento(i, { parcelas: Number(e.target.value) })}>
+                        {Array.from({ length: 12 }, (_, n) => {
+                          const v = centavos(p.valorTexto);
+                          return <option key={n} value={n + 1}>{n + 1}x{v ? ` de ${formatarReais(Math.floor(v / (n + 1)))}` : ''}</option>;
+                        })}
+                      </select>
+                    </div>
+                    <div className="campo">
+                      <label htmlFor={`venc-${i}`}>Primeiro vencimento</label>
+                      <input id={`venc-${i}`} type="date" value={p.vencimento ?? ''} onChange={(e) => mudaPagamento(i, { vencimento: e.target.value })} />
+                    </div>
+                    {!cliente ? <p className="ajuda texto-alerta">Escolha o cliente: o crediário fica no nome dele.</p> : null}
                   </>
                 ) : null}
                 <button type="button" className="link-botao" aria-label={`Remover pagamento ${i + 1}`} onClick={() => setPagamentos((ps) => ps.filter((_, n) => n !== i))}>Remover</button>

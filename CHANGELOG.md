@@ -21,6 +21,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   de onde saiu ou para onde entrou o dinheiro. No fechamento do caixa, o Pix
   conferido vai para a conta do Pix e o dinheiro do dia (contado − troco −
   suprimentos + sangrias) para a conta do dinheiro (migração 0030).
+- Crediário: forma de pagamento no PDV (1 a 12 parcelas mensais, primeiro
+  vencimento escolhido), só para cliente com limite e dentro do disponível.
+  Não passa pelo caixa: vira parcelas a receber no nome do cliente. Em
+  Financeiro › Crediário: parcelas em aberto por cliente com atraso, multa e
+  juros (até 2% de multa, pelo CDC; juros por dia), recebimento total ou
+  parcial na conta escolhida (multa e juros entram como receita à parte, ou
+  são dispensados), botão "Cobrar no WhatsApp" com a mensagem pronta e
+  limites por cliente (limite, devendo, disponível). Cancelar a venda cancela
+  as parcelas, se nenhuma foi paga (migração 0031).
 
 ## [0.5.0] — Etapa 3: assistência
 

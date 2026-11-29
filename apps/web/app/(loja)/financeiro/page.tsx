@@ -35,6 +35,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         </div>
         <div className="acoes-cabecalho">
           <Link href="/financeiro/contas" className="botao-neutro botao-pequeno">Contas e saldos</Link>
+          <Link href="/financeiro/crediario" className="botao-neutro botao-pequeno">Crediário</Link>
           {podeEditar ? <Link href={`/financeiro/nova?tipo=${tipo}`} className="botao-principal botao-pequeno">Nova conta {tipo === 'pagar' ? 'a pagar' : 'a receber'}</Link> : null}
         </div>
       </header>
