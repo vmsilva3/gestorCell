@@ -824,13 +824,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/financeiro/crediario');
     await pronta(page);
     const credito = page.getByRole('article', { name: 'Crediário de Maria Souza' });
-    await expect(credito.getByText('Parcela 1/2')).toBeVisible();
+    await expect(credito.getByText('Parcela 1/2', { exact: true })).toBeVisible();
     await expect(credito.getByRole('link', { name: 'Cobrar no WhatsApp' })).toHaveAttribute('href', /wa\.me/);
     await credito.getByText('Receber parcela 1/2 de Maria Souza').click();
     await credito.getByRole('button', { name: 'Registrar recebimento' }).first().click();
     // quitada, a parcela sai da lista (o formulário vai junto); fica a 2/2
-    await expect(credito.getByText('Parcela 1/2')).toHaveCount(0);
-    await expect(credito.getByText('Parcela 2/2')).toBeVisible();
+    await expect(credito.getByText('Parcela 1/2', { exact: true })).toHaveCount(0);
+    await expect(credito.getByText('Parcela 2/2', { exact: true })).toBeVisible();
     await semRolagemLateral(page);
   });
 
