@@ -25,7 +25,7 @@ export const MENSAGEM_FOTO: Readonly<Record<ProblemaFoto | 'LIMITE', string>> = 
   VAZIA: 'Escolha uma foto.',
   GRANDE: 'A foto passou de 4 MB. Tire de novo ou envie uma menor.',
   FORMATO: 'Use foto em JPG, PNG ou WebP.',
-  LIMITE: `Cada aparelho pode ter até ${LIMITE_FOTOS} fotos. Remova uma para enviar outra.`,
+  LIMITE: `Até ${LIMITE_FOTOS} fotos por aparelho ou OS. Remova uma para enviar outra.`,
 };
 
 export function conferirFoto(b: Uint8Array): { tipo: TipoFoto } | { problema: ProblemaFoto } {
@@ -37,10 +37,13 @@ export function conferirFoto(b: Uint8Array): { tipo: TipoFoto } | { problema: Pr
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** De quem é a foto: um aparelho do estoque ou uma OS da assistência. */
+export type AlvoFoto = 'aparelho' | 'os';
+
 /** Caminho no bucket: sempre começa pela empresa (regra 12). */
-export function caminhoFoto(empresaId: string, itemId: string, fotoId: string, tipo: TipoFoto): string {
+export function caminhoFoto(empresaId: string, itemId: string, fotoId: string, tipo: TipoFoto, alvo: AlvoFoto = 'aparelho'): string {
   for (const v of [empresaId, itemId, fotoId]) if (!UUID.test(v)) throw new Error(`id inválido no caminho da foto: ${v}`);
-  return `${empresaId}/aparelho/${itemId}/${fotoId}.${EXTENSAO[tipo]}`;
+  return `${empresaId}/${alvo}/${itemId}/${fotoId}.${EXTENSAO[tipo]}`;
 }
 
 /** Tamanho da foto reduzida mantendo a proporção. */

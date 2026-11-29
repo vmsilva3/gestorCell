@@ -28,6 +28,7 @@ test('caminho começa pela empresa e recusa id que não é uuid', () => {
   const i = '22222222-2222-4222-8222-222222222222';
   const f = '33333333-3333-4333-8333-333333333333';
   assert.equal(caminhoFoto(e, i, f, 'image/png'), `${e}/aparelho/${i}/${f}.png`);
+  assert.equal(caminhoFoto(e, i, f, 'image/jpeg', 'os'), `${e}/os/${i}/${f}.jpg`);
   assert.throws(() => caminhoFoto(e, '../outra-empresa', f, 'image/jpeg'));
 });
 

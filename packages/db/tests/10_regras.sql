@@ -924,4 +924,28 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '33. fotos da OS: caminho pela empresa, só da empresa da sessão'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cli uuid;
+  v_os uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente foto', true) RETURNING id INTO v_cli;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'Redmi Note 12')
+  RETURNING id INTO v_os;
+  INSERT INTO os_foto (empresa_id, os_id, caminho, tipo, tamanho)
+  VALUES (empresa_atual(), v_os, empresa_atual()::text || '/os/' || v_os::text || '/a.jpg', 'image/jpeg', 1000);
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os_foto (empresa_id, os_id, caminho, tipo, tamanho)
+    VALUES (empresa_atual(), %L, 'outra-empresa/os/x.jpg', 'image/jpeg', 1000)$q$, v_os), 'os_foto_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os_foto (empresa_id, os_id, caminho, tipo, tamanho)
+    VALUES (%L, %L, %L, 'image/jpeg', 1000)$q$, current_setting('teste.emp_b', true), v_os,
+    current_setting('teste.emp_b', true) || '/os/x.jpg'), 'row-level security');
+  PERFORM teste_esperar_erro($q$UPDATE os_foto SET tamanho = 1$q$, 'permission denied');
+  DELETE FROM os_foto WHERE os_id = v_os;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

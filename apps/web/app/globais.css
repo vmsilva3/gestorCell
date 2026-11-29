@@ -491,3 +491,7 @@ fieldset.campo > legend + * { margin-top: 0; }
 .quadro-os, .cartao-os, .filtros-rolaveis, .tabela-rolavel { position: relative; }
 .pix-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; min-height: 72px; }
 .sinal-cliente { border-top: 1px dashed #999; margin-top: 10px; padding-top: 10px; }
+/* QR Code das fotos da OS: no celular a própria ficha já tira foto */
+.qr-codigo { width: 180px; max-width: 100%; }
+.qr-codigo svg { width: 100%; height: auto; display: block; }
+@media (max-width: 767px) { .qr-fotos { display: none; } }

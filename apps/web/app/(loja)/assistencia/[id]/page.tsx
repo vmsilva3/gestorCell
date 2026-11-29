@@ -13,6 +13,12 @@ import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
 import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
 import { configPix, sinalDaOs } from '@/lib/os/sinal.ts';
 import { Sinal } from './Sinal.tsx';
+import { headers } from 'next/headers';
+import { Fotos } from '@/components/Fotos.tsx';
+import { origemDoApp } from '@/lib/cadastro/regras.ts';
+import { armazemSupabase } from '@/lib/fotos/armazem.ts';
+import { assinarFotos, listarFotos } from '@/lib/fotos/dados.ts';
+import { qrCodeSvg } from '@/lib/os/qr.ts';
 import { MoverOs } from '../MoverOs.tsx';
 import { Anotar, TecnicoPrevisao } from './AcoesEquipe.tsx';
 import { BotoesOs, VerSenha } from './AcoesOs.tsx';
@@ -24,12 +30,17 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
   const s = await exigirPermissaoTela('os.ver');
   const [{ id }, { nova }] = await Promise.all([params, searchParams]);
   const podeMexer = pode(s.permissoes, 'os.criar');
-  const [os, tecnicos, orcamento, servicos, entrega] = await comEmpresa(contexto(s), async (tx) => [
+  const [os, tecnicos, orcamento, servicos, entrega, guardadas] = await comEmpresa(contexto(s), async (tx) => [
     await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : [], await lerOrcamento(tx, id), podeMexer ? await listarServicos(tx, true) : [],
     podeMexer ? { caixaAberto: Boolean(await caixaAbertoId(tx)), maquininhas: await listarMaquininhas(tx, true), garantia: await garantiaReparoPadrao(tx),
       sinal: await sinalDaOs(tx, id), sinalBps: (await configPix(tx)).sinalBps } : null,
+    await listarFotos(tx, id, 'os'),
   ] as const);
   if (!os || !orcamento) notFound();
+  const fotos = await assinarFotos(armazemSupabase, guardadas);
+  const h = await headers();
+  const linkFotos = `${origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'))}/assistencia/${os.id}/fotos`;
+  const podeFotografar = podeMexer && os.status !== 'entregue';
   const numero = `OS ${String(os.numero).padStart(6, '0')}`;
   return (
     <div className="pagina">
@@ -123,6 +134,20 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
             ))}
           </ol>
         </section>
+      </div>
+      <div className="colunas">
+        <div className="painel-largo">
+          <Fotos itemId={os.id} fotos={fotos} alvo="os" podeEditar={podeFotografar} />
+        </div>
+        {podeFotografar ? (
+          <section className="painel qr-fotos" aria-labelledby="t-qr-fotos">
+            <h2 id="t-qr-fotos">Fotografar pelo celular</h2>
+            {/* SVG gerado no servidor pela bwip-js a partir do link desta OS */}
+            <div className="qr-codigo" role="img" aria-label="QR Code para abrir as fotos da OS no celular" dangerouslySetInnerHTML={{ __html: qrCodeSvg(linkFotos) }} />
+            <p className="ajuda">Aponte a câmera do celular para o código. Entre com o seu usuário, se pedir, e tire as fotos: elas aparecem aqui.</p>
+            <Link href={`/assistencia/${os.id}/fotos`}>Abrir a página de fotos</Link>
+          </section>
+        ) : null}
       </div>
     </div>
   );

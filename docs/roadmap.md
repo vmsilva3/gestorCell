@@ -70,7 +70,7 @@ Uma parte por PR:
   reparo e termo; peça sai do estoque, pagamento entra no caixa
 - [x] **3-4b · Pix do sinal**: chave Pix da loja; no link do cliente, a chave
   e o valor do sinal; sinal registrado entra no caixa e abate na entrega
-- [ ] **3-5 · Fotos da OS pelo celular** (QR Code)
+- [x] **3-5 · Fotos da OS pelo celular** (QR Code)
 
 ## Etapa 4 — Financeiro e clientes
 
