@@ -948,4 +948,39 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '34. contas a pagar e receber: baixa parcial até quitar, baixa só inclusão, cancelamento só sem baixa e manual'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_l uuid;
+  v_r jsonb;
+BEGIN
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, categoria, natureza, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel 1/2', 150000, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'manual', 'Aluguel', 'fixa', gen_random_uuid(), 1, 2)
+  RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT baixar_lancamento(%L, 150001, (now() AT TIME ZONE 'America/Sao_Paulo')::date, null)$q$, v_l), 'BAIXA_INVALIDA');
+  PERFORM teste_esperar_erro(format($q$SELECT baixar_lancamento(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date + 5, null)$q$, v_l), 'BAIXA_DATA');
+  v_r := baixar_lancamento(v_l, 50000, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Metade em dinheiro');
+  IF (v_r ->> 'quitado')::boolean OR (SELECT pago_em FROM lancamento WHERE id = v_l) IS NOT NULL THEN RAISE EXCEPTION 'baixa parcial quitou'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_lancamento(%L)$q$, v_l), 'LANCAMENTO_COM_BAIXA');
+  v_r := baixar_lancamento(v_l, 100000, (now() AT TIME ZONE 'America/Sao_Paulo')::date, null);
+  IF NOT (v_r ->> 'quitado')::boolean OR (SELECT pago_em FROM lancamento WHERE id = v_l) IS NULL THEN RAISE EXCEPTION 'não quitou'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT baixar_lancamento(%L, 1, (now() AT TIME ZONE 'America/Sao_Paulo')::date, null)$q$, v_l), 'LANCAMENTO_PAGO');
+  IF (SELECT count(*) FROM lancamento_baixa WHERE lancamento_id = v_l) <> 2 THEN RAISE EXCEPTION 'baixas não registradas'; END IF;
+  PERFORM teste_esperar_erro($q$UPDATE lancamento_baixa SET valor = 1$q$, 'permission denied');
+  -- conta gravada já paga (como a entrada paga na hora) fica com o valor todo pago
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, pago_em, origem)
+  VALUES (empresa_atual(), 'pagar', 'Compra paga', 9000, (now() AT TIME ZONE 'America/Sao_Paulo')::date, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'entrada') RETURNING id INTO v_l;
+  IF (SELECT valor_pago FROM lancamento WHERE id = v_l) <> 9000 THEN RAISE EXCEPTION 'valor pago não completou'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_lancamento(%L)$q$, v_l), 'LANCAMENTO_AUTOMATICO');
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+  VALUES (empresa_atual(), 'receber', 'Serviço', 3000, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'manual') RETURNING id INTO v_l;
+  PERFORM cancelar_lancamento(v_l);
+  PERFORM teste_esperar_erro(format($q$SELECT baixar_lancamento(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, null)$q$, v_l), 'LANCAMENTO_CANCELADO');
+  PERFORM teste_esperar_erro($q$INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, parcela)
+    VALUES (empresa_atual(), 'pagar', 'x', 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'manual', 2)$q$, 'lancamento_parcela_de');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

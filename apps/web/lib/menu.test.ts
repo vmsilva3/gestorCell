@@ -13,6 +13,7 @@ test('menu respeita a permissão de ver', () => {
   const todos = itensDoMenu(['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver', 'config.loja']);
   assert.equal(todos.filter((i) => i.celular).length, 5);
   assert.equal(todos.find((i) => i.href === '/configuracoes')!.celular, false);
+  assert.equal(itensDoMenu(['inicio.ver', 'financeiro.ver']).find((i) => i.href === '/financeiro')!.celular, false);
   assert.deepEqual(itensDoMenu([]), []);
 });
 

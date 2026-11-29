@@ -751,6 +751,34 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText(/Venda VD \d{6}/).first()).toBeVisible();
   });
 
+  await test.step('financeiro: conta mensal, baixa parcial e cartões a receber', async () => {
+    await page.goto('/financeiro');
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Financeiro' })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('link', { name: 'Nova conta a pagar' }).click();
+    await pronta(page);
+    await page.getByLabel('Descrição').fill('Aluguel da loja');
+    await page.getByLabel('Valor (R$)').fill('1.500,00');
+    await page.getByLabel('Categoria').fill('Aluguel');
+    await expect(page.getByLabel('Fixa ou variável')).toHaveValue('fixa');
+    await page.getByRole('radio', { name: 'Todo mês' }).click();
+    await page.getByLabel('Quantos meses').fill('12');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Lançar conta' }).click();
+    await expect(page.getByText('Conta lançada.')).toBeVisible();
+    await expect(page.locator('.conta-dados').getByText('Aluguel da loja (1/12)', { exact: true })).toBeVisible();
+    await page.getByText('Pagar Aluguel da loja (1/12)').click();
+    const valorPago = page.getByLabel('Valor pago (R$)').first();
+    await expect(valorPago).toHaveValue('1500,00');
+    await valorPago.fill('500');
+    await page.getByRole('button', { name: 'Registrar pagamento' }).first().click();
+    await expect(page.getByText('falta R$ 1.000,00')).toBeVisible();
+    await page.getByRole('link', { name: 'A receber' }).click();
+    await expect(page.getByText(/Crédito 3x/).first()).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
@@ -760,7 +788,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

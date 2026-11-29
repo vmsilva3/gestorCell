@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lerBaixa, ocorrencias, situacaoLancamento, somarMeses } from './financeiro.ts';
+import { ErroDominio } from './erros.ts';
+
+test('somar meses: mesmo dia, ou o último dia do mês curto', () => {
+  assert.equal(somarMeses('2026-01-31', 1), '2026-02-28');
+  assert.equal(somarMeses('2028-01-31', 1), '2028-02-29');
+  assert.equal(somarMeses('2026-01-31', 2), '2026-03-31');
+  assert.equal(somarMeses('2026-11-15', 3), '2027-02-15');
+});
+
+test('parcelado divide o valor (centavos na primeira), mensal repete', () => {
+  const p = ocorrencias(10000, '2026-12-10', { tipo: 'parcelas', vezes: 3 });
+  assert.deepEqual(p.map((x) => x.valor), [3334, 3333, 3333]);
+  assert.deepEqual(p.map((x) => x.vencimento), ['2026-12-10', '2027-01-10', '2027-02-10']);
+  assert.equal(p.reduce((a, x) => a + x.valor, 0), 10000);
+  const m = ocorrencias(150000, '2026-12-05', { tipo: 'mensal', vezes: 12 });
+  assert.equal(m.length, 12);
+  assert.ok(m.every((x) => x.valor === 150000));
+  assert.equal(m[11]!.vencimento, '2027-11-05');
+  assert.equal(ocorrencias(500, '2026-12-01', { tipo: 'unica' }).length, 1);
+  assert.throws(() => ocorrencias(500, '2026-12-01', { tipo: 'parcelas', vezes: 1 }), ErroDominio);
+  assert.throws(() => ocorrencias(2, '2026-12-01', { tipo: 'parcelas', vezes: 3 }), ErroDominio);
+  assert.throws(() => ocorrencias(0, '2026-12-01', { tipo: 'unica' }), ErroDominio);
+});
+
+test('situação da conta pela data de hoje', () => {
+  const hoje = '2026-11-29';
+  assert.equal(situacaoLancamento({ vencimento: '2026-11-28', pagoEm: null, canceladoEm: null }, hoje), 'vencido');
+  assert.equal(situacaoLancamento({ vencimento: '2026-11-29', pagoEm: null, canceladoEm: null }, hoje), 'vence_hoje');
+  assert.equal(situacaoLancamento({ vencimento: '2026-12-01', pagoEm: null, canceladoEm: null }, hoje), 'a_vencer');
+  assert.equal(situacaoLancamento({ vencimento: '2026-11-01', pagoEm: '2026-11-02', canceladoEm: null }, hoje), 'pago');
+  assert.equal(situacaoLancamento({ vencimento: '2026-11-01', pagoEm: null, canceladoEm: 'x' }, hoje), 'cancelado');
+});
+
+test('baixa: vazio é o que falta; não passa do que falta', () => {
+  assert.equal(lerBaixa('', 5000), 5000);
+  assert.equal(lerBaixa('20', 5000), 2000);
+  assert.throws(() => lerBaixa('60', 5000), (e: unknown) => e instanceof ErroDominio && e.codigo === 'BAIXA_MAIOR');
+  assert.throws(() => lerBaixa('0', 5000), ErroDominio);
+});
