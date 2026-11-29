@@ -742,7 +742,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: /^VD / }).first().click();
     await pronta(page);
     await page.screenshot({ path: `telas/${projeto}/venda.png`, fullPage: true });
-    await page.goto('/assistencia?ver=lista');
+    await page.goto('/assistencia?status=todas');
     await page.getByRole('link', { name: /^OS / }).first().click();
     await pronta(page);
     await page.screenshot({ path: `telas/${projeto}/os.png`, fullPage: true });

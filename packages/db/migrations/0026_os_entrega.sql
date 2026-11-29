@@ -23,6 +23,10 @@ CREATE INDEX os_entregue_por ON os (empresa_id, entregue_por) WHERE entregue_por
 
 GRANT UPDATE (garantia_reparo_dias) ON empresa TO gestorcell_app;
 
+-- Ordem dos itens do orçamento = ordem em que entraram, mesmo na mesma
+-- transação (now() é o mesmo para a transação toda).
+ALTER TABLE os_orcamento_item ALTER COLUMN criado_em SET DEFAULT clock_timestamp();
+
 -- Linha de serviço na venda: aceita só dentro da entrega da OS.
 CREATE OR REPLACE FUNCTION registrar_venda(p jsonb) RETURNS jsonb
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
