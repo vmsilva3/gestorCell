@@ -606,18 +606,77 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await cliente.close();
   });
 
+  await test.step('orçamento: serviço da tabela e peça do estoque, enviar e o cliente aprova pelo link', async () => {
+    await page.goto('/assistencia');
+    await pronta(page);
+    await page.getByRole('link', { name: 'Serviços e preços' }).click();
+    await pronta(page);
+    await page.getByLabel('Nome do serviço').fill('Troca de tela');
+    await page.getByLabel('Preço (R$)').fill('250');
+    await page.getByRole('button', { name: 'Cadastrar serviço' }).click();
+    await expect(page.getByText('Serviço "Troca de tela" cadastrado.')).toBeVisible();
+    await expect(page.getByLabel('Preço de Troca de tela (R$)')).toHaveValue('250,00');
+    await semRolagemLateral(page);
+
+    await page.goto('/assistencia');
+    await page.getByRole('link', { name: 'OS 000001' }).first().click();
+    await pronta(page);
+    const orcamento = page.getByRole('region', { name: 'Orçamento' });
+    await expect(orcamento.getByText('Em montagem')).toBeVisible();
+    await expect(orcamento.getByLabel('Serviço', { exact: true })).toHaveValue(/.+/);
+    await expect(orcamento.getByLabel('Preço (R$)')).toHaveValue('250,00');
+    await orcamento.getByRole('button', { name: 'Incluir no orçamento' }).click();
+    await expect(orcamento.getByRole('cell', { name: /^Troca de tela/ })).toBeVisible();
+    await orcamento.getByRole('radio', { name: 'Peça do estoque' }).click();
+    await orcamento.getByLabel('Peça ou acessório').fill('Película');
+    await orcamento.getByRole('button', { name: /Película 3D/ }).click();
+    await orcamento.getByLabel('Quantidade').fill('2');
+    await orcamento.getByLabel('Preço (R$)').fill('20');
+    await orcamento.getByRole('button', { name: 'Incluir no orçamento' }).click();
+    await expect(orcamento.getByRole('cell', { name: /^Película 3D/ })).toBeVisible();
+    await expect(orcamento.getByText('R$ 290,00')).toBeVisible();
+    await semRolagemLateral(page);
+    await orcamento.getByRole('button', { name: 'Enviar para o cliente aprovar' }).click();
+    await expect(orcamento.getByText('Orçamento enviado. Mande o link ao cliente.')).toBeVisible();
+    await expect(page.getByText('Orçamento → Aguardando aprovação')).toBeVisible();
+    const linkCliente = await orcamento.getByRole('link', { name: 'Abrir o link do cliente' }).getAttribute('href');
+    expect(linkCliente).toMatch(/\/acompanhar\//);
+
+    const cliente = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const aba = await cliente.newPage();
+    await aba.goto(linkCliente!);
+    await expect(aba.getByRole('heading', { name: 'Orçamento do conserto' })).toBeVisible();
+    await expect(aba.getByText('R$ 290,00')).toBeVisible();
+    await semRolagemLateral(aba);
+    await aba.getByRole('button', { name: 'Aprovar orçamento' }).click();
+    // a página recarrega com a decisão gravada (o aviso de sucesso dá lugar à data da aprovação)
+    await expect(aba.getByText(/Aprovado em/)).toBeVisible();
+    await aba.reload();
+    await expect(aba.getByText(/Aprovado em/)).toBeVisible();
+    await expect(aba.getByRole('button', { name: 'Aprovar orçamento' })).toHaveCount(0);
+    await cliente.close();
+
+    await page.reload();
+    await expect(page.getByText('Cliente aprovou o orçamento pelo link')).toBeVisible();
+    await expect(orcamento.getByText(/^Aprovado/)).toBeVisible();
+    await expect(orcamento.getByRole('button', { name: 'Incluir no orçamento' })).toHaveCount(0);
+  });
+
   await test.step('quadro da assistência: mover no quadro, mudar situação com nota, anotar, técnico e previsão', async () => {
     await page.goto('/assistencia');
     await pronta(page);
-    const colOrcamento = page.getByRole('region', { name: 'Orçamento' });
-    await expect(colOrcamento.getByRole('link', { name: 'OS 000001' })).toBeVisible();
-    await semRolagemLateral(page);
-    await page.getByLabel('Mover OS 000001 para').selectOption('em_reparo');
-    await page.getByRole('button', { name: 'Mover OS 000001' }).click();
     await expect(page.getByRole('region', { name: 'Em reparo' }).getByRole('link', { name: 'OS 000001' })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByLabel('Mover OS 000001 para').selectOption('aguardando_peca');
+    await page.getByRole('button', { name: 'Mover OS 000001' }).click();
+    await expect(page.getByRole('region', { name: 'Aguardando peça' }).getByRole('link', { name: 'OS 000001' })).toBeVisible();
 
     await page.getByRole('link', { name: 'OS 000001' }).click();
     await pronta(page);
+    await page.getByLabel('Mudar situação para').selectOption('em_reparo');
+    await page.getByLabel('Nota (opcional, vai para o histórico)').fill('Peça chegou');
+    await page.getByRole('button', { name: 'Mudar situação' }).click();
+    await expect(page.getByText('Aguardando peça → Em reparo')).toBeVisible();
     await page.getByLabel('Mudar situação para').selectOption('pronto');
     await page.getByLabel('Nota (opcional, vai para o histórico)').fill('Testado e aprovado');
     await page.getByRole('button', { name: 'Mudar situação' }).click();
@@ -637,7 +696,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const projeto = info.project.name;
     const telas: [string, string][] = [
       ['inicio', '/'], ['vender', '/vender'], ['vendas', '/vendas'], ['assistencia-quadro', '/assistencia'],
-      ['assistencia-lista', '/assistencia?ver=lista'], ['assistencia-nova', '/assistencia/nova'], ['caixa', '/caixa'],
+      ['assistencia-lista', '/assistencia?ver=lista'], ['assistencia-nova', '/assistencia/nova'], ['assistencia-servicos', '/assistencia/servicos'], ['caixa', '/caixa'],
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],

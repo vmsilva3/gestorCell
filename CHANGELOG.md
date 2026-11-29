@@ -22,6 +22,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   técnico e previsão, tudo no histórico. Só as mudanças permitidas passam
   (tabela igual no core e no banco); "Entregue" só pela entrega (migração
   0024).
+- Orçamento da OS: cadastro de serviços com preço de tabela (Assistência ›
+  Serviços e preços), itens do orçamento com serviço da tabela ou avulso e
+  peça do estoque (mostra o saldo; a peça só sai na entrega), preço ajustável
+  e total conferido pelo banco. "Enviar para o cliente aprovar" gera o link e
+  a mensagem do WhatsApp; o cliente vê os itens e aprova ou recusa pelo link de
+  acompanhamento, sem login. A loja também registra a resposta dada no balcão
+  ou por telefone. Aprovado vai para Em reparo; recusado volta para Orçamento.
+  Enviado, o orçamento não muda por baixo: para mexer, a OS volta para
+  Orçamento (migração 0025).
 
 ### Alterado
 

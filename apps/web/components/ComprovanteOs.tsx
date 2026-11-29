@@ -1,5 +1,6 @@
 import { CHECKLIST_ENTRADA_OS, formatarCnpj, formatarWhatsapp, ROTULO_STATUS_OS, termoEntradaOs } from '@gestorcell/core';
 import type { OsPublica } from '@/lib/db/index.ts';
+import { TabelaOrcamento } from './OrcamentoOs.tsx';
 
 const ESTADO: Record<string, string> = { ok: 'ok', problema: 'com problema', nao_testado: 'não testado' };
 
@@ -31,6 +32,12 @@ export function ComprovanteOs({ os, formato, mostrarHistorico = false }: { os: O
         <h2>Como o aparelho chegou</h2>
         <p>{CHECKLIST_ENTRADA_OS.map((i) => `${i.rotulo}: ${ESTADO[os.checklist[i.chave] ?? 'nao_testado']}`).join(' · ')}</p>
       </section>
+      {os.orcamento && !mostrarHistorico ? (
+        <section className="recibo-termo" aria-label="Orçamento">
+          <h2>Orçamento{os.orcamento.aprovado_em ? ` · aprovado em ${os.orcamento.aprovado_em}` : os.orcamento.recusado_em ? ` · recusado em ${os.orcamento.recusado_em}` : ''}</h2>
+          <TabelaOrcamento orcamento={os.orcamento} />
+        </section>
+      ) : null}
       {mostrarHistorico && os.historico.length > 0 ? (
         <section className="recibo-termo" aria-label="Andamento">
           <h2>Andamento</h2>

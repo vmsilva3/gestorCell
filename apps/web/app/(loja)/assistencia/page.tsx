@@ -30,7 +30,10 @@ export default async function Assistencia({ searchParams }: { searchParams: Prom
           <h1>Assistência</h1>
           <p className="discreto">Ordens de serviço da loja.</p>
         </div>
-        {pode(s.permissoes, 'os.criar') ? <Link href="/assistencia/nova" className="botao-principal botao-pequeno">Nova OS</Link> : null}
+        <div className="acoes-cabecalho">
+          <Link href="/assistencia/servicos" className="botao-neutro botao-pequeno">Serviços e preços</Link>
+          {pode(s.permissoes, 'os.criar') ? <Link href="/assistencia/nova" className="botao-principal botao-pequeno">Nova OS</Link> : null}
+        </div>
       </header>
       <nav className="filtros-situacao filtros-rolaveis" aria-label="Filtrar por situação">
         {filtros.map(([v, r]) => (

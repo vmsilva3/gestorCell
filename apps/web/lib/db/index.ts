@@ -2,7 +2,7 @@ import 'server-only';
 import { criarAcesso, type Acesso } from './acesso.ts';
 import { criarCliente } from './conexao.ts';
 
-export type { ContextoBanco, EmpresaCriada, NovaEmpresa, OsPublica, ReciboPublico, SessaoBanco, Transacao } from './acesso.ts';
+export type { ContextoBanco, EmpresaCriada, NovaEmpresa, OrcamentoPublico, OsPublica, ReciboPublico, SessaoBanco, Transacao } from './acesso.ts';
 export { ErroBancoInesperado } from './erros.ts';
 
 // Uma conexão compartilhada por processo, criada no primeiro uso. A URL é a do
@@ -28,3 +28,4 @@ export const registrarErroCliente: Acesso['registrarErroCliente'] = (r) => obter
 
 export const lerReciboPublico: Acesso['lerReciboPublico'] = (token) => obterAcesso().lerReciboPublico(token);
 export const lerOsPublica: Acesso['lerOsPublica'] = (token) => obterAcesso().lerOsPublica(token);
+export const decidirOrcamentoPublico: Acesso['decidirOrcamentoPublico'] = (token, decisao, total) => obterAcesso().decidirOrcamentoPublico(token, decisao, total);
