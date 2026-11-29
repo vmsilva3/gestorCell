@@ -64,7 +64,7 @@ Uma parte por PR:
   link de acompanhamento
 - [x] **3-2 · Quadro (kanban)**: colunas por situação, mudar situação,
   anotações internas com histórico
-- [ ] **3-3 · Orçamento**: cadastro de serviços, peças do estoque, link para
+- [x] **3-3 · Orçamento**: cadastro de serviços, peças do estoque, link para
   o cliente aprovar
 - [ ] **3-4 · Entregar e faturar**: pagamentos do PDV, laudo, garantia do
   reparo e termo; peça sai do estoque, pagamento entra no caixa

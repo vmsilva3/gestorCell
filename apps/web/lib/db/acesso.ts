@@ -40,6 +40,16 @@ export interface OsPublica {
   previsao: string | null;
   tem_senha: boolean;
   historico: { status: OsPublica['status']; quando: string }[];
+  /** Só depois de enviado ao cliente. */
+  orcamento?: OrcamentoPublico | null;
+}
+
+export interface OrcamentoPublico {
+  itens: { descricao: string; tipo: 'servico' | 'peca'; quantidade: number; preco_unitario: number; total: number }[];
+  total: number | null;
+  enviado_em: string | null;
+  aprovado_em: string | null;
+  recusado_em: string | null;
 }
 
 export interface ContextoBanco {
@@ -188,7 +198,22 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico, lerOsPublica };
+  /**
+   * Cliente aprova ou recusa o orçamento pelo link (sem login). A função do
+   * banco liga só a OS do token e confere o total que o cliente viu.
+   */
+  async function decidirOrcamentoPublico(token: string, decisao: 'aprovado' | 'recusado', total: number): Promise<void> {
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token) || !Number.isSafeInteger(total)) {
+      throw new ErroDominio('OS_NAO_ENCONTRADA', 'Link inválido. Peça um novo à loja.');
+    }
+    try {
+      await sql.begin(async (tx) => { await tx`select decidir_orcamento_publico(${token}, ${decisao}, ${total})`; });
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

@@ -5,6 +5,8 @@ import { CHECKLIST_ENTRADA_OS, formatarWhatsapp, pode, ROTULO_STATUS_OS } from '
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerOs, tecnicosDaLoja } from '@/lib/os/dados.ts';
+import { listarServicos, lerOrcamento } from '@/lib/os/orcamento.ts';
+import { Orcamento } from './Orcamento.tsx';
 import { MoverOs } from '../MoverOs.tsx';
 import { Anotar, TecnicoPrevisao } from './AcoesEquipe.tsx';
 import { BotoesOs, VerSenha } from './AcoesOs.tsx';
@@ -16,8 +18,10 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
   const s = await exigirPermissaoTela('os.ver');
   const [{ id }, { nova }] = await Promise.all([params, searchParams]);
   const podeMexer = pode(s.permissoes, 'os.criar');
-  const [os, tecnicos] = await comEmpresa(contexto(s), async (tx) => [await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : []] as const);
-  if (!os) notFound();
+  const [os, tecnicos, orcamento, servicos] = await comEmpresa(contexto(s), async (tx) => [
+    await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : [], await lerOrcamento(tx, id), podeMexer ? await listarServicos(tx, true) : [],
+  ] as const);
+  if (!os || !orcamento) notFound();
   const numero = `OS ${String(os.numero).padStart(6, '0')}`;
   return (
     <div className="pagina">
@@ -33,6 +37,10 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
       <section className="painel" aria-labelledby="t-comprovante">
         <h2 id="t-comprovante">Comprovante de entrada</h2>
         <BotoesOs id={os.id} temWhatsapp={Boolean(os.cliente.whatsapp)} />
+      </section>
+      <section className="painel" aria-labelledby="t-orcamento-os">
+        <h2 id="t-orcamento-os">Orçamento</h2>
+        <Orcamento osId={os.id} status={os.status} podeMexer={podeMexer} orcamento={orcamento} servicos={servicos} />
       </section>
       {podeMexer && os.status !== 'entregue' ? (
         <section className="painel" aria-labelledby="t-andamento-os">

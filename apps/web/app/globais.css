@@ -476,3 +476,14 @@ fieldset.campo > legend + * { margin-top: 0; }
 /* link-botao é vermelho por ser de remover; nas ações neutras volta ao verde */
 .botoes-recibo .link-botao, .ver-senha .link-botao { color: var(--verde-escuro); font-weight: 600; }
 .ver-senha .link-botao { min-height: 0; padding: 0; }
+
+/* Orçamento da OS */
+.orcamento-cliente { margin-bottom: 16px; }
+.orcamento-cliente .aviso-ok, .orcamento-cliente .aviso { margin-top: 12px; }
+.tabela-orcamento td, .tabela-orcamento th { vertical-align: middle; }
+.adicionar-item-os { display: grid; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linha); }
+.total-orcamento { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 18px; font-weight: 700; padding-top: 10px; border-top: 1px solid var(--linha); }
+.saldo-baixo { color: #8a3412; }
+.lista-servicos .linha-acao > input[name='preco'] { flex: 0 1 140px; }
+.item-servico { border-top: 1px solid var(--vidro); padding: 10px 0; }
+.item-servico.inativo input { color: var(--discreto); }
