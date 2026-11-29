@@ -49,7 +49,7 @@ export async function buscarPecas(tx: Transacao, texto: string): Promise<PecaPar
   return [...linhas];
 }
 
-export interface ItemNaOs extends ItemOrcamento { id: string; descricao: string; saldo: number | null }
+export interface ItemNaOs extends ItemOrcamento { id: string; descricao: string; produtoId: string | null; saldo: number | null }
 
 export interface OrcamentoDaOs {
   itens: ItemNaOs[];
@@ -71,7 +71,7 @@ export async function lerOrcamento(tx: Transacao, osId: string): Promise<Orcamen
       from os where id = ${osId}`;
   if (!o) return null;
   const itens = await tx<ItemNaOs[]>`
-    select i.id, i.tipo, i.descricao, i.quantidade, i.preco_unitario::int as "precoUnitario",
+    select i.id, i.tipo, i.descricao, i.produto_id as "produtoId", i.quantidade, i.preco_unitario::int as "precoUnitario",
            case when i.produto_id is null then null
                 else coalesce((select sum(quantidade) from produto_saldo s where s.produto_id = i.produto_id), 0)::int end as saldo
       from os_orcamento_item i where i.os_id = ${osId} order by i.criado_em, i.id`;

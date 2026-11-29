@@ -1,4 +1,4 @@
-import { CHECKLIST_ENTRADA_OS, formatarCnpj, formatarWhatsapp, ROTULO_STATUS_OS, termoEntradaOs } from '@gestorcell/core';
+import { CHECKLIST_ENTRADA_OS, formatarCnpj, formatarReais, formatarWhatsapp, ROTULO_STATUS_OS, termoEntradaOs, termoGarantiaReparo } from '@gestorcell/core';
 import type { OsPublica } from '@/lib/db/index.ts';
 import { TabelaOrcamento } from './OrcamentoOs.tsx';
 
@@ -15,7 +15,7 @@ export function ComprovanteOs({ os, formato, mostrarHistorico = false }: { os: O
         {os.loja.endereco ? <span>{os.loja.endereco}</span> : null}
         {os.loja.whatsapp ? <span>WhatsApp {formatarWhatsapp(os.loja.whatsapp)}</span> : null}
       </header>
-      <h1 className="recibo-titulo">Comprovante de entrada {numero}</h1>
+      <h1 className="recibo-titulo">Comprovante de {os.entrega ? 'entrega' : 'entrada'} {numero}</h1>
       <p className="recibo-meta">{os.quando}{os.tipo === 'garantia' ? ' · Retorno em garantia' : ''}</p>
       <p className="recibo-meta">Situação: <strong>{ROTULO_STATUS_OS[os.status]}</strong>{os.previsao ? ` · Previsão: ${os.previsao}` : ''}</p>
       <dl className="recibo-totais">
@@ -36,6 +36,15 @@ export function ComprovanteOs({ os, formato, mostrarHistorico = false }: { os: O
         <section className="recibo-termo" aria-label="Orçamento">
           <h2>Orçamento{os.orcamento.aprovado_em ? ` · aprovado em ${os.orcamento.aprovado_em}` : os.orcamento.recusado_em ? ` · recusado em ${os.orcamento.recusado_em}` : ''}</h2>
           <TabelaOrcamento orcamento={os.orcamento} />
+        </section>
+      ) : null}
+      {os.entrega ? (
+        <section className="recibo-termo" aria-label="Entrega">
+          <h2>Entrega</h2>
+          <p>Entregue em {os.entrega.quando}{os.entrega.venda_numero ? ` · pago ${formatarReais(os.entrega.total ?? 0)} (VD ${String(os.entrega.venda_numero).padStart(6, '0')})` : ''}</p>
+          {os.entrega.laudo ? <p><strong>Laudo:</strong> {os.entrega.laudo}</p> : null}
+          <h2>Garantia do reparo</h2>
+          {termoGarantiaReparo({ loja: os.loja.nome, dias: os.entrega.garantia_dias, ate: os.entrega.garantia_fim }).map((t, n) => <p key={n}>{t}</p>)}
         </section>
       ) : null}
       {mostrarHistorico && os.historico.length > 0 ? (

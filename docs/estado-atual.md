@@ -100,9 +100,10 @@ v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações)
 
 ## Próximo passo: etapa 3 (assistência)
 
-Feito: 3-1 (nova OS e comprovante), 3-2 (quadro) e 3-3 (orçamento com
-aprovação pelo link). Próximo: 3-4 (entregar e faturar), que também traz o
-Pix do sinal no link do cliente (precisa da chave Pix da loja).
+Feito: 3-1 (nova OS e comprovante), 3-2 (quadro), 3-3 (orçamento com
+aprovação pelo link) e 3-4 (entrega com pagamento, laudo e garantia; o
+pagamento vira uma venda ligada à OS). Próximo: 3-4b (Pix do sinal) e 3-5
+(fotos da OS pelo celular).
 O CI guarda o artefato `telas` com a foto de cada tela nas três larguras:
 use para revisar o layout depois de mexer no CSS.
 

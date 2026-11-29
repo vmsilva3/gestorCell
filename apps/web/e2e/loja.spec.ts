@@ -691,6 +691,36 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('entregar a OS: desconto, Pix e dinheiro, laudo e garantia; peça sai do estoque e venda no caixa', async () => {
+    await page.goto('/assistencia?status=pronto');
+    await page.getByRole('link', { name: 'OS 000001' }).first().click();
+    await pronta(page);
+    const entregar = page.getByRole('region', { name: 'Entregar ao cliente' });
+    await expect(entregar.getByText('R$ 290,00').first()).toBeVisible();
+    await entregar.getByLabel('Desconto (R$)').fill('10');
+    await entregar.getByLabel('Valor (R$)').fill('200');
+    await entregar.getByRole('button', { name: 'Dividir em outra forma' }).click();
+    await expect(entregar.getByLabel('Forma 2')).toHaveValue('dinheiro');
+    await expect(entregar.getByText('Pagamento fechado.')).toBeVisible();
+    await entregar.getByLabel('Laudo técnico').fill('Tela trocada, Face ID testado e funcionando.');
+    await expect(entregar.getByLabel('Garantia do reparo (dias)')).toHaveValue('90');
+    await semRolagemLateral(page);
+    await entregar.getByRole('button', { name: 'Entregar ao cliente' }).click();
+    const entrega = page.getByRole('region', { name: 'Entrega', exact: true });
+    await expect(entrega.getByText(/^Até .* \(90 dias\)$/)).toBeVisible();
+    await expect(entrega.getByRole('link', { name: /VD \d{6} · R\$ 280,00/ })).toBeVisible();
+    await expect(page.getByText(/Pronto → Entregue/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Andamento' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Imprimir comprovante (A4)' }).click();
+    await expect(page.getByRole('heading', { name: 'Comprovante de entrega OS 000001' })).toBeVisible();
+    await expect(page.getByText('Tela trocada, Face ID testado e funcionando.', { exact: false })).toBeVisible();
+    await expect(page.getByText(/garante o serviço feito e as peças trocadas por 90 dias/)).toBeVisible();
+    await page.goto('/estoque/produtos?busca=Película');
+    await pronta(page);
+    await page.goto('/caixa');
+    await expect(page.getByText(/Venda VD \d{6}/).first()).toBeVisible();
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;

@@ -6,7 +6,7 @@ import { Formulario } from '@/components/Formulario.tsx';
 import { salvarConfigVendaAcao, type EstadoConfigVenda } from '@/lib/vendas/acoes.ts';
 import type { ConfigVenda as Config } from '@/lib/vendas/regras.ts';
 
-export function ConfigVenda({ config }: { config: Config }) {
+export function ConfigVenda({ config, garantiaReparo }: { config: Config; garantiaReparo: number }) {
   const [estado, acao, enviando] = useActionState<EstadoConfigVenda, FormData>(salvarConfigVendaAcao, {});
   return (
     <Formulario action={acao} estado={estado} className="formulario-acao sem-borda" noValidate>
@@ -32,6 +32,11 @@ export function ConfigVenda({ config }: { config: Config }) {
           <label htmlFor="garantiaProduto">Garantia de peças (dias)</label>
           <input id="garantiaProduto" name="garantiaProduto" inputMode="numeric" defaultValue={config.garantiaDias.produto} />
           <p className="ajuda">Acessórios e peças. Zero: sai sem garantia.</p>
+        </div>
+        <div className="campo">
+          <label htmlFor="garantiaReparo">Garantia do reparo (dias)</label>
+          <input id="garantiaReparo" name="garantiaReparo" inputMode="numeric" defaultValue={garantiaReparo} />
+          <p className="ajuda">Assistência: sugerida na entrega da OS.</p>
         </div>
       </div>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}

@@ -42,6 +42,16 @@ export interface OsPublica {
   historico: { status: OsPublica['status']; quando: string }[];
   /** Só depois de enviado ao cliente. */
   orcamento?: OrcamentoPublico | null;
+  entrega?: EntregaPublica | null;
+}
+
+export interface EntregaPublica {
+  quando: string;
+  laudo: string | null;
+  garantia_dias: number;
+  garantia_fim: string | null;
+  venda_numero: number | null;
+  total: number | null;
 }
 
 export interface OrcamentoPublico {

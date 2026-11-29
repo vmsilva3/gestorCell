@@ -1,7 +1,7 @@
 // OS, na transação do comEmpresa. A senha chega aqui já cifrada.
 import { randomBytes } from 'node:crypto';
 import { ErroDominio, type ChecklistOs, type StatusOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
-import type { Transacao } from '../db/acesso.ts';
+import type { EntregaPublica, Transacao } from '../db/acesso.ts';
 import { lojaPrincipal } from '../produtos/dados.ts';
 import type { NovaOs } from './regras.ts';
 
@@ -83,6 +83,8 @@ export interface OsNaTela {
   defeitos: string[]; relato: string | null; checklist: ChecklistOs; senhaTipo: TipoSenha;
   acessorios: string | null; risco: string | null; previsao: string | null; previsaoIso: string | null; tecnico: string | null; tecnicoId: string | null;
   historico: { quando: string; de: StatusOs | null; para: StatusOs | null; nota: string | null; quem: string | null }[];
+  vendaId: string | null;
+  entrega: EntregaPublica | null;
 }
 
 export async function lerOs(tx: Transacao, id: string): Promise<OsNaTela | null> {
@@ -93,7 +95,7 @@ export async function lerOs(tx: Transacao, id: string): Promise<OsNaTela | null>
            c.id as "clienteId", c.nome as "clienteNome", c.whatsapp as "clienteWhatsapp",
            o.item_id as "itemId", o.aparelho, o.imei, o.serial, o.defeitos, o.relato, o.checklist, o.senha_tipo as "senhaTipo",
            o.acessorios, o.risco, to_char(o.previsao, 'DD/MM/YYYY') as previsao, to_char(o.previsao, 'YYYY-MM-DD') as "previsaoIso",
-           ut.nome as tecnico, o.tecnico_id as "tecnicoId"
+           ut.nome as tecnico, o.tecnico_id as "tecnicoId", o.venda_id as "vendaId", os_entrega_json(o.id) as entrega
       from os o
       join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
       left join os origem on origem.empresa_id = o.empresa_id and origem.id = o.os_origem_id

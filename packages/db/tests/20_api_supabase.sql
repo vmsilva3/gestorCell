@@ -34,5 +34,7 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT enviar_orcamento(gen_random_uuid(), 0)$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT decidir_orcamento_publico('x', 'aprovado', 0)$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT os_orcamento_json(gen_random_uuid())$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT entregar_os(gen_random_uuid(), null, null, 0)$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT os_entrega_json(gen_random_uuid())$q$, 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'

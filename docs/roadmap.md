@@ -66,8 +66,10 @@ Uma parte por PR:
   anotações internas com histórico
 - [x] **3-3 · Orçamento**: cadastro de serviços, peças do estoque, link para
   o cliente aprovar
-- [ ] **3-4 · Entregar e faturar**: pagamentos do PDV, laudo, garantia do
+- [x] **3-4 · Entregar e faturar**: pagamentos do PDV, laudo, garantia do
   reparo e termo; peça sai do estoque, pagamento entra no caixa
+- [ ] **3-4b · Pix do sinal**: chave Pix da loja; no link do cliente, a chave
+  e o valor do sinal; sinal registrado entra no caixa e abate na entrega
 - [ ] **3-5 · Fotos da OS pelo celular** (QR Code)
 
 ## Etapa 4 — Financeiro e clientes

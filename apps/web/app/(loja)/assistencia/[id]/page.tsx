@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CHECKLIST_ENTRADA_OS, formatarWhatsapp, pode, ROTULO_STATUS_OS } from '@gestorcell/core';
+import { CHECKLIST_ENTRADA_OS, formatarReais, formatarWhatsapp, pode, ROTULO_STATUS_OS } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerOs, tecnicosDaLoja } from '@/lib/os/dados.ts';
 import { listarServicos, lerOrcamento } from '@/lib/os/orcamento.ts';
 import { Orcamento } from './Orcamento.tsx';
+import { Entregar } from './Entregar.tsx';
+import { caixaAbertoId } from '@/lib/caixa/dados.ts';
+import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
+import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
 import { MoverOs } from '../MoverOs.tsx';
 import { Anotar, TecnicoPrevisao } from './AcoesEquipe.tsx';
 import { BotoesOs, VerSenha } from './AcoesOs.tsx';
@@ -18,8 +22,9 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
   const s = await exigirPermissaoTela('os.ver');
   const [{ id }, { nova }] = await Promise.all([params, searchParams]);
   const podeMexer = pode(s.permissoes, 'os.criar');
-  const [os, tecnicos, orcamento, servicos] = await comEmpresa(contexto(s), async (tx) => [
+  const [os, tecnicos, orcamento, servicos, entrega] = await comEmpresa(contexto(s), async (tx) => [
     await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : [], await lerOrcamento(tx, id), podeMexer ? await listarServicos(tx, true) : [],
+    podeMexer ? { caixaAberto: Boolean(await caixaAbertoId(tx)), maquininhas: await listarMaquininhas(tx, true), garantia: await garantiaReparoPadrao(tx) } : null,
   ] as const);
   if (!os || !orcamento) notFound();
   const numero = `OS ${String(os.numero).padStart(6, '0')}`;
@@ -38,6 +43,25 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
         <h2 id="t-comprovante">Comprovante de entrada</h2>
         <BotoesOs id={os.id} temWhatsapp={Boolean(os.cliente.whatsapp)} />
       </section>
+      {entrega && (os.status === 'pronto' || os.status === 'sem_conserto') ? (
+        <section className="painel" aria-labelledby="t-entregar-os">
+          <h2 id="t-entregar-os">Entregar ao cliente</h2>
+          <Entregar osId={os.id} cobrar={os.status === 'pronto' && orcamento.total > 0} total={orcamento.total}
+            maquininhas={entrega.maquininhas.map((m) => ({ id: m.id, nome: m.nome, parcelas: m.creditoBps.length, padrao: m.padrao }))}
+            garantiaPadrao={entrega.garantia} caixaAberto={entrega.caixaAberto} podeVender={pode(s.permissoes, 'venda.criar')} />
+        </section>
+      ) : null}
+      {os.entrega ? (
+        <section className="painel" aria-labelledby="t-entrega-os">
+          <h2 id="t-entrega-os">Entrega</h2>
+          <dl className="lista-dados">
+            <dt>Entregue em</dt><dd>{os.entrega.quando}</dd>
+            {os.entrega.venda_numero && os.vendaId ? <><dt>Pagamento</dt><dd><Link href={`/vendas/${os.vendaId}`}>VD {String(os.entrega.venda_numero).padStart(6, '0')} · {formatarReais(os.entrega.total ?? 0)}</Link></dd></> : null}
+            <dt>Garantia do reparo</dt><dd>{os.entrega.garantia_fim ? `Até ${os.entrega.garantia_fim} (${os.entrega.garantia_dias} dias)` : 'Sem garantia'}</dd>
+            {os.entrega.laudo ? <><dt>Laudo</dt><dd>{os.entrega.laudo}</dd></> : null}
+          </dl>
+        </section>
+      ) : null}
       <section className="painel" aria-labelledby="t-orcamento-os">
         <h2 id="t-orcamento-os">Orçamento</h2>
         <Orcamento osId={os.id} status={os.status} podeMexer={podeMexer} orcamento={orcamento} servicos={servicos} />
