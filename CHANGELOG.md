@@ -92,6 +92,10 @@ Migrações 0023 a 0028 aplicadas na produção antes de cada merge.
 
 ### Alterado
 
+- Telas de acesso (entrar, criar conta, senha): fundo com ondas nas cores da
+  loja e cartão com sombra; na tela de entrada, a marca no topo, botão de olho
+  para mostrar ou esconder a senha e "Esqueci minha senha" logo abaixo do campo.
+
 - Revisão de layout em todas as telas: espaço entre campo e botão, entre
   linhas de campos e entre seções; campos da mesma linha alinhados e com a
   mesma altura; rótulos longos encurtados (o detalhe foi para a ajuda);
