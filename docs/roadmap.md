@@ -54,7 +54,7 @@ Crediário fica na etapa 4 (financeiro). Ficou para depois: valor sugerido
 da troca por tabela de avaliação, devolução parcial de item vendido (hoje
 cancela a venda inteira), NFC-e (etapa 5).
 
-## Etapa 3 — Assistência
+## Etapa 3 — Assistência (`v0.5.0`)
 
 OS em 3 passos, kanban, orçamento com link de aprovação, peças do estoque.
 Uma parte por PR:
