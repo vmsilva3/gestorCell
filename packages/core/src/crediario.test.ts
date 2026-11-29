@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { encargosAtraso, limiteDisponivel, mensagemCobranca, parcelasCrediario } from './crediario.ts';
+import { formatarReais } from './dinheiro.ts';
+import { ErroDominio } from './erros.ts';
+
+test('parcelas do crediário: iguais, sobra na primeira, todo mês', () => {
+  const p = parcelasCrediario(10000, 3, '2027-01-31');
+  assert.deepEqual(p.map((x) => x.valor), [3334, 3333, 3333]);
+  assert.deepEqual(p.map((x) => x.vencimento), ['2027-01-31', '2027-02-28', '2027-03-31']);
+  assert.deepEqual(parcelasCrediario(10001, 3, '2027-01-10').map((x) => x.valor), [3335, 3333, 3333]);
+  assert.throws(() => parcelasCrediario(100, 25, '2027-01-10'), ErroDominio);
+  assert.throws(() => parcelasCrediario(2, 3, '2027-01-10'), ErroDominio);
+});
+
+test('encargos: multa uma vez e juros por dia de atraso', () => {
+  assert.deepEqual(encargosAtraso({ falta: 10000, vencimento: '2026-11-29', hoje: '2026-11-29', multaBps: 200, jurosMesBps: 100 }), { diasAtraso: 0, multa: 0, juros: 0, total: 0 });
+  // 15 dias: multa 2% = 200; juros 1% ao mês = 100 × 15/30 = 50
+  assert.deepEqual(encargosAtraso({ falta: 10000, vencimento: '2026-11-14', hoje: '2026-11-29', multaBps: 200, jurosMesBps: 100 }), { diasAtraso: 15, multa: 200, juros: 50, total: 250 });
+  assert.equal(encargosAtraso({ falta: 10000, vencimento: '2026-12-10', hoje: '2026-11-29', multaBps: 200, jurosMesBps: 100 }).total, 0);
+});
+
+test('limite disponível e mensagem de cobrança', () => {
+  assert.equal(limiteDisponivel(100000, 30000), 70000);
+  assert.equal(limiteDisponivel(10000, 30000), 0);
+  assert.equal(limiteDisponivel(null, 0), 0);
+  const m = mensagemCobranca({ cliente: 'Maria Souza', loja: 'Loja X', parcelas: [{ vencimento: '10/12/2026', valor: 5000 }], formatar: formatarReais });
+  assert.match(m, /^Olá, Maria! Aqui é da Loja X/);
+  assert.match(m, /10\/12\/2026: R\$ 50,00/);
+});

@@ -14,11 +14,15 @@ export interface LinhaCarrinho {
   preco: Centavos;
 }
 
+export type FormaPdv = FormaPagamento | 'crediario';
+
 export interface PagamentoCarrinho {
-  forma: FormaPagamento;
+  forma: FormaPdv;
   valor: Centavos;
   maquininhaId?: string;
   parcelas?: number;
+  /** Crediário: primeiro vencimento (AAAA-MM-DD). */
+  vencimento?: string;
 }
 
 /** Aparelho do cliente que entra como parte do pagamento. */
@@ -76,11 +80,12 @@ export function lerCarrinho(bruto: unknown): Carrinho {
     if (!id) throw new ErroDominio('ITEM_INVALIDO', 'Um item da venda não foi reconhecido. Tire e adicione de novo.');
     return { tipo, id, quantidade: inteiro(x.quantidade), preco: inteiro(x.preco) } as LinhaCarrinho;
   });
-  const formas = ['dinheiro', 'pix', 'debito', 'credito'];
+  const formas = ['dinheiro', 'pix', 'debito', 'credito', 'crediario'];
   const pagamentos = (Array.isArray(o.pagamentos) ? o.pagamentos : []).slice(0, 10).map((p: unknown) => {
     const x = (p ?? {}) as Record<string, unknown>;
     if (typeof x.forma !== 'string' || !formas.includes(x.forma)) throw new ErroDominio('PAGAMENTO_INVALIDO', 'Forma de pagamento não reconhecida.');
-    const pg: PagamentoCarrinho = { forma: x.forma as FormaPagamento, valor: inteiro(x.valor) };
+    const pg: PagamentoCarrinho = { forma: x.forma as FormaPdv, valor: inteiro(x.valor) };
+    if (typeof x.vencimento === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.vencimento)) pg.vencimento = x.vencimento;
     if (typeof x.maquininhaId === 'string' && UUID.test(x.maquininhaId)) pg.maquininhaId = x.maquininhaId;
     if (x.parcelas !== undefined) pg.parcelas = inteiro(x.parcelas);
     return pg;
@@ -163,11 +168,16 @@ export function montarVenda(
   });
 
   // a maquininha viaja junto pelo cálculo (calcularVenda preserva os campos de cada pagamento)
-  const pagamentos: (PagamentoInformado & { maquininhaId?: string })[] = carrinho.pagamentos.map((p) => {
+  if (carrinho.pagamentos.some((p) => p.forma === 'crediario')) {
+    if (!carrinho.clienteId) throw new ErroDominio('CREDIARIO_SEM_CLIENTE', 'Escolha o cliente do crediário.');
+    if (carrinho.pagamentos.some((p) => p.forma === 'crediario' && !p.vencimento)) throw new ErroDominio('CREDIARIO_VENCIMENTO', 'Informe o primeiro vencimento do crediário.');
+  }
+  const pagamentos: (PagamentoInformado & { maquininhaId?: string; vencimento?: string })[] = carrinho.pagamentos.map((p) => {
     const taxaBps = taxaDoPagamento(p, maquininhas);
     return {
       forma: p.forma, valor: p.valor,
-      ...(p.forma === 'credito' ? { parcelas: p.parcelas ?? 1 } : {}),
+      ...(p.forma === 'credito' || p.forma === 'crediario' ? { parcelas: p.parcelas ?? 1 } : {}),
+      ...(p.forma === 'crediario' && p.vencimento ? { vencimento: p.vencimento } : {}),
       ...(taxaBps !== undefined ? { taxaBps } : {}),
       ...(p.maquininhaId && (p.forma === 'debito' || p.forma === 'credito') ? { maquininhaId: p.maquininhaId } : {}),
     };
@@ -187,6 +197,7 @@ export function montarVenda(
   const pagamentosCorpo = calculada.pagamentos.filter((p) => p.forma !== 'troca').map((p) => ({
     forma: p.forma, valor: p.valor,
     ...(p.parcelas ? { parcelas: p.parcelas } : {}),
+    ...(p.forma === 'crediario' ? { vencimento: (p as typeof p & { vencimento?: string }).vencimento } : {}),
     ...(p.forma === 'debito' || p.forma === 'credito'
       ? { maquininha_id: (p as typeof p & { maquininhaId?: string }).maquininhaId, taxa_bps: p.taxaBps, taxa: p.taxa } : {}),
   }));

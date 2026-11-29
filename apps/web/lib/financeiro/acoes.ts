@@ -2,11 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ErroDominio, hojeNoFuso, lerBaixa, lerReais, type Repeticao } from '@gestorcell/core';
+import { ErroDominio, formatarReais, hojeNoFuso, lerBaixa, lerPercentual, lerReais, type Repeticao } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { baixarConta, cancelarConta, criarContas, faltaDaConta } from './dados.ts';
 import { criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
+import { buscarClientesCrediario, definirLimite, receberParcela, salvarConfigCrediario } from './crediario.ts';
 
 export interface EstadoConta { ok?: string; erro?: string }
 
@@ -114,4 +115,54 @@ export async function ativarContaAcao(_a: EstadoConta, f: FormData): Promise<Est
   }
   revalidatePath('/financeiro/contas');
   return { ok: 'Conta atualizada.' };
+}
+
+export async function buscarClientesCrediarioAcao(texto: string): Promise<{ id: string; nome: string; whatsapp: string | null; limite: number | null }[]> {
+  const s = await exigirPermissao('financeiro.editar');
+  return comEmpresa(contexto(s), (tx) => buscarClientesCrediario(tx, String(texto ?? '')));
+}
+
+export async function definirLimiteAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
+  const s = await exigirPermissao('financeiro.editar');
+  try {
+    const t = txt(f, 'limite').trim();
+    const limite = t ? lerReais(t) : null;
+    if (limite !== null && limite < 0) throw new ErroDominio('LIMITE_INVALIDO', 'O limite não pode ser negativo.');
+    await comEmpresa(contexto(s), (tx) => definirLimite(tx, txt(f, 'clienteId'), limite, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/financeiro/crediario');
+  return { ok: 'Limite salvo.' };
+}
+
+export async function receberParcelaAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
+  const s = await exigirPermissao('financeiro.editar');
+  try {
+    const data = txt(f, 'data') || hojeNoFuso();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ErroDominio('BAIXA_DATA', 'Data inválida.');
+    const r = await comEmpresa(contexto(s), (tx) => receberParcela(tx, txt(f, 'id'), {
+      valorTexto: txt(f, 'valor'), data, contaId: txt(f, 'conta'), cobrarEncargos: f.get('encargos') === 'sim',
+    }, { empresaId: s.empresaId }));
+    revalidatePath('/financeiro/crediario');
+    revalidatePath('/financeiro');
+    return { ok: `${r.quitado ? 'Parcela quitada' : 'Pagamento parcial registrado'}${r.encargos ? ` (com ${formatarReais(r.encargos)} de multa e juros)` : ''}.` };
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+}
+
+export async function configCrediarioAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
+  const s = await exigirPermissao('config.loja');
+  try {
+    const multa = txt(f, 'multa').trim() ? lerPercentual(txt(f, 'multa'), 'multa') : 0;
+    const juros = txt(f, 'juros').trim() ? lerPercentual(txt(f, 'juros'), 'juros') : 0;
+    if (multa > 200) throw new ErroDominio('MULTA_ALTA', 'A multa de atraso vai até 2% (Código de Defesa do Consumidor).');
+    if (juros > 1000) throw new ErroDominio('JUROS_ALTO', 'Juros até 10% ao mês.');
+    await comEmpresa(contexto(s), (tx) => salvarConfigCrediario(tx, { multaBps: multa, jurosMesBps: juros }));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/financeiro/crediario');
+  return { ok: 'Multa e juros salvos.' };
 }
