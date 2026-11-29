@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { enviarFotoAcao, removerFotoAcao, type EstadoFoto } from '@/lib/fotos/acoes.ts';
 import type { Foto } from '@/lib/fotos/dados.ts';
-import { LIMITE_FOTOS, medidaReduzida } from '@/lib/fotos/regras.ts';
+import { LIMITE_FOTOS, medidaReduzida, type AlvoFoto } from '@/lib/fotos/regras.ts';
 
 /** Reduz no navegador (lado maior 1600 px, JPEG): foto de celular de 4 MB vira ~300 KB. Também converte HEIC onde o navegador sabe abrir. */
 async function reduzir(arquivo: File): Promise<Blob> {
@@ -23,7 +23,16 @@ async function reduzir(arquivo: File): Promise<Blob> {
   }
 }
 
-export function Fotos({ itemId, fotos, podeEditar }: { itemId: string; fotos: Foto[]; podeEditar: boolean }) {
+const TEXTOS = {
+  aparelho: { vazio: 'Nenhuma foto. Fotografe o estado do aparelho: tela, laterais e marcas de uso.', alt: 'do aparelho', campo: 'nova-foto' },
+  os: { vazio: 'Nenhuma foto. Fotografe como o aparelho chegou: tela, laterais, marcas e o defeito.', alt: 'da OS', campo: 'nova-foto-os' },
+} as const;
+
+/** Fotos de um aparelho do estoque ou de uma OS (no celular, abre a câmera traseira). */
+export function Fotos({ itemId, fotos, podeEditar, alvo = 'aparelho', camera = false, titulo = true }: {
+  itemId: string; fotos: Foto[]; podeEditar: boolean; alvo?: AlvoFoto; camera?: boolean; titulo?: boolean;
+}) {
+  const t = TEXTOS[alvo];
   const [estado, acao, enviando] = useActionState<EstadoFoto, FormData>(enviarFotoAcao, {});
   const [preparando, setPreparando] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
@@ -40,6 +49,7 @@ export function Fotos({ itemId, fotos, podeEditar }: { itemId: string; fotos: Fo
     setPreparando(false);
     const form = new FormData();
     form.set('id', itemId);
+    form.set('alvo', alvo);
     form.set('foto', blob, 'foto.jpg');
     startTransition(() => acao(form));
   }
@@ -48,9 +58,9 @@ export function Fotos({ itemId, fotos, podeEditar }: { itemId: string; fotos: Fo
   const ocupado = enviando || preparando;
 
   return (
-    <section className="painel" aria-labelledby="t-fotos">
-      <h2 id="t-fotos">Fotos <span className="discreto numero">{fotos.length} de {LIMITE_FOTOS}</span></h2>
-      {fotos.length === 0 ? <p className="estado-vazio">Nenhuma foto. Fotografe o estado do aparelho: tela, laterais e marcas de uso.</p> : (
+    <section className="painel" aria-labelledby={`t-fotos-${alvo}`}>
+      <h2 id={`t-fotos-${alvo}`} className={titulo ? undefined : 'visualmente-oculto'}>Fotos <span className="discreto numero">{fotos.length} de {LIMITE_FOTOS}</span></h2>
+      {fotos.length === 0 ? <p className="estado-vazio">{t.vazio}</p> : (
         <ul className="grade-fotos">
           {fotos.map((f, i) => (
             <li key={f.id} className="foto">
@@ -58,13 +68,14 @@ export function Fotos({ itemId, fotos, podeEditar }: { itemId: string; fotos: Fo
                 <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir foto ${i + 1} em tamanho grande`}>
                   {/* link assinado e temporário: next/image não ajuda aqui */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={f.url} alt={`Foto ${i + 1} do aparelho`} loading="lazy" decoding="async" />
+                  <img src={f.url} alt={`Foto ${i + 1} ${t.alt}`} loading="lazy" decoding="async" />
                 </a>
               ) : <div className="foto-indisponivel">Foto indisponível agora</div>}
               <span className="discreto">{f.quando}{f.quem ? ` · ${f.quem}` : ''}</span>
               {podeEditar ? (
                 <form action={removerFotoAcao}>
                   <input type="hidden" name="id" value={itemId} />
+                  <input type="hidden" name="alvo" value={alvo} />
                   <input type="hidden" name="foto" value={f.id} />
                   <button type="submit" className="link-botao" aria-label={`Remover foto ${i + 1}`}>Remover</button>
                 </form>
@@ -75,10 +86,10 @@ export function Fotos({ itemId, fotos, podeEditar }: { itemId: string; fotos: Fo
       )}
       {podeEditar ? (
         <div className="campo">
-          <input id="nova-foto" ref={campo} type="file" accept="image/*" className="visualmente-oculto" disabled={cheio || ocupado}
+          <input id={t.campo} ref={campo} type="file" accept="image/*" {...(camera ? { capture: 'environment' as const } : {})} className="visualmente-oculto" disabled={cheio || ocupado}
             onChange={(e) => { void escolher(e.target.files); }} />
-          <label htmlFor="nova-foto" className={cheio || ocupado ? 'botao-neutro botao-pequeno desabilitado' : 'botao-neutro botao-pequeno'}>
-            {preparando ? 'Preparando a foto…' : enviando ? 'Enviando…' : 'Adicionar foto'}
+          <label htmlFor={t.campo} className={cheio || ocupado ? 'botao-neutro botao-pequeno desabilitado' : 'botao-neutro botao-pequeno'}>
+            {preparando ? 'Preparando a foto…' : enviando ? 'Enviando…' : camera ? 'Tirar foto' : 'Adicionar foto'}
           </label>
           {cheio ? <p className="ajuda">Limite de {LIMITE_FOTOS} fotos. Remova uma para adicionar outra.</p> : null}
           <p className={estado.erro ? 'erro' : 'ajuda'} role="status" aria-live="polite">{estado.erro ?? estado.ok ?? ''}</p>

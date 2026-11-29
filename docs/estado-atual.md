@@ -102,8 +102,8 @@ v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações)
 
 Feito: 3-1 (nova OS e comprovante), 3-2 (quadro), 3-3 (orçamento com
 aprovação pelo link) e 3-4 (entrega com pagamento, laudo e garantia; o
-pagamento vira uma venda ligada à OS). Também 3-4b (Pix do sinal com copia e cola). Próximo: 3-5
-(fotos da OS pelo celular); depois a etapa 3 vira v0.5.0.
+pagamento vira uma venda ligada à OS). Também 3-4b (Pix do sinal com copia e cola) e 3-5 (fotos da OS pelo
+celular com QR Code). Etapa 3 completa: vira v0.5.0.
 O CI guarda o artefato `telas` com a foto de cada tela nas três larguras:
 use para revisar o layout depois de mexer no CSS.
 

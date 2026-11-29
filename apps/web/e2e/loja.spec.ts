@@ -705,6 +705,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Salvar técnico e previsão' }).click();
     await expect(page.getByText('Técnico: Dona E2E')).toBeVisible();
     await semRolagemLateral(page);
+
+    // fotos da OS: na ficha e na página do celular (aberta pelo QR Code)
+    const urlFicha = page.url();
+    if (info.project.name !== 'celular') await expect(page.getByRole('img', { name: /QR Code para abrir as fotos/ })).toBeVisible();
+    await page.locator('#nova-foto-os').setInputFiles({ name: 'tela.png', mimeType: 'image/png', buffer: PNG_2X2 });
+    const fotoOs = page.getByRole('img', { name: 'Foto 1 da OS' });
+    await expect(fotoOs).toBeVisible();
+    await expect.poll(() => fotoOs.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+    await page.goto(`${urlFicha}/fotos`);
+    await expect(page.getByRole('heading', { name: 'Fotos da OS 000001' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Foto 1 da OS' })).toBeVisible();
+    await expect(page.getByText('Tirar foto')).toBeVisible();
+    await semRolagemLateral(page);
   });
 
   await test.step('entregar a OS: desconto, Pix e dinheiro, laudo e garantia; peça sai do estoque e venda no caixa', async () => {

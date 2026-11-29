@@ -13,7 +13,7 @@ import { assinarFotos, listarFotos } from '@/lib/fotos/dados.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
 import { AlterarPreco, DarBaixa, MudarSituacao } from './AcoesAparelho.tsx';
-import { Fotos } from './Fotos.tsx';
+import { Fotos } from '@/components/Fotos.tsx';
 
 export const metadata: Metadata = { title: 'Ficha do aparelho · GestorCell' };
 

@@ -47,6 +47,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   recebido (Pix ou dinheiro; entra no caixa) ou devolve com motivo (estorno no
   caixa). Na entrega, o sinal abate do total como pagamento já feito, sem
   entrar de novo no caixa (migração 0027).
+- Fotos da OS: na ficha, fotos de como o aparelho chegou (até 10, reduzidas
+  no navegador, guardadas no bucket privado e vistas por link temporário) e um
+  QR Code que abre no celular a página de fotos da OS, já com a câmera
+  traseira. As fotos tiradas no celular aparecem na ficha (migração 0028).
 
 ### Alterado
 
