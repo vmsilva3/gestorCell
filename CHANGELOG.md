@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.5.0] — Etapa 3: assistência
+
+PRs #44, #45 e #47 a #50 (e a revisão de layout, #46), todos com CI verde
+(tipos, testes, banco e ponta a ponta em celular, tablet e computador).
+Migrações 0023 a 0028 aplicadas na produção antes de cada merge.
+
 ### Adicionado
 
 - Assistência (menu Assistência): nova OS com cliente (busca ou cadastro
