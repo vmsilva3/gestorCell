@@ -840,7 +840,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await expect(page.getByRole('heading', { name: /^Resultado de / })).toBeVisible();
     await expect(page.getByText('Margem das vendas')).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Aluguel', exact: true })).toBeVisible();
+    await expect(page.getByRole('row', { name: /Aluguel.*Fixa/ })).toBeVisible();
     await expect(page.getByRole('rowheader', { name: /Até 30 dias/ })).toBeVisible();
     await semRolagemLateral(page);
     await page.getByRole('link', { name: '‹ Mês anterior' }).click();
