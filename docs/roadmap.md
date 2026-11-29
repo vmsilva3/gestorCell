@@ -75,7 +75,20 @@ Uma parte por PR:
 ## Etapa 4 — Financeiro e clientes
 
 Contas, maquininhas, crediário, “quanto sobrou”, pós-venda, aniversariantes,
-relatórios essenciais.
+relatórios essenciais. Uma parte por PR:
+
+- [x] **4-1 · Contas a pagar e a receber**: lista com resumo, conta única,
+  parcelada ou mensal, categoria fixa/variável, baixa parcial
+- [ ] **4-2 · Contas onde o dinheiro fica**: caixa, bancos e conta da
+  maquininha, com saldo e transferência; baixas e vendas caem numa conta
+- [ ] **4-3 · Crediário**: limite por cliente, parcelas, juros e multa,
+  lembrete de cobrança, baixa parcial
+- [ ] **4-4 · Quanto sobrou e fluxo de caixa**: DRE simples do mês e
+  previsão de 30/60/90 dias
+- [ ] **4-5 · Clientes**: cadastro e ficha 360º, pós-venda (7/15/30/90
+  dias) e aniversariantes
+- [ ] **4-6 · Relatórios essenciais**: vendas, lucro, estoque, OS,
+  crediário, com exportar e imprimir
 
 ## Etapa 5 — Fiscal, cotação e lançamento
 

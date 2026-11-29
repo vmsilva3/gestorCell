@@ -14,7 +14,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY['empresa', 'loja', 'perfil', 'usuario', 'pessoa', 'contador', 'entrada',
                            'item_serializado', 'lancamento', 'movimento_estoque', 'auditoria',
                            'marca', 'modelo', 'transicao_status', 'lista_opcao',
-                           'produto', 'produto_saldo', 'produto_movimento', 'erro_cliente', 'inventario', 'inventario_leitura', 'importacao_mapa', 'aparelho_foto', 'maquininha', 'caixa', 'caixa_movimento', 'venda', 'venda_item', 'venda_pagamento', 'venda_troca', 'venda_espera', 'os', 'os_historico', 'os_transicao', 'servico', 'os_orcamento_item', 'os_foto']
+                           'produto', 'produto_saldo', 'produto_movimento', 'erro_cliente', 'inventario', 'inventario_leitura', 'importacao_mapa', 'aparelho_foto', 'maquininha', 'caixa', 'caixa_movimento', 'venda', 'venda_item', 'venda_pagamento', 'venda_troca', 'venda_espera', 'os', 'os_historico', 'os_transicao', 'servico', 'os_orcamento_item', 'os_foto', 'lancamento_baixa']
   LOOP
     PERFORM teste_esperar_erro(format('SELECT 1 FROM %I LIMIT 1', t), 'permission denied');
   END LOOP;
@@ -38,5 +38,7 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT os_entrega_json(gen_random_uuid())$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT registrar_sinal_os(gen_random_uuid(), 1, 'pix')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT devolver_sinal_os(gen_random_uuid(), 'x')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT baixar_lancamento(gen_random_uuid(), 1, current_date, null)$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT cancelar_lancamento(gen_random_uuid())$q$, 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'

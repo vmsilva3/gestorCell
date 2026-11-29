@@ -5,6 +5,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Financeiro (menu Financeiro): contas a pagar e a receber com resumo
+  (vencido, vence hoje, próximos 7 dias, falta no mês), filtros e busca.
+  Conta nova única, parcelada (o valor é dividido) ou todo mês (aluguel,
+  sistema), com categoria do plano de contas simples (fixa ou variável). Baixa
+  total ou parcial com data (fica no histórico de baixas, que não se apaga);
+  conta lançada à mão sem baixa pode ser cancelada. As contas da entrada de
+  aparelhos e dos cartões das vendas aparecem aqui (migração 0029).
+
 ## [0.5.0] — Etapa 3: assistência
 
 PRs #44, #45 e #47 a #50 (e a revisão de layout, #46), todos com CI verde

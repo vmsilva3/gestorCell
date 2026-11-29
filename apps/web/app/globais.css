@@ -495,3 +495,14 @@ fieldset.campo > legend + * { margin-top: 0; }
 .qr-codigo { width: 180px; max-width: 100%; }
 .qr-codigo svg { width: 100%; height: auto; display: block; }
 @media (max-width: 767px) { .qr-fotos { display: none; } }
+
+/* Financeiro */
+.lista-contas { list-style: none; margin: 0; padding: 0; }
+.conta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 12px 0; border-top: 1px solid var(--vidro); }
+.conta-dados { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.conta-valores { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.conta-acoes { grid-column: 1 / -1; }
+.conta-acoes > summary { cursor: pointer; color: var(--verde-escuro); font-weight: 600; min-height: 36px; display: inline-flex; align-items: center; }
+.situacao-conta-vencido { background: #fbeae6; color: var(--alerta); }
+.situacao-conta-vence_hoje { background: #fff1e6; color: #8a3412; }
+.situacao-conta-pago { background: #e6f4ec; color: #166534; }

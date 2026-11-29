@@ -1,0 +1,83 @@
+import { garantirCentavos, lerReais, ratear, type Centavos } from './dinheiro.ts';
+import { ErroDominio } from './erros.ts';
+import type { DataISO } from './garantia.ts';
+
+/**
+ * Contas a pagar e a receber. Lançamento manual pode ser único, parcelado
+ * (o valor é dividido) ou recorrente (o mesmo valor todo mês). A baixa pode
+ * ser parcial; a conta fica paga quando a soma das baixas chega ao valor.
+ */
+export type TipoLancamento = 'pagar' | 'receber';
+export type Natureza = 'fixa' | 'variavel';
+
+export const ROTULO_TIPO_LANCAMENTO: Readonly<Record<TipoLancamento, string>> = { pagar: 'A pagar', receber: 'A receber' };
+export const ROTULO_NATUREZA: Readonly<Record<Natureza, string>> = { fixa: 'Fixa', variavel: 'Variável' };
+
+/** Sugestões do plano de contas simples (a loja pode digitar outra). */
+export const CATEGORIAS_SUGERIDAS: readonly { nome: string; natureza: Natureza; tipo: TipoLancamento }[] = [
+  { nome: 'Aluguel', natureza: 'fixa', tipo: 'pagar' },
+  { nome: 'Energia e água', natureza: 'fixa', tipo: 'pagar' },
+  { nome: 'Internet e telefone', natureza: 'fixa', tipo: 'pagar' },
+  { nome: 'Sistema e assinaturas', natureza: 'fixa', tipo: 'pagar' },
+  { nome: 'Salários e comissões', natureza: 'fixa', tipo: 'pagar' },
+  { nome: 'Contador', natureza: 'fixa', tipo: 'pagar' },
+  { nome: 'Impostos', natureza: 'variavel', tipo: 'pagar' },
+  { nome: 'Fornecedor', natureza: 'variavel', tipo: 'pagar' },
+  { nome: 'Peças da assistência', natureza: 'variavel', tipo: 'pagar' },
+  { nome: 'Marketing', natureza: 'variavel', tipo: 'pagar' },
+  { nome: 'Frete', natureza: 'variavel', tipo: 'pagar' },
+  { nome: 'Outras despesas', natureza: 'variavel', tipo: 'pagar' },
+  { nome: 'Venda a prazo', natureza: 'variavel', tipo: 'receber' },
+  { nome: 'Serviço a receber', natureza: 'variavel', tipo: 'receber' },
+  { nome: 'Outras receitas', natureza: 'variavel', tipo: 'receber' },
+];
+
+export const MAXIMO_PARCELAS_LANCAMENTO = 48;
+
+/** Mesmo dia em outro mês; no mês que não tem o dia (31, 30, 29), usa o último dia. */
+export function somarMeses(data: DataISO, meses: number): DataISO {
+  const [a, m, d] = data.split('-').map(Number) as [number, number, number];
+  const alvo = new Date(Date.UTC(a, m - 1 + meses, 1));
+  const ultimo = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
+  alvo.setUTCDate(Math.min(d, ultimo));
+  return alvo.toISOString().slice(0, 10);
+}
+
+export type Repeticao = { tipo: 'unica' } | { tipo: 'parcelas'; vezes: number } | { tipo: 'mensal'; vezes: number };
+
+export interface Ocorrencia { valor: Centavos; vencimento: DataISO; parcela: number; de: number }
+
+/** Lançamentos que um cadastro gera: o parcelado divide o valor; o mensal repete. */
+export function ocorrencias(valor: Centavos, primeiroVencimento: DataISO, r: Repeticao): Ocorrencia[] {
+  garantirCentavos(valor, 'valor');
+  if (valor <= 0) throw new ErroDominio('VALOR_INVALIDO', 'O valor precisa ser maior que zero.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(primeiroVencimento)) throw new ErroDominio('VENCIMENTO_INVALIDO', 'Informe o vencimento.');
+  if (r.tipo === 'unica') return [{ valor, vencimento: primeiroVencimento, parcela: 1, de: 1 }];
+  if (!Number.isInteger(r.vezes) || r.vezes < 2 || r.vezes > MAXIMO_PARCELAS_LANCAMENTO) {
+    throw new ErroDominio('VEZES_INVALIDAS', `Repita de 2 a ${MAXIMO_PARCELAS_LANCAMENTO} vezes.`);
+  }
+  const valores = r.tipo === 'parcelas' ? ratear(valor, Array.from({ length: r.vezes }, () => 1)) : Array.from({ length: r.vezes }, () => valor);
+  if (valores.some((v) => v <= 0)) throw new ErroDominio('VALOR_INVALIDO', 'Valor pequeno demais para tantas parcelas.');
+  return valores.map((v, i) => ({ valor: v, vencimento: somarMeses(primeiroVencimento, i), parcela: i + 1, de: r.vezes }));
+}
+
+export type SituacaoLancamento = 'pago' | 'cancelado' | 'vencido' | 'vence_hoje' | 'a_vencer';
+
+export const ROTULO_SITUACAO_LANCAMENTO: Readonly<Record<SituacaoLancamento, string>> = {
+  pago: 'Pago', cancelado: 'Cancelado', vencido: 'Vencido', vence_hoje: 'Vence hoje', a_vencer: 'A vencer',
+};
+
+export function situacaoLancamento(l: { vencimento: DataISO; pagoEm: DataISO | null; canceladoEm: string | null }, hoje: DataISO): SituacaoLancamento {
+  if (l.canceladoEm) return 'cancelado';
+  if (l.pagoEm) return 'pago';
+  if (l.vencimento < hoje) return 'vencido';
+  return l.vencimento === hoje ? 'vence_hoje' : 'a_vencer';
+}
+
+/** Valor de uma baixa: de 1 centavo até o que falta. */
+export function lerBaixa(texto: string, falta: Centavos): Centavos {
+  const v = texto.trim() === '' ? falta : lerReais(texto);
+  if (v <= 0) throw new ErroDominio('BAIXA_INVALIDA', 'O valor da baixa precisa ser maior que zero.');
+  if (v > falta) throw new ErroDominio('BAIXA_MAIOR', 'A baixa passa do que falta pagar nesta conta.');
+  return v;
+}

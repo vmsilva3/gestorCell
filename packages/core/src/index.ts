@@ -17,3 +17,4 @@ export * from './os.ts';
 export * from './orcamento.ts';
 export * from './entrega.ts';
 export * from './pix.ts';
+export * from './financeiro.ts';
