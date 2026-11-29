@@ -19,3 +19,4 @@ export * from './entrega.ts';
 export * from './pix.ts';
 export * from './financeiro.ts';
 export * from './crediario.ts';
+export * from './resultado.ts';
