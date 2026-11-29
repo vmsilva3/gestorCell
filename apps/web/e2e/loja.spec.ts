@@ -847,6 +847,39 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('link', { name: 'Próximo mês ›' })).toBeVisible();
   });
 
+  await test.step('clientes: ficha 360º, aniversário, aniversariantes, pós-venda e cadastro', async () => {
+    await page.goto('/clientes');
+    await pronta(page);
+    await semRolagemLateral(page);
+    await page.getByRole('link', { name: 'Maria Souza' }).click();
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Maria Souza', level: 1 })).toBeVisible();
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Total gasto' })).not.toContainText('R$ 0,00');
+    await expect(page.getByRole('region', { name: 'Garantias ativas' }).getByText(/iPhone 13 128 GB Meia-noite/)).toBeVisible();
+    const hojeDiaMes = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(new Date());
+    await page.getByLabel('Aniversário').fill(hojeDiaMes);
+    await page.getByLabel('E-mail (opcional)').fill('maria@exemplo.com');
+    await page.getByRole('button', { name: 'Salvar cliente' }).click();
+    await expect(page.getByText('Cliente salvo.')).toBeVisible();
+    await semRolagemLateral(page);
+
+    await page.goto('/clientes?ver=aniversariantes&periodo=dia');
+    await pronta(page);
+    await expect(page.getByRole('link', { name: 'Maria Souza' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Dar parabéns' }).first()).toHaveAttribute('href', /wa\.me\/55\d+\?text=.*anivers/);
+    await page.getByRole('link', { name: 'Pós-venda' }).click();
+    await expect(page.getByRole('heading', { name: 'Pós-venda de hoje' })).toBeVisible();
+
+    await page.goto('/clientes/novo');
+    await pronta(page);
+    await page.getByLabel('Nome').fill('João Teste');
+    await page.getByLabel('WhatsApp').fill('(11) 91234-5678');
+    await page.getByRole('button', { name: 'Cadastrar cliente' }).click();
+    await expect(page.getByText('Cliente cadastrado.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'João Teste' })).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
@@ -856,7 +889,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

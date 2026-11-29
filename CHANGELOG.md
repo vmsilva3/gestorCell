@@ -36,6 +36,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   por categoria e troca de mês; só para quem vê custo e lucro. Fluxo de caixa
   previsto: saldo de hoje nas contas e o que vence a receber e a pagar em 30,
   60 e 90 dias, com as vencidas em aberto à parte.
+- Clientes (menu Clientes): lista com busca (nome, WhatsApp, CPF), total gasto,
+  última compra e quem deve no crediário; cadastro com só nome e WhatsApp
+  obrigatórios (mais PF/PJ com CPF/CNPJ, e-mail, aniversário com ou sem ano,
+  endereço, origem e observação); ficha 360º com total gasto, compras,
+  aparelhos comprados, OS, crediário e garantias ativas (da venda e do
+  reparo). Pós-venda: quem comprou há 7, 15, 30 e 90 dias, com mensagem pronta
+  para cada momento no WhatsApp. Aniversariantes do dia, da semana e do mês,
+  com o total já gasto e o botão "Dar parabéns" (migração 0032).
 
 ## [0.5.0] — Etapa 3: assistência
 
@@ -91,6 +99,9 @@ Migrações 0023 a 0028 aplicadas na produção antes de cada merge.
   traseira. As fotos tiradas no celular aparecem na ficha (migração 0028).
 
 ### Alterado
+
+- No celular e no tablet, as telas fora da barra de baixo (Clientes,
+  Financeiro, Configurações) ficam numa linha no topo que rola de lado.
 
 - Telas de acesso (entrar, criar conta, senha): fundo com ondas nas cores da
   loja e cartão com sombra; na tela de entrada, a marca no topo, botão de olho

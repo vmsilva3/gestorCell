@@ -20,3 +20,4 @@ export * from './pix.ts';
 export * from './financeiro.ts';
 export * from './crediario.ts';
 export * from './resultado.ts';
+export * from './clientes.ts';
