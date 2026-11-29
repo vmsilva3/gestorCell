@@ -487,3 +487,5 @@ fieldset.campo > legend + * { margin-top: 0; }
 .lista-servicos .linha-acao > input[name='preco'] { flex: 0 1 140px; }
 .item-servico { border-top: 1px solid var(--vidro); padding: 10px 0; }
 .item-servico.inativo input { color: var(--discreto); }
+/* rótulos escondidos (position: absolute) dos cartões ficam presos na rolagem do quadro */
+.quadro-os, .cartao-os, .filtros-rolaveis, .tabela-rolavel { position: relative; }
