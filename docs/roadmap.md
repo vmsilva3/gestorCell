@@ -83,7 +83,7 @@ relatórios essenciais. Uma parte por PR:
   maquininha, com saldo e transferência; baixas e vendas caem numa conta
 - [x] **4-3 · Crediário**: limite por cliente, parcelas, juros e multa,
   lembrete de cobrança, baixa parcial
-- [ ] **4-4 · Quanto sobrou e fluxo de caixa**: DRE simples do mês e
+- [x] **4-4 · Quanto sobrou e fluxo de caixa**: DRE simples do mês e
   previsão de 30/60/90 dias
 - [ ] **4-5 · Clientes**: cadastro e ficha 360º, pós-venda (7/15/30/90
   dias) e aniversariantes

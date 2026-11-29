@@ -30,6 +30,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   são dispensados), botão "Cobrar no WhatsApp" com a mensagem pronta e
   limites por cliente (limite, devendo, disponível). Cancelar a venda cancela
   as parcelas, se nenhuma foi paga (migração 0031).
+- Quanto sobrou (Financeiro › Quanto sobrou): resultado do mês (vendas −
+  custo do que foi vendido − taxas de cartão = margem; − despesas fixas e
+  variáveis + outras receitas = quanto sobrou, com a porcentagem), despesas
+  por categoria e troca de mês; só para quem vê custo e lucro. Fluxo de caixa
+  previsto: saldo de hoje nas contas e o que vence a receber e a pagar em 30,
+  60 e 90 dias, com as vencidas em aberto à parte.
 
 ## [0.5.0] — Etapa 3: assistência
 

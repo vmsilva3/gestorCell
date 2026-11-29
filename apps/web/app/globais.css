@@ -510,3 +510,5 @@ fieldset.campo > legend + * { margin-top: 0; }
 .cartao-link:hover { outline: 1px solid var(--linha); }
 .cliente-crediario { border-top: 1px solid var(--linha); padding-top: 12px; margin-top: 12px; }
 .cliente-crediario .cabeca-linha { flex-wrap: wrap; gap: 8px; }
+.dre .subtotal { border-top: 1px solid var(--linha); padding-top: 8px; font-weight: 600; }
+.dre .subtotal dt { color: var(--grafite); }

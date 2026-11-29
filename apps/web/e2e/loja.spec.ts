@@ -834,6 +834,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('quanto sobrou: resultado do mês e fluxo de caixa previsto', async () => {
+    await page.goto('/financeiro');
+    await page.getByRole('link', { name: 'Quanto sobrou' }).click();
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: /^Resultado de / })).toBeVisible();
+    await expect(page.getByText('Margem das vendas')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Aluguel.*Fixa/ })).toBeVisible();
+    await expect(page.getByRole('rowheader', { name: /Até 30 dias/ })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('link', { name: '‹ Mês anterior' }).click();
+    await expect(page.getByRole('link', { name: 'Próximo mês ›' })).toBeVisible();
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
@@ -843,7 +856,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);
