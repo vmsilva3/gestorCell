@@ -40,6 +40,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   conserto é entregue sem cobrar. O comprovante vira comprovante de entrega,
   com laudo e termo de garantia do reparo (também no link do cliente). A
   venda de uma OS não se cancela (migração 0026).
+- Pix do sinal: em Configurações, chave Pix da loja (nome e cidade) e
+  percentual do sinal. Com sinal configurado, o link do orçamento mostra o
+  valor do sinal, a chave e o Pix copia e cola com o valor (padrão do Banco
+  Central, sem integração bancária). Na ficha da OS, a loja registra o sinal
+  recebido (Pix ou dinheiro; entra no caixa) ou devolve com motivo (estorno no
+  caixa). Na entrega, o sinal abate do total como pagamento já feito, sem
+  entrar de novo no caixa (migração 0027).
 
 ### Alterado
 

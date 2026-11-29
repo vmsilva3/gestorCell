@@ -16,12 +16,12 @@ function centavos(t: string): number | null {
 }
 
 /** Entrega da OS: cobra o orçamento (se houver), laudo e garantia do reparo. */
-export function Entregar({ osId, cobrar, total, maquininhas, garantiaPadrao, caixaAberto, podeVender }: {
-  osId: string; cobrar: boolean; total: number; maquininhas: MaquininhaEntrega[]; garantiaPadrao: number; caixaAberto: boolean; podeVender: boolean;
+export function Entregar({ osId, cobrar, total, sinal = 0, maquininhas, garantiaPadrao, caixaAberto, podeVender }: {
+  osId: string; cobrar: boolean; total: number; sinal?: number; maquininhas: MaquininhaEntrega[]; garantiaPadrao: number; caixaAberto: boolean; podeVender: boolean;
 }) {
   const padrao = maquininhas.find((m) => m.padrao) ?? maquininhas[0];
   const [desconto, setDesconto] = useState('');
-  const [pgs, setPgs] = useState<Pg[]>([{ forma: 'pix', valor: reais(total), maquininhaId: padrao?.id ?? '', parcelas: '1' }]);
+  const [pgs, setPgs] = useState<Pg[]>(total - sinal > 0 ? [{ forma: 'pix', valor: reais(total - sinal), maquininhaId: padrao?.id ?? '', parcelas: '1' }] : []);
   const [laudo, setLaudo] = useState('');
   const [garantia, setGarantia] = useState(String(cobrar ? garantiaPadrao : 0));
   const [erro, setErro] = useState('');
@@ -29,7 +29,7 @@ export function Entregar({ osId, cobrar, total, maquininhas, garantiaPadrao, cai
   const [enviando, iniciar] = useTransition();
 
   const d = centavos(desconto);
-  const aPagar = total - (d ?? 0);
+  const aPagar = total - (d ?? 0) - sinal;
   const pago = pgs.reduce((a, p) => a + (centavos(p.valor) ?? 0), 0);
   const falta = aPagar - pago;
 
@@ -62,6 +62,7 @@ export function Entregar({ osId, cobrar, total, maquininhas, garantiaPadrao, cai
           <dl className="linhas-resumo">
             <div><dt>Orçamento</dt><dd className="numero">{formatarReais(total)}</dd></div>
             {d ? <div><dt>Desconto</dt><dd className="numero">− {formatarReais(d)}</dd></div> : null}
+            {sinal ? <div><dt>Sinal já pago</dt><dd className="numero">− {formatarReais(sinal)}</dd></div> : null}
             <div className="total"><dt>A pagar</dt><dd className="numero">{formatarReais(Math.max(0, aPagar))}</dd></div>
           </dl>
           <div className="grade-campos">
@@ -101,7 +102,7 @@ export function Entregar({ osId, cobrar, total, maquininhas, garantiaPadrao, cai
                     </div>
                   ) : null}
                 </div>
-                {pgs.length > 1 ? <button type="button" className="link-botao" onClick={() => setPgs((x) => x.filter((_, i) => i !== n))}>Tirar pagamento</button> : null}
+                {pgs.length > 1 || sinal > 0 ? <button type="button" className="link-botao" onClick={() => setPgs((x) => x.filter((_, i) => i !== n))}>Tirar pagamento</button> : null}
               </li>
             ))}
           </ul>

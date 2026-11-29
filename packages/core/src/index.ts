@@ -16,3 +16,4 @@ export * from './troca.ts';
 export * from './os.ts';
 export * from './orcamento.ts';
 export * from './entrega.ts';
+export * from './pix.ts';

@@ -862,4 +862,66 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '32. sinal da OS: entra no caixa, só um, devolve com estorno, abate na entrega sem entrar de novo no caixa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cli uuid;
+  v_os uuid;
+  v_cx uuid;
+  v_r jsonb;
+  v_corpo jsonb;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente sinal', true) RETURNING id INTO v_cli;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'iPhone 12')
+  RETURNING id INTO v_os;
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_sinal_os(%L, 1000, 'pix')$q$, v_os), 'SINAL_SEM_ORCAMENTO');
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
+  VALUES (empresa_atual(), v_os, 'servico', 'Troca de bateria', 1, 30000);
+  PERFORM enviar_orcamento(v_os, 30000);
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_sinal_os(%L, 9000, 'pix')$q$, v_os), 'CAIXA_FECHADO');
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_sinal_os(%L, 30001, 'pix')$q$, v_os), 'SINAL_INVALIDO');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_sinal_os(%L, 9000, 'credito')$q$, v_os), 'SINAL_INVALIDO');
+  PERFORM registrar_sinal_os(v_os, 9000, 'pix');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_sinal_os(%L, 9000, 'pix')$q$, v_os), 'SINAL_JA_REGISTRADO');
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = v_os AND tipo = 'sinal' AND forma = 'pix' AND valor = 9000) THEN RAISE EXCEPTION 'sinal fora do caixa'; END IF;
+  -- devolver e registrar de novo (em dinheiro)
+  PERFORM teste_esperar_erro(format($q$SELECT devolver_sinal_os(%L, '  ')$q$, v_os), 'MOTIVO_OBRIGATORIO');
+  PERFORM devolver_sinal_os(v_os, 'Cliente desistiu');
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = v_os AND tipo = 'estorno' AND valor = 9000) THEN RAISE EXCEPTION 'devolução sem estorno'; END IF;
+  IF (SELECT sinal_valor FROM os WHERE id = v_os) IS NOT NULL THEN RAISE EXCEPTION 'sinal não saiu da OS'; END IF;
+  PERFORM registrar_sinal_os(v_os, 10000, 'dinheiro');
+  PERFORM teste_esperar_erro(format($q$UPDATE os SET sinal_valor = 1 WHERE id = %L$q$, v_os), 'permission denied');
+  -- o link mostra o sinal e o Pix da loja (com percentual configurado)
+  UPDATE empresa SET pix_chave = '+5511987654321', sinal_bps = 3000;
+  UPDATE os SET acompanhar_token = repeat('s', 40) WHERE id = v_os;
+  PERFORM set_config('app.empresa_id', '', true);
+  v_r := os_publica(repeat('s', 40));
+  PERFORM set_config('app.empresa_id', current_setting('teste.emp_a', true), true);
+  IF (v_r #>> '{sinal,valor}')::bigint <> 10000 OR (v_r #>> '{pix,chave}') <> '+5511987654321' THEN RAISE EXCEPTION 'link sem sinal ou Pix: %', v_r; END IF;
+  -- entrega: o sinal abate e não entra de novo no caixa
+  PERFORM decidir_orcamento(v_os, 'aprovado', 30000, null);
+  PERFORM mudar_status_os(v_os, 'pronto', null);
+  v_corpo := jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 30000, 'desconto', 0, 'total', 30000,
+    'itens', jsonb_build_array(jsonb_build_object('descricao', 'Troca de bateria', 'quantidade', 1, 'preco_unitario', 30000, 'desconto', 0, 'total', 30000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 30000)));
+  PERFORM teste_esperar_erro(format($q$SELECT entregar_os(%L, %L, null, 90)$q$, v_os, v_corpo), 'ENTREGA_SINAL_DIVERGENTE');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, jsonb_set(v_corpo, '{pagamentos}',
+    '[{"forma": "sinal", "valor": 10000}, {"forma": "pix", "valor": 20000}]'::jsonb)), 'PRODUTO_NAO_ENCONTRADO');
+  v_corpo := jsonb_set(v_corpo, '{pagamentos}', '[{"forma": "sinal", "valor": 10000}, {"forma": "pix", "valor": 20000}]'::jsonb);
+  v_r := entregar_os(v_os, v_corpo, null, 90);
+  IF (SELECT count(*) FROM caixa_movimento WHERE origem_id = (v_r ->> 'venda_id')::uuid) <> 1
+     OR NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND forma = 'pix' AND valor = 20000) THEN
+    RAISE EXCEPTION 'sinal entrou de novo no caixa na entrega';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM venda_pagamento WHERE venda_id = (v_r ->> 'venda_id')::uuid AND forma = 'sinal' AND valor = 10000) THEN
+    RAISE EXCEPTION 'sinal fora dos pagamentos da venda';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT devolver_sinal_os(%L, 'x')$q$, v_os), 'SINAL_INEXISTENTE');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

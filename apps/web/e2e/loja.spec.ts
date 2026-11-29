@@ -607,6 +607,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('orçamento: serviço da tabela e peça do estoque, enviar e o cliente aprova pelo link', async () => {
+    await page.goto('/configuracoes');
+    await pronta(page);
+    await page.getByLabel('Chave Pix da loja').fill('+55 11 98765-4321');
+    await page.getByLabel('Cidade no Pix').fill('São Paulo');
+    await page.getByLabel('Sinal do orçamento (%)').fill('30');
+    await page.getByRole('button', { name: 'Salvar Pix e sinal' }).click();
+    await expect(page.getByText('Pix e sinal salvos.')).toBeVisible();
+
     await page.goto('/assistencia');
     await pronta(page);
     await page.getByRole('link', { name: 'Serviços e preços' }).click();
@@ -647,6 +655,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await aba.goto(linkCliente!);
     await expect(aba.getByRole('heading', { name: 'Orçamento do conserto' })).toBeVisible();
     await expect(aba.getByText('R$ 290,00')).toBeVisible();
+    await expect(aba.getByText('R$ 87,00')).toBeVisible();
+    await expect(aba.getByLabel('Pix copia e cola')).toHaveValue(/^000201.*br\.gov\.bcb\.pix.*\+5511987654321.*540587\.00.*6304[0-9A-F]{4}$/);
     await semRolagemLateral(aba);
     await aba.getByRole('button', { name: 'Aprovar orçamento' }).click();
     // a página recarrega com a decisão gravada (o aviso de sucesso dá lugar à data da aprovação)
@@ -660,6 +670,12 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Cliente aprovou o orçamento pelo link')).toBeVisible();
     await expect(orcamento.getByText(/^Aprovado/)).toBeVisible();
     await expect(orcamento.getByRole('button', { name: 'Incluir no orçamento' })).toHaveCount(0);
+
+    const sinal = page.getByRole('region', { name: 'Sinal' });
+    await expect(sinal.getByLabel('Sinal recebido (R$)')).toHaveValue('87,00');
+    await sinal.getByRole('button', { name: 'Registrar sinal' }).click();
+    await expect(sinal.getByText('Sinal recebido: R$ 87,00')).toBeVisible();
+    await expect(page.getByText('Sinal recebido: R$ 87,00 (Pix)')).toBeVisible();
   });
 
   await test.step('quadro da assistência: mover no quadro, mudar situação com nota, anotar, técnico e previsão', async () => {
@@ -697,8 +713,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     const entregar = page.getByRole('region', { name: 'Entregar ao cliente' });
     await expect(entregar.getByText('R$ 290,00').first()).toBeVisible();
+    await expect(entregar.getByText('Sinal já pago')).toBeVisible();
     await entregar.getByLabel('Desconto (R$)').fill('10');
-    await entregar.getByLabel('Valor (R$)').fill('200');
+    await entregar.getByLabel('Valor (R$)').fill('100');
     await entregar.getByRole('button', { name: 'Dividir em outra forma' }).click();
     await expect(entregar.getByLabel('Forma 2')).toHaveValue('dinheiro');
     await expect(entregar.getByText('Pagamento fechado.')).toBeVisible();

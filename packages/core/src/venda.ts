@@ -17,7 +17,7 @@ export interface ItemVendaInformado {
 export type DescontoInformado = { tipo: 'valor'; valor: Centavos } | { tipo: 'percentual'; bps: PontosBase };
 
 /** Forma de pagamento na venda: as do caixa e a troca (aparelho do cliente entra como parte do pagamento). */
-export type FormaVenda = FormaPagamento | 'troca';
+export type FormaVenda = FormaPagamento | 'troca' | 'sinal';
 
 export interface PagamentoInformado {
   forma: FormaVenda;
@@ -149,5 +149,5 @@ export function vendaFechada(v: VendaCalculada): boolean {
 }
 
 export const ROTULO_FORMA_VENDA: Readonly<Record<FormaVenda, string>> = {
-  dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito', troca: 'Troca',
+  dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito', troca: 'Troca', sinal: 'Sinal (pago antes)',
 };
