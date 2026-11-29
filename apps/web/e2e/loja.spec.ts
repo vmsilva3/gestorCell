@@ -18,7 +18,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Nome da loja').fill('Loja E2E');
     await page.getByLabel('Seu nome').fill('Dona E2E');
     await page.getByLabel('E-mail').fill(dono);
-    await page.getByLabel('Senha').fill(SENHA);
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA);
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
   });

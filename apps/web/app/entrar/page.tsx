@@ -13,13 +13,14 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   if (await lerAuthId()) redirect(destino);
   return (
     <main className="cartao-entrada">
-      <h1>Entrar no GestorCell</h1>
+      <div className="marca-acesso" aria-hidden="true"><span className="logo">G</span><span>GestorCell</span></div>
+      <h1>Entrar</h1>
       <p className="discreto">Use o e-mail e a senha do seu acesso à loja.</p>
       {aviso === 'link' ? (
         <p className="aviso" role="status">O link expirou ou já foi usado. Entre com seu e-mail e senha.</p>
       ) : null}
       <FormularioEntrar volta={destino} />
-      <p className="rodape-formulario"><Link href="/esqueci-senha">Esqueci minha senha</Link></p>
+      <div className="separador" />
       <p className="rodape-formulario">Ainda não usa o GestorCell? <Link href="/criar-conta">Criar conta da loja</Link></p>
     </main>
   );

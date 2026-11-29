@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { CampoSenha } from '@/components/CampoSenha.tsx';
 import { entrar, type EstadoEntrar } from '@/lib/auth/acoes.ts';
 
 export function FormularioEntrar({ volta }: { volta: string }) {
@@ -13,8 +14,9 @@ export function FormularioEntrar({ volta }: { volta: string }) {
         defaultValue={estado.email ?? ''} aria-invalid={estado.erro ? true : undefined}
         aria-describedby={estado.erro ? 'erro-entrar' : undefined} />
       <label htmlFor="senha">Senha</label>
-      <input id="senha" name="senha" type="password" autoComplete="current-password" required
+      <CampoSenha id="senha" name="senha" autoComplete="current-password" required
         aria-invalid={estado.erro ? true : undefined} aria-describedby={estado.erro ? 'erro-entrar' : undefined} />
+      <p className="esqueci-senha"><a href="/esqueci-senha">Esqueci minha senha</a></p>
       {estado.erro ? (
         <p id="erro-entrar" className="erro" role="alert">{estado.erro}</p>
       ) : null}
