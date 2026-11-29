@@ -5,6 +5,7 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { listarContas, resumoContas, type FiltroContas } from '@/lib/financeiro/dados.ts';
 import { AcoesConta } from './AcoesConta.tsx';
+import { contaPadraoDaBaixa, listarContasFinanceiras } from '@/lib/financeiro/contas.ts';
 
 export const metadata: Metadata = { title: 'Financeiro · GestorCell' };
 
@@ -18,7 +19,10 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const filtro: FiltroContas = (FILTROS.map((f) => f[0]) as string[]).includes(q.filtro ?? '') ? (q.filtro as FiltroContas) : 'abertas';
   const busca = (q.busca ?? '').slice(0, 80);
   const hoje = hojeNoFuso();
-  const [contas, resumo] = await comEmpresa(contexto(s), async (tx) => [await listarContas(tx, tipo, filtro, hoje, busca), await resumoContas(tx, tipo, hoje)] as const);
+  const [contas, resumo, contasDinheiro, contaPadrao] = await comEmpresa(contexto(s), async (tx) => [
+    await listarContas(tx, tipo, filtro, hoje, busca), await resumoContas(tx, tipo, hoje), await listarContasFinanceiras(tx, true), await contaPadraoDaBaixa(tx),
+  ] as const);
+  const opcoesConta = contasDinheiro.map((c) => ({ id: c.id, nome: c.nome }));
   const podeEditar = pode(s.permissoes, 'financeiro.editar');
   const url = (m: Record<string, string>) => `/financeiro?${new URLSearchParams({ tipo, filtro, ...(busca ? { busca } : {}), ...m })}`;
   const verbo = tipo === 'pagar' ? 'pagar' : 'receber';
@@ -29,7 +33,10 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
           <h1>Financeiro</h1>
           <p className="discreto">Contas a pagar e a receber da loja. As de entrada e de cartão entram sozinhas.</p>
         </div>
-        {podeEditar ? <Link href={`/financeiro/nova?tipo=${tipo}`} className="botao-principal botao-pequeno">Nova conta {tipo === 'pagar' ? 'a pagar' : 'a receber'}</Link> : null}
+        <div className="acoes-cabecalho">
+          <Link href="/financeiro/contas" className="botao-neutro botao-pequeno">Contas e saldos</Link>
+          {podeEditar ? <Link href={`/financeiro/nova?tipo=${tipo}`} className="botao-principal botao-pequeno">Nova conta {tipo === 'pagar' ? 'a pagar' : 'a receber'}</Link> : null}
+        </div>
       </header>
       {q.criada ? <p className="aviso-ok" role="status">Conta lançada.</p> : null}
       <nav className="abas-estoque" aria-label="Pagar ou receber">
@@ -76,7 +83,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
                     <span className={`situacao situacao-conta-${sit}`}>{ROTULO_SITUACAO_LANCAMENTO[sit]}</span>
                   </div>
                   {podeEditar && !c.pagoEm && !c.canceladoEm ? (
-                    <AcoesConta id={c.id} descricao={c.descricao} falta={falta} hoje={hoje} verbo={verbo} podeCancelar={c.origem === 'manual' && c.valorPago === 0} />
+                    <AcoesConta id={c.id} descricao={c.descricao} falta={falta} hoje={hoje} verbo={verbo} podeCancelar={c.origem === 'manual' && c.valorPago === 0}
+                      contas={opcoesConta} contaPadrao={contaPadrao ?? opcoesConta[0]?.id ?? ''} />
                   ) : null}
                 </li>
               );

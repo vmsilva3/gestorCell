@@ -983,4 +983,49 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '35. contas do dinheiro: contas iniciais, saldo pelo extrato, transferência, baixa na conta e fechamento do caixa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_caixa_conta uuid := (SELECT conta_dinheiro_id FROM empresa);
+  v_banco uuid := (SELECT conta_pix_id FROM empresa);
+  v_nova uuid;
+  v_l uuid;
+  v_cx uuid;
+BEGIN
+  IF v_caixa_conta IS NULL OR v_banco IS NULL OR (SELECT count(*) FROM conta_financeira) < 2 THEN RAISE EXCEPTION 'empresa sem contas iniciais'; END IF;
+  v_nova := criar_conta_financeira('Banco do bairro', 'banco', 10000);
+  PERFORM teste_esperar_erro($q$SELECT criar_conta_financeira('banco do bairro', 'banco', 0)$q$, 'CONTA_DUPLICADA');
+  PERFORM transferir_entre_contas(v_nova, v_caixa_conta, 3000, v_hoje, 'troco');
+  PERFORM teste_esperar_erro(format($q$SELECT transferir_entre_contas(%L, %L, 100, %L, null)$q$, v_nova, v_nova, v_hoje), 'TRANSFERENCIA_MESMA_CONTA');
+  IF (SELECT sum(valor) FROM conta_movimento WHERE conta_id = v_nova) <> 7000 THEN RAISE EXCEPTION 'saldo da conta nova errado'; END IF;
+  -- baixa: receber entra, pagar sai
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem) VALUES (empresa_atual(), 'receber', 'Cartão a receber', 5000, v_hoje, 'manual')
+  RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT baixar_lancamento(%L, 2000, %L, null, %L)$q$, v_l, v_hoje, gen_random_uuid()), 'CONTA_NAO_ENCONTRADA');
+  PERFORM baixar_lancamento(v_l, 2000, v_hoje, null, v_banco);
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem) VALUES (empresa_atual(), 'pagar', 'Internet', 1500, v_hoje, 'manual')
+  RETURNING id INTO v_l;
+  PERFORM baixar_lancamento(v_l, 1500, v_hoje, null, v_banco);
+  IF (SELECT sum(valor) FROM conta_movimento WHERE conta_id = v_banco AND origem = 'baixa') <> 500 THEN RAISE EXCEPTION 'baixas na conta erradas'; END IF;
+  -- fechamento: Pix conferido e dinheiro do dia
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor, descricao) VALUES
+    (empresa_atual(), v_cx, 'abertura', 'dinheiro', 10000, 'troco'),
+    (empresa_atual(), v_cx, 'venda', 'dinheiro', 5000, 'venda'),
+    (empresa_atual(), v_cx, 'sangria', 'dinheiro', 2000, 'depósito'),
+    (empresa_atual(), v_cx, 'venda', 'pix', 3000, 'venda');
+  UPDATE caixa SET status = 'fechado', fechado_em = now(), esperado = '{"dinheiro": 13000, "pix": 3000, "debito": 0, "credito": 0}',
+                   contado = '{"dinheiro": 13000, "pix": 3000, "debito": 0, "credito": 0}', diferenca = 0 WHERE id = v_cx;
+  IF (SELECT valor FROM conta_movimento WHERE origem_id = v_cx AND conta_id = v_caixa_conta) <> 5000 THEN RAISE EXCEPTION 'dinheiro do dia errado'; END IF;
+  IF (SELECT valor FROM conta_movimento WHERE origem_id = v_cx AND conta_id = v_banco) <> 3000 THEN RAISE EXCEPTION 'Pix do dia errado'; END IF;
+  PERFORM teste_esperar_erro($q$UPDATE conta_movimento SET valor = 1$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$INSERT INTO conta_movimento (empresa_id, conta_id, origem, valor, descricao, data)
+    VALUES (empresa_atual(), (SELECT conta_pix_id FROM empresa), 'caixa', 1, 'x', current_date)$q$, 'permission denied');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

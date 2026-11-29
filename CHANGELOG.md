@@ -14,6 +14,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   total ou parcial com data (fica no histórico de baixas, que não se apaga);
   conta lançada à mão sem baixa pode ser cancelada. As contas da entrada de
   aparelhos e dos cartões das vendas aparecem aqui (migração 0029).
+- Contas e saldos (Financeiro › Contas e saldos): contas onde o dinheiro fica
+  (caixa/cofre, bancos, conta da maquininha), com saldo pelo extrato, conta
+  nova com o saldo de hoje e transferência entre contas. Toda loja começa com
+  "Caixa da loja" e "Conta bancária". Pagar ou receber uma conta pede a conta
+  de onde saiu ou para onde entrou o dinheiro. No fechamento do caixa, o Pix
+  conferido vai para a conta do Pix e o dinheiro do dia (contado − troco −
+  suprimentos + sangrias) para a conta do dinheiro (migração 0030).
 
 ## [0.5.0] — Etapa 3: assistência
 

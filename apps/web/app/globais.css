@@ -506,3 +506,5 @@ fieldset.campo > legend + * { margin-top: 0; }
 .situacao-conta-vencido { background: #fbeae6; color: var(--alerta); }
 .situacao-conta-vence_hoje { background: #fff1e6; color: #8a3412; }
 .situacao-conta-pago { background: #e6f4ec; color: #166534; }
+.cartao-link { text-decoration: none; color: inherit; }
+.cartao-link:hover { outline: 1px solid var(--linha); }
