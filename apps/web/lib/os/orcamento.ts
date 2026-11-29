@@ -74,7 +74,7 @@ export async function lerOrcamento(tx: Transacao, osId: string): Promise<Orcamen
     select i.id, i.tipo, i.descricao, i.quantidade, i.preco_unitario::int as "precoUnitario",
            case when i.produto_id is null then null
                 else coalesce((select sum(quantidade) from produto_saldo s where s.produto_id = i.produto_id), 0)::int end as saldo
-      from os_item i where i.os_id = ${osId} order by i.criado_em, i.id`;
+      from os_orcamento_item i where i.os_id = ${osId} order by i.criado_em, i.id`;
   return {
     itens: [...itens],
     total: totalOrcamento(itens),
@@ -114,14 +114,14 @@ export async function incluirItem(tx: Transacao, osId: string, n: ItemNovo, q: Q
   }
   const [os] = await tx`select 1 from os where id = ${osId}`;
   if (!os) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
-  await tx`insert into os_item (empresa_id, os_id, tipo, servico_id, produto_id, descricao, quantidade, preco_unitario)
+  await tx`insert into os_orcamento_item (empresa_id, os_id, tipo, servico_id, produto_id, descricao, quantidade, preco_unitario)
            values (${q.empresaId}, ${osId}, ${n.tipo}, ${servicoId}, ${produtoId}, ${descricao}, ${n.item.quantidade}, ${n.item.precoUnitario})`;
 }
 
 export async function removerItem(tx: Transacao, osId: string, itemId: string): Promise<void> {
   conferirId(osId);
   conferirId(itemId, 'ITEM_NAO_ENCONTRADO', 'Item não encontrado.');
-  const r = await tx`delete from os_item where id = ${itemId} and os_id = ${osId}`;
+  const r = await tx`delete from os_orcamento_item where id = ${itemId} and os_id = ${osId}`;
   if (r.count === 0) throw new ErroDominio('ITEM_NAO_ENCONTRADO', 'Item não encontrado.');
 }
 

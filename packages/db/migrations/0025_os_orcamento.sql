@@ -24,7 +24,7 @@ ALTER TABLE os
   ADD CONSTRAINT os_orcamento_decisao CHECK (orcamento_aprovado_em IS NULL OR orcamento_recusado_em IS NULL),
   ADD CONSTRAINT os_orcamento_enviado CHECK ((orcamento_aprovado_em IS NULL AND orcamento_recusado_em IS NULL) OR orcamento_enviado_em IS NOT NULL);
 
-CREATE TABLE os_item (
+CREATE TABLE os_orcamento_item (
   id              uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   empresa_id      uuid NOT NULL REFERENCES empresa (id),
   os_id           uuid NOT NULL,
@@ -44,14 +44,14 @@ CREATE TABLE os_item (
   CHECK (tipo <> 'peca' OR (produto_id IS NOT NULL AND servico_id IS NULL)),
   CHECK (tipo <> 'servico' OR produto_id IS NULL)
 );
-CREATE INDEX os_item_os ON os_item (empresa_id, os_id, criado_em);
-CREATE INDEX os_item_servico ON os_item (empresa_id, servico_id) WHERE servico_id IS NOT NULL;
-CREATE INDEX os_item_produto ON os_item (empresa_id, produto_id) WHERE produto_id IS NOT NULL;
-CREATE INDEX os_item_criado_por ON os_item (empresa_id, criado_por);
+CREATE INDEX os_orcamento_item_os ON os_orcamento_item (empresa_id, os_id, criado_em);
+CREATE INDEX os_orcamento_item_servico ON os_orcamento_item (empresa_id, servico_id) WHERE servico_id IS NOT NULL;
+CREATE INDEX os_orcamento_item_produto ON os_orcamento_item (empresa_id, produto_id) WHERE produto_id IS NOT NULL;
+CREATE INDEX os_orcamento_item_criado_por ON os_orcamento_item (empresa_id, criado_por);
 
 -- Itens só mudam com a OS em "Orçamento": enviado ao cliente, o que ele vê
 -- não muda por baixo; para mexer, a loja volta a OS para Orçamento.
-CREATE FUNCTION os_item_conferir_os() RETURNS trigger
+CREATE FUNCTION os_orcamento_item_conferir_os() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   v_status text;
@@ -63,15 +63,15 @@ BEGIN
     RAISE EXCEPTION 'ORCAMENTO_FECHADO: o orçamento só muda com a OS em Orçamento; volte a OS para Orçamento para mexer nos itens'
       USING ERRCODE = '23514';
   END IF;
-  IF TG_OP = 'INSERT' AND (SELECT count(*) FROM os_item WHERE empresa_id = v_emp AND os_id = v_os) >= 30 THEN
+  IF TG_OP = 'INSERT' AND (SELECT count(*) FROM os_orcamento_item WHERE empresa_id = v_emp AND os_id = v_os) >= 30 THEN
     RAISE EXCEPTION 'ORCAMENTO_ITENS_DEMAIS: no máximo 30 itens por orçamento' USING ERRCODE = '23514';
   END IF;
   RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
 END
 $$;
-REVOKE ALL ON FUNCTION os_item_conferir_os() FROM PUBLIC;
-CREATE TRIGGER os_item_so_em_orcamento BEFORE INSERT OR UPDATE OR DELETE ON os_item
-  FOR EACH ROW EXECUTE FUNCTION os_item_conferir_os();
+REVOKE ALL ON FUNCTION os_orcamento_item_conferir_os() FROM PUBLIC;
+CREATE TRIGGER os_orcamento_item_so_em_orcamento BEFORE INSERT OR UPDATE OR DELETE ON os_orcamento_item
+  FOR EACH ROW EXECUTE FUNCTION os_orcamento_item_conferir_os();
 
 -- Ao voltar para Orçamento (a loja vai revisar), o envio anterior deixa de
 -- valer; a recusa do cliente fica registrada. Sair de "Aguardando aprovação"
@@ -98,7 +98,7 @@ CREATE TRIGGER os_orcamento_situacao BEFORE UPDATE OF status ON os FOR EACH ROW 
 DO $$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['servico', 'os_item'] LOOP
+  FOREACH t IN ARRAY ARRAY['servico', 'os_orcamento_item'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY %I ON %I USING (empresa_id = empresa_atual()) WITH CHECK (empresa_id = empresa_atual())',
@@ -107,11 +107,11 @@ BEGIN
 END
 $$;
 
-GRANT SELECT ON servico, os_item TO gestorcell_app;
+GRANT SELECT ON servico, os_orcamento_item TO gestorcell_app;
 GRANT INSERT (empresa_id, nome, preco) ON servico TO gestorcell_app;
 GRANT UPDATE (nome, preco, ativo) ON servico TO gestorcell_app;
-GRANT INSERT (empresa_id, os_id, tipo, servico_id, produto_id, descricao, quantidade, preco_unitario) ON os_item TO gestorcell_app;
-GRANT DELETE ON os_item TO gestorcell_app;
+GRANT INSERT (empresa_id, os_id, tipo, servico_id, produto_id, descricao, quantidade, preco_unitario) ON os_orcamento_item TO gestorcell_app;
+GRANT DELETE ON os_orcamento_item TO gestorcell_app;
 GRANT UPDATE (orcamento_total, orcamento_enviado_em, orcamento_aprovado_em, orcamento_recusado_em) ON os TO gestorcell_app;
 
 -- Orçamento em JSON (ficha, comprovante e link do cliente).
@@ -120,7 +120,7 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
   SELECT jsonb_build_object(
     'itens', coalesce((SELECT jsonb_agg(jsonb_build_object('descricao', i.descricao, 'tipo', i.tipo, 'quantidade', i.quantidade,
                                 'preco_unitario', i.preco_unitario, 'total', i.preco_unitario * i.quantidade) ORDER BY i.criado_em, i.id)
-                       FROM os_item i WHERE i.empresa_id = o.empresa_id AND i.os_id = o.id), '[]'::jsonb),
+                       FROM os_orcamento_item i WHERE i.empresa_id = o.empresa_id AND i.os_id = o.id), '[]'::jsonb),
     'total', o.orcamento_total,
     'enviado_em', to_char(o.orcamento_enviado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'),
     'aprovado_em', to_char(o.orcamento_aprovado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'),
@@ -145,7 +145,7 @@ BEGIN
   IF v_status <> 'orcamento' THEN
     RAISE EXCEPTION 'ORCAMENTO_FECHADO: só dá para enviar com a OS em Orçamento' USING ERRCODE = '23514';
   END IF;
-  SELECT count(*), coalesce(sum(preco_unitario * quantidade), 0) INTO v_n, v_soma FROM os_item WHERE os_id = p_os;
+  SELECT count(*), coalesce(sum(preco_unitario * quantidade), 0) INTO v_n, v_soma FROM os_orcamento_item WHERE os_id = p_os;
   IF v_n = 0 THEN
     RAISE EXCEPTION 'ORCAMENTO_VAZIO: inclua pelo menos um serviço ou peça antes de enviar' USING ERRCODE = '23514';
   END IF;

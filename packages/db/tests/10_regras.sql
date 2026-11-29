@@ -746,19 +746,19 @@ BEGIN
   PERFORM teste_esperar_erro($q$INSERT INTO servico (empresa_id, nome) VALUES (empresa_atual(), 'troca de tela')$q$, 'servico_nome');
   INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Tela Moto G84', 'peca', 18000) RETURNING id INTO v_peca;
   PERFORM teste_esperar_erro(format($q$SELECT enviar_orcamento(%L, 0)$q$, v_os), 'ORCAMENTO_VAZIO');
-  INSERT INTO os_item (empresa_id, os_id, tipo, servico_id, descricao, quantidade, preco_unitario)
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, servico_id, descricao, quantidade, preco_unitario)
   VALUES (empresa_atual(), v_os, 'servico', v_serv, 'Troca de tela', 1, 15000);
-  INSERT INTO os_item (empresa_id, os_id, tipo, produto_id, descricao, quantidade, preco_unitario)
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, produto_id, descricao, quantidade, preco_unitario)
   VALUES (empresa_atual(), v_os, 'peca', v_peca, 'Tela Moto G84', 2, 9000);
-  PERFORM teste_esperar_erro(format($q$INSERT INTO os_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
-    VALUES (empresa_atual(), %L, 'peca', 'Peça solta', 1, 100)$q$, v_os), 'os_item_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
+    VALUES (empresa_atual(), %L, 'peca', 'Peça solta', 1, 100)$q$, v_os), 'os_orcamento_item_check');
   PERFORM teste_esperar_erro(format($q$SELECT enviar_orcamento(%L, 1)$q$, v_os), 'ORCAMENTO_TOTAL_DIVERGENTE');
   PERFORM enviar_orcamento(v_os, 33000);
   IF (SELECT status FROM os WHERE id = v_os) <> 'aguardando_aprovacao' OR (SELECT orcamento_total FROM os WHERE id = v_os) <> 33000 THEN
     RAISE EXCEPTION 'envio não mudou a OS';
   END IF;
   -- enviado: itens travados
-  PERFORM teste_esperar_erro(format($q$DELETE FROM os_item WHERE os_id = %L$q$, v_os), 'ORCAMENTO_FECHADO');
+  PERFORM teste_esperar_erro(format($q$DELETE FROM os_orcamento_item WHERE os_id = %L$q$, v_os), 'ORCAMENTO_FECHADO');
   -- link do cliente mostra o orçamento; recusa sem empresa ligada
   UPDATE os SET acompanhar_token = repeat('o', 40) WHERE id = v_os;
   PERFORM set_config('app.empresa_id', '', true);
@@ -777,16 +777,16 @@ BEGIN
   END IF;
   PERFORM teste_esperar_erro(format($q$SELECT decidir_orcamento(%L, 'aprovado', 33000, null)$q$, v_os), 'ORCAMENTO_SEM_ENVIO');
   -- revisa (tira a peça), reenvia e a loja registra a aprovação do balcão
-  DELETE FROM os_item WHERE os_id = v_os AND tipo = 'peca';
+  DELETE FROM os_orcamento_item WHERE os_id = v_os AND tipo = 'peca';
   PERFORM enviar_orcamento(v_os, 15000);
   IF (SELECT orcamento_recusado_em FROM os WHERE id = v_os) IS NOT NULL THEN RAISE EXCEPTION 'reenvio manteve a recusa'; END IF;
   PERFORM decidir_orcamento(v_os, 'aprovado', 15000, 'Aprovou por telefone');
   IF (SELECT status FROM os WHERE id = v_os) <> 'em_reparo' OR (SELECT orcamento_aprovado_em FROM os WHERE id = v_os) IS NULL THEN
     RAISE EXCEPTION 'aprovação não foi para Em reparo';
   END IF;
-  PERFORM teste_esperar_erro(format($q$INSERT INTO os_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
+  PERFORM teste_esperar_erro(format($q$INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
     VALUES (empresa_atual(), %L, 'servico', 'Extra', 1, 100)$q$, v_os), 'ORCAMENTO_FECHADO');
-  PERFORM teste_esperar_erro(format($q$UPDATE os_item SET preco_unitario = 1 WHERE os_id = %L$q$, v_os), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$UPDATE os_orcamento_item SET preco_unitario = 1 WHERE os_id = %L$q$, v_os), 'permission denied');
 END $$;
 ROLLBACK;
 
