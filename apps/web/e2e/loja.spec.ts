@@ -777,6 +777,23 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: 'A receber' }).click();
     await expect(page.getByText(/Crédito 3x/).first()).toBeVisible();
     await semRolagemLateral(page);
+
+    // contas onde o dinheiro fica: transferência e extrato (a baixa saiu da conta bancária)
+    await page.getByRole('link', { name: 'Contas e saldos' }).click();
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Contas e saldos' })).toBeVisible();
+    await expect(page.getByLabel('De', { exact: true })).toHaveValue(/.+/);
+    await page.getByLabel('Valor (R$)').fill('100');
+    await page.getByRole('button', { name: 'Transferir' }).click();
+    await expect(page.getByText('Transferência registrada.')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.locator('.lista-contas').getByRole('link', { name: 'Conta bancária' }).click();
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Conta bancária' })).toBeVisible();
+    await expect(page.getByText('Transferência de Caixa da loja')).toBeVisible();
+    await expect(page.getByRole('cell', { name: /Aluguel da loja \(1\/12\)/ })).toBeVisible();
+    await expect(page.getByText('-R$ 500,00')).toBeVisible();
+    await semRolagemLateral(page);
   });
 
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
@@ -788,7 +805,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

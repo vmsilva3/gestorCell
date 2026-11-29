@@ -7,8 +7,9 @@ import { baixarContaAcao, cancelarContaAcao, type EstadoConta } from '@/lib/fina
 const reais = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 
 /** Baixa (total ou parcial) e cancelamento de uma conta da lista. */
-export function AcoesConta({ id, descricao, falta, hoje, verbo, podeCancelar }: {
+export function AcoesConta({ id, descricao, falta, hoje, verbo, podeCancelar, contas, contaPadrao }: {
   id: string; descricao: string; falta: number; hoje: string; verbo: 'pagar' | 'receber'; podeCancelar: boolean;
+  contas: { id: string; nome: string }[]; contaPadrao: string;
 }) {
   const [b, baixar, baixando] = useActionState<EstadoConta, FormData>(baixarContaAcao, {});
   const [c, cancelar, cancelando] = useActionState<EstadoConta, FormData>(cancelarContaAcao, {});
@@ -22,6 +23,12 @@ export function AcoesConta({ id, descricao, falta, hoje, verbo, podeCancelar }: 
             <label htmlFor={`baixa-valor-${id}`}>Valor {verbo === 'pagar' ? 'pago' : 'recebido'} (R$)</label>
             <input id={`baixa-valor-${id}`} name="valor" inputMode="decimal" defaultValue={reais(falta)} />
             <p className="ajuda">Menos que o total fica como baixa parcial.</p>
+          </div>
+          <div className="campo">
+            <label htmlFor={`baixa-conta-${id}`}>{verbo === 'pagar' ? 'Saiu de' : 'Entrou em'}</label>
+            <select id={`baixa-conta-${id}`} name="conta" defaultValue={contaPadrao}>
+              {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
           </div>
           <div className="campo">
             <label htmlFor={`baixa-data-${id}`}>Data</label>

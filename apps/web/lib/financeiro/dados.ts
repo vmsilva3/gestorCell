@@ -78,8 +78,9 @@ export async function faltaDaConta(tx: Transacao, id: string): Promise<Centavos>
   return l.falta;
 }
 
-export async function baixarConta(tx: Transacao, id: string, valor: Centavos, data: string, obs: string): Promise<boolean> {
-  const [r] = await tx<{ r: { quitado: boolean } }[]>`select baixar_lancamento(${id}, ${valor}, ${data}::date, ${obs || null}) as r`;
+export async function baixarConta(tx: Transacao, id: string, valor: Centavos, data: string, obs: string, contaId: string): Promise<boolean> {
+  if (!UUID.test(contaId)) throw new ErroDominio('CONTA_NAO_ENCONTRADA', 'Escolha a conta do dinheiro.');
+  const [r] = await tx<{ r: { quitado: boolean } }[]>`select baixar_lancamento(${id}, ${valor}, ${data}::date, ${obs || null}, ${contaId}::uuid) as r`;
   return Boolean(r?.r.quitado);
 }
 

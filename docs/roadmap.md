@@ -79,7 +79,7 @@ relatórios essenciais. Uma parte por PR:
 
 - [x] **4-1 · Contas a pagar e a receber**: lista com resumo, conta única,
   parcelada ou mensal, categoria fixa/variável, baixa parcial
-- [ ] **4-2 · Contas onde o dinheiro fica**: caixa, bancos e conta da
+- [x] **4-2 · Contas onde o dinheiro fica**: caixa, bancos e conta da
   maquininha, com saldo e transferência; baixas e vendas caem numa conta
 - [ ] **4-3 · Crediário**: limite por cliente, parcelas, juros e multa,
   lembrete de cobrança, baixa parcial
