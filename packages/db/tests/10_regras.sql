@@ -790,4 +790,76 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '31. entrega da OS: venda com os itens do orçamento, peça sai do estoque, caixa, garantia; só pela entrega; venda da OS não cancela'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cli uuid;
+  v_os uuid;
+  v_os2 uuid;
+  v_peca uuid;
+  v_cx uuid;
+  v_r jsonb;
+  v_corpo jsonb;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente entrega', true) RETURNING id INTO v_cli;
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Conector USB-C', 'peca', 4000) RETURNING id INTO v_peca;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_peca, 'entrada', 2, 1500);
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'Galaxy A54')
+  RETURNING id INTO v_os;
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
+  VALUES (empresa_atual(), v_os, 'servico', 'Troca de conector', 1, 8000);
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, produto_id, descricao, quantidade, preco_unitario)
+  VALUES (empresa_atual(), v_os, 'peca', v_peca, 'Conector USB-C', 1, 4000);
+  PERFORM enviar_orcamento(v_os, 12000);
+  PERFORM decidir_orcamento(v_os, 'aprovado', 12000, null);
+  -- ainda em reparo: não entrega
+  PERFORM teste_esperar_erro(format($q$SELECT entregar_os(%L, null, null, 90)$q$, v_os), 'OS_NAO_PRONTA');
+  PERFORM mudar_status_os(v_os, 'pronto', null);
+  -- pronta com valor: precisa de pagamento
+  PERFORM teste_esperar_erro(format($q$SELECT entregar_os(%L, null, null, 90)$q$, v_os), 'ENTREGA_SEM_PAGAMENTO');
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_corpo := jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 12000, 'desconto', 1000, 'total', 11000,
+    'itens', jsonb_build_array(
+      jsonb_build_object('descricao', 'Troca de conector', 'quantidade', 1, 'preco_unitario', 8000, 'desconto', 667, 'total', 7333, 'garantia_fim', '2030-01-01'),
+      jsonb_build_object('produto_id', v_peca, 'quantidade', 1, 'preco_unitario', 4000, 'desconto', 333, 'total', 3667, 'garantia_fim', '2030-01-01')),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 11000)));
+  -- preço diferente do orçamento é recusado
+  PERFORM teste_esperar_erro(format($q$SELECT entregar_os(%L, %L, null, 90)$q$, v_os,
+    jsonb_set(v_corpo, '{itens,0,preco_unitario}', '7000')), 'ENTREGA_ITENS_DIVERGENTES');
+  -- linha de serviço fora da entrega não passa na venda comum
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, v_corpo), 'PRODUTO_NAO_ENCONTRADO');
+  -- a aplicação ligando as marcas sozinha não fatura serviço nem entrega
+  PERFORM set_config('gestorcell.faturando_os', 'on', true);
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_venda(%L)$q$, v_corpo), 'PRODUTO_NAO_ENCONTRADO');
+  PERFORM set_config('gestorcell.faturando_os', '', true);
+  v_r := entregar_os(v_os, v_corpo, 'Conector trocado e testado', 90);
+  IF (SELECT status FROM os WHERE id = v_os) <> 'entregue' OR (SELECT venda_id FROM os WHERE id = v_os) IS DISTINCT FROM (v_r ->> 'venda_id')::uuid THEN
+    RAISE EXCEPTION 'OS não ficou entregue com a venda: %', v_r;
+  END IF;
+  IF (SELECT garantia_reparo_fim FROM os WHERE id = v_os) <> (now() AT TIME ZONE 'America/Sao_Paulo')::date + 90 THEN RAISE EXCEPTION 'garantia do reparo errada'; END IF;
+  IF (SELECT quantidade FROM produto_saldo WHERE produto_id = v_peca) <> 1 THEN RAISE EXCEPTION 'peça não saiu do estoque'; END IF;
+  IF (SELECT cliente_id FROM venda WHERE id = (v_r ->> 'venda_id')::uuid) <> v_cli THEN RAISE EXCEPTION 'venda sem o cliente da OS'; END IF;
+  IF (SELECT custo FROM venda WHERE id = (v_r ->> 'venda_id')::uuid) <> 1500 THEN RAISE EXCEPTION 'custo da venda da OS errado'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE origem_id = (v_r ->> 'venda_id')::uuid AND valor = 11000) THEN RAISE EXCEPTION 'entrega fora do caixa'; END IF;
+  IF (SELECT nota FROM os_historico WHERE os_id = v_os AND status_para = 'entregue') NOT LIKE 'Entregue ao cliente · VD %' THEN RAISE EXCEPTION 'entrega fora do histórico'; END IF;
+  IF (os_entrega_json(v_os) ->> 'laudo') <> 'Conector trocado e testado' THEN RAISE EXCEPTION 'laudo fora do json'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT entregar_os(%L, null, null, 90)$q$, v_os), 'OS_NAO_PRONTA');
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_venda(%L, 'teste')$q$, v_r ->> 'venda_id'), 'VENDA_DA_OS');
+  PERFORM teste_esperar_erro(format($q$UPDATE os SET entregue_em = now() WHERE id = %L$q$, v_os), 'permission denied');
+  -- sem conserto: entrega sem cobrar e sem garantia
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'Moto E22')
+  RETURNING id INTO v_os2;
+  PERFORM mudar_status_os(v_os2, 'sem_conserto', 'Placa sem reparo');
+  PERFORM teste_esperar_erro(format($q$SELECT entregar_os(%L, %L, null, 0)$q$, v_os2, v_corpo), 'OS_SEM_COBRANCA');
+  v_r := entregar_os(v_os2, null, 'Placa em curto, sem reparo', 90);
+  IF (SELECT status FROM os WHERE id = v_os2) <> 'entregue' OR (SELECT garantia_reparo_fim FROM os WHERE id = v_os2) IS NOT NULL
+     OR (v_r ->> 'venda_id') IS NOT NULL THEN
+    RAISE EXCEPTION 'sem conserto entregue errado: %', v_r;
+  END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

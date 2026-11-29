@@ -31,6 +31,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   ou por telefone. Aprovado vai para Em reparo; recusado volta para Orçamento.
   Enviado, o orçamento não muda por baixo: para mexer, a OS volta para
   Orçamento (migração 0025).
+- Entrega da OS: na OS Pronta, "Entregar ao cliente" cobra o orçamento com
+  desconto (dentro do limite do perfil) e uma ou mais formas de pagamento
+  (dinheiro, Pix, débito, crédito parcelado pela maquininha), grava laudo e
+  garantia do reparo (padrão em Configurações) e marca a OS como entregue. O
+  pagamento vira uma venda ligada à OS: entra no caixa, cartão vai para
+  contas a receber, as peças saem do estoque e aparece em Vendas. OS Sem
+  conserto é entregue sem cobrar. O comprovante vira comprovante de entrega,
+  com laudo e termo de garantia do reparo (também no link do cliente). A
+  venda de uma OS não se cancela (migração 0026).
 
 ### Alterado
 

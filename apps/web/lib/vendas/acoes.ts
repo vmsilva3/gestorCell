@@ -78,7 +78,11 @@ export async function salvarConfigVendaAcao(_a: EstadoConfigVenda, form: FormDat
         produto: dias(form.get('garantiaProduto'), 'acessórios'),
       },
     };
-    await comEmpresa(contexto(s), (tx) => salvarConfigVenda(tx, config, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+    const reparo = dias(form.get('garantiaReparo'), 'reparo (assistência)');
+    await comEmpresa(contexto(s), async (tx) => {
+      await salvarConfigVenda(tx, config, { empresaId: s.empresaId, usuarioId: s.usuarioId });
+      await tx`update empresa set garantia_reparo_dias = ${reparo}`;
+    });
   } catch (e) {
     return { erro: mensagem(e) };
   }

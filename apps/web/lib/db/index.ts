@@ -2,7 +2,7 @@ import 'server-only';
 import { criarAcesso, type Acesso } from './acesso.ts';
 import { criarCliente } from './conexao.ts';
 
-export type { ContextoBanco, EmpresaCriada, NovaEmpresa, OrcamentoPublico, OsPublica, ReciboPublico, SessaoBanco, Transacao } from './acesso.ts';
+export type { ContextoBanco, EmpresaCriada, EntregaPublica, NovaEmpresa, OrcamentoPublico, OsPublica, ReciboPublico, SessaoBanco, Transacao } from './acesso.ts';
 export { ErroBancoInesperado } from './erros.ts';
 
 // Uma conexão compartilhada por processo, criada no primeiro uso. A URL é a do
