@@ -54,3 +54,13 @@ test('cabeçalho comum de planilha é reconhecido sozinho', () => {
   assert.equal(m.prontos[0]!.descricao, 'iPhone 13');
   assert.equal(m.prontos[0]!.valor, 50000);
 });
+
+test('parcela só com o número (sem o total) vai na descrição e a linha passa', () => {
+  const r = conferirCrediario([linha({ descricao: 'iPhone 15 Pro (Lacrado)', parcela: '8' }), linha({ origem: 3, descricao: 'iPhone 15 Pro (Lacrado)', parcela: '9', vencimento: '10/01/2027' })], HOJE);
+  assert.deepEqual(r.problemas, []);
+  assert.equal(r.prontos[0]!.descricao, 'iPhone 15 Pro (Lacrado) · parcela 8');
+  assert.equal(r.prontos[0]!.parcela, null);
+  assert.equal(r.prontos[0]!.parcelas, null);
+  const com = conferirCrediario([linha({ parcela: '2/5' })], HOJE).prontos[0]!;
+  assert.deepEqual([com.parcela, com.parcelas, com.descricao], [2, 5, 'Crediário do sistema anterior']);
+});
