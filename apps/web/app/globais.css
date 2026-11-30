@@ -653,3 +653,7 @@ a, button, input, select, textarea, label, summary { -webkit-tap-highlight-color
 .esqueleto-linha { height: 16px; width: min(420px, 85%); }
 .esqueleto-bloco { height: 120px; }
 @keyframes esqueleto-brilho { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Telas de acesso: cartão no meio da tela (no alto e no celular, vertical e horizontal) */
+body:has(> .cartao-entrada) { display: flex; flex-direction: column; padding-block: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); }
+body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, calc(100% - 32px)); }
