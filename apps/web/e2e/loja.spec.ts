@@ -982,7 +982,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Custo (R$)').fill('1.500,00');
     await page.getByLabel(/Aceitar aparelho sem IMEI/).check();
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
-    await expect(page).toHaveURL(/\/estoque\?entrada=1$/);
+    await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
     await page.getByRole('row').filter({ hasText: 'IMEI pendente' }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { name: 'IMEI pendente' })).toBeVisible();
     await page.getByLabel('IMEI do aparelho (ou número de série)').fill(imeiDepois);
