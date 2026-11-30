@@ -34,7 +34,7 @@ function lerDados(bruto: unknown): DadosFormulario | null {
     tipo: texto(o.tipo, 10), fornecedorId: texto(o.fornecedorId, 40), fornecedorNovo: texto(o.fornecedorNovo, 160),
     data: texto(o.data, 10), moeda: texto(o.moeda, 3), cotacao: texto(o.cotacao, 10), custosExtras: texto(o.custosExtras, 20),
     margem: texto(o.margem, 6), statusInicial: texto(o.statusInicial, 12), pagamento: texto(o.pagamento, 10),
-    vencimento: texto(o.vencimento, 10), observacao: texto(o.observacao, 500), itens,
+    vencimento: texto(o.vencimento, 10), observacao: texto(o.observacao, 500), imeiPendente: texto(o.imeiPendente, 3), itens,
   };
 }
 

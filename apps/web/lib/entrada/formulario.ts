@@ -29,6 +29,8 @@ export interface DadosFormulario {
   pagamento: string;
   vencimento: string;
   observacao: string;
+  /** 'sim': aceita aparelho sem IMEI nem série (IMEI pendente, informado na venda). */
+  imeiPendente?: string;
   itens: LinhaFormulario[];
 }
 
@@ -176,6 +178,7 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
       ...(cotacao4 !== null ? { cotacao4 } : {}),
       custosExtras,
       ...(margemAlvo !== null ? { margemAlvo } : {}),
+      aceitarSemIdentificacao: d.imeiPendente === 'sim',
       itens,
     });
   } catch (e) {

@@ -6,6 +6,7 @@ import {
   type ChaveChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
 import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
+import { informarImeiAcao } from '@/lib/aparelho/acoes.ts';
 import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
 import type { ClienteNaVenda, ItemParaVenda } from '@/lib/vendas/dados.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
@@ -96,8 +97,31 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
     return () => { vale = false; clearTimeout(h); };
   }, [buscaCliente]);
 
+  // Aparelho com IMEI pendente: pede o IMEI (bipado ou digitado) antes de pôr na venda.
+  const [pedirImei, setPedirImei] = useState<ItemParaVenda | null>(null);
+  const [imeiTexto, setImeiTexto] = useState('');
+  const [erroImei, setErroImei] = useState('');
+  const [salvandoImei, iniciarImei] = useTransition();
+  function confirmarImei() {
+    const item = pedirImei;
+    if (!item) return;
+    const t = imeiTexto.trim();
+    const pareceImei = /^[\d\s.-]{14,}$/.test(t);
+    iniciarImei(async () => {
+      const r = await informarImeiAcao(item.id, pareceImei ? t : '', pareceImei ? '' : t);
+      if (!r.ok) { setErroImei(r.erro); return; }
+      setPedirImei(null); setImeiTexto(''); setErroImei('');
+      adicionar({ ...item, pendente: false, detalhe: (item.detalhe ?? '').replace('IMEI pendente', r.detalhe) });
+    });
+  }
+
   function adicionar(i: ItemParaVenda) {
     setErro('');
+    if (i.tipo === 'aparelho' && i.pendente) {
+      setPedirImei(i); setImeiTexto(''); setErroImei(''); setResultados(null);
+      setAviso(`${i.descricao} está com IMEI pendente: informe o IMEI para vender.`);
+      return;
+    }
     const chave = `${i.tipo}:${i.id}`;
     const existe = linhas.find((l) => l.chave === chave);
     if (existe) {
@@ -247,6 +271,22 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
               onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void buscarEnter(); } }} />
           </div>
           <p className="ajuda" role="status" aria-live="polite">{aviso}</p>
+          {pedirImei ? (
+            <div className="aviso pedir-imei" role="group" aria-label="Informar o IMEI">
+              <p className="forte">{pedirImei.descricao}: IMEI pendente</p>
+              <div className="campo">
+                <label htmlFor="imei-pendente">IMEI do aparelho (ou número de série)</label>
+                <input id="imei-pendente" value={imeiTexto} autoFocus inputMode="text" autoComplete="off" className="numero"
+                  onChange={(e) => setImeiTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmarImei(); } }}
+                  placeholder="Bipe a caixa ou digite *#06# no aparelho" />
+              </div>
+              {erroImei ? <p className="erro" role="alert">{erroImei}</p> : null}
+              <div className="linha-acao">
+                <button type="button" className="botao-principal botao-pequeno" disabled={salvandoImei || !imeiTexto.trim()} onClick={confirmarImei}>{salvandoImei ? 'Salvando…' : 'Salvar IMEI e adicionar'}</button>
+                <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setPedirImei(null); setAviso(''); }}>Cancelar</button>
+              </div>
+            </div>
+          ) : null}
           {resultados !== null ? (
             resultados.length === 0 ? <p className="estado-vazio">Nada à venda com esse texto.</p> : (
               <ul className="resultados-pdv">

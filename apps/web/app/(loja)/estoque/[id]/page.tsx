@@ -12,7 +12,7 @@ import { armazemSupabase } from '@/lib/fotos/armazem.ts';
 import { assinarFotos, listarFotos } from '@/lib/fotos/dados.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
-import { AlterarPreco, DarBaixa, MudarSituacao } from './AcoesAparelho.tsx';
+import { AlterarPreco, DarBaixa, InformarImei, MudarSituacao } from './AcoesAparelho.tsx';
 import { Fotos } from '@/components/Fotos.tsx';
 
 export const metadata: Metadata = { title: 'Ficha do aparelho · GestorCell' };
@@ -68,6 +68,7 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
         <span className="discreto">{detalhes}</span>
         {f.status === 'baixado' && f.motivoBaixa ? <span className="discreto">Motivo da baixa: {f.motivoBaixa}</span> : null}
       </section>
+      {!f.imei1 && !f.serial && f.status !== 'vendido' && f.status !== 'baixado' && (pode(s.permissoes, 'estoque.editar') || pode(s.permissoes, 'venda.criar')) ? <InformarImei id={f.id} /> : null}
 
       <div className="colunas">
         <section className="painel painel-largo" aria-labelledby="t-historico">

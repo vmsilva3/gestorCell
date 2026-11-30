@@ -27,6 +27,12 @@ export interface EntradaInformada {
   custosExtras: Centavos;
   /** Margem-alvo para sugerir preço quando o item não tem preço informado. */
   margemAlvo?: PontosBase;
+  /**
+   * Aceita aparelho sem IMEI nem número de série ("IMEI pendente"): entra no
+   * estoque, mas só pode ser vendido depois de informar o IMEI (o banco trava).
+   * Para quem migra de planilha ou caderno sem os IMEIs anotados.
+   */
+  aceitarSemIdentificacao?: boolean;
   itens: readonly ItemEntradaInformado[];
 }
 
@@ -113,8 +119,8 @@ export function calcularEntrada(entrada: EntradaInformada): EntradaCalculada {
     }
     const temIdentificador = ids.imei1 !== null || ids.serial !== null;
     const informouAlgum = Boolean(item.imei1?.trim() || item.serial?.trim());
-    if (!temIdentificador && !informouAlgum) {
-      problemas.push({ linha, campo: 'imei1', codigo: 'SEM_IDENTIFICADOR', mensagem: 'Informe o IMEI ou o número de série.' });
+    if (!temIdentificador && !informouAlgum && !entrada.aceitarSemIdentificacao) {
+      problemas.push({ linha, campo: 'imei1', codigo: 'SEM_IDENTIFICADOR', mensagem: 'Informe o IMEI ou o número de série, ou marque "Aceitar aparelho sem IMEI".' });
     }
     if (ids.imei1 !== null && ids.imei1 === ids.imei2) {
       problemas.push({ linha, campo: 'imei2', codigo: 'IMEI_REPETIDO', mensagem: 'O IMEI 2 está igual ao IMEI 1.' });

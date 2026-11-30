@@ -115,8 +115,9 @@ BEGIN
     VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', '35412309551820X', 'seminovo', 1)$q$, current_setting('teste.loja_a')), 'imei1_check');
   PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, serial, condicao, custo, bateria)
     VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', 'F2LXK0P9Q1', 'seminovo', 1, 101)$q$, current_setting('teste.loja_a')), 'bateria_check');
-  PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, condicao, custo)
-    VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', 'seminovo', 1)$q$, current_setting('teste.loja_a')), 'check');
+  -- sem IMEI nem série: só como IMEI pendente, nunca vendido (ver teste 40)
+  PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, condicao, custo, status)
+    VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', 'seminovo', 1, 'vendido')$q$, current_setting('teste.loja_a')), 'IMEI_PENDENTE');
   PERFORM teste_esperar_erro(format($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, status)
     VALUES (empresa_atual(), %L, 'iphone-13-128-estelar', '354123095518207', 'seminovo', 1, 'vendido')$q$, current_setting('teste.loja_a')),
     'STATUS_INICIAL_INVALIDO');
@@ -1159,6 +1160,24 @@ BEGIN
     VALUES (empresa_atual(), 'receber', 'X', 100, current_date, 'migracao', true)$q$, 'lancamento_migracao_crediario');
   PERFORM teste_esperar_erro($q$INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
     VALUES (empresa_atual(), 'receber', 'X', 100, current_date, 'outra')$q$, 'lancamento_origem_check');
+END $$;
+ROLLBACK;
+
+\echo '40. IMEI pendente: aparelho entra sem IMEI, mas só vende depois de informar'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_item uuid;
+BEGIN
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, condicao, custo, status)
+  VALUES (empresa_atual(), v_loja, 'iphone-13-128-estelar', 'seminovo', 100000, 'disponivel') RETURNING id INTO v_item;
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'vendido' WHERE id = %L$q$, v_item), 'IMEI_PENDENTE');
+  PERFORM teste_esperar_erro($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, condicao, custo, status)
+    VALUES (empresa_atual(), (SELECT id FROM loja LIMIT 1), 'iphone-13-128-estelar', 'seminovo', 1, 'vendido')$q$, 'IMEI_PENDENTE');
+  UPDATE item_serializado SET imei1 = '356938035643809' WHERE id = v_item;
+  UPDATE item_serializado SET status = 'vendido' WHERE id = v_item;
 END $$;
 ROLLBACK;
 

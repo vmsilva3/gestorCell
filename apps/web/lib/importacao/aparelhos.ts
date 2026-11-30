@@ -160,8 +160,10 @@ export interface ResultadoImportacao {
   linhas: LinhaImportada[];
   /** Textos de modelo sem correspondência no catálogo, com quantas linhas cada. */
   semModelo: { chave: string; texto: string; linhas: number }[];
-  /** Linhas puladas por não terem IMEI nem número de série. */
+  /** Linhas puladas: sem IMEI, sem número de série e sem modelo do catálogo (total, subtítulo). */
   semIdentificacao: number[];
+  /** Linhas sem IMEI nem série, mas com modelo do catálogo: entram com IMEI pendente. */
+  pendentes: number[];
   /** IMEIs repetidos dentro da própria planilha (fica só a primeira). */
   repetidas: number[];
   /** Passou do limite de uma entrada. */
@@ -176,6 +178,7 @@ export function montarLinhas(
   const linhas: LinhaImportada[] = [];
   const semModelo = new Map<string, { texto: string; linhas: number }>();
   const semIdentificacao: number[] = [];
+  const pendentes: number[] = [];
   const repetidas: number[] = [];
   const vistos = new Set<string>();
   let cortadas = 0;
@@ -185,22 +188,27 @@ export function montarLinhas(
     const soDigitos = imeiBruto.replace(/[\s.-]/g, '');
     const imei = /^\d{15}$/.test(soDigitos) ? soDigitos : imeiBruto;
     const serial = cel(d, 'serial').replace(/\s/g, '').toUpperCase();
-    if (!imei && !serial) {
-      // linha de total, subtítulo ou em branco nos campos que importam
-      if (cel(d, 'modelo') || cel(d, 'custo')) semIdentificacao.push(origem);
-      return;
-    }
-    const id = imei || serial;
-    if (vistos.has(id)) { repetidas.push(origem); return; }
-    vistos.add(id);
-    if (linhas.length >= LIMITE_APARELHOS) { cortadas++; return; }
-
     const partes = [cel(d, 'modelo'), cel(d, 'capacidade'), cel(d, 'cor')];
     // capacidade só com número ("128") vira "128 GB" para casar com o catálogo
     if (/^\d{2,4}$/.test(partes[1]!)) partes[1] = `${partes[1]} GB`;
     const textoModelo = partes.filter(Boolean).join(' ');
     const chaveModelo = normalizar(textoModelo);
     const modeloId = chaveModelo ? (modelosEscolhidos[chaveModelo] ?? casarModelo(chaveModelo, catalogo) ?? '') : '';
+    if (!imei && !serial) {
+      // Sem IMEI e sem série: com modelo do catálogo, entra com IMEI pendente
+      // (informado na venda); sem modelo, é linha de total ou subtítulo.
+      if (!modeloId) {
+        if (cel(d, 'modelo') || cel(d, 'custo')) semIdentificacao.push(origem);
+        return;
+      }
+      if (linhas.length >= LIMITE_APARELHOS) { cortadas++; return; }
+      pendentes.push(origem);
+    } else {
+      const id = imei || serial;
+      if (vistos.has(id)) { repetidas.push(origem); return; }
+      vistos.add(id);
+      if (linhas.length >= LIMITE_APARELHOS) { cortadas++; return; }
+    }
     if (!modeloId && chaveModelo) {
       const s = semModelo.get(chaveModelo) ?? { texto: textoModelo, linhas: 0 };
       s.linhas++;
@@ -222,6 +230,6 @@ export function montarLinhas(
   return {
     linhas,
     semModelo: [...semModelo].map(([chave, s]) => ({ chave, ...s })).sort((a, b) => b.linhas - a.linhas),
-    semIdentificacao, repetidas, cortadas,
+    semIdentificacao, pendentes, repetidas, cortadas,
   };
 }

@@ -249,7 +249,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     });
     await expect(page.getByLabel('Coluna da planilha: IMEI')).toHaveValue('3');
     await expect(page.getByLabel('Coluna da planilha: Custo')).toHaveValue('4');
-    await expect(page.getByText('Sem IMEI nem número de série, ficam de fora: linha 5.')).toBeVisible();
+    await expect(page.getByText('Sem IMEI e sem modelo reconhecido, ficam de fora: linha 5.')).toBeVisible();
     await page.getByLabel('“iPhone 13 128 GB Midnight” (1 aparelho)').fill('iPhone 13 128 GB Meia-noite');
     await expect(page.getByText('2 aparelhos prontos para a entrada.')).toBeVisible();
     await semRolagemLateral(page);
@@ -971,6 +971,25 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Importação concluída.')).toBeVisible();
     await page.getByRole('link', { name: 'Ver o crediário' }).click();
     await expect(page.getByText('Rita Caderno').first()).toBeVisible();
+  });
+
+  await test.step('IMEI pendente: aparelho entra sem IMEI e o IMEI é informado na ficha', async () => {
+    const imeiDepois = imeiAleatorio();
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByLabel('Fornecedor').fill('Fornecedor E2E');
+    await page.getByLabel('Modelo (catálogo)').fill('iPhone 13 128 GB Estelar');
+    await page.getByLabel('Custo (R$)').fill('1.500,00');
+    await page.getByLabel(/Aceitar aparelho sem IMEI/).check();
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
+    await page.getByRole('row').filter({ hasText: 'IMEI pendente' }).getByRole('link').first().click();
+    await expect(page.getByRole('heading', { name: 'IMEI pendente' })).toBeVisible();
+    await page.getByLabel('IMEI do aparelho (ou número de série)').fill(imeiDepois);
+    await page.getByRole('button', { name: 'Salvar IMEI' }).click();
+    await expect(page.getByRole('heading', { name: 'IMEI pendente' })).toBeHidden();
+    await expect(page.getByLabel(`IMEI ${imeiDepois}`)).toBeVisible();
+    await semRolagemLateral(page);
   });
 
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {

@@ -1,10 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { ErroDominio, type Permissao } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { ErroDominio, lerIdentificacao, pode, type Permissao } from '@gestorcell/core';
+import { contexto, exigirPermissao, exigirSessao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado, type Transacao } from '@/lib/db/index.ts';
-import { alterarPreco, darBaixa, mudarSituacao, type Quem } from './ficha.ts';
+import { alterarPreco, darBaixa, informarIdentificacao, mudarSituacao, type Quem } from './ficha.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { lerPrecoNovo, lerStatusManual, montarMotivoBaixa } from './regras.ts';
 
@@ -50,4 +50,28 @@ export async function darBaixaAcao(_a: EstadoAcao, form: FormData): Promise<Esta
     const motivos = await opcoesAtivas(tx, 'motivo_baixa');
     await darBaixa(tx, id, montarMotivoBaixa(form.get('motivo'), form.get('observacao'), motivos), q);
   });
+}
+
+export type RespostaImei = { ok: true; detalhe: string } | { ok: false; erro: string };
+
+/**
+ * Informa o IMEI de um aparelho com IMEI pendente. Vale na ficha (quem mexe
+ * no estoque) e no PDV (quem vende), por isso aceita as duas permissões.
+ */
+export async function informarImeiAcao(id: string, imei: string, serial: string): Promise<RespostaImei> {
+  const s = await exigirSessao();
+  if (!pode(s.permissoes, 'estoque.editar') && !pode(s.permissoes, 'venda.criar')) {
+    return { ok: false, erro: 'Seu perfil não pode informar o IMEI. Peça a quem vende ou cuida do estoque.' };
+  }
+  try {
+    const ids = lerIdentificacao(String(imei ?? '').slice(0, 40), String(serial ?? '').slice(0, 40));
+    await comEmpresa(contexto(s), (tx) => informarIdentificacao(tx, String(id ?? ''), ids, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+    revalidatePath(`/estoque/${id}`);
+    revalidatePath('/estoque');
+    return { ok: true, detalhe: ids.imei1 ? `IMEI ${ids.imei1}` : `Série ${ids.serial}` };
+  } catch (e) {
+    if (e instanceof ErroDominio) return { ok: false, erro: e.message };
+    if (e instanceof ErroBancoInesperado) { console.error(e.cause); return { ok: false, erro: e.message }; }
+    throw e;
+  }
 }

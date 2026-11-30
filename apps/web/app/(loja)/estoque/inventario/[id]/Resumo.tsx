@@ -18,7 +18,7 @@ export function Resumo({ r }: { r: ResumoInventario }) {
           <h2 id="t-faltando">Aparelhos faltando</h2>
           <p className="discreto">Estão no sistema e não foram bipados.</p>
           <ul className="lista-escolha">
-            {r.aparelhosFaltando.map((a) => <li key={a.id} className="linha-leitura"><Link href={`/estoque/${a.id}`} className="forte">{a.nome}</Link><span className="numero discreto">{a.codigo ?? ''}</span></li>)}
+            {r.aparelhosFaltando.map((a) => <li key={a.id} className="linha-leitura"><Link href={`/estoque/${a.id}`} className="forte">{a.nome}</Link><span className="numero discreto">{a.codigo ?? 'IMEI pendente'}</span></li>)}
           </ul>
         </section>
       ) : null}

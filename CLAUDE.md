@@ -65,6 +65,8 @@ não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo P
 4. **FK entre tabelas de cliente é composta** `(empresa_id, id)`.
 5. **IMEI**: 15 dígitos com Luhn. Único por empresa só entre aparelhos em
    estoque (o mesmo aparelho volta em troca). Aparelho sem IMEI usa serial.
+   Sem os dois, só como "IMEI pendente" (migração): fica no estoque, mas o
+   banco não deixa vender até informar (`item_identificado_para_vender`).
 6. **Status do aparelho**: a tabela de transições existe no core e no banco;
    o teste `estoque.test.ts` garante que são iguais. Mudou uma, mude a outra.
 7. **Auditoria e histórico são somente inclusão.**

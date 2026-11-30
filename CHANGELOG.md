@@ -25,6 +25,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   coladas. As parcelas entram direto no Crediário, sem venda, estoque nem
   caixa; o cliente é achado pelo WhatsApp, CPF ou nome, ou cadastrado; a
   mesma parcela não entra duas vezes. Migração 0034.
+- Aparelho com IMEI pendente: na entrada (formulário ou planilha), o aparelho
+  sem IMEI nem número de série pode entrar no estoque, marcado "IMEI
+  pendente". O IMEI é informado na ficha ou no PDV, que pede o IMEI ao
+  escolher o aparelho; o banco não deixa vender sem ele. Migração 0035.
 
 ## [0.6.0] — Etapa 4: financeiro e clientes
 
