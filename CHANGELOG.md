@@ -19,6 +19,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   percentual fica gravado na venda e na entrega da OS (mudar depois não muda
   o passado). Relatório de comissão do período por pessoa, com o detalhe de
   cada venda e OS e a planilha. Migração 0033.
+- Importar crediário em aberto (Financeiro › Crediário › Importar crediário):
+  uma linha por parcela (cliente, vencimento e valor; WhatsApp, CPF, o que
+  comprou e o número da parcela se houver), por .xlsx, .csv ou células
+  coladas. As parcelas entram direto no Crediário, sem venda, estoque nem
+  caixa; o cliente é achado pelo WhatsApp, CPF ou nome, ou cadastrado; a
+  mesma parcela não entra duas vezes. Migração 0034.
 
 ## [0.6.0] — Etapa 4: financeiro e clientes
 

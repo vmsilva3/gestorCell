@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { LIMITE_MODELOS_SALVOS, importarProdutos, lerMapa, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
+import { LIMITE_MODELOS_SALVOS, importarCrediario, importarProdutos, lerMapa, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
 import { conferirProdutos } from './produtos.ts';
+import { conferirCrediario } from './crediario.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -112,4 +113,24 @@ test('linhas do navegador viram texto curto', () => {
   assert.equal(l[0]!.custo, '');
   assert.equal(l[1]!.origem, 3);
   assert.deepEqual(limparLinhasProdutos('nada'), []);
+});
+
+test('importa crediário: cliente achado pelo WhatsApp ou cadastrado, parcelas a receber e sem duplicar na segunda vez', async () => {
+  const q = { empresaId: ctx.empresaId, usuarioId: ctx.usuarioId };
+  await acesso.comEmpresa(ctx, (tx) => tx`insert into pessoa (empresa_id, nome, whatsapp, eh_cliente) values (${ctx.empresaId}, 'Maria Antiga', '11987650000', true)`);
+  const { prontos, problemas } = conferirCrediario([
+    { origem: 2, nome: 'Maria Antiga', whatsapp: '(11) 98765-0000', documento: '', descricao: 'iPhone 11', parcela: '2/3', vencimento: '10/11/2026', valor: '300,00' },
+    { origem: 3, nome: 'Maria Antiga', whatsapp: '(11) 98765-0000', documento: '', descricao: 'iPhone 11', parcela: '3/3', vencimento: '10/12/2026', valor: '300,00' },
+    { origem: 4, nome: 'Carlos Novo', whatsapp: '', documento: '', descricao: '', parcela: '', vencimento: '05/01/2027', valor: '150.5' },
+  ], '2026-11-30');
+  assert.deepEqual(problemas, []);
+  const r = await acesso.comEmpresa(ctx, (tx) => importarCrediario(tx, prontos, q));
+  assert.deepEqual(r, { parcelas: 3, total: 75050, jaImportadas: 0, clientesNovos: 1, clientesExistentes: 1 });
+  const linhas = await acesso.comEmpresa(ctx, (tx) => tx<{ nome: string; valor: number; crediario: boolean; origem: string }[]>`
+    select p.nome, l.valor::int as valor, l.crediario, l.origem from lancamento l join pessoa p on p.id = l.pessoa_id
+     where l.origem = 'migracao' order by l.vencimento`);
+  assert.deepEqual(linhas.map((l) => [l.nome, l.valor, l.crediario]), [['Maria Antiga', 30000, true], ['Maria Antiga', 30000, true], ['Carlos Novo', 15050, true]]);
+  const de_novo = await acesso.comEmpresa(ctx, (tx) => importarCrediario(tx, prontos, q));
+  assert.equal(de_novo.parcelas, 0);
+  assert.equal(de_novo.jaImportadas, 3);
 });

@@ -1144,4 +1144,22 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '39. crediário importado: parcela a receber sem venda, só de crediário e com cliente'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_cli uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente antigo', true) RETURNING id INTO v_cli;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario, parcela, parcelas)
+  VALUES (empresa_atual(), 'receber', 'Crediário do sistema anterior', v_cli, 15000, current_date - 10, 'migracao', true, 2, 5);
+  PERFORM teste_esperar_erro(format($q$INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario)
+    VALUES (empresa_atual(), 'receber', 'X', %L, 100, current_date, 'migracao', false)$q$, v_cli), 'lancamento_migracao_crediario');
+  PERFORM teste_esperar_erro($q$INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, crediario)
+    VALUES (empresa_atual(), 'receber', 'X', 100, current_date, 'migracao', true)$q$, 'lancamento_migracao_crediario');
+  PERFORM teste_esperar_erro($q$INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+    VALUES (empresa_atual(), 'receber', 'X', 100, current_date, 'outra')$q$, 'lancamento_origem_check');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

@@ -23,10 +23,13 @@ export default async function Crediario() {
   const vencido = clientes.flatMap((c) => c.parcelas).filter((p) => p.vencimento < hoje).reduce((a, p) => a + p.valor - p.valorPago, 0);
   return (
     <div className="pagina">
-      <header className="cabecalho-pagina">
-        <Link href="/financeiro" className="voltar">‹ Financeiro</Link>
-        <h1>Crediário</h1>
-        <p className="discreto">Vendas no crediário da loja: parcelas por cliente, cobrança pelo WhatsApp e limites. A venda no crediário é feita no PDV, com o cliente escolhido.</p>
+      <header className="cabecalho-pagina cabecalho-com-acoes">
+        <div>
+          <Link href="/financeiro" className="voltar">‹ Financeiro</Link>
+          <h1>Crediário</h1>
+          <p className="discreto">Vendas no crediário da loja: parcelas por cliente, cobrança pelo WhatsApp e limites. A venda no crediário é feita no PDV, com o cliente escolhido.</p>
+        </div>
+        {podeEditar ? <div className="acoes-cabecalho"><Link href="/financeiro/crediario/importar" className="botao-neutro botao-pequeno">Importar crediário</Link></div> : null}
       </header>
       <div className="cartoes-resumo">
         <div className="cartao-numero"><span className="discreto">A receber no crediário</span><strong className="numero">{formatarReais(total)}</strong></div>
@@ -35,7 +38,7 @@ export default async function Crediario() {
       </div>
       <section className="painel" aria-labelledby="t-parcelas-cred">
         <h2 id="t-parcelas-cred">Parcelas em aberto</h2>
-        {clientes.length === 0 ? <p className="estado-vazio">Ninguém devendo no crediário.</p> : clientes.map((c) => {
+        {clientes.length === 0 ? <p className="estado-vazio">Ninguém devendo no crediário.{podeEditar ? <> Vindo de outro sistema ou do caderno? <Link href="/financeiro/crediario/importar">Importe o crediário em aberto</Link>.</> : null}</p> : clientes.map((c) => {
           const cobrar = c.parcelas.filter((p) => p.vencimento <= hoje);
           const zap = linkWhatsapp(c.whatsapp, mensagemCobranca({
             cliente: c.nome, loja: s.empresaNome, formatar: formatarReais,
