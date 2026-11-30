@@ -51,8 +51,8 @@ cobrança, caixa, recibo e garantia. Uma parte por PR:
   com motivo devolve ao estoque e estorna
 
 Crediário fica na etapa 4 (financeiro). Ficou para depois: valor sugerido
-da troca por tabela de avaliação, devolução parcial de item vendido (hoje
-cancela a venda inteira), NFC-e (etapa 5).
+da troca por tabela de avaliação e NFC-e (etapa 5). A devolução parcial de
+item vendido entrou depois (migração 0037).
 
 ## Etapa 3 — Assistência (`v0.5.0`)
 

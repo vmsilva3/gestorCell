@@ -46,6 +46,7 @@ export default async function QuantoSobrou({ searchParams }: { searchParams: Pro
           <>
             <dl className="linhas-resumo dre">
               <div><dt>Vendas ({entrada.qtdVendas})</dt><dd className="numero">{formatarReais(dre.vendas)}</dd></div>
+              {dre.devolucoes ? <div><dt>(−) Devoluções</dt><dd className="numero">−{formatarReais(dre.devolucoes)}</dd></div> : null}
               <div><dt>(−) Custo do que foi vendido</dt><dd className="numero">−{formatarReais(dre.custo)}</dd></div>
               <div><dt>(−) Taxas de cartão</dt><dd className="numero">−{formatarReais(dre.taxas)}</dd></div>
               <div className="subtotal"><dt>Margem das vendas</dt><dd className="numero">{formatarReais(dre.margem)}</dd></div>

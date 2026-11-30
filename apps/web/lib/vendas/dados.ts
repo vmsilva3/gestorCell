@@ -161,7 +161,12 @@ export interface VendaNaTela {
   /** Só com permissão de ver custo e lucro. */
   taxas: Centavos | null;
   custo: Centavos | null;
-  itens: { descricao: string; quantidade: number; precoUnitario: Centavos; desconto: Centavos; total: Centavos; garantiaFim: string | null; itemId: string | null }[];
+  itens: { id: number; descricao: string; quantidade: number; precoUnitario: Centavos; desconto: Centavos; total: Centavos; garantiaFim: string | null; itemId: string | null; devolvidaQtd: number; devolvidoValor: Centavos }[];
+  devolucoes: { quando: string; quem: string | null; motivo: string; forma: string; valor: Centavos; itens: string }[];
+  /** Venda da entrega de uma OS: não tem devolução de item. */
+  daOs: boolean;
+  /** Quanto ainda pode sair em reembolso (o que entrou em dinheiro, Pix, cartão ou sinal, menos o já devolvido). */
+  reembolsavel: Centavos;
   pagamentos: { forma: FormaPagamento | 'troca'; valor: Centavos; parcelas: number; maquininha: string | null; previsao: string }[];
   trocas: { itemId: string; descricao: string; identificacao: string; valor: Centavos; problemas: string[] }[];
 }
@@ -185,9 +190,20 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
      where v.id = ${id}`;
   if (!v) return null;
   const itens = await tx<VendaNaTela['itens']>`
-    select descricao, quantidade, preco_unitario as "precoUnitario", desconto, total,
-           to_char(garantia_fim, 'DD/MM/YYYY') as "garantiaFim", item_id as "itemId"
-      from venda_item where venda_id = ${id} order by id`;
+    select i.id::int as id, i.descricao, i.quantidade, i.preco_unitario as "precoUnitario", i.desconto, i.total,
+           to_char(i.garantia_fim, 'DD/MM/YYYY') as "garantiaFim", i.item_id as "itemId",
+           coalesce((select sum(d.quantidade) from devolucao_item d where d.venda_item_id = i.id), 0)::int as "devolvidaQtd",
+           coalesce((select sum(d.valor) from devolucao_item d where d.venda_item_id = i.id), 0)::bigint::int as "devolvidoValor"
+      from venda_item i where i.venda_id = ${id} order by i.id`;
+  const devolucoes = await tx<VendaNaTela['devolucoes']>`
+    select to_char(d.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando, u.nome as quem, d.motivo, d.forma, d.valor::int as valor,
+           (select string_agg(di.quantidade || '× ' || vi.descricao, ', ' order by di.id) from devolucao_item di join venda_item vi on vi.id = di.venda_item_id where di.devolucao_id = d.id) as itens
+      from devolucao d left join usuario u on u.empresa_id = d.empresa_id and u.id = d.criado_por
+     where d.venda_id = ${id} order by d.criado_em`;
+  const [extra] = await tx<{ daOs: boolean; reembolsavel: number }[]>`
+    select exists (select 1 from os where venda_id = ${id}) as "daOs",
+           (coalesce((select sum(valor) from venda_pagamento where venda_id = ${id} and forma in ('dinheiro', 'pix', 'debito', 'credito', 'sinal')), 0)
+            - coalesce((select sum(valor) from devolucao where venda_id = ${id}), 0))::bigint::int as reembolsavel`;
   const pagamentos = await tx<VendaNaTela['pagamentos']>`
     select p.forma, p.valor, p.parcelas, m.nome as maquininha, to_char(p.previsao, 'DD/MM/YYYY') as previsao
       from venda_pagamento p left join maquininha m on m.empresa_id = p.empresa_id and m.id = p.maquininha_id
@@ -205,7 +221,10 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
     custo: verCusto ? Number(v.custo) : null,
     cliente: clienteNome ? { nome: clienteNome, whatsapp: clienteWhatsapp } : null,
     cancelamento: canceladaEm ? { quando: canceladaEm, quem: canceladaPor, motivo: motivoCancelamento ?? '' } : null,
-    itens: [...itens],
+    itens: itens.map((i) => ({ ...i, total: Number(i.total), precoUnitario: Number(i.precoUnitario), desconto: Number(i.desconto) })),
+    devolucoes: [...devolucoes],
+    daOs: extra?.daOs ?? false,
+    reembolsavel: Math.max(0, extra?.reembolsavel ?? 0),
     pagamentos: [...pagamentos],
     trocas: trocas.map((t) => ({ itemId: t.itemId, descricao: t.descricao, identificacao: t.identificacao, valor: Number(t.valor), problemas: problemasDoChecklist(lerChecklist(t.checklist)) })),
   };
@@ -223,4 +242,17 @@ export async function listarVendas(tx: Transacao): Promise<VendaNaLista[]> {
       left join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
      order by v.criado_em desc limit 100`;
   return [...linhas];
+}
+
+export interface PedidoDevolucao { vendaId: string; motivo: string; forma: 'dinheiro' | 'pix'; destino: 'em_revisao' | 'disponivel'; itens: { vendaItemId: number; quantidade: number }[] }
+
+/** Devolução parcial pela função do banco (estoque, reembolso no caixa, tudo junto). */
+export async function devolverItens(tx: Transacao, p: PedidoDevolucao): Promise<{ valor: number; numero: number }> {
+  if (!UUID.test(p.vendaId)) throw new ErroDominio('VENDA_NAO_ENCONTRADA', 'Venda não encontrada.');
+  const [r] = await tx<{ r: { valor: number; numero: number } }[]>`
+    select devolver_itens(${tx.json({
+      venda_id: p.vendaId, motivo: p.motivo, forma: p.forma, destino: p.destino,
+      itens: p.itens.map((i) => ({ venda_item_id: i.vendaItemId, quantidade: i.quantidade })),
+    })}) as r`;
+  return { valor: Number(r!.r.valor), numero: Number(r!.r.numero) };
 }

@@ -9,6 +9,10 @@ export async function dadosDre(tx: Transacao, inicio: string, fim: string): Prom
            coalesce(sum(taxas), 0)::bigint::int as taxas, count(*)::int as qtd
       from venda where status = 'concluida'
        and (criado_em at time zone 'America/Sao_Paulo')::date between ${inicio}::date and ${fim}::date`;
+  // devolução entra no mês em que aconteceu: tira da venda e o custo do que voltou ao estoque
+  const [dv] = await tx<{ valor: number; custo: number }[]>`
+    select coalesce(sum(valor), 0)::bigint::int as valor, coalesce(sum(custo), 0)::bigint::int as custo from devolucao
+     where (criado_em at time zone 'America/Sao_Paulo')::date between ${inicio}::date and ${fim}::date`;
   const despesas = await tx<{ categoria: string; natureza: Natureza | null; valor: number }[]>`
     select coalesce(categoria, '') as categoria, natureza, sum(valor)::bigint::int as valor
       from lancamento
@@ -17,7 +21,10 @@ export async function dadosDre(tx: Transacao, inicio: string, fim: string): Prom
   const [o] = await tx<{ valor: number }[]>`
     select coalesce(sum(valor), 0)::bigint::int as valor from lancamento
      where tipo = 'receber' and origem = 'manual' and not crediario and cancelado_em is null and vencimento between ${inicio}::date and ${fim}::date`;
-  return { vendas: v?.vendas ?? 0, custo: v?.custo ?? 0, taxas: v?.taxas ?? 0, qtdVendas: v?.qtd ?? 0, despesas: [...despesas], outrasReceitas: o?.valor ?? 0 };
+  return {
+    vendas: v?.vendas ?? 0, custo: v?.custo ?? 0, taxas: v?.taxas ?? 0, qtdVendas: v?.qtd ?? 0, despesas: [...despesas], outrasReceitas: o?.valor ?? 0,
+    devolucoes: dv?.valor ?? 0, custoDevolvido: dv?.custo ?? 0,
+  };
 }
 
 /** Saldo de hoje nas contas ativas e o que vence nos próximos 90 dias (e o que já venceu). */

@@ -6,7 +6,7 @@ import { ErroDominio, lerPercentual, pode } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import {
-  buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, finalizarVenda, salvarConfigVenda,
+  buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, devolverItens, finalizarVenda, salvarConfigVenda,
   type ClienteNaVenda, type ItemParaVenda,
 } from './dados.ts';
 import { descartarEspera, guardarEspera, lerEstadoPdv } from './espera.ts';
@@ -122,4 +122,33 @@ export async function cancelarVendaAcao(_a: EstadoCancelar, form: FormData): Pro
   revalidatePath('/caixa');
   revalidatePath('/vendas');
   redirect(`/vendas/${id}?cancelada=1`);
+}
+
+export interface EstadoDevolver { erro?: string }
+
+/** Devolução parcial: itens e quantidades vêm como JSON; o banco confere tudo de novo. */
+export async function devolverItensAcao(_a: EstadoDevolver, form: FormData): Promise<EstadoDevolver> {
+  const s = await exigirPermissao('venda.cancelar');
+  const vendaId = String(form.get('id') ?? '');
+  if (form.get('confirmar') !== 'sim') return { erro: 'Marque a confirmação para devolver.' };
+  let itens: { vendaItemId: number; quantidade: number }[] = [];
+  try {
+    const bruto = JSON.parse(String(form.get('itens') ?? '[]')) as unknown;
+    if (Array.isArray(bruto)) {
+      itens = bruto.slice(0, 200).map((x) => ({ vendaItemId: Number((x as Record<string, unknown>).vendaItemId), quantidade: Number((x as Record<string, unknown>).quantidade) }))
+        .filter((x) => Number.isSafeInteger(x.vendaItemId) && Number.isSafeInteger(x.quantidade) && x.quantidade > 0);
+    }
+  } catch { itens = []; }
+  if (itens.length === 0) return { erro: 'Escolha o que o cliente está devolvendo.' };
+  const forma = form.get('forma') === 'pix' ? 'pix' : 'dinheiro';
+  const destino = form.get('destino') === 'disponivel' ? 'disponivel' : 'em_revisao';
+  let valor = 0;
+  try {
+    ({ valor } = await comEmpresa(contexto(s), (tx) => devolverItens(tx, { vendaId, motivo: String(form.get('motivo') ?? ''), forma, destino, itens })));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/caixa');
+  revalidatePath('/vendas');
+  redirect(`/vendas/${vendaId}?devolvida=${valor}`);
 }

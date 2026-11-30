@@ -33,6 +33,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   AirPods) e as marcas mais vendidas no Brasil. Modelo que falta no catálogo
   a loja cadastra na própria entrada de aparelhos ("cadastre como modelo
   novo"), e só ela enxerga. Migração 0036.
+- Devolução parcial (Vendas › venda › Devolver itens): o cliente devolve
+  parte dos itens sem cancelar a venda inteira. O valor de cada item é o
+  que foi pago (com o desconto), o aparelho volta em revisão ou disponível,
+  o acessório volta ao saldo e o reembolso sai do caixa aberto (dinheiro ou
+  Pix), sem passar do que o cliente pagou. Relatórios, quanto sobrou,
+  comissão e total do cliente descontam a devolução. Migração 0037.
 
 ## [0.6.0] — Etapa 4: financeiro e clientes
 

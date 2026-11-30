@@ -9,12 +9,13 @@ import { formatarPercentual } from '@/lib/formato.ts';
 import { lerVenda } from '@/lib/vendas/dados.ts';
 import { BotoesRecibo } from './BotoesRecibo.tsx';
 import { CancelarVenda } from './Cancelar.tsx';
+import { DevolverItens } from './Devolver.tsx';
 
 export const metadata: Metadata = { title: 'Venda · GestorCell' };
 
-export default async function VendaDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string }> }) {
+export default async function VendaDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string; devolvida?: string }> }) {
   const s = await exigirPermissaoTela('venda.ver');
-  const [{ id }, { nova, cancelada }] = await Promise.all([params, searchParams]);
+  const [{ id }, { nova, cancelada, devolvida }] = await Promise.all([params, searchParams]);
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const v = await comEmpresa(contexto(s), (tx) => lerVenda(tx, id, verCusto));
   if (!v) notFound();
@@ -32,7 +33,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
               {v.itens.map((i, n) => (
                 <tr key={n}>
                   <td data-rotulo="Item" className="forte">{i.itemId ? <Link href={`/estoque/${i.itemId}`}>{i.descricao}</Link> : i.descricao}</td>
-                  <td data-rotulo="Qtd." className="direita numero">{i.quantidade}</td>
+                  <td data-rotulo="Qtd." className="direita numero">{i.quantidade}{i.devolvidaQtd ? <span className="texto-alerta"> ({i.devolvidaQtd} devolvido{i.devolvidaQtd > 1 ? 's' : ''})</span> : null}</td>
                   <td data-rotulo="Preço" className="direita numero">{formatarReais(i.precoUnitario)}</td>
                   <td data-rotulo="Desconto" className="direita numero">{i.desconto ? `−${formatarReais(i.desconto)}` : '—'}</td>
                   <td data-rotulo="Total" className="direita numero">{formatarReais(i.total)}</td>
@@ -105,6 +106,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
       </header>
       {nova ? <p className="aviso-ok" role="status">Venda {numero} finalizada. O aparelho saiu do estoque e o pagamento entrou no caixa.</p> : null}
       {cancelada ? <p className="aviso-ok" role="status">Venda {numero} cancelada. Itens de volta ao estoque e estorno lançado no caixa.</p> : null}
+      {devolvida ? <p className="aviso-ok" role="status">Devolução registrada: {formatarReais(Number(devolvida) || 0)} de reembolso no caixa e os itens de volta ao estoque.</p> : null}
       {v.cancelamento ? (
         <p className="aviso-erro" role="status">Cancelada em {v.cancelamento.quando}{v.cancelamento.quem ? ` por ${v.cancelamento.quem}` : ''}. Motivo: {v.cancelamento.motivo}</p>
       ) : null}
@@ -113,7 +115,29 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
         <BotoesRecibo vendaId={v.id} temWhatsapp={Boolean(v.cliente?.whatsapp)} />
       </section>
       {verCusto ? <ValoresSensiveis rotulo="lucro">{conteudo}</ValoresSensiveis> : conteudo}
-      {v.status === 'concluida' && pode(s.permissoes, 'venda.cancelar') ? (
+      {v.devolucoes.length ? (
+        <section className="painel" aria-labelledby="t-devolucoes">
+          <h2 id="t-devolucoes">Devoluções</h2>
+          <ul className="lista-escolha">
+            {v.devolucoes.map((d, n) => (
+              <li key={n} className="linha-historico">
+                <span className="numero">{d.quando}</span>
+                <span className="forte">{d.itens}</span>
+                <span className="numero">{formatarReais(d.valor)} em {d.forma === 'pix' ? 'Pix' : 'dinheiro'}</span>
+                <span className="discreto">{d.motivo}{d.quem ? ` · ${d.quem}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {v.status === 'concluida' && !v.daOs && pode(s.permissoes, 'venda.cancelar') && v.itens.some((i) => i.quantidade > i.devolvidaQtd) ? (
+        <details className="painel">
+          <summary>Devolver itens</summary>
+          <DevolverItens vendaId={v.id} reembolsavel={v.reembolsavel}
+            itens={v.itens.map((i) => ({ id: i.id, descricao: i.descricao, quantidade: i.quantidade, total: i.total, aparelho: Boolean(i.itemId), devolvidaQtd: i.devolvidaQtd, devolvidoValor: i.devolvidoValor }))} />
+        </details>
+      ) : null}
+      {v.status === 'concluida' && v.devolucoes.length === 0 && pode(s.permissoes, 'venda.cancelar') ? (
         <details className="painel">
           <summary>Cancelar esta venda</summary>
           <CancelarVenda id={v.id} temTroca={v.trocas.length > 0} />

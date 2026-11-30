@@ -1212,4 +1212,42 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '42. devolução parcial: valor pelo que foi pago, estoque, reembolso no caixa, sem passar do resto; venda com devolução não cancela'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_prod uuid;
+  v_cx uuid;
+  v_r jsonb;
+  v_venda uuid;
+  v_item bigint;
+  v_d jsonb;
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Capa devolução', 'acessorio', 5000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 5, 2000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_r := registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 15000, 'desconto', 1000, 'total', 14000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 3, 'preco_unitario', 5000, 'desconto', 1000, 'total', 14000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 14000))));
+  v_venda := (v_r ->> 'venda_id')::uuid;
+  SELECT id INTO v_item FROM venda_item WHERE venda_id = v_venda;
+  PERFORM teste_esperar_erro(format($q$SELECT devolver_itens(%L)$q$, jsonb_build_object('venda_id', v_venda, 'forma', 'pix', 'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_item, 'quantidade', 1)))), 'MOTIVO_OBRIGATORIO');
+  PERFORM teste_esperar_erro(format($q$SELECT devolver_itens(%L)$q$, jsonb_build_object('venda_id', v_venda, 'motivo', 'x', 'forma', 'credito', 'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_item, 'quantidade', 1)))), 'DEVOLUCAO_FORMA');
+  v_d := devolver_itens(jsonb_build_object('venda_id', v_venda, 'motivo', 'Não serviu', 'forma', 'pix', 'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_item, 'quantidade', 1))));
+  IF (v_d ->> 'valor')::bigint <> 4667 THEN RAISE EXCEPTION 'valor da 1ª devolução errado: %', v_d; END IF;
+  IF (SELECT quantidade FROM produto_saldo WHERE produto_id = v_prod) <> 3 THEN RAISE EXCEPTION 'capa não voltou ao estoque'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'estorno' AND forma = 'pix' AND valor = 4667) THEN RAISE EXCEPTION 'reembolso fora do caixa'; END IF;
+  IF (SELECT custo FROM devolucao WHERE id = (v_d ->> 'devolucao_id')::uuid) <> 2000 THEN RAISE EXCEPTION 'custo da devolução errado'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT devolver_itens(%L)$q$, jsonb_build_object('venda_id', v_venda, 'motivo', 'x', 'forma', 'pix', 'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_item, 'quantidade', 3)))), 'DEVOLUCAO_ACIMA');
+  -- as duas últimas fecham os centavos
+  v_d := devolver_itens(jsonb_build_object('venda_id', v_venda, 'motivo', 'Desistiu', 'forma', 'dinheiro', 'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_item, 'quantidade', 2))));
+  IF (v_d ->> 'valor')::bigint <> 9333 THEN RAISE EXCEPTION 'valor da 2ª devolução errado: %', v_d; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT devolver_itens(%L)$q$, jsonb_build_object('venda_id', v_venda, 'motivo', 'x', 'forma', 'pix', 'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_item, 'quantidade', 1)))), 'DEVOLUCAO_ACIMA');
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_venda(%L, 'x')$q$, v_venda), 'VENDA_COM_DEVOLUCAO');
+  PERFORM teste_esperar_erro($q$INSERT INTO devolucao (empresa_id, venda_id, motivo, forma, destino, valor, custo, caixa_id) VALUES (empresa_atual(), gen_random_uuid(), 'x', 'pix', 'disponivel', 1, 1, gen_random_uuid())$q$, 'permission denied');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
