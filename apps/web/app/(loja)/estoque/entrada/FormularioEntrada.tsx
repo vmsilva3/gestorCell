@@ -165,7 +165,8 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
 
         <section className="painel" aria-labelledby="t-aparelhos">
           <h2 id="t-aparelhos">Aparelhos</h2>
-          <ImportarPlanilha modelos={modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados} />
+          <ImportarPlanilha modelos={modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados}
+            marcas={opcoes.marcas} onModeloNovo={(m) => setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]))} />
           <div className="campo">
             <label htmlFor="colados">Bipe, digite ou cole vários IMEIs</label>
             <div className="linha-colados">

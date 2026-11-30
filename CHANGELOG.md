@@ -32,7 +32,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Catálogo com a linha Apple além do iPhone (iPad, MacBook, Apple Watch e
   AirPods) e as marcas mais vendidas no Brasil. Modelo que falta no catálogo
   a loja cadastra na própria entrada de aparelhos ("cadastre como modelo
-  novo"), e só ela enxerga. Migração 0036.
+  novo"), e só ela enxerga. Migração 0036. Na importação por planilha, o
+  modelo que não está no catálogo também se cadastra ali mesmo, e a próxima
+  planilha com o mesmo texto já sabe qual é.
 - Devolução parcial (Vendas › venda › Devolver itens): o cliente devolve
   parte dos itens sem cancelar a venda inteira. O valor de cada item é o
   que foi pago (com o desconto), o aparelho volta em revisão ou disponível,

@@ -8,6 +8,7 @@ import {
 import { salvarMapaAparelhosAcao } from '@/lib/importacao/acoes.ts';
 import { lerArquivo, lerTexto, PlanilhaIlegivel } from '@/lib/importacao/tabela.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
+import { CadastrarModelo } from './CadastrarModelo.tsx';
 
 interface Props {
   modelos: ModeloCatalogo[];
@@ -15,10 +16,15 @@ interface Props {
   /** O id do <datalist> de modelos que o formulário já tem. */
   listaModelos: string;
   onAdicionar: (linhas: LinhaImportada[]) => void;
+  /** Marcas para cadastrar o modelo que falta no catálogo. */
+  marcas: string[];
+  /** Modelo novo cadastrado aqui: entra na lista do formulário também. */
+  onModeloNovo: (m: ModeloCatalogo) => void;
 }
 
 /** Planilha do fornecedor → linhas da entrada. Ninguém grava nada aqui: as linhas vão para o formulário, que confere e salva. */
-export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar }: Props) {
+export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar, marcas, onModeloNovo }: Props) {
+  const [cadastrando, setCadastrando] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
   const [mapa, setMapa] = useState<MapaColunas | null>(null);
@@ -152,7 +158,20 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
                       <input id={`modelo-planilha-${i}`} list={listaModelos} autoComplete="off" value={digitado[s.chave] ?? ''}
                         onChange={(e) => escolherModelo(s.chave, e.target.value)} placeholder="Comece a digitar: iPhone 13…"
                         aria-describedby={`modelo-planilha-ajuda-${i}`} />
-                      <p id={`modelo-planilha-ajuda-${i}`} className="ajuda">{escolhas[s.chave] ? 'Escolhido.' : 'Escolha um modelo da lista.'}</p>
+                      <p id={`modelo-planilha-ajuda-${i}`} className="ajuda">
+                        {escolhas[s.chave] ? 'Escolhido.' : (
+                          <>Escolha um modelo da lista ou <button type="button" className="link-botao link-acao" onClick={() => setCadastrando(s.chave)}>cadastre “{s.texto}” como modelo novo</button>.</>
+                        )}
+                      </p>
+                      {cadastrando === s.chave ? (
+                        <CadastrarModelo texto={s.texto} marcas={marcas} aoCancelar={() => setCadastrando(null)}
+                          aoCadastrar={(m) => {
+                            onModeloNovo(m);
+                            setEscolhas((x) => ({ ...x, [s.chave]: m.id }));
+                            setDigitado((x) => ({ ...x, [s.chave]: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }));
+                            setCadastrando(null);
+                          }} />
+                      ) : null}
                     </div>
                   ))}
                 </fieldset>
