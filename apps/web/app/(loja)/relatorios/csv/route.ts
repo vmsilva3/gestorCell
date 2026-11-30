@@ -1,7 +1,7 @@
-import { ErroDominio, gerarCsv, hojeNoFuso, lerPeriodo, pode, ROTULO_FORMA_VENDA, type FormaVenda, type ValorCsv } from '@gestorcell/core';
+import { ErroDominio, formatarPercentualBps, gerarCsv, hojeNoFuso, lerPeriodo, pode, ROTULO_FORMA_VENDA, type FormaVenda, type ValorCsv } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
-import { relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
+import { relatorioComissao, relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
 
 // Planilha (CSV para Excel em português) do relatório escolhido.
 export async function GET(req: Request): Promise<Response> {
@@ -32,6 +32,17 @@ export async function GET(req: Request): Promise<Response> {
     if (tipo === 'crediario') {
       const c = await relatorioCrediario(tx, hoje);
       return { cabecalho: ['Cliente', 'WhatsApp', 'Parcela', 'Vencimento', 'Falta', 'Vencida'], linhas: c.map((p) => [p.cliente, p.whatsapp, p.descricao, p.vencimento, r(p.falta), p.vencida ? 'sim' : 'não']) };
+    }
+    if (tipo === 'comissao') {
+      const c = await relatorioComissao(tx, periodo);
+      return {
+        cabecalho: ['Pessoa', 'Vendas', 'Comissão das vendas', 'OS', 'Comissão dos serviços', 'Total'],
+        linhas: [
+          ...c.pessoas.map((x) => [x.nome, x.vendas, r(x.comissaoVendas), x.os, r(x.comissaoServicos), r(x.total)]),
+          [], ['Documento', 'Data', 'Pessoa', ...(lucro ? ['Base'] : []), '%', 'Comissão'],
+          ...c.linhas.map((l) => [`${l.tipo === 'venda' ? 'VD' : 'OS'} ${String(l.numero).padStart(6, '0')}`, l.data, l.pessoa, ...(lucro ? [r(l.base)] : []), formatarPercentualBps(l.bps), r(l.comissao)]),
+        ],
+      };
     }
     const v = await relatorioVendas(tx, periodo);
     return {

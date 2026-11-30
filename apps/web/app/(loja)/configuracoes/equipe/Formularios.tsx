@@ -2,7 +2,8 @@
 
 import { useActionState } from 'react';
 import { Campo } from '@/components/Campo.tsx';
-import { convidarAcao, definirAtivoAcao, mudarPerfilAcao, reenviarAcao, type EstadoEquipe } from '@/lib/equipe/acoes.ts';
+import { formatarPercentualBps, ROTULO_BASE_COMISSAO, type BaseComissao } from '@gestorcell/core';
+import { convidarAcao, definirAtivoAcao, mudarPerfilAcao, reenviarAcao, salvarBaseComissaoAcao, salvarComissaoAcao, type EstadoEquipe } from '@/lib/equipe/acoes.ts';
 import { Formulario } from '@/components/Formulario.tsx';
 
 function Retorno({ estado }: { estado: EstadoEquipe }) {
@@ -74,5 +75,42 @@ export function AcoesMembro({ id, perfilId, ativo, pendente, perfis }: {
       <Retorno estado={eReenv} />
       <Retorno estado={eAtivo} />
     </div>
+  );
+}
+
+export function FormularioBaseComissao({ base }: { base: BaseComissao }) {
+  const [estado, acao, enviando] = useActionState<EstadoEquipe, FormData>(salvarBaseComissaoAcao, {});
+  return (
+    <Formulario action={acao} estado={estado} className="formulario-acao sem-borda" noValidate>
+      <div className="linha-acao">
+        <label htmlFor="comissao-base" className="visualmente-oculto">Comissão da venda</label>
+        <select id="comissao-base" name="base" defaultValue={base}>
+          {(Object.keys(ROTULO_BASE_COMISSAO) as BaseComissao[]).map((b) => <option key={b} value={b}>{ROTULO_BASE_COMISSAO[b]}</option>)}
+        </select>
+        <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>Salvar base</button>
+      </div>
+      <Retorno estado={estado} />
+    </Formulario>
+  );
+}
+
+export function FormularioComissao({ id, nome, vendaBps, servicoBps }: { id: string; nome: string; vendaBps: number; servicoBps: number }) {
+  const [estado, acao, enviando] = useActionState<EstadoEquipe, FormData>(salvarComissaoAcao, {});
+  return (
+    <Formulario action={acao} estado={estado} className="formulario-acao sem-borda" aria-label={`Comissão de ${nome}`} noValidate>
+      <input type="hidden" name="id" value={id} />
+      <div className="linha-comissao">
+        <div className="campo">
+          <label htmlFor={`com-venda-${id}`}>Vendas (%)</label>
+          <input id={`com-venda-${id}`} name="venda" inputMode="decimal" defaultValue={vendaBps ? formatarPercentualBps(vendaBps) : ''} placeholder="0" />
+        </div>
+        <div className="campo">
+          <label htmlFor={`com-servico-${id}`}>Serviços da OS (%)</label>
+          <input id={`com-servico-${id}`} name="servico" inputMode="decimal" defaultValue={servicoBps ? formatarPercentualBps(servicoBps) : ''} placeholder="0" />
+        </div>
+        <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar'}</button>
+      </div>
+      <Retorno estado={estado} />
+    </Formulario>
   );
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mensagemErroConvite, motivoParaNaoGerenciar, podeAtribuirPerfil, situacaoMembro, validarConvite } from './regras.ts';
+import { lerComissoes, mensagemErroConvite, motivoParaNaoGerenciar, podeAtribuirPerfil, situacaoMembro, validarConvite } from './regras.ts';
 
 const P = '0b7f5c1e-9a1d-4c2b-8f3e-1a2b3c4d5e6f';
 
@@ -35,4 +35,11 @@ test('erros do convite em português', () => {
   assert.match(mensagemErroConvite('email_exists'), /já tem conta/);
   assert.match(mensagemErroConvite('over_email_send_rate_limit'), /Espere/);
   assert.match(mensagemErroConvite(undefined), /Tente de novo/);
+});
+
+test('comissão: percentual digitado vira pontos-base; vazio é zero; texto estranho dá erro', () => {
+  assert.deepEqual(lerComissoes('5', '30,5'), { vendaBps: 500, servicoBps: 3050 });
+  assert.deepEqual(lerComissoes('', undefined), { vendaBps: 0, servicoBps: 0 });
+  const r = lerComissoes('cinco', '');
+  assert.ok('erro' in r && r.erro.includes('comissão sobre vendas'));
 });

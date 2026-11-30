@@ -1,5 +1,5 @@
 // Relatórios essenciais, na transação do comEmpresa. Só leitura.
-import type { Centavos, Periodo } from '@gestorcell/core';
+import { baseDaVenda, comissaoDaVenda, percentualDe, resumirComissoes, type BaseComissao, type Centavos, type PessoaComissao, type Periodo } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 
 export interface VendaRel { id: string; numero: number; data: string; cliente: string | null; vendedor: string | null; total: Centavos; custo: Centavos; taxas: Centavos; lucro: Centavos }
@@ -80,4 +80,38 @@ export async function relatorioCrediario(tx: Transacao, hoje: string): Promise<P
      where l.crediario and l.pago_em is null and l.cancelado_em is null
      order by l.vencimento, p.nome limit 2000`;
   return [...linhas];
+}
+
+export interface LinhaComissao { tipo: 'venda' | 'os'; id: string; numero: number; data: string; pessoa: string; base: Centavos; bps: number; comissao: Centavos }
+export interface RelatorioComissao { pessoas: PessoaComissao[]; linhas: LinhaComissao[]; total: Centavos }
+
+/**
+ * Comissão do período: vendas concluídas (pelo dia da venda, com o percentual
+ * gravado nela) e OS entregues (pelo dia da entrega, sobre a soma das linhas
+ * de serviço da venda da OS, já com o desconto rateado).
+ */
+export async function relatorioComissao(tx: Transacao, p: Periodo): Promise<RelatorioComissao> {
+  const vendas = await tx<{ id: string; numero: number; data: string; pessoaId: string; pessoa: string; total: number; custo: number; taxas: number; bps: number; base: BaseComissao }[]>`
+    select v.id, v.numero::int as numero, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as data,
+           v.vendedor_id as "pessoaId", u.nome as pessoa, v.total::int as total, v.custo::int as custo, v.taxas::int as taxas,
+           v.comissao_bps as bps, v.comissao_base as base
+      from venda v join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
+     where v.status = 'concluida' and v.comissao_bps > 0
+       and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
+     order by v.criado_em limit 5000`;
+  const servicos = await tx<{ id: string; numero: number; data: string; pessoaId: string; pessoa: string; servicos: number; bps: number }[]>`
+    select o.id, o.numero::int as numero, to_char(o.entregue_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as data,
+           o.comissao_tecnico_id as "pessoaId", u.nome as pessoa, o.comissao_tecnico_bps as bps,
+           coalesce((select sum(i.total) from venda_item i
+                      where i.empresa_id = o.empresa_id and i.venda_id = o.venda_id and i.item_id is null and i.produto_id is null), 0)::bigint::int as servicos
+      from os o join usuario u on u.empresa_id = o.empresa_id and u.id = o.comissao_tecnico_id
+     where o.status = 'entregue' and o.comissao_tecnico_bps > 0
+       and (o.entregue_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
+     order by o.entregue_em limit 5000`;
+  const pessoas = resumirComissoes(vendas, servicos);
+  const linhas: LinhaComissao[] = [
+    ...vendas.map((v) => ({ tipo: 'venda' as const, id: v.id, numero: v.numero, data: v.data, pessoa: v.pessoa, base: baseDaVenda(v), bps: v.bps, comissao: comissaoDaVenda(v) })),
+    ...servicos.map((o) => ({ tipo: 'os' as const, id: o.id, numero: o.numero, data: o.data, pessoa: o.pessoa, base: o.servicos, bps: o.bps, comissao: percentualDe(o.servicos, o.bps) })),
+  ];
+  return { pessoas, linhas, total: pessoas.reduce((a, x) => a + x.total, 0) };
 }

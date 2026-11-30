@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { ErroDominio, PERFIS_PADRAO } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { convidar, definirAtivo, listarEquipe, mudarPerfil, reenviarConvite, type Convidador, type QuemSou } from './dados.ts';
+import { convidar, definirAtivo, definirBaseComissao, definirComissao, listarEquipe, mudarPerfil, reenviarConvite, type Convidador, type QuemSou } from './dados.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -101,4 +101,20 @@ test('mudar perfil, desativar (bloqueia login) e reativar', async () => {
   // usuário desativado não tem sessão
   await acesso.comEmpresa(ctx, (tx) => definirAtivo(tx, id, false, dono, c));
   assert.equal(await acesso.buscarSessao(m?.authId ?? ''), null);
+});
+
+test('comissão: grava o percentual de outra pessoa, audita, recusa a própria; base da loja', async () => {
+  const id = await conv('comissao@exemplo.com.br', 'Vendedor');
+  await acesso.comEmpresa(ctx, (tx) => definirComissao(tx, id, 500, 3000, dono));
+  const { membros, comissaoBase } = await acesso.comEmpresa(ctx, (tx) => listarEquipe(tx));
+  const m = membros.find((x) => x.id === id);
+  assert.equal(m?.comissaoVendaBps, 500);
+  assert.equal(m?.comissaoServicoBps, 3000);
+  assert.equal(comissaoBase, 'lucro');
+  const [aud] = await acesso.comEmpresa(ctx, (tx) => tx<{ n: number }[]>`select count(*)::int as n from auditoria where acao = 'mudar_comissao' and entidade_id = ${id}`);
+  assert.equal(aud?.n, 1);
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => definirComissao(tx, dono.usuarioId, 9000, 0, dono)), (e: unknown) => e instanceof ErroDominio && e.codigo === 'SEM_PERMISSAO');
+  await acesso.comEmpresa(ctx, (tx) => definirBaseComissao(tx, 'total', dono));
+  const depois = await acesso.comEmpresa(ctx, (tx) => listarEquipe(tx));
+  assert.equal(depois.comissaoBase, 'total');
 });
