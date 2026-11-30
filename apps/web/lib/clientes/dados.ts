@@ -1,8 +1,10 @@
 // Clientes: lista, ficha 360º, cadastro, pós-venda e aniversariantes.
 import {
-  aniversarioNoPeriodo, cnpjValido, diasAteAniversario, ErroDominio, lerAniversario, lerCpf, lerWhatsapp, MARCOS_POS_VENDA,
-  type Centavos, type MarcoPosVenda, type PeriodoAniversario,
+  aniversarioNoPeriodo, diasAteAniversario, ErroDominio, MARCOS_POS_VENDA, type Centavos, type MarcoPosVenda, type PeriodoAniversario,
 } from '@gestorcell/core';
+import type { DadosCliente } from './regras.ts';
+
+export type { DadosCliente } from './regras.ts';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 
@@ -24,11 +26,6 @@ export async function listarClientes(tx: Transacao, busca: string): Promise<Clie
      where p.eh_cliente and (${padrao}::text is null or p.nome ilike ${padrao} or (length(${digitos}) >= 4 and (p.whatsapp like ${`%${digitos}%`} or p.documento like ${`%${digitos}%`})))
      order by lower(p.nome) limit 300`;
   return [...linhas];
-}
-
-export interface DadosCliente {
-  nome: string; tipoPessoa: 'PF' | 'PJ'; documento: string | null; whatsapp: string | null; email: string | null;
-  aniversario: string | null; endereco: string | null; origem: string | null; observacao: string | null;
 }
 
 export interface FichaCliente extends DadosCliente {
@@ -68,31 +65,6 @@ export async function lerCliente(tx: Transacao, id: string, hoje: string): Promi
     select coalesce((select sum(total) from venda where cliente_id = ${id} and status = 'concluida'), 0)::bigint::int as total,
            coalesce((select sum(valor - valor_pago) from lancamento where pessoa_id = ${id} and crediario and pago_em is null and cancelado_em is null), 0)::bigint::int as devendo`;
   return { ...p, compras: [...compras], aparelhos: [...aparelhos], os: [...os], garantiasAtivas: [...garantias], totalGasto: t?.total ?? 0, devendo: t?.devendo ?? 0 };
-}
-
-/** Confere e normaliza o que veio do formulário. Nome e WhatsApp obrigatórios. */
-export function lerDadosCliente(f: Record<string, string>, hoje: string): DadosCliente {
-  const nome = (f.nome ?? '').replace(/\s+/g, ' ').trim();
-  if (nome.length < 2 || nome.length > 160) throw new ErroDominio('NOME_INVALIDO', 'Informe o nome do cliente.');
-  if (!(f.whatsapp ?? '').trim()) throw new ErroDominio('WHATSAPP_OBRIGATORIO', 'Informe o WhatsApp do cliente.');
-  const tipoPessoa = f.tipoPessoa === 'PJ' ? 'PJ' : 'PF';
-  const docTexto = (f.documento ?? '').trim();
-  let documento: string | null = null;
-  if (docTexto) {
-    if (tipoPessoa === 'PF') documento = lerCpf(docTexto);
-    else {
-      const d = docTexto.replace(/[.\-/\s]/g, '').toUpperCase();
-      if (!cnpjValido(d)) throw new ErroDominio('CNPJ_INVALIDO', 'CNPJ inválido. Confira os números e letras.');
-      documento = d;
-    }
-  }
-  const email = (f.email ?? '').trim().toLowerCase();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroDominio('EMAIL_INVALIDO', 'E-mail inválido.');
-  const limpo = (v: string | undefined, max: number) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, max) || null;
-  return {
-    nome, tipoPessoa, documento, whatsapp: lerWhatsapp(f.whatsapp ?? ''), email: email || null,
-    aniversario: lerAniversario(f.aniversario ?? '', hoje), endereco: limpo(f.endereco, 200), origem: limpo(f.origem, 60), observacao: limpo(f.observacao, 500),
-  };
 }
 
 export async function salvarCliente(tx: Transacao, id: string | null, d: DadosCliente, q: { empresaId: string; usuarioId: string }): Promise<string> {

@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { ErroDominio, hojeNoFuso } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
-import { lerDadosCliente, salvarCliente } from './dados.ts';
+import { salvarCliente } from './dados.ts';
+import { lerDadosCliente } from './regras.ts';
 
 export interface EstadoCliente { ok?: string; erro?: string }
 

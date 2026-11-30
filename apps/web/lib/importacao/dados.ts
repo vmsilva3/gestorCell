@@ -118,3 +118,24 @@ export async function importarProdutos(tx: Transacao, prontos: ProdutoPronto[], 
 }
 
 export { CAMPOS_PRODUTO };
+
+// ---------------------------------------------------------------- clientes
+
+export interface ResumoImportacaoClientes { criados: number; jaExistiam: number }
+
+/** Grava os clientes novos; quem já existe (mesmo WhatsApp ou CPF/CNPJ) fica como está. */
+export async function importarClientes(tx: Transacao, prontos: import('./clientes.ts').ClientePronto[], q: Quem): Promise<ResumoImportacaoClientes> {
+  const r: ResumoImportacaoClientes = { criados: 0, jaExistiam: 0 };
+  for (const { dados: d } of prontos) {
+    const [existe] = await tx`
+      select 1 from pessoa where (${d.whatsapp}::text is not null and eh_cliente and whatsapp = ${d.whatsapp})
+                              or (${d.documento}::text is not null and documento = ${d.documento}) limit 1`;
+    if (existe) { r.jaExistiam++; continue; }
+    await tx`insert into pessoa (empresa_id, nome, tipo_pessoa, documento, whatsapp, email, aniversario, endereco, origem, observacao, eh_cliente)
+             values (${q.empresaId}, ${d.nome}, ${d.tipoPessoa}, ${d.documento}, ${d.whatsapp}, ${d.email}, ${d.aniversario}::date, ${d.endereco}, ${d.origem}, ${d.observacao}, true)`;
+    r.criados++;
+  }
+  await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
+           values (${q.empresaId}, ${q.usuarioId}, 'importar', 'pessoa', null, ${tx.json({ ...r })})`;
+  return r;
+}
