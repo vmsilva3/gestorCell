@@ -1016,6 +1016,25 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('link', { name: 'Galaxy S23 256 GB Preto' }).first()).toBeVisible();
   });
 
+  await test.step('devolução parcial: uma capinha volta, reembolso em dinheiro e a venda continua', async () => {
+    await page.goto('/vendas');
+    await pronta(page);
+    await page.getByRole('link', { name: 'VD 000001' }).click();
+    await pronta(page);
+    const devolver = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Devolver itens' }) });
+    await devolver.locator('summary').click();
+    await devolver.getByLabel(/Capinha iPhone 13/).fill('1');
+    await devolver.getByLabel('Reembolso em').selectOption('dinheiro');
+    await devolver.getByLabel('Motivo da devolução').fill('Cliente desistiu de uma');
+    await expect(devolver.getByText(/^Devolver R\$ [\d.,]+ ao cliente\.$/)).toBeVisible();
+    await devolver.getByLabel(/os itens voltam ao estoque/).check();
+    await semRolagemLateral(page);
+    await devolver.getByRole('button', { name: 'Devolver itens' }).click();
+    await expect(page.getByText(/^Devolução registrada:/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Devoluções' })).toBeVisible();
+    await expect(page.getByText('Cancelar esta venda')).toHaveCount(0);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;

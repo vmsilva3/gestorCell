@@ -18,7 +18,8 @@ export async function listarClientes(tx: Transacao, busca: string): Promise<Clie
   const padrao = t ? `%${escaparLike(t)}%` : null;
   const linhas = await tx<ClienteNaLista[]>`
     select p.id, p.nome, p.whatsapp,
-           coalesce((select sum(v.total) from venda v where v.empresa_id = p.empresa_id and v.cliente_id = p.id and v.status = 'concluida'), 0)::bigint::int as "totalGasto",
+           (coalesce((select sum(v.total) from venda v where v.empresa_id = p.empresa_id and v.cliente_id = p.id and v.status = 'concluida'), 0)
+            - coalesce((select sum(d.valor) from devolucao d join venda v on v.empresa_id = d.empresa_id and v.id = d.venda_id where v.cliente_id = p.id), 0))::bigint::int as "totalGasto",
            (select to_char(max(v.criado_em) at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') from venda v where v.empresa_id = p.empresa_id and v.cliente_id = p.id and v.status = 'concluida') as "ultimaCompra",
            coalesce((select sum(l.valor - l.valor_pago) from lancamento l where l.empresa_id = p.empresa_id and l.pessoa_id = p.id
                       and l.crediario and l.pago_em is null and l.cancelado_em is null), 0)::bigint::int as devendo
@@ -62,7 +63,8 @@ export async function lerCliente(tx: Transacao, id: string, hoje: string): Promi
     select 'Reparo da OS ' || lpad(numero::text, 6, '0') || ' · ' || aparelho, to_char(garantia_reparo_fim, 'DD/MM/YYYY')
       from os where cliente_id = ${id} and garantia_reparo_fim >= ${hoje}::date`;
   const [t] = await tx<{ total: number; devendo: number }[]>`
-    select coalesce((select sum(total) from venda where cliente_id = ${id} and status = 'concluida'), 0)::bigint::int as total,
+    select (coalesce((select sum(total) from venda where cliente_id = ${id} and status = 'concluida'), 0)
+            - coalesce((select sum(d.valor) from devolucao d join venda v on v.id = d.venda_id where v.cliente_id = ${id}), 0))::bigint::int as total,
            coalesce((select sum(valor - valor_pago) from lancamento where pessoa_id = ${id} and crediario and pago_em is null and cancelado_em is null), 0)::bigint::int as devendo`;
   return { ...p, compras: [...compras], aparelhos: [...aparelhos], os: [...os], garantiasAtivas: [...garantias], totalGasto: t?.total ?? 0, devendo: t?.devendo ?? 0 };
 }

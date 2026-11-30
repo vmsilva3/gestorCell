@@ -40,3 +40,11 @@ test('fluxo de caixa: vencidas à parte e saldo acumulado em 30/60/90 dias', () 
   assert.deepEqual(r.faixas.map((f) => [f.entradas, f.saidas, f.saldoFinal]), [[30_000, 50_000, 80_000], [0, 10_000, 70_000], [5_000, 0, 75_000]]);
   assert.deepEqual(r.faixas.map((f) => f.ate), ['2026-12-29', '2027-01-28', '2027-02-27']);
 });
+
+test('resultado com devolução: sai da venda e o custo do que voltou ao estoque não conta', () => {
+  const d = calcularDre({ vendas: 100000, custo: 60000, taxas: 2000, despesas: [], outrasReceitas: 0, devolucoes: 20000, custoDevolvido: 12000 });
+  assert.equal(d.devolucoes, 20000);
+  assert.equal(d.custo, 48000);
+  assert.equal(d.margem, 100000 - 20000 - 48000 - 2000);
+  assert.equal(d.margemLiquidaBps, Math.round((30000 * 10_000) / 80000));
+});

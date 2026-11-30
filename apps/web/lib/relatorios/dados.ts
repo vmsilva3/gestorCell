@@ -13,10 +13,11 @@ export interface RelatorioVendas {
 export async function relatorioVendas(tx: Transacao, p: Periodo): Promise<RelatorioVendas> {
   const vendas = await tx<VendaRel[]>`
     select v.id, v.numero::int as numero, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as data,
-           c.nome as cliente, u.nome as vendedor, v.total::int as total, v.custo::int as custo, v.taxas::int as taxas,
-           (v.total - v.custo - v.taxas)::int as lucro
+           c.nome as cliente, u.nome as vendedor, (v.total - dv.valor)::int as total, (v.custo - dv.custo)::int as custo, v.taxas::int as taxas,
+           (v.total - dv.valor - (v.custo - dv.custo) - v.taxas)::int as lucro
       from venda v left join pessoa c on c.empresa_id = v.empresa_id and c.id = v.cliente_id
       left join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
+      cross join lateral (select coalesce(sum(d.valor), 0) as valor, coalesce(sum(d.custo), 0) as custo from devolucao d where d.empresa_id = v.empresa_id and d.venda_id = v.id) dv
      where v.status = 'concluida' and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
      order by v.criado_em desc limit 1000`;
   const [r] = await tx<{ desconto: number }[]>`
@@ -93,9 +94,10 @@ export interface RelatorioComissao { pessoas: PessoaComissao[]; linhas: LinhaCom
 export async function relatorioComissao(tx: Transacao, p: Periodo): Promise<RelatorioComissao> {
   const vendas = await tx<{ id: string; numero: number; data: string; pessoaId: string; pessoa: string; total: number; custo: number; taxas: number; bps: number; base: BaseComissao }[]>`
     select v.id, v.numero::int as numero, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as data,
-           v.vendedor_id as "pessoaId", u.nome as pessoa, v.total::int as total, v.custo::int as custo, v.taxas::int as taxas,
+           v.vendedor_id as "pessoaId", u.nome as pessoa, (v.total - dv.valor)::int as total, (v.custo - dv.custo)::int as custo, v.taxas::int as taxas,
            v.comissao_bps as bps, v.comissao_base as base
       from venda v join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
+      cross join lateral (select coalesce(sum(d.valor), 0) as valor, coalesce(sum(d.custo), 0) as custo from devolucao d where d.empresa_id = v.empresa_id and d.venda_id = v.id) dv
      where v.status = 'concluida' and v.comissao_bps > 0
        and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
      order by v.criado_em limit 5000`;
