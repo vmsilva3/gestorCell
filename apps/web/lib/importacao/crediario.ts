@@ -84,10 +84,10 @@ export function lerValorParcela(texto: string): Centavos {
 export function lerParcela(texto: string): { parcela: number | null; parcelas: number | null } {
   const t = texto.trim().toLowerCase();
   if (!t) return { parcela: null, parcelas: null };
-  const r = /^(\d{1,2})(?:\s*(?:\/|de)\s*(\d{1,2}))?$/.exec(t);
+  const r = /^(\d{1,3})(?:\s*(?:\/|de)\s*(\d{1,3}))?$/.exec(t);
   const parcela = r ? Number(r[1]) : NaN;
   const parcelas = r?.[2] ? Number(r[2]) : null;
-  if (!r || parcela < 1 || parcela > 48 || (parcelas !== null && (parcelas < parcela || parcelas > 48))) {
+  if (!r || parcela < 1 || (parcelas === null ? parcela > 999 : parcela > 48 || parcelas < parcela || parcelas > 48)) {
     throw new ErroDominio('PARCELA_INVALIDA', `Parcela "${texto}" não entendida. Use 2/5 (segunda de cinco) ou só 2.`);
   }
   return { parcela, parcelas };
@@ -96,12 +96,17 @@ export function lerParcela(texto: string): { parcela: number | null; parcelas: n
 export function validarLinhaCrediario(l: LinhaCrediarioPlanilha, hoje: string): { pronto: ParcelaPronta } | { problema: ProblemaCrediario } {
   try {
     const c = lerDadosCliente({ nome: l.nome, whatsapp: l.whatsapp, documento: l.documento, tipoPessoa: l.documento.replace(/\W/g, '').length > 11 ? 'PJ' : 'PF' }, hoje, false);
-    const descricao = l.descricao.replace(/\s+/g, ' ').trim().slice(0, 120) || DESCRICAO_PADRAO;
+    const base = l.descricao.replace(/\s+/g, ' ').trim().slice(0, 100) || DESCRICAO_PADRAO;
+    const { parcela, parcelas } = lerParcela(l.parcela);
+    // Sem o total ("8" em vez de "8/12"), o número da parcela vai na descrição:
+    // o Crediário só numera parcela quando sabe de quantas.
+    const descricao = parcela !== null && parcelas === null ? `${base} · parcela ${parcela}` : base;
     return {
       pronto: {
         origem: l.origem,
         cliente: { nome: c.nome, whatsapp: c.whatsapp, documento: c.documento, tipoPessoa: c.tipoPessoa },
-        descricao, ...lerParcela(l.parcela), vencimento: lerVencimento(l.vencimento), valor: lerValorParcela(l.valor),
+        descricao, parcela: parcelas === null ? null : parcela, parcelas,
+        vencimento: lerVencimento(l.vencimento), valor: lerValorParcela(l.valor),
       },
     };
   } catch (e) {

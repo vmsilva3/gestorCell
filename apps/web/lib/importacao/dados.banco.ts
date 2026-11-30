@@ -121,7 +121,7 @@ test('importa crediário: cliente achado pelo WhatsApp ou cadastrado, parcelas a
   const { prontos, problemas } = conferirCrediario([
     { origem: 2, nome: 'Maria Antiga', whatsapp: '(11) 98765-0000', documento: '', descricao: 'iPhone 11', parcela: '2/3', vencimento: '10/11/2026', valor: '300,00' },
     { origem: 3, nome: 'Maria Antiga', whatsapp: '(11) 98765-0000', documento: '', descricao: 'iPhone 11', parcela: '3/3', vencimento: '10/12/2026', valor: '300,00' },
-    { origem: 4, nome: 'Carlos Novo', whatsapp: '', documento: '', descricao: '', parcela: '', vencimento: '05/01/2027', valor: '150.5' },
+    { origem: 4, nome: 'Carlos Novo', whatsapp: '', documento: '', descricao: '', parcela: '7', vencimento: '05/01/2027', valor: '150.5' },
   ], '2026-11-30');
   assert.deepEqual(problemas, []);
   const r = await acesso.comEmpresa(ctx, (tx) => importarCrediario(tx, prontos, q));
