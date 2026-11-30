@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 29/11/2026 (v0.5.0). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 29/11/2026 (v0.6.0). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -19,13 +19,16 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 8. Etapa 2 entregue (`v0.4.0`, PRs #36 a #42): vender.
 9. Revisão de layout de todas as telas (PR #46) e etapa 3 entregue
    (`v0.5.0`, PRs #44, #45 e #47 a #50): assistência técnica.
+10. Etapa 4 entregue (`v0.6.0`, PRs #52 a #55, #57 e #59): financeiro,
+    crediário, clientes e relatórios; nova tela de entrada (PRs #56 e #58,
+    fundo "Relevo" escolhido pelo dono do produto entre protótipos).
 
 ## O que está pronto
 
 | Parte | Situação |
 |---|---|
 | `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro), troca (checklist, termo), OS (checklist de entrada, desenho, transições do quadro, termo de entrada), orçamento (itens, total, situação), entrega (laudo, garantia e termo do reparo) e Pix (copia e cola com CRC16, chave, sinal). |
-| `packages/db` | Migrações 0001 a 0028. Testes do banco numerados de 1 a 33 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS). |
+| `packages/db` | Migrações 0001 a 0032. Testes do banco numerados de 1 a 37 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes). |
 | `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Menu: Início, Vender, Assistência, Estoque, Caixa, Configurações. Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (atalho da calculadora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, 30 dias. Testado em 23/11 com sucesso. |
@@ -33,7 +36,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 
 ### Banco de produção
 
-- Migrações 0001 a 0028 aplicadas e registradas em `controle.migracao`. Esse
+- Migrações 0001 a 0032 aplicadas e registradas em `controle.migracao`. Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
@@ -109,11 +112,16 @@ Vendedor Teste (`vitorsilva.m33+vendedor@gmail.com`). Entradas EN 000001
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
 
-## Próximo passo: etapa 4 (financeiro e clientes)
+## Próximo passo: etapa 5 (fiscal, cotação e lançamento)
 
-Ver `docs/roadmap.md`: contas, crediário, "quanto sobrou", pós-venda,
-aniversariantes e relatórios essenciais. Divida em partes, uma por PR, como
-nas etapas anteriores. O CI guarda o artefato `telas` com a foto de cada tela
+Ver `docs/roadmap.md`: NFC-e/NF-e via API fiscal, Robô de Listas (cotação),
+assinatura e cobrança do plano, beta com lojas reais. Divida em partes, uma
+por PR, como nas etapas anteriores. O fiscal depende de escolher o provedor da
+API (decisão do dono do produto) e do certificado A1 de uma loja de teste.
+
+Menu hoje: Início, Vender, Assistência, Estoque, Caixa (barra do celular) e
+Clientes, Financeiro (com Contas e saldos, Crediário, Quanto sobrou),
+Relatórios e Configurações (no topo do celular, numa linha que rola). O CI guarda o artefato `telas` com a foto de cada tela
 nas três larguras: use para revisar o layout depois de mexer no CSS.
 
 Antes de lojas reais, fora do código:
@@ -163,5 +171,5 @@ Cuidados aprendidos:
 
 ### Mensagem sugerida para abrir a sessão nova
 
-> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 4, uma parte
+> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 5, uma parte
 > por PR, com CI verde antes de cada merge.
