@@ -855,7 +855,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await expect(page.getByRole('heading', { name: 'Maria Souza', level: 1 })).toBeVisible();
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Total gasto' })).not.toContainText('R$ 0,00');
-    await expect(page.getByRole('region', { name: 'Garantias ativas' }).getByText(/iPhone 13 128 GB Meia-noite/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Garantias ativas' }).getByText(/iPhone 13 128 GB Meia-noite/).first()).toBeVisible();
     const hojeDiaMes = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(new Date());
     await page.getByLabel('Aniversário').fill(hojeDiaMes);
     await page.getByLabel('E-mail (opcional)').fill('maria@exemplo.com');
