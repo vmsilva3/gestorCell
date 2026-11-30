@@ -85,7 +85,7 @@ relatórios essenciais. Uma parte por PR:
   lembrete de cobrança, baixa parcial
 - [x] **4-4 · Quanto sobrou e fluxo de caixa**: DRE simples do mês e
   previsão de 30/60/90 dias
-- [ ] **4-5 · Clientes**: cadastro e ficha 360º, pós-venda (7/15/30/90
+- [x] **4-5 · Clientes**: cadastro e ficha 360º, pós-venda (7/15/30/90
   dias) e aniversariantes
 - [ ] **4-6 · Relatórios essenciais**: vendas, lucro, estoque, OS,
   crediário, com exportar e imprimir

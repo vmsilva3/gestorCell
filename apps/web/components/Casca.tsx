@@ -37,7 +37,7 @@ export function Casca({ sessao, children }: { sessao: Sessao; children: ReactNod
       <header className="topo-celular">
         <span className="logo" aria-hidden="true">G</span>
         <strong>{sessao.empresaNome}</strong>
-        {noTopo.map((i) => <a key={i.href} href={i.href} className="link-topo">{i.rotulo}</a>)}
+        {noTopo.length ? <nav className="links-topo" aria-label="Mais telas">{noTopo.map((i) => <a key={i.href} href={i.href} className="link-topo">{i.rotulo}</a>)}</nav> : null}
         <form action={sair}>
           <button type="submit" className="botao-neutro botao-pequeno">Sair</button>
         </form>

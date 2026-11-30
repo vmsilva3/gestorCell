@@ -1077,4 +1077,19 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '37. clientes: aniversário com ou sem ano, e-mail conferido, só da empresa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE v_c uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, aniversario, email, endereco)
+  VALUES (empresa_atual(), 'Cliente aniversário', true, '1904-02-29', 'cliente@exemplo.com', 'Rua A, 10') RETURNING id INTO v_c;
+  PERFORM teste_esperar_erro($q$INSERT INTO pessoa (empresa_id, nome, eh_cliente, email) VALUES (empresa_atual(), 'X', true, 'sem-arroba')$q$, 'pessoa_email_check');
+  PERFORM teste_esperar_erro($q$INSERT INTO pessoa (empresa_id, nome, eh_cliente, aniversario) VALUES (empresa_atual(), 'X', true, '1800-01-01')$q$, 'pessoa_aniversario_check');
+  UPDATE pessoa SET aniversario = '1990-03-15', observacao = 'Prefere WhatsApp' WHERE id = v_c;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (%L, 'X', true)$q$, current_setting('teste.emp_b', true)), 'row-level security');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

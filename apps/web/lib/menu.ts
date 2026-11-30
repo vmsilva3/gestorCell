@@ -18,6 +18,7 @@ export const MENU: readonly ItemMenu[] = [
   { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', celular: true },
   { rotulo: 'Caixa', href: '/caixa', permissao: 'venda.criar', celular: true },
   // fora da barra do celular (cabem 5): fica no topo da tela
+  { rotulo: 'Clientes', href: '/clientes', permissao: 'clientes.ver', celular: false },
   { rotulo: 'Financeiro', href: '/financeiro', permissao: 'financeiro.ver', celular: false },
   { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', celular: false },
 ];
