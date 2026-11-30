@@ -664,3 +664,4 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 .selo-pendente { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 4px; border: 1px dashed var(--etiqueta-borda); background: #fffbea; color: #6b5300; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .pedir-imei { display: grid; gap: 10px; }
 .pedir-imei p { margin: 0; }
+.link-acao { color: var(--verde-escuro); font-weight: 600; min-height: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; }

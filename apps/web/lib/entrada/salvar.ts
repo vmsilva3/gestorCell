@@ -14,9 +14,10 @@ export interface OpcoesFormulario {
   lojaId: string;
   fornecedores: { id: string; nome: string }[];
   modelos: { id: string; nome: string; capacidadeGb: number | null; cor: string | null }[];
+  marcas: string[];
 }
 
-/** Dados para montar a tela: loja, fornecedores e catálogo ativo. */
+/** Dados para montar a tela: loja, fornecedores, catálogo ativo (com os modelos da loja) e marcas. */
 export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> {
   const [loja] = await tx<{ id: string }[]>`select id from loja where ativa order by criado_em limit 1`;
   if (!loja) throw new Error('empresa sem loja ativa');
@@ -27,7 +28,8 @@ export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> 
       from modelo m join marca ma on ma.id = m.marca_id
      where m.ativo
      order by ma.nome, m.nome, m.capacidade_gb nulls first, m.cor nulls first`;
-  return { lojaId: loja.id, fornecedores: [...fornecedores], modelos: [...modelos] };
+  const marcas = await tx<{ nome: string }[]>`select nome from marca order by (nome = 'Outra'), (nome <> 'Apple'), nome`;
+  return { lojaId: loja.id, fornecedores: [...fornecedores], modelos: [...modelos], marcas: marcas.map((m) => m.nome) };
 }
 
 export async function salvarEntrada(tx: Transacao, e: EntradaPronta, lojaId: string, empresaId: string): Promise<EntradaSalva> {

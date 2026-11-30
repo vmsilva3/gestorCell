@@ -992,6 +992,30 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('catálogo: linha Apple além do iPhone e modelo novo cadastrado pela loja na entrada', async () => {
+    const imeiGalaxy = imeiAleatorio();
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByLabel('Modelo (catálogo)').fill('MacBook Air 13 (M2) 256 GB Meia-noite');
+    await expect(page.getByText('Escolha um modelo da lista')).toBeHidden();
+    await page.getByLabel('Modelo (catálogo)').fill('Galaxy S23 256 GB');
+    await page.getByRole('button', { name: /cadastre “Galaxy S23 256 GB” como modelo novo/ }).click();
+    const cadastro = page.getByRole('group', { name: 'Cadastrar modelo novo' });
+    await expect(cadastro.getByLabel('Marca')).toHaveValue('Samsung');
+    await expect(cadastro.getByLabel('Nome do modelo')).toHaveValue('Galaxy S23');
+    await expect(cadastro.getByLabel('Capacidade (opcional)')).toHaveValue('256 GB');
+    await cadastro.getByLabel('Cor (opcional)').fill('Preto');
+    await cadastro.getByRole('button', { name: 'Cadastrar modelo' }).click();
+    await expect(page.getByLabel('Modelo (catálogo)')).toHaveValue('Galaxy S23 256 GB Preto');
+    await page.getByLabel('IMEI', { exact: true }).fill(imeiGalaxy);
+    await page.getByLabel('Custo (R$)').fill('1.800,00');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
+    await expect(page.getByRole('link', { name: 'Galaxy S23 256 GB Preto' }).first()).toBeVisible();
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;

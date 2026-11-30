@@ -19,7 +19,7 @@ export default async function Entrada() {
         <h1>Entrada de aparelhos</h1>
         <p className="discreto">Uma tela só: ao salvar, o sistema cria os aparelhos no estoque e a conta do fornecedor.</p>
       </header>
-      <FormularioEntrada opcoes={{ fornecedores: opcoes.fornecedores, modelos: opcoes.modelos }} hoje={hoje} mapaPlanilha={mapaPlanilha} />
+      <FormularioEntrada opcoes={{ fornecedores: opcoes.fornecedores, modelos: opcoes.modelos, marcas: opcoes.marcas }} hoje={hoje} mapaPlanilha={mapaPlanilha} />
     </div>
   );
 }

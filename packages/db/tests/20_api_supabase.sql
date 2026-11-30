@@ -43,5 +43,6 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT criar_conta_financeira('x', 'banco', 0)$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT transferir_entre_contas(gen_random_uuid(), gen_random_uuid(), 1, current_date, null)$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT baixar_lancamento(gen_random_uuid(), 1, current_date, null, gen_random_uuid())$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT criar_modelo_loja('{}')$q$, 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'
