@@ -880,6 +880,26 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('relatórios: vendas, estoque, assistência, crediário e planilha', async () => {
+    await page.goto('/relatorios');
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Por vendedor' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Por vendedor' }).getByText('Dona E2E')).toBeVisible();
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Faturado' })).not.toContainText('R$ 0,00');
+    await semRolagemLateral(page);
+    const planilha = await page.request.get((await page.getByRole('link', { name: 'Exportar planilha' }).getAttribute('href'))!);
+    expect(planilha.headers()['content-type']).toContain('text/csv');
+    expect(await planilha.text()).toMatch(/^\uFEFFVenda;Data;Cliente;Vendedor;Total/);
+    await page.getByRole('navigation', { name: 'Tipo de relatório' }).getByRole('link', { name: 'Estoque' }).click();
+    await expect(page.getByRole('heading', { name: /Aparelhos no estoque/ })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('navigation', { name: 'Tipo de relatório' }).getByRole('link', { name: 'Assistência' }).click();
+    await expect(page.getByRole('region', { name: 'Assistência por técnico' }).getByText('Dona E2E')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Tipo de relatório' }).getByRole('link', { name: 'Crediário' }).click();
+    await expect(page.getByRole('cell', { name: /Maria Souza/ }).first()).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
@@ -889,7 +909,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

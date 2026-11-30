@@ -87,7 +87,7 @@ relatórios essenciais. Uma parte por PR:
   previsão de 30/60/90 dias
 - [x] **4-5 · Clientes**: cadastro e ficha 360º, pós-venda (7/15/30/90
   dias) e aniversariantes
-- [ ] **4-6 · Relatórios essenciais**: vendas, lucro, estoque, OS,
+- [x] **4-6 · Relatórios essenciais**: vendas, lucro, estoque, OS,
   crediário, com exportar e imprimir
 
 ## Etapa 5 — Fiscal, cotação e lançamento

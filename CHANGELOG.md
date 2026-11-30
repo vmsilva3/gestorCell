@@ -44,6 +44,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   reparo). Pós-venda: quem comprou há 7, 15, 30 e 90 dias, com mensagem pronta
   para cada momento no WhatsApp. Aniversariantes do dia, da semana e do mês,
   com o total já gasto e o botão "Dar parabéns" (migração 0032).
+- Relatórios (menu Relatórios), com período e botões "Exportar planilha"
+  (CSV que abre no Excel em português) e "Imprimir" (só o conteúdo): vendas
+  (faturado, ticket médio, lucro após custo e taxas, por vendedor, por forma
+  de pagamento e venda a venda); estoque (aparelhos com dias parado, custo,
+  preço e margem, destacando os parados há 60 e 90 dias); assistência por
+  técnico (entregues, faturado, lucro e abertas); crediário em aberto. Custo e
+  lucro só para quem tem "Ver custo e lucro".
 
 ## [0.5.0] — Etapa 3: assistência
 

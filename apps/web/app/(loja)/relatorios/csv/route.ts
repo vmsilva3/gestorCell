@@ -1,0 +1,50 @@
+import { ErroDominio, gerarCsv, hojeNoFuso, lerPeriodo, pode, ROTULO_FORMA_VENDA, type FormaVenda, type ValorCsv } from '@gestorcell/core';
+import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { comEmpresa } from '@/lib/db/index.ts';
+import { relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
+
+// Planilha (CSV para Excel em português) do relatório escolhido.
+export async function GET(req: Request): Promise<Response> {
+  const s = await exigirPermissao('relatorios.ver');
+  const url = new URL(req.url);
+  const tipo = url.searchParams.get('tipo') ?? 'vendas';
+  const hoje = hojeNoFuso();
+  let periodo;
+  try { periodo = lerPeriodo(url.searchParams.get('de') ?? undefined, url.searchParams.get('ate') ?? undefined, hoje); }
+  catch (e) { if (e instanceof ErroDominio) return new Response(e.message, { status: 400 }); throw e; }
+  const lucro = pode(s.permissoes, 'dados.custo_lucro');
+  const r = (c: number): ValorCsv => ({ centavos: c });
+  const { cabecalho, linhas } = await comEmpresa(contexto(s), async (tx): Promise<{ cabecalho: string[]; linhas: ValorCsv[][] }> => {
+    if (tipo === 'estoque') {
+      const e = await relatorioEstoque(tx, hoje);
+      return {
+        cabecalho: ['Aparelho', 'Condição', 'IMEI ou série', 'Situação', 'Dias no estoque', ...(lucro ? ['Custo'] : []), 'Preço'],
+        linhas: e.map((i) => [i.descricao, i.condicao, i.imei, i.status, i.dias, ...(lucro ? [r(i.custo)] : []), i.preco === null ? null : r(i.preco)]),
+      };
+    }
+    if (tipo === 'os') {
+      const o = await relatorioOs(tx, periodo);
+      return {
+        cabecalho: ['Técnico', 'Entregues no período', 'Faturado', ...(lucro ? ['Lucro'] : []), 'Abertas agora'],
+        linhas: o.map((t) => [t.tecnico, t.entregues, r(t.faturado), ...(lucro ? [r(t.lucro)] : []), t.abertas]),
+      };
+    }
+    if (tipo === 'crediario') {
+      const c = await relatorioCrediario(tx, hoje);
+      return { cabecalho: ['Cliente', 'WhatsApp', 'Parcela', 'Vencimento', 'Falta', 'Vencida'], linhas: c.map((p) => [p.cliente, p.whatsapp, p.descricao, p.vencimento, r(p.falta), p.vencida ? 'sim' : 'não']) };
+    }
+    const v = await relatorioVendas(tx, periodo);
+    return {
+      cabecalho: ['Venda', 'Data', 'Cliente', 'Vendedor', 'Total', ...(lucro ? ['Custo', 'Taxas', 'Lucro'] : [])],
+      linhas: [
+        ...v.vendas.map((x) => [`VD ${String(x.numero).padStart(6, '0')}`, x.data, x.cliente ?? 'Consumidor', x.vendedor, r(x.total), ...(lucro ? [r(x.custo), r(x.taxas), r(x.lucro)] : [])]),
+        [], ['Forma de pagamento', 'Pagamentos', 'Total'],
+        ...v.porForma.map((f) => [ROTULO_FORMA_VENDA[f.forma as FormaVenda] ?? f.forma, f.qtd, r(f.total)]),
+      ],
+    };
+  });
+  const nome = `relatorio-${tipo}-${tipo === 'estoque' || tipo === 'crediario' ? hoje : `${periodo.de}-a-${periodo.ate}`}.csv`;
+  return new Response(gerarCsv(cabecalho, linhas), {
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${nome}"`, 'Cache-Control': 'no-store' },
+  });
+}

@@ -20,6 +20,7 @@ export const MENU: readonly ItemMenu[] = [
   // fora da barra do celular (cabem 5): fica no topo da tela
   { rotulo: 'Clientes', href: '/clientes', permissao: 'clientes.ver', celular: false },
   { rotulo: 'Financeiro', href: '/financeiro', permissao: 'financeiro.ver', celular: false },
+  { rotulo: 'Relatórios', href: '/relatorios', permissao: 'relatorios.ver', celular: false },
   { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', celular: false },
 ];
 
