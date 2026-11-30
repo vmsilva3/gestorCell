@@ -52,3 +52,15 @@ export function mensagemCobranca(d: { cliente: string; loja: string; parcelas: {
   const total = d.parcelas.reduce((a, p) => a + p.valor, 0);
   return `Olá, ${primeiro}! Aqui é da ${d.loja}. Lembrete do seu crediário:\n${linhas}\nTotal: ${d.formatar(total)}. Qualquer dúvida, é só chamar.`;
 }
+
+/**
+ * Como a parcela aparece na lista: "Parcela 2/5" e o que foi comprado. A da
+ * venda tem a descrição "Venda VD 000123 · …"; a importada sem o total traz
+ * o número no fim ("iPhone 11 · parcela 8"); sem número nenhum, só "Parcela".
+ */
+export function rotuloParcela(p: { descricao: string; parcela: number | null; parcelas: number | null }): { titulo: string; detalhe: string } {
+  const importada = / · parcela (\d+)$/.exec(p.descricao);
+  const titulo = p.parcela !== null && p.parcelas !== null ? `Parcela ${p.parcela}/${p.parcelas}` : importada ? `Parcela ${importada[1]}` : 'Parcela';
+  const detalhe = importada ? p.descricao.slice(0, importada.index) : (p.descricao.split(' · ')[0] ?? p.descricao);
+  return { titulo, detalhe };
+}
