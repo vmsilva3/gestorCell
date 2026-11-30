@@ -1,0 +1,122 @@
+name: Teste de restauração do backup
+
+# Todo mês restaura a cópia mais recente num Postgres descartável e confere
+# que ela volta inteira: estrutura sem erro, tabelas principais presentes e,
+# quando a cópia traz a contagem, as mesmas linhas em cada tabela. Se falhar,
+# abre um aviso (issue). Backup que nunca foi restaurado não conta.
+# Roda também quando este arquivo muda num PR, para provar que funciona.
+# Ver docs/backup.md.
+
+on:
+  schedule:
+    - cron: '40 7 2 * *' # dia 2 de cada mês, 04:40 em Brasília (depois da cópia mensal do dia 1º)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/restaurar-backup.yml'
+      - '.github/workflows/backup.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restauracao
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: restauracao
+    steps:
+      - name: Instalar o cliente do Postgres 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Baixar a cópia mais recente
+        id: copia
+        run: |
+          set -euo pipefail
+          if [ -z "$PASSPHRASE" ]; then echo "::error::Falta o segredo BACKUP_PASSPHRASE."; exit 1; fi
+          RUN=$(gh run list --workflow backup.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          if [ -z "$RUN" ]; then echo "::error::Nenhum backup com sucesso encontrado."; exit 1; fi
+          echo "Cópia da execução $RUN"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          gh run download "$RUN" --dir copia
+          find copia -name '*.gpg' -exec sh -c 'gpg --batch --quiet --pinentry-mode loopback --passphrase "$PASSPHRASE" --output "${1%.gpg}" --decrypt "$1"' _ {} \;
+          ls -lR copia
+
+      - name: Restaurar num banco vazio
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -d postgres <<'SQL'
+          CREATE DATABASE restaurado;
+          CREATE ROLE gestorcell_app NOLOGIN;
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          SQL
+          DUMP=$(find copia -name 'public-*.dump' | head -1)
+          pg_restore --no-owner --no-privileges -d restaurado "$DUMP" 2> erros.txt || true
+          # O schema public já existe num banco novo: esse aviso não é falha.
+          grep -i 'error' erros.txt | grep -v 'schema "public" already exists' | grep -v 'errors ignored on restore' > erros-reais.txt || true
+          if [ -s erros-reais.txt ]; then
+            echo "::error::A restauração teve erros:"; cat erros-reais.txt; exit 1
+          fi
+          echo "Estrutura e dados restaurados sem erro."
+
+      - name: Conferir o que voltou
+        run: |
+          set -euo pipefail
+          psql -XtA -F ';' -d restaurado -c "
+            SELECT table_name,
+                   (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', table_name), false, true, '')))[1]::text
+              FROM information_schema.tables
+             WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+             ORDER BY 1" > restaurado.txt
+          echo "### Teste de restauração" >> "$GITHUB_STEP_SUMMARY"
+          echo "Cópia da execução ${{ steps.copia.outputs.run }}: $(wc -l < restaurado.txt) tabelas restauradas." >> "$GITHUB_STEP_SUMMARY"
+          for t in empresa usuario pessoa item_serializado venda venda_item os lancamento; do
+            grep -q "^$t;" restaurado.txt || { echo "::error::Tabela $t não voltou."; exit 1; }
+          done
+          if [ "$(grep '^empresa;' restaurado.txt | cut -d';' -f2)" -lt 1 ]; then echo "::error::Nenhuma loja na cópia."; exit 1; fi
+          CONTAGEM=$(find copia -name 'contagem-*.txt' | head -1)
+          if [ -n "$CONTAGEM" ]; then
+            if diff <(sort "$CONTAGEM") <(sort restaurado.txt) > diferencas.txt; then
+              echo "Linhas iguais à contagem do dia da cópia em todas as tabelas." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::Linhas diferentes da contagem do dia da cópia (< no dia, > restaurado):"; cat diferencas.txt; exit 1
+            fi
+          else
+            echo "Cópia antiga, sem contagem: conferidas só as tabelas principais." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; cat restaurado.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  alerta:
+    needs: restaurar
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir aviso de falha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --title "Teste de restauração do backup falhou em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" \
+            --body "A cópia mais recente não voltou inteira num banco de teste: $EXECUCAO. Confira o backup antes de depender dele. Ver docs/backup.md."

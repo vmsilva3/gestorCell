@@ -31,7 +31,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 | `packages/db` | Migrações 0001 a 0033. Testes do banco numerados de 1 a 38 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão). |
 | `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Menu: Início, Vender, Assistência, Estoque, Caixa, Configurações. Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (atalho da calculadora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
-| Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, 30 dias. Testado em 23/11 com sucesso. |
+| Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
 | Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
 
 ### Banco de produção
@@ -75,8 +75,9 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Pendências fora do código
 
-- Testar a restauração de uma cópia do backup quando houver dados reais, e
-  documentar o passo a passo.
+- Backup: subir o limite de retenção do repositório para 400 dias (para a
+  cópia mensal valer 12 meses) e, antes de lojas pagantes, Supabase Pro e
+  cópia fora do GitHub (`docs/backup.md`).
 - Testes que dependem do dono do produto: leitor de código de barras (PDV e
   inventário), impressora de etiquetas (A4 6180 e térmica 50 × 30 mm),
   impressora de recibo de 80 mm, planilha real de fornecedor e de estoque de
