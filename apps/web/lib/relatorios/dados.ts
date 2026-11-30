@@ -1,0 +1,83 @@
+// Relatórios essenciais, na transação do comEmpresa. Só leitura.
+import type { Centavos, Periodo } from '@gestorcell/core';
+import type { Transacao } from '../db/acesso.ts';
+
+export interface VendaRel { id: string; numero: number; data: string; cliente: string | null; vendedor: string | null; total: Centavos; custo: Centavos; taxas: Centavos; lucro: Centavos }
+export interface RelatorioVendas {
+  qtd: number; total: Centavos; desconto: Centavos; custo: Centavos; taxas: Centavos; lucro: Centavos;
+  porVendedor: { nome: string; qtd: number; total: Centavos; lucro: Centavos }[];
+  porForma: { forma: string; qtd: number; total: Centavos }[];
+  vendas: VendaRel[];
+}
+
+export async function relatorioVendas(tx: Transacao, p: Periodo): Promise<RelatorioVendas> {
+  const vendas = await tx<VendaRel[]>`
+    select v.id, v.numero::int as numero, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as data,
+           c.nome as cliente, u.nome as vendedor, v.total::int as total, v.custo::int as custo, v.taxas::int as taxas,
+           (v.total - v.custo - v.taxas)::int as lucro
+      from venda v left join pessoa c on c.empresa_id = v.empresa_id and c.id = v.cliente_id
+      left join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
+     where v.status = 'concluida' and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
+     order by v.criado_em desc limit 1000`;
+  const [r] = await tx<{ desconto: number }[]>`
+    select coalesce(sum(desconto), 0)::bigint::int as desconto from venda
+     where status = 'concluida' and (criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date`;
+  const porForma = await tx<RelatorioVendas['porForma']>`
+    select pg.forma, count(*)::int as qtd, sum(pg.valor)::bigint::int as total
+      from venda_pagamento pg join venda v on v.empresa_id = pg.empresa_id and v.id = pg.venda_id
+     where v.status = 'concluida' and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
+     group by pg.forma order by 3 desc`;
+  const mapa = new Map<string, { nome: string; qtd: number; total: number; lucro: number }>();
+  for (const v of vendas) {
+    const n = v.vendedor ?? 'Sem vendedor';
+    const a = mapa.get(n) ?? { nome: n, qtd: 0, total: 0, lucro: 0 };
+    a.qtd += 1; a.total += v.total; a.lucro += v.lucro;
+    mapa.set(n, a);
+  }
+  const soma = (k: 'total' | 'custo' | 'taxas' | 'lucro') => vendas.reduce((a, v) => a + v[k], 0);
+  return {
+    qtd: vendas.length, total: soma('total'), desconto: r?.desconto ?? 0, custo: soma('custo'), taxas: soma('taxas'), lucro: soma('lucro'),
+    porVendedor: [...mapa.values()].sort((a, b) => b.total - a.total), porForma: [...porForma], vendas: [...vendas],
+  };
+}
+
+export interface AparelhoRel { id: string; descricao: string; imei: string | null; condicao: string; status: string; custo: Centavos; preco: Centavos | null; dias: number }
+
+export async function relatorioEstoque(tx: Transacao, hoje: string): Promise<AparelhoRel[]> {
+  const linhas = await tx<AparelhoRel[]>`
+    select i.id, m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as descricao, coalesce(i.imei1, i.serial) as imei, i.condicao, i.status,
+           (i.custo + i.custo_extra)::int as custo, i.preco::int as preco,
+           (${hoje}::date - (i.criado_em at time zone 'America/Sao_Paulo')::date)::int as dias
+      from item_serializado i join modelo m on m.id = i.modelo_id
+     where i.status in ('disponivel', 'reservado', 'em_revisao', 'em_conserto')
+     order by dias desc limit 2000`;
+  return [...linhas];
+}
+
+export interface TecnicoRel { tecnico: string; entregues: number; faturado: Centavos; custo: Centavos; lucro: Centavos; abertas: number }
+
+export async function relatorioOs(tx: Transacao, p: Periodo): Promise<TecnicoRel[]> {
+  const linhas = await tx<TecnicoRel[]>`
+    select coalesce(u.nome, 'Sem técnico') as tecnico,
+           count(*) filter (where o.status = 'entregue' and (o.entregue_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date)::int as entregues,
+           coalesce(sum(v.total) filter (where o.status = 'entregue' and (o.entregue_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date), 0)::bigint::int as faturado,
+           coalesce(sum(v.custo + v.taxas) filter (where o.status = 'entregue' and (o.entregue_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date), 0)::bigint::int as custo,
+           0 as lucro,
+           count(*) filter (where o.status not in ('entregue', 'sem_conserto'))::int as abertas
+      from os o left join usuario u on u.empresa_id = o.empresa_id and u.id = o.tecnico_id
+      left join venda v on v.empresa_id = o.empresa_id and v.id = o.venda_id
+     group by 1 order by 3 desc, 1`;
+  return linhas.map((l) => ({ ...l, lucro: l.faturado - l.custo })).filter((l) => l.entregues > 0 || l.abertas > 0);
+}
+
+export interface ParcelaRel { cliente: string; whatsapp: string | null; descricao: string; vencimento: string; falta: Centavos; vencida: boolean }
+
+export async function relatorioCrediario(tx: Transacao, hoje: string): Promise<ParcelaRel[]> {
+  const linhas = await tx<ParcelaRel[]>`
+    select p.nome as cliente, p.whatsapp, l.descricao, to_char(l.vencimento, 'DD/MM/YYYY') as vencimento,
+           (l.valor - l.valor_pago)::int as falta, (l.vencimento < ${hoje}::date) as vencida
+      from lancamento l join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
+     where l.crediario and l.pago_em is null and l.cancelado_em is null
+     order by l.vencimento, p.nome limit 2000`;
+  return [...linhas];
+}

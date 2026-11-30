@@ -21,3 +21,4 @@ export * from './financeiro.ts';
 export * from './crediario.ts';
 export * from './resultado.ts';
 export * from './clientes.ts';
+export * from './relatorios.ts';

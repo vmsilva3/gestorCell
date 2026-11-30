@@ -531,3 +531,11 @@ body:has(.cartao-entrada) { background: #f3f7f5 url("data:image/svg+xml,%3Csvg x
   .topo-celular { flex-wrap: wrap; row-gap: 6px; }
   .links-topo { order: 3; flex: 1 0 100%; display: flex; gap: 18px; overflow-x: auto; padding-bottom: 2px; }
 }
+/* Impressão dos relatórios: só o conteúdo */
+@media print {
+  .menu-lateral, .topo-celular, .barra-inferior, .nao-imprimir, .pular { display: none !important; }
+  .casca { display: block; }
+  .conteudo { padding: 0; }
+  body { background: #fff; }
+  .painel, .cartao-numero { border: 1px solid #ccc; break-inside: avoid; }
+}
