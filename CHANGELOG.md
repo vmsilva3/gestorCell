@@ -29,6 +29,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   sem IMEI nem número de série pode entrar no estoque, marcado "IMEI
   pendente". O IMEI é informado na ficha ou no PDV, que pede o IMEI ao
   escolher o aparelho; o banco não deixa vender sem ele. Migração 0035.
+- Catálogo com a linha Apple além do iPhone (iPad, MacBook, Apple Watch e
+  AirPods) e as marcas mais vendidas no Brasil. Modelo que falta no catálogo
+  a loja cadastra na própria entrada de aparelhos ("cadastre como modelo
+  novo"), e só ela enxerga. Migração 0036.
 
 ## [0.6.0] — Etapa 4: financeiro e clientes
 

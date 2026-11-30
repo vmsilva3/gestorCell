@@ -9,11 +9,12 @@ import type { OpcoesFormulario } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
 import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
+import { CadastrarModelo } from './CadastrarModelo.tsx';
 
 const linhaVazia = (imei = ''): LinhaFormulario => ({ modeloId: '', imei, serial: '', condicao: 'seminovo', bateria: '', custo: '', preco: '' });
 
 interface Props {
-  opcoes: Pick<OpcoesFormulario, 'fornecedores' | 'modelos'>;
+  opcoes: Pick<OpcoesFormulario, 'fornecedores' | 'modelos' | 'marcas'>;
   hoje: string;
   mapaPlanilha: MapaSalvo | null;
 }
@@ -27,18 +28,21 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
   const [itens, setItens] = useState<LinhaFormulario[]>([linhaVazia()]);
   const [colados, setColados] = useState('');
   const [nomeFornecedor, setNomeFornecedor] = useState('');
+  // catálogo + modelos da loja; o cadastrado agora entra na lista na hora
+  const [modelos, setModelos] = useState(opcoes.modelos);
+  const [cadastrando, setCadastrando] = useState<number | null>(null);
 
   // Rótulo do catálogo ↔ id (a lista de sugestões mostra o nome, o banco quer o id)
   const rotulos = useMemo(() => {
     const porId = new Map<string, string>();
     const porRotulo = new Map<string, string>();
-    for (const m of opcoes.modelos) {
+    for (const m of modelos) {
       const r = nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor });
       porId.set(m.id, r);
       porRotulo.set(r.toLowerCase(), m.id);
     }
     return { porId, porRotulo };
-  }, [opcoes.modelos]);
+  }, [modelos]);
   const [textoModelo, setTextoModelo] = useState<string[]>(['']);
 
   const dados: DadosFormulario = { ...d, itens };
@@ -161,7 +165,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
 
         <section className="painel" aria-labelledby="t-aparelhos">
           <h2 id="t-aparelhos">Aparelhos</h2>
-          <ImportarPlanilha modelos={opcoes.modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados} />
+          <ImportarPlanilha modelos={modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados} />
           <div className="campo">
             <label htmlFor="colados">Bipe, digite ou cole vários IMEIs</label>
             <div className="linha-colados">
@@ -171,7 +175,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
             </div>
             <p className="ajuda">Cada IMEI vira uma linha com o modelo e a condição da última linha.</p>
           </div>
-          <datalist id="lista-modelos">{opcoes.modelos.map((m) => <option key={m.id} value={rotulos.porId.get(m.id)} />)}</datalist>
+          <datalist id="lista-modelos">{modelos.map((m) => <option key={m.id} value={rotulos.porId.get(m.id)} />)}</datalist>
           <ol className="linhas-entrada">
             {itens.map((l, i) => {
               const n = i + 1;
@@ -193,7 +197,19 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
                       <input id={`modelo-${i}`} list="lista-modelos" autoComplete="off" value={textoModelo[i] ?? ''}
                         onChange={(e) => escolherModelo(i, e.target.value)} aria-invalid={erroModelo ? true : undefined}
                         placeholder="Comece a digitar: iPhone 13…" />
-                      {erroModelo ? <p className="erro">{erroModelo.mensagem}</p> : (textoModelo[i] && !l.modeloId ? <p className="ajuda">Escolha um modelo da lista.</p> : null)}
+                      {erroModelo ? <p className="erro">{erroModelo.mensagem}</p> : (textoModelo[i] && !l.modeloId ? (
+                        <p className="ajuda">Escolha um modelo da lista ou <button type="button" className="link-botao link-acao" onClick={() => setCadastrando(i)}>cadastre “{textoModelo[i]}” como modelo novo</button>.</p>
+                      ) : null)}
+                      {cadastrando === i ? (
+                        <CadastrarModelo texto={textoModelo[i] ?? ''} marcas={opcoes.marcas} aoCancelar={() => setCadastrando(null)}
+                          aoCadastrar={(m) => {
+                            setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]));
+                            const r = nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor });
+                            setTextoModelo((xs) => { const c = [...xs]; c[i] = r; return c; });
+                            mudaLinha(i, 'modeloId', m.id);
+                            setCadastrando(null);
+                          }} />
+                      ) : null}
                     </div>
                     <div className="campo">
                       <label htmlFor={`imei-${i}`}>IMEI</label>

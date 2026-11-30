@@ -1181,4 +1181,35 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '41. catálogo: linha Apple além do iPhone e modelo da loja que só ela enxerga'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_id text;
+  v_mesmo text;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM modelo WHERE categoria = 'tablet' AND nome LIKE 'iPad%')
+     OR NOT EXISTS (SELECT 1 FROM modelo WHERE categoria = 'notebook' AND nome LIKE 'MacBook%')
+     OR NOT EXISTS (SELECT 1 FROM modelo WHERE categoria = 'relogio') OR NOT EXISTS (SELECT 1 FROM modelo WHERE nome LIKE 'AirPods%') THEN
+    RAISE EXCEPTION 'linha Apple incompleta';
+  END IF;
+  v_id := criar_modelo_loja('{"marca":"Samsung","categoria":"celular","nome":"Galaxy S23","capacidade_gb":"256","cor":"Preto"}');
+  IF v_id NOT LIKE 'loja-%' THEN RAISE EXCEPTION 'id do modelo da loja errado: %', v_id; END IF;
+  v_mesmo := criar_modelo_loja('{"marca":"Samsung","categoria":"celular","nome":"galaxy  s23","capacidade_gb":"256","cor":"preto"}');
+  IF v_mesmo <> v_id THEN RAISE EXCEPTION 'cadastrou o mesmo modelo duas vezes'; END IF;
+  IF criar_modelo_loja('{"marca":"Apple","categoria":"celular","nome":"iPhone 15","capacidade_gb":"128","cor":"Preto"}') <> 'iphone-15-128-preto' THEN
+    RAISE EXCEPTION 'deveria devolver o modelo do catálogo';
+  END IF;
+  PERFORM teste_esperar_erro($q$SELECT criar_modelo_loja('{"marca":"Marca nenhuma","nome":"X1"}')$q$, 'MODELO_MARCA');
+  PERFORM teste_esperar_erro($q$INSERT INTO modelo (id, marca_id, categoria, nome) VALUES ('global-x', 1, 'celular', 'Global X')$q$, 'row-level security');
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, serial, condicao, custo)
+  VALUES (empresa_atual(), (SELECT id FROM loja LIMIT 1), v_id, 'R5CT12ABCDE', 'seminovo', 150000);
+  -- a outra loja não vê o modelo, mas vê o catálogo
+  PERFORM set_config('app.empresa_id', current_setting('teste.emp_b'), true);
+  IF EXISTS (SELECT 1 FROM modelo WHERE id = v_id) THEN RAISE EXCEPTION 'outra loja viu o modelo da loja'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM modelo WHERE id = 'iphone-15-128-preto') THEN RAISE EXCEPTION 'outra loja não viu o catálogo'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
