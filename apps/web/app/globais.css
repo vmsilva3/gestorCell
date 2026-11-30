@@ -657,3 +657,6 @@ a, button, input, select, textarea, label, summary { -webkit-tap-highlight-color
 /* Telas de acesso: cartão no meio da tela (no alto e no celular, vertical e horizontal) */
 body:has(> .cartao-entrada) { display: flex; flex-direction: column; padding-block: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); }
 body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, calc(100% - 32px)); }
+/* Crediário: as primeiras parcelas à mostra, o resto em "Ver mais" */
+.mais-parcelas > summary { cursor: pointer; color: var(--verde-escuro); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; width: fit-content; }
+.mais-parcelas[open] > summary { margin-bottom: 4px; }
