@@ -1,7 +1,12 @@
 name: Backup diário do banco
 
-# Cópia completa do banco de produção, criptografada, guardada por 30 dias como
-# artefato do GitHub. Complementa o backup do Supabase (o plano Free não tem).
+# Cópia completa do banco de produção, criptografada, guardada como artefato
+# do GitHub com retenção escalonada: a diária por 30 dias, a de domingo por
+# 90 e a do dia 1º por 365 (o limite do repositório precisa permitir:
+# Settings → Actions → General → Artifact and log retention). Junto vai a
+# contagem de linhas de cada tabela, que o teste mensal de restauração
+# confere (restaurar-backup.yml). Se falhar, abre um aviso (issue) no
+# repositório. Complementa o backup do Supabase. Ver docs/backup.md.
 #
 # Segredos necessários (Settings → Secrets and variables → Actions):
 #   SUPABASE_DB_URL     conexão direta ou pooler de sessão (porta 5432), usuário postgres
@@ -53,24 +58,61 @@ jobs:
           set -euo pipefail
           DATA=$(date -u +%Y-%m-%dT%H%MZ)
           mkdir -p backup
+          # Contagem de linhas de cada tabela, logo antes da cópia (o teste de
+          # restauração confere que a cópia volta com as mesmas linhas).
+          "$PGBIN/psql" "$DB_URL" -XtA -F ';' -v ON_ERROR_STOP=1 -c "SET row_security = off" -c "
+            SELECT table_name,
+                   (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', table_name), false, true, '')))[1]::text
+              FROM information_schema.tables
+             WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+             ORDER BY 1" | sed '/^SET$/d;/^$/d' > "backup/contagem-$DATA.txt"
+          echo "Tabelas contadas: $(wc -l < "backup/contagem-$DATA.txt")"
           # Dados das lojas (schema public) com estrutura completa.
           "$PGBIN/pg_dump" "$DB_URL" --format=custom --no-owner --no-privileges --schema=public \
             --file="backup/public-$DATA.dump"
           # Usuários do login do Supabase (só dados), para restaurar acessos.
           "$PGBIN/pg_dump" "$DB_URL" --format=custom --data-only --schema=auth \
             --table=auth.users --table=auth.identities --file="backup/auth-$DATA.dump"
-          for f in backup/*.dump; do
+          for f in backup/*.dump backup/contagem-*.txt; do
             gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
               --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
             rm "$f"
           done
           ls -lh backup
 
-      - name: Guardar por 30 dias
+      - name: Escolher a retenção (diária, semanal ou mensal)
+        if: steps.segredos.outputs.ok == 'true'
+        id: retencao
+        run: |
+          if [ "$(TZ=America/Sao_Paulo date +%d)" = "01" ]; then
+            echo "tipo=mensal" >> "$GITHUB_OUTPUT"; echo "dias=365" >> "$GITHUB_OUTPUT"
+          elif [ "$(TZ=America/Sao_Paulo date +%u)" = "7" ]; then
+            echo "tipo=semanal" >> "$GITHUB_OUTPUT"; echo "dias=90" >> "$GITHUB_OUTPUT"
+          else
+            echo "tipo=diario" >> "$GITHUB_OUTPUT"; echo "dias=30" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Guardar a cópia
         if: steps.segredos.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: backup-${{ github.run_id }}
+          name: backup-${{ steps.retencao.outputs.tipo }}-${{ github.run_id }}
           path: backup/*.gpg
-          retention-days: 30
+          retention-days: ${{ steps.retencao.outputs.dias }}
           if-no-files-found: error
+
+  alerta:
+    needs: backup
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir aviso de falha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --title "Backup diário falhou em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" \
+            --body "O backup diário do banco falhou: $EXECUCAO. A última cópia boa continua guardada. Corrija e rode de novo em Actions › Backup diário do banco › Run workflow. Ver docs/backup.md."
