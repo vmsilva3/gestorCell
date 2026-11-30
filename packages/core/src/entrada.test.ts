@@ -93,3 +93,13 @@ test('IMEI 2 de um item igual ao IMEI 1 de outro também é duplicado', () => {
 test('entrada vazia', () => {
   assert.throws(() => calcularEntrada({ moeda: 'BRL', custosExtras: 0, itens: [] }), EntradaInvalida);
 });
+
+test('aparelho sem IMEI entra como IMEI pendente só quando a entrada aceita', () => {
+  const sem = { modeloId: 'iphone-13-128-estelar', condicao: 'seminovo' as const, custo: 100000 };
+  assert.throws(() => calcularEntrada({ moeda: 'BRL', custosExtras: 0, itens: [sem] }), (e: unknown) => e instanceof EntradaInvalida && e.problemas.some((p) => p.codigo === 'SEM_IDENTIFICADOR'));
+  const r = calcularEntrada({ moeda: 'BRL', custosExtras: 0, aceitarSemIdentificacao: true, itens: [sem, item()] });
+  assert.equal(r.itens[0]!.imei1, null);
+  assert.equal(r.itens[0]!.serial, null);
+  // IMEI digitado errado continua sendo erro, mesmo aceitando sem IMEI
+  assert.throws(() => calcularEntrada({ moeda: 'BRL', custosExtras: 0, aceitarSemIdentificacao: true, itens: [item({ imei1: '123' })] }), EntradaInvalida);
+});

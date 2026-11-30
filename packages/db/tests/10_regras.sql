@@ -1162,4 +1162,22 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '40. IMEI pendente: aparelho entra sem IMEI, mas só vende depois de informar'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_item uuid;
+BEGIN
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, condicao, custo, status)
+  VALUES (empresa_atual(), v_loja, 'iphone-13-128-estelar', 'seminovo', 100000, 'disponivel') RETURNING id INTO v_item;
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'vendido' WHERE id = %L$q$, v_item), 'IMEI_PENDENTE');
+  PERFORM teste_esperar_erro($q$INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, condicao, custo, status)
+    VALUES (empresa_atual(), (SELECT id FROM loja LIMIT 1), 'iphone-13-128-estelar', 'seminovo', 1, 'vendido')$q$, 'IMEI_PENDENTE');
+  UPDATE item_serializado SET imei1 = '356938035643809' WHERE id = v_item;
+  UPDATE item_serializado SET status = 'vendido' WHERE id = v_item;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

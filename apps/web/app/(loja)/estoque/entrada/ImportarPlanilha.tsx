@@ -90,7 +90,8 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
     setAberto(false);
   }
 
-  const semId = mapa ? mapa.imei === null && mapa.serial === null : false;
+  // sem coluna de IMEI nem de série, todas entram com IMEI pendente: só precisa do modelo
+  const semId = mapa ? mapa.imei === null && mapa.serial === null && mapa.modelo === null : false;
 
   return (
     <div className="importar-planilha">
@@ -138,7 +139,7 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
                   </div>
                 ))}
               </div>
-              {semId ? <p className="erro" role="alert">Indique a coluna do IMEI ou do número de série.</p> : null}
+              {semId ? <p className="erro" role="alert">Indique a coluna do IMEI, do número de série ou do modelo.</p> : null}
               {mapa?.custo === null ? <p className="ajuda">Sem coluna de custo: preencha o custo de cada aparelho no formulário.</p> : null}
 
               {perguntar.length > 0 ? (
@@ -164,7 +165,8 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
                     {resultado.semModelo.length > 0 ? `, ${resultado.semModelo.reduce((n, s) => n + s.linhas, 0)} ainda sem modelo` : ''}.
                   </p>
                   {resultado.repetidas.length > 0 ? <p className="ajuda">IMEI repetido na planilha (fica só o primeiro): linha {resultado.repetidas.join(', ')}.</p> : null}
-                  {resultado.semIdentificacao.length > 0 ? <p className="ajuda">Sem IMEI nem número de série, ficam de fora: linha {resultado.semIdentificacao.slice(0, 10).join(', ')}{resultado.semIdentificacao.length > 10 ? '…' : ''}.</p> : null}
+                  {resultado.pendentes.length > 0 ? <p className="aviso">{resultado.pendentes.length} {resultado.pendentes.length === 1 ? 'aparelho está' : 'aparelhos estão'} sem IMEI na planilha: {resultado.pendentes.length === 1 ? 'entra' : 'entram'} com <strong>IMEI pendente</strong>, e o sistema pede o IMEI na hora de vender.</p> : null}
+                  {resultado.semIdentificacao.length > 0 ? <p className="ajuda">Sem IMEI e sem modelo reconhecido, ficam de fora: linha {resultado.semIdentificacao.slice(0, 10).join(', ')}{resultado.semIdentificacao.length > 10 ? '…' : ''}.</p> : null}
                   {resultado.cortadas > 0 ? <p className="erro">Uma entrada leva até 500 aparelhos: {resultado.cortadas} ficaram de fora. Importe o resto numa segunda entrada.</p> : null}
                   {resultado.linhas.length > 0 ? (
                     <div className="tabela-rolavel">
@@ -175,7 +177,7 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
                             <tr key={l.origem}>
                               <td data-rotulo="Linha" className="numero discreto">{l.origem}</td>
                               <td data-rotulo="Modelo">{l.linha.modeloId ? rotuloDe.get(l.linha.modeloId) : <span className="texto-alerta">{l.textoModelo || 'sem modelo'}</span>}</td>
-                              <td data-rotulo="IMEI ou série" className="numero">{l.linha.imei || l.linha.serial}</td>
+                              <td data-rotulo="IMEI ou série" className="numero">{l.linha.imei || l.linha.serial || <span className="selo-pendente">IMEI pendente</span>}</td>
                               <td data-rotulo="Custo" className="direita numero">{l.linha.custo || '—'}</td>
                             </tr>
                           ))}

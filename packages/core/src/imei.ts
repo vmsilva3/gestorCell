@@ -71,3 +71,22 @@ export function formatarImei(imei: string): string {
   const v = exigirImei(imei);
   return `${v.slice(0, 2)} ${v.slice(2, 8)} ${v.slice(8, 14)} ${v.slice(14)}`;
 }
+
+/** Aparelho no estoque sem IMEI nem número de série: precisa informar antes de vender. */
+export function imeiPendente(a: { imei1: string | null; serial: string | null }): boolean {
+  return a.imei1 === null && a.serial === null;
+}
+
+/**
+ * IMEI ou número de série informado depois (aparelho com IMEI pendente).
+ * Um dos dois basta; o IMEI tem de passar no dígito verificador.
+ */
+export function lerIdentificacao(imei: string, serial: string): { imei1: string | null; serial: string | null } {
+  if (imei.trim()) {
+    const r = validarImei(imei);
+    if (!r.ok) throw new ErroDominio(r.codigo, r.mensagem);
+    return { imei1: r.imei, serial: null };
+  }
+  if (serial.trim()) return { imei1: null, serial: normalizarSerial(serial) };
+  throw new ErroDominio('SEM_IDENTIFICADOR', 'Informe o IMEI (ou o número de série, se o aparelho não tiver IMEI).');
+}

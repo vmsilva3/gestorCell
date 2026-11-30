@@ -1,8 +1,8 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { ROTULO_STATUS, type StatusItem } from '@gestorcell/core';
-import { alterarPrecoAcao, darBaixaAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
+import { alterarPrecoAcao, darBaixaAcao, informarImeiAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
 import { Formulario } from '@/components/Formulario.tsx';
 
 function Retorno({ estado }: { estado: EstadoAcao }) {
@@ -74,5 +74,33 @@ export function DarBaixa({ id, motivos }: { id: string; motivos: string[] }) {
       </div>
       <Retorno estado={estado} />
     </Formulario>
+  );
+}
+
+/** Aparelho com IMEI pendente: informar o IMEI (ou a série) pela ficha. */
+export function InformarImei({ id }: { id: string }) {
+  const [texto, setTexto] = useState('');
+  const [erro, setErro] = useState('');
+  const [salvando, iniciar] = useTransition();
+  function salvar() {
+    const t = texto.trim();
+    const pareceImei = /^[\d\s.-]{14,}$/.test(t);
+    iniciar(async () => {
+      const r = await informarImeiAcao(id, pareceImei ? t : '', pareceImei ? '' : t);
+      if (!r.ok) setErro(r.erro);
+    });
+  }
+  return (
+    <section className="painel aviso pedir-imei" aria-labelledby="t-informar-imei">
+      <h2 id="t-informar-imei">IMEI pendente</h2>
+      <p>Este aparelho entrou sem IMEI. Informe antes de vender: no aparelho, disque *#06#; ou bipe o código da caixa.</p>
+      <div className="linha-acao">
+        <label htmlFor="informar-imei" className="visualmente-oculto">IMEI do aparelho (ou número de série)</label>
+        <input id="informar-imei" value={texto} onChange={(e) => setTexto(e.target.value)} autoComplete="off" className="numero"
+          placeholder="IMEI ou número de série" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); salvar(); } }} />
+        <button type="button" className="botao-principal botao-pequeno" disabled={salvando || !texto.trim()} onClick={salvar}>{salvando ? 'Salvando…' : 'Salvar IMEI'}</button>
+      </div>
+      {erro ? <p className="erro" role="alert">{erro}</p> : null}
+    </section>
   );
 }

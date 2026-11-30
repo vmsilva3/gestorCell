@@ -22,7 +22,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
   const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
     tipo: 'compra', fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
-    margem: '20', statusInicial: 'disponivel', pagamento: 'agora', vencimento: '', observacao: '',
+    margem: '20', statusInicial: 'disponivel', pagamento: 'agora', vencimento: '', observacao: '', imeiPendente: '',
   });
   const [itens, setItens] = useState<LinhaFormulario[]>([linhaVazia()]);
   const [colados, setColados] = useState('');
@@ -90,6 +90,8 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
     const manter = itens.map((x, i) => [x, textoModelo[i] ?? ''] as const).filter(([x]) => preenchida(x));
     setItens([...manter.map(([x]) => x), ...novas.map((n) => n.linha)]);
     setTextoModelo([...manter.map(([, t]) => t), ...novas.map((n) => (n.linha.modeloId ? rotulos.porId.get(n.linha.modeloId) ?? '' : n.textoModelo))]);
+    // veio aparelho sem IMEI da planilha: já marca o "IMEI pendente"
+    if (novas.some((n) => !n.linha.imei.trim() && !n.linha.serial.trim())) muda('imeiPendente', 'sim');
   }
 
   function removerLinha(i: number) {
@@ -238,6 +240,10 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
               );
             })}
           </ol>
+          <label className="opcao">
+            <input type="checkbox" checked={d.imeiPendente === 'sim'} onChange={(e) => muda('imeiPendente', e.target.checked ? 'sim' : '')} />
+            Aceitar aparelho sem IMEI: fica com "IMEI pendente" no estoque e o sistema pede o IMEI na hora de vender
+          </label>
           <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setItens((xs) => [...xs, linhaVazia()]); setTextoModelo((xs) => [...xs, '']); }}>
             Adicionar aparelho
           </button>

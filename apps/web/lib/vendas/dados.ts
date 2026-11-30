@@ -20,6 +20,8 @@ export interface ItemParaVenda {
   /** Produto: quanto tem no estoque. */
   saldo: number | null;
   status: string | null;
+  /** Aparelho com IMEI pendente: o PDV pede o IMEI antes de pôr na venda. */
+  pendente: boolean;
 }
 
 /** IMEI, série, código de barras ou nome. IMEI ou código exato vem primeiro. */
@@ -30,19 +32,19 @@ export async function buscarParaVenda(tx: Transacao, texto: string, verCusto: bo
   const padrao = `%${escaparLike(t)}%`;
   const aparelhos = await tx<(ItemParaVenda & { custo: number })[]>`
     select 'aparelho' as tipo, i.id, m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as descricao,
-           coalesce('IMEI ' || i.imei1, 'Série ' || i.serial) || ' · ' || i.condicao || coalesce(' · bateria ' || i.bateria || '%', '') as detalhe,
-           i.preco, (i.custo + i.custo_extra) as custo, null::int as saldo, i.status
+           coalesce('IMEI ' || i.imei1, 'Série ' || i.serial, 'IMEI pendente') || ' · ' || i.condicao || coalesce(' · bateria ' || i.bateria || '%', '') as detalhe,
+           i.preco, (i.custo + i.custo_extra) as custo, null::int as saldo, i.status, (i.imei1 is null and i.serial is null) as pendente
       from item_serializado i join modelo m on m.id = i.modelo_id
      where i.status in ('disponivel', 'reservado')
        and (i.imei1 = ${codigo} or i.imei2 = ${codigo} or i.serial = ${codigo}
             or (length(${codigo}) between 4 and 14 and (i.imei1 like ${'%' + codigo} or i.serial like ${'%' + codigo}))
             or (m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '')) ilike ${padrao})
-     order by (i.imei1 = ${codigo} or i.serial = ${codigo}) desc, i.criado_em
+     order by (i.imei1 = ${codigo} or i.serial = ${codigo}) desc, (i.imei1 is null and i.serial is null), i.criado_em
      limit 20`;
   const produtos = await tx<(ItemParaVenda & { custo: number })[]>`
     select 'produto' as tipo, p.id, p.nome as descricao, coalesce('Código ' || p.codigo_barras, 'Sem código') as detalhe,
            p.preco, p.custo_medio as custo, coalesce((select sum(quantidade) from produto_saldo s where s.produto_id = p.id), 0)::int as saldo,
-           null as status
+           null as status, false as pendente
       from produto p
      where p.ativo and (p.codigo_barras = ${codigo} or p.nome ilike ${padrao})
      order by (p.codigo_barras = ${codigo}) desc, lower(p.nome)

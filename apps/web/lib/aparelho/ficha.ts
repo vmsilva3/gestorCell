@@ -143,3 +143,18 @@ export async function alterarPreco(tx: Transacao, id: string, preco: Centavos | 
   await tx`update item_serializado set preco = ${preco} where id = ${id}`;
   await auditar(tx, q.empresaId, q.usuarioId, 'alterar_preco', id, { preco_de: a.preco, preco_para: preco });
 }
+
+/**
+ * IMEI (ou série) de um aparelho que entrou com IMEI pendente. Só para quem
+ * ainda está no estoque e sem identificação; o banco recusa IMEI repetido.
+ */
+export async function informarIdentificacao(tx: Transacao, id: string, ids: { imei1: string | null; serial: string | null }, q: Quem): Promise<void> {
+  if (!UUID.test(id)) throw new ErroDominio('APARELHO_NAO_ENCONTRADO', 'Aparelho não encontrado.');
+  const [a] = await tx<{ status: StatusItem; pendente: boolean }[]>`
+    select status, (imei1 is null and serial is null) as pendente from item_serializado where id = ${id} for update`;
+  if (!a) throw new ErroDominio('APARELHO_NAO_ENCONTRADO', 'Aparelho não encontrado.');
+  if (!a.pendente) throw new ErroDominio('IMEI_JA_INFORMADO', 'Este aparelho já tem IMEI ou número de série.');
+  if (a.status === 'vendido' || a.status === 'baixado') throw new ErroDominio('APARELHO_FORA_DO_ESTOQUE', 'Este aparelho não está mais no estoque.');
+  await tx`update item_serializado set imei1 = ${ids.imei1}, serial = ${ids.serial} where id = ${id}`;
+  await auditar(tx, q.empresaId, q.usuarioId, 'informar_imei', id, ids);
+}

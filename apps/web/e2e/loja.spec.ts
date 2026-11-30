@@ -973,6 +973,25 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Rita Caderno').first()).toBeVisible();
   });
 
+  await test.step('IMEI pendente: aparelho entra sem IMEI e o IMEI é informado na ficha', async () => {
+    const imeiDepois = imeiAleatorio();
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByLabel('Fornecedor').fill('Fornecedor E2E');
+    await page.getByLabel('Modelo (catálogo)').fill('iPhone 13 128 GB Estelar');
+    await page.getByLabel('Custo (R$)').fill('1.500,00');
+    await page.getByLabel(/Aceitar aparelho sem IMEI/).check();
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page).toHaveURL(/\/estoque\?entrada=1$/);
+    await page.getByRole('row').filter({ hasText: 'IMEI pendente' }).getByRole('link').first().click();
+    await expect(page.getByRole('heading', { name: 'IMEI pendente' })).toBeVisible();
+    await page.getByLabel('IMEI do aparelho (ou número de série)').fill(imeiDepois);
+    await page.getByRole('button', { name: 'Salvar IMEI' }).click();
+    await expect(page.getByRole('heading', { name: 'IMEI pendente' })).toBeHidden();
+    await expect(page.getByLabel(`IMEI ${imeiDepois}`)).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;

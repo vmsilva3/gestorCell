@@ -80,6 +80,7 @@ test('linhas da entrada: modelo casado ou escolhido, condição, bateria, dinhei
   assert.equal(r.linhas.length, 3);
   assert.deepEqual(r.repetidas, [7]);
   assert.deepEqual(r.semIdentificacao, [8]);
+  assert.deepEqual(r.pendentes, []);
   assert.deepEqual(r.semModelo, [{ chave: 'iphone 13 128 gb midnight', texto: 'iPhone 13 128 GB Midnight', linhas: 2 }]);
   assert.deepEqual(r.linhas[0], {
     origem: 4, textoModelo: 'iPhone 13 128 GB Estelar', chaveModelo: 'iphone 13 128 gb estelar',
@@ -100,4 +101,19 @@ test('aparelho sem IMEI entra pelo número de série', () => {
   const r = montarLinhas(l, sugerirColunas(l, null), CATALOGO, {});
   assert.equal(r.linhas[0]!.linha.serial, 'R5CW1234');
   assert.equal(r.linhas[0]!.linha.modeloId, 'galaxy-s23');
+});
+
+test('linha sem IMEI com modelo do catálogo entra com IMEI pendente; sem modelo continua de fora', () => {
+  const l = separarCabecalho([
+    ['Descrição', 'GB', 'Cor', 'IMEI 1', 'Valor'],
+    ['iPhone 13', '128', 'Estelar', '', '3.100,00'],
+    ['Aparelho velho', '', '', '', '200'],
+    ['iPhone 13', '128', 'Estelar', '', '3.000,00'],
+  ]);
+  const r = montarLinhas(l, sugerirColunas(l, null), CATALOGO, {});
+  assert.deepEqual(r.pendentes, [2, 4]);
+  assert.deepEqual(r.semIdentificacao, [3]);
+  assert.equal(r.linhas.length, 2);
+  assert.equal(r.linhas[0]!.linha.imei, '');
+  assert.equal(r.linhas[0]!.linha.modeloId, 'iphone-13-128-estelar');
 });

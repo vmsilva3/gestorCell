@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { digitoLuhn, exigirImei, formatarImei, normalizarSerial, tacDoImei, validarImei } from './imei.ts';
+import { digitoLuhn, exigirImei, formatarImei, imeiPendente, lerIdentificacao, normalizarSerial, tacDoImei, validarImei } from './imei.ts';
 import { ErroDominio } from './erros.ts';
 
 // IMEIs de exemplo gerados com o dígito de Luhn correto.
@@ -57,4 +57,13 @@ test('número de série', () => {
   assert.equal(normalizarSerial(' f2lxk0p9q1 '), 'F2LXK0P9Q1');
   assert.throws(() => normalizarSerial('AB-12'), ErroDominio);
   assert.throws(() => normalizarSerial('ABC'), ErroDominio);
+});
+
+test('IMEI pendente e informar depois: IMEI válido, ou série, ou erro', () => {
+  assert.equal(imeiPendente({ imei1: null, serial: null }), true);
+  assert.equal(imeiPendente({ imei1: null, serial: 'C39XK2ABCD' }), false);
+  assert.deepEqual(lerIdentificacao('35-200856-000038-9', ''), { imei1: '352008560000389', serial: null });
+  assert.deepEqual(lerIdentificacao('', 'c39xk2 abcd'), { imei1: null, serial: 'C39XK2ABCD' });
+  assert.throws(() => lerIdentificacao('352008560000388', ''), ErroDominio);
+  assert.throws(() => lerIdentificacao('', ''), (e: unknown) => e instanceof ErroDominio && e.codigo === 'SEM_IDENTIFICADOR');
 });
