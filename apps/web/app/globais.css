@@ -582,4 +582,4 @@ body:has(.cartao-entrada) { background: #f3f7f5 url("data:image/svg+xml,%3Csvg x
 /* telas curtas no celular: o topo não estica para preencher a altura */
 @media (max-width: 899px) { .casca { align-content: start; } }
 /* importação: botão do tamanho do texto, não da caixa */
-.painel-importar > button { justify-self: start; }
+.painel-importar > button, .campo > button { justify-self: start; margin-top: 4px; }
