@@ -937,6 +937,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     expect(await planilha.text()).toMatch(/^\uFEFFPessoa;Vendas;Comissão das vendas;OS;Comissão dos serviços;Total/);
   });
 
+  await test.step('menu do celular: barra com ícones e "Mais" com as outras telas', async () => {
+    if ((page.viewportSize()?.width ?? 1280) >= 900) return; // no computador o menu é lateral
+    await page.goto('/');
+    await pronta(page);
+    const barra = page.getByRole('navigation', { name: 'Menu principal no celular' });
+    await expect(barra.getByRole('link')).toHaveCount(4);
+    await barra.getByRole('button', { name: 'Mais' }).click();
+    const folha = page.getByRole('dialog', { name: 'Mais telas' });
+    await expect(folha).toBeVisible();
+    await expect(folha.getByRole('button', { name: 'Sair' })).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/menu-mais.png` });
+    await folha.getByRole('link', { name: 'Clientes' }).click();
+    await expect(page.getByRole('heading', { name: 'Clientes', level: 1 })).toBeVisible();
+    await expect(folha).toBeHidden();
+    await expect(barra.getByRole('button', { name: 'Mais' })).toHaveAttribute('aria-current', 'page');
+    await semRolagemLateral(page);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;

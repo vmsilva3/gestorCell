@@ -587,3 +587,73 @@ body:has(.cartao-entrada) { background: #f3f7f5 url("data:image/svg+xml,%3Csvg x
 .membro-comissao { align-items: center; }
 .linha-comissao { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
 .linha-comissao .campo { width: 150px; }
+
+/* Menu com ícones (como nos aplicativos grandes) */
+.icone { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.item-menu { gap: 12px; position: relative; }
+.item-menu .icone { width: 20px; height: 20px; }
+.indicador-carregando { display: none; }
+.indicador-carregando.ativo { display: block; position: absolute; left: 20%; right: 20%; bottom: 4px; height: 2px; border-radius: 2px; background: currentColor; opacity: .7; animation: carregando-faixa 0.9s ease-in-out infinite; }
+@keyframes carregando-faixa { 0%, 100% { transform: scaleX(.2); } 50% { transform: scaleX(1); } }
+.botao-icone { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--linha); border-radius: 10px; background: var(--superficie); color: var(--grafite); cursor: pointer; }
+
+/* Toque: resposta na hora, sem o atraso nem o destaque cinza do celular */
+a, button, input, select, textarea, label, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:is(.botao-principal, .botao-neutro, .botao-perigo, .pilula, .aba, .item-menu, .item-barra, .item-folha, .botao-icone, .link-botao):active { transform: scale(0.97); filter: brightness(0.95); }
+:is(.botao-principal, .botao-neutro, .botao-perigo, .pilula, .item-menu, .item-barra, .item-folha) { transition: transform 80ms ease, filter 80ms ease, background-color 120ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.botao-principal, .botao-neutro, .botao-perigo, .pilula, .aba, .item-menu, .item-barra, .item-folha, .botao-icone, .link-botao):active { transform: none; }
+  .indicador-carregando.ativo, .esqueleto { animation: none; }
+}
+
+@media (max-width: 899px) {
+  /* topo só com a loja; as telas ficam na barra de baixo e em "Mais" */
+  .links-topo { display: none; }
+  .topo-celular { flex-wrap: nowrap; padding-top: max(10px, env(safe-area-inset-top, 0px)); }
+  .barra-inferior { padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px)); }
+  .item-barra { position: relative; flex: 1 1 0; min-width: 0; min-height: 60px; flex-direction: column; gap: 3px; padding: 6px 2px; font: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; color: var(--discreto); background: none; border: 0; cursor: pointer; }
+  .item-barra .rotulo-menu { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-barra .icone { width: 52px; height: 28px; padding: 3px 14px; border-radius: 999px; }
+  .item-barra[aria-current='page'] { color: var(--verde-escuro); box-shadow: none; }
+  .item-barra[aria-current='page'] .icone { background: #e3f1ec; stroke-width: 2.1; }
+  .item-barra .indicador-carregando.ativo { top: 4px; bottom: auto; left: 30%; right: 30%; }
+  /* sem zoom sozinho ao tocar num campo (o iPhone amplia campos com letra menor que 16px) */
+  input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 16px !important; }
+  .campo-grande { font-size: 22px !important; }
+  .campo-bipar input { font-size: 18px !important; }
+}
+
+/* Folha "Mais" (de baixo para cima) */
+.folha-mais { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 85dvh; padding: 0; border: 0; border-radius: 18px 18px 0 0; background: var(--superficie); color: var(--grafite); box-shadow: 0 -8px 32px rgba(30, 35, 40, 0.18); }
+.folha-mais[open] { animation: folha-sobe 180ms ease-out; }
+.folha-mais::backdrop { background: rgba(30, 35, 40, 0.38); }
+@keyframes folha-sobe { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+.folha-conteudo { display: grid; gap: 14px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.folha-alca { justify-self: center; width: 40px; height: 4px; border-radius: 4px; background: var(--linha); }
+.folha-quem { display: grid; gap: 2px; }
+.folha-quem .discreto { font-size: 13px; }
+.folha-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.item-folha { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 84px; padding: 12px 6px; border-radius: 14px; background: var(--vidro); color: var(--grafite); text-decoration: none; font: inherit; font-size: 13px; font-weight: 600; text-align: center; border: 0; cursor: pointer; }
+.item-folha .icone { width: 26px; height: 26px; color: var(--verde-escuro); }
+.item-folha[aria-current='page'] { background: #e3f1ec; color: var(--verde-escuro); }
+.item-folha .rotulo-menu { overflow-wrap: anywhere; }
+.item-sair { flex-direction: row; min-height: 48px; width: 100%; color: var(--alerta); background: transparent; border: 1px solid var(--linha); }
+.item-sair .icone { width: 20px; height: 20px; color: var(--alerta); }
+.folha-fechar { width: 100%; margin-top: 0; }
+
+/* Rolagens de lado (filtros, abas, quadro, tabelas): sem barra aparente no celular, o dedo continua rolando */
+@media (pointer: coarse) {
+  .filtros-rolaveis, .abas-estoque, .quadro-os, .tabela-rolavel, .links-topo { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .filtros-rolaveis::-webkit-scrollbar, .abas-estoque::-webkit-scrollbar, .quadro-os::-webkit-scrollbar, .tabela-rolavel::-webkit-scrollbar, .links-topo::-webkit-scrollbar { display: none; }
+}
+
+/* Tela de carregamento entre uma tela e outra */
+.esqueleto { border-radius: 10px; background: linear-gradient(90deg, #e3e8e6 0%, #f3f6f5 50%, #e3e8e6 100%); background-size: 200% 100%; animation: esqueleto-brilho 1.1s ease-in-out infinite; }
+.esqueleto-titulo { height: 30px; width: min(260px, 60%); }
+.esqueleto-linha { height: 16px; width: min(420px, 85%); }
+.esqueleto-bloco { height: 120px; }
+@keyframes esqueleto-brilho { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Telas de acesso: cartão no meio da tela (no alto e no celular, vertical e horizontal) */
+body:has(> .cartao-entrada) { display: flex; flex-direction: column; padding-block: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); }
+body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, calc(100% - 32px)); }
