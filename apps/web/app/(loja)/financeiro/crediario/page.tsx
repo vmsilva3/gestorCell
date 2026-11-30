@@ -8,6 +8,9 @@ import { clientesComLimite, configCrediario, crediarioEmAberto } from '@/lib/fin
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { ConfigCrediario, DefinirLimite, ReceberParcela } from './Formularios.tsx';
 
+/** Parcelas à mostra por cliente; as outras ficam em "Ver mais" (as vencidas vêm primeiro). */
+const VISIVEIS = 3;
+
 export const metadata: Metadata = { title: 'Crediário · GestorCell' };
 const data = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -50,8 +53,8 @@ export default async function Crediario() {
                 <span><span className="forte">{c.nome}</span> <span className="discreto numero">deve {formatarReais(c.devendo)}{c.limite !== null ? ` de ${formatarReais(c.limite)}` : ''}</span></span>
                 {zap ? <a href={zap} target="_blank" rel="noreferrer" className="botao-neutro botao-pequeno">Cobrar no WhatsApp</a> : <span className="discreto">sem WhatsApp</span>}
               </header>
-              <ul className="lista-contas">
-                {c.parcelas.map((p) => {
+              {(() => {
+                const linha = (p: (typeof c.parcelas)[number]) => {
                   const falta = p.valor - p.valorPago;
                   const r = rotuloParcela(p);
                   const enc = encargosAtraso({ falta, vencimento: p.vencimento, hoje, multaBps: cfg.multaBps, jurosMesBps: cfg.jurosMesBps });
@@ -69,8 +72,21 @@ export default async function Crediario() {
                       {podeEditar ? <ReceberParcela id={p.id} rotulo={`${r.titulo.toLowerCase()} de ${c.nome}`} falta={falta} encargos={enc.total} hoje={hoje} contas={opcoes} contaPadrao={contaPadrao ?? opcoes[0]?.id ?? ''} /> : null}
                     </li>
                   );
-                })}
-              </ul>
+                };
+                const vencidas = c.parcelas.filter((p) => p.vencimento < hoje).length;
+                const resto = c.parcelas.slice(VISIVEIS);
+                return (
+                  <>
+                    <ul className="lista-contas">{c.parcelas.slice(0, VISIVEIS).map(linha)}</ul>
+                    {resto.length ? (
+                      <details className="mais-parcelas">
+                        <summary>Ver mais {resto.length} {resto.length === 1 ? 'parcela' : 'parcelas'}{vencidas > VISIVEIS ? ` (${vencidas - VISIVEIS} vencida${vencidas - VISIVEIS === 1 ? '' : 's'})` : ''}</summary>
+                        <ul className="lista-contas">{resto.map(linha)}</ul>
+                      </details>
+                    ) : null}
+                  </>
+                );
+              })()}
             </article>
           );
         })}
