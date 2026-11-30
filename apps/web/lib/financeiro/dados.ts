@@ -12,7 +12,7 @@ export type FiltroContas = 'abertas' | 'vencidas' | 'semana' | 'mes' | 'pagas';
 export interface ContaNaLista {
   id: string; tipo: TipoLancamento; descricao: string; categoria: string | null; natureza: Natureza | null;
   pessoa: string | null; valor: Centavos; valorPago: Centavos; vencimento: string; pagoEm: string | null;
-  canceladoEm: string | null; origem: 'manual' | 'entrada' | 'venda' | 'os'; parcela: number | null; parcelas: number | null;
+  canceladoEm: string | null; origem: 'manual' | 'entrada' | 'venda' | 'os' | 'migracao'; parcela: number | null; parcelas: number | null;
 }
 
 export async function listarContas(tx: Transacao, tipo: TipoLancamento, filtro: FiltroContas, hoje: string, busca: string): Promise<ContaNaLista[]> {

@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { ErroDominio, hojeNoFuso } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
-import { CAMPOS_PRODUTO, importarClientes, importarProdutos, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
+import { CAMPOS_PRODUTO, importarClientes, importarCrediario, importarProdutos, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
+import { conferirCrediario, limparLinhasCrediario } from './crediario.ts';
 import { conferirClientes, limparLinhasClientes } from './clientes.ts';
 import { conferirProdutos } from './produtos.ts';
 
@@ -61,6 +62,29 @@ export async function importarClientesAcao(linhas: unknown): Promise<RespostaImp
   if (problemas.length > 0) return { ok: false, problemas };
   try {
     const r = await comEmpresa(contexto(s), (tx) => importarClientes(tx, prontos, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+    revalidatePath('/clientes');
+    return { ok: true, ...r };
+  } catch (e) {
+    if (e instanceof ErroDominio) return { ok: false, erro: e.message };
+    if (e instanceof ErroBancoInesperado) { console.error(e.cause); return { ok: false, erro: e.message }; }
+    throw e;
+  }
+}
+
+export type RespostaImportacaoCrediario =
+  | { ok: true; parcelas: number; total: number; jaImportadas: number; clientesNovos: number; clientesExistentes: number }
+  | { ok: false; erro?: string; problemas?: { origem: number; mensagem: string }[] };
+
+/** Crediário em aberto da planilha: confere de novo no servidor e grava numa transação (todas ou nenhuma). */
+export async function importarCrediarioAcao(linhas: unknown): Promise<RespostaImportacaoCrediario> {
+  const s = await exigirPermissao('financeiro.editar');
+  const limpas = limparLinhasCrediario(linhas);
+  if (limpas.length === 0) return { ok: false, erro: 'Nenhuma linha para importar.' };
+  const { prontos, problemas } = conferirCrediario(limpas, hojeNoFuso());
+  if (problemas.length > 0) return { ok: false, problemas };
+  try {
+    const r = await comEmpresa(contexto(s), (tx) => importarCrediario(tx, prontos, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+    revalidatePath('/financeiro/crediario');
     revalidatePath('/clientes');
     return { ok: true, ...r };
   } catch (e) {

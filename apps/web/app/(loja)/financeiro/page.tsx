@@ -75,7 +75,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
                   <div className="conta-dados">
                     <span className="forte">{c.descricao}</span>
                     <span className="discreto">
-                      {[c.categoria, c.natureza ? ROTULO_NATUREZA[c.natureza] : null, c.pessoa, c.origem === 'manual' ? null : c.origem === 'venda' ? 'Cartão de venda' : c.origem === 'entrada' ? 'Entrada de aparelhos' : 'OS'].filter(Boolean).join(' · ')}
+                      {[c.categoria, c.natureza ? ROTULO_NATUREZA[c.natureza] : null, c.pessoa, c.origem === 'manual' ? null : c.origem === 'venda' ? 'Cartão de venda' : c.origem === 'entrada' ? 'Entrada de aparelhos' : c.origem === 'migracao' ? 'Sistema anterior' : 'OS'].filter(Boolean).join(' · ')}
                     </span>
                   </div>
                   <div className="conta-valores">

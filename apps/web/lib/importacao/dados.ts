@@ -4,6 +4,7 @@ import { ErroDominio } from '@gestorcell/core';
 import { criarProduto, movimentar, type Quem } from '../produtos/dados.ts';
 import { CAMPOS_APARELHO, type MapaSalvo } from './aparelhos.ts';
 import { CAMPOS_PRODUTO, LIMITE_PRODUTOS, type LinhaProdutoPlanilha, type ProdutoPronto } from './produtos.ts';
+import { chaveCliente, type ParcelaPronta } from './crediario.ts';
 
 export type TipoImportacao = 'entrada_aparelhos' | 'produtos';
 
@@ -137,5 +138,57 @@ export async function importarClientes(tx: Transacao, prontos: import('./cliente
   }
   await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
            values (${q.empresaId}, ${q.usuarioId}, 'importar', 'pessoa', null, ${tx.json({ ...r })})`;
+  return r;
+}
+
+export interface ResumoImportacaoCrediario { parcelas: number; total: number; jaImportadas: number; clientesNovos: number; clientesExistentes: number }
+
+/**
+ * Crediário em aberto da planilha: acha o cliente (WhatsApp, CPF ou, se só
+ * houver um com o mesmo nome, pelo nome) ou cadastra, e grava cada parcela
+ * como a receber de crediário com origem "migracao". Parcela que já foi
+ * importada (mesmo cliente, vencimento, valor e descrição) não entra de novo.
+ */
+export async function importarCrediario(tx: Transacao, prontos: ParcelaPronta[], q: Quem): Promise<ResumoImportacaoCrediario> {
+  const r: ResumoImportacaoCrediario = { parcelas: 0, total: 0, jaImportadas: 0, clientesNovos: 0, clientesExistentes: 0 };
+  const clientes = new Map<string, string>();
+  for (const p of prontos) {
+    const chave = chaveCliente(p.cliente);
+    let id = clientes.get(chave);
+    if (!id) {
+      const c = p.cliente;
+      const achados = c.whatsapp
+        ? await tx<{ id: string }[]>`select id from pessoa where eh_cliente and whatsapp = ${c.whatsapp} order by criado_em limit 2`
+        : c.documento
+          ? await tx<{ id: string }[]>`select id from pessoa where documento = ${c.documento} order by criado_em limit 2`
+          : await tx<{ id: string }[]>`select id from pessoa where eh_cliente and lower(nome) = lower(${c.nome}) limit 2`;
+      const unico = c.whatsapp || c.documento ? achados[0] : achados.length === 1 ? achados[0] : undefined;
+      if (unico) {
+        id = unico.id;
+        await tx`update pessoa set eh_cliente = true where id = ${id} and not eh_cliente`;
+        r.clientesExistentes++;
+      } else {
+        const [novo] = await tx<{ id: string }[]>`
+          insert into pessoa (empresa_id, nome, tipo_pessoa, documento, whatsapp, eh_cliente)
+          values (${q.empresaId}, ${c.nome}, ${c.tipoPessoa}, ${c.documento}, ${c.whatsapp}, true) returning id`;
+        id = novo!.id;
+        r.clientesNovos++;
+      }
+      clientes.set(chave, id);
+    }
+    const [repetida] = await tx`
+      select 1 from lancamento
+       where pessoa_id = ${id} and crediario and origem = 'migracao' and cancelado_em is null
+         and vencimento = ${p.vencimento}::date and valor = ${p.valor} and descricao = ${p.descricao}
+         and coalesce(parcela, 0) = ${p.parcela ?? 0} limit 1`;
+    if (repetida) { r.jaImportadas++; continue; }
+    await tx`insert into lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario, parcela, parcelas, observacao)
+             values (${q.empresaId}, 'receber', ${p.descricao}, ${id}, ${p.valor}, ${p.vencimento}::date, 'migracao', true,
+                     ${p.parcela}, ${p.parcelas}, 'Importado do sistema anterior')`;
+    r.parcelas++;
+    r.total += p.valor;
+  }
+  await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
+           values (${q.empresaId}, ${q.usuarioId}, 'importar_crediario', 'lancamento', null, ${tx.json({ ...r })})`;
   return r;
 }

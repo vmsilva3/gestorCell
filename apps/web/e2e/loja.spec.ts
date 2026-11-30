@@ -955,6 +955,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('importar crediário em aberto de planilha colada: sem venda, direto no crediário', async () => {
+    await page.goto('/financeiro/crediario');
+    await pronta(page);
+    await page.getByRole('link', { name: 'Importar crediário' }).click();
+    await expect(page.getByRole('heading', { name: 'Importar crediário', level: 1 })).toBeVisible();
+    await page.getByLabel('Ou cole as células copiadas da planilha').fill(
+      'Cliente\tCelular\tProduto\tParcela\tVencimento\tValor\n'
+      + 'Rita Caderno\t(11) 97777-1234\tiPhone 11\t2/3\t10/11/2026\t300,00\n'
+      + 'Rita Caderno\t(11) 97777-1234\tiPhone 11\t3/3\t10/12/2026\t300,00\n');
+    await page.getByRole('button', { name: 'Ler células coladas' }).click();
+    await expect(page.getByText('2 parcelas prontas de 1 cliente, somando R$ 600,00.')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Importar 2 parcelas' }).click();
+    await expect(page.getByText('Importação concluída.')).toBeVisible();
+    await page.getByRole('link', { name: 'Ver o crediário' }).click();
+    await expect(page.getByText('Rita Caderno').first()).toBeVisible();
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
@@ -964,7 +982,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);
