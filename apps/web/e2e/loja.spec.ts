@@ -1035,6 +1035,30 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Cancelar esta venda')).toHaveCount(0);
   });
 
+  await test.step('planilha com modelo fora do catálogo: cadastra o modelo novo ali mesmo', async () => {
+    const imeiMoto = imeiAleatorio();
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByRole('button', { name: 'Importar de uma planilha (Excel ou CSV)' }).click();
+    await page.getByLabel('Ou cole as células copiadas da planilha').fill(`Aparelho\tIMEI\tValor\nMoto G84 256GB\t${imeiMoto}\t900,00\n`);
+    await page.getByRole('button', { name: 'Ler células coladas' }).click();
+    await page.getByRole('button', { name: 'cadastre “Moto G84 256GB” como modelo novo' }).click();
+    const cadastro = page.getByRole('group', { name: 'Cadastrar modelo novo' });
+    await expect(cadastro.getByLabel('Marca')).toHaveValue('Motorola');
+    await expect(cadastro.getByLabel('Nome do modelo')).toHaveValue('Moto G84');
+    await expect(cadastro.getByLabel('Capacidade (opcional)')).toHaveValue('256 GB');
+    await cadastro.getByRole('button', { name: 'Cadastrar modelo' }).click();
+    // o modelo novo entra no catálogo da loja e a planilha passa a reconhecer o texto sozinha
+    await expect(cadastro).toBeHidden();
+    await expect(page.getByText('1 aparelho pronto para a entrada.')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Adicionar 1 aparelho à entrada' }).click();
+    await expect(page.getByLabel('Modelo (catálogo)')).toHaveValue('Moto G84 256 GB');
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
