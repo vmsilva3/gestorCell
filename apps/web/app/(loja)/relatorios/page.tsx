@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ErroDominio, faixaParado, formatarReais, hojeNoFuso, lerPeriodo, pode, ROTULO_FORMA_VENDA, type FormaVenda, type Periodo } from '@gestorcell/core';
+import { ErroDominio, faixaParado, formatarPercentualBps, formatarReais, hojeNoFuso, lerPeriodo, pode, ROTULO_FORMA_VENDA, type FormaVenda, type Periodo } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
-import { relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
+import { relatorioComissao, relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
 import { BotaoImprimir } from '@/app/etiquetas/BotaoImprimir.tsx';
 
 export const metadata: Metadata = { title: 'Relatórios · GestorCell' };
 
-const TIPOS = [['vendas', 'Vendas'], ['estoque', 'Estoque'], ['os', 'Assistência'], ['crediario', 'Crediário']] as const;
+const TIPOS = [['vendas', 'Vendas'], ['estoque', 'Estoque'], ['os', 'Assistência'], ['crediario', 'Crediário'], ['comissao', 'Comissão']] as const;
 type Tipo = (typeof TIPOS)[number][0];
 const data = (iso: string) => iso.split('-').reverse().join('/');
 const margem = (lucro: number, total: number) => (total ? formatarPercentual(Math.round((lucro * 10_000) / total)) : '—');
@@ -27,8 +27,9 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
     estoque: tipo === 'estoque' ? await relatorioEstoque(tx, hoje) : null,
     os: tipo === 'os' ? await relatorioOs(tx, periodo) : null,
     crediario: tipo === 'crediario' ? await relatorioCrediario(tx, hoje) : null,
+    comissao: tipo === 'comissao' ? await relatorioComissao(tx, periodo) : null,
   }));
-  const comPeriodo = tipo === 'vendas' || tipo === 'os';
+  const comPeriodo = tipo === 'vendas' || tipo === 'os' || tipo === 'comissao';
   const csv = `/relatorios/csv?${new URLSearchParams({ tipo, de: periodo.de, ate: periodo.ate })}`;
   return (
     <div className="pagina">
@@ -134,6 +135,38 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
               <tbody>{r.crediario.map((p, n) => <tr key={n}><td data-rotulo="Cliente">{p.cliente}</td><td data-rotulo="Parcela">{p.descricao.replace(/^Venda /, '')}</td><td data-rotulo="Vencimento" className={p.vencida ? 'numero texto-alerta' : 'numero'}>{p.vencimento}</td><td data-rotulo="Falta" className="direita numero">{formatarReais(p.falta)}</td></tr>)}</tbody></table></div>
           )}
         </section>
+      ) : null}
+      {r.comissao ? (
+        <>
+          <div className="cartoes-resumo">
+            <div className="cartao-numero"><span className="discreto">Comissão do período</span><strong className="numero">{formatarReais(r.comissao.total)}</strong></div>
+            <div className="cartao-numero"><span className="discreto">Pessoas com comissão</span><strong className="numero">{r.comissao.pessoas.length}</strong></div>
+          </div>
+          <section className="painel" aria-labelledby="t-comissao-pessoa">
+            <h2 id="t-comissao-pessoa">Por pessoa</h2>
+            {r.comissao.pessoas.length === 0 ? <p className="estado-vazio">Nenhuma comissão no período. Os percentuais de cada pessoa ficam em <Link href="/configuracoes/equipe">Configurações › Equipe</Link>.</p> : (
+              <div className="tabela-rolavel"><table className="tabela tabela-tablet"><thead><tr><th scope="col">Pessoa</th><th scope="col" className="direita">Vendas</th><th scope="col" className="direita">Comissão das vendas</th><th scope="col" className="direita">OS</th><th scope="col" className="direita">Comissão dos serviços</th><th scope="col" className="direita">Total</th></tr></thead>
+                <tbody>{r.comissao.pessoas.map((x) => <tr key={x.id}><td data-rotulo="Pessoa">{x.nome}</td><td data-rotulo="Vendas" className="direita numero">{x.vendas}</td><td data-rotulo="Comissão das vendas" className="direita numero">{formatarReais(x.comissaoVendas)}</td><td data-rotulo="OS" className="direita numero">{x.os}</td><td data-rotulo="Comissão dos serviços" className="direita numero">{formatarReais(x.comissaoServicos)}</td><td data-rotulo="Total" className="direita numero forte">{formatarReais(x.total)}</td></tr>)}</tbody></table></div>
+            )}
+          </section>
+          {r.comissao.linhas.length ? (
+            <section className="painel" aria-labelledby="t-comissao-detalhe">
+              <h2 id="t-comissao-detalhe">Vendas e OS do período</h2>
+              <div className="tabela-rolavel"><table className="tabela"><thead><tr><th scope="col">Documento</th><th scope="col">Data</th><th scope="col">Pessoa</th>{verLucro ? <th scope="col" className="direita">Base</th> : null}<th scope="col" className="direita">%</th><th scope="col" className="direita">Comissão</th></tr></thead>
+                <tbody>{r.comissao.linhas.map((l) => (
+                  <tr key={`${l.tipo}${l.id}`}>
+                    <td data-rotulo="Documento">{l.tipo === 'venda' ? <Link href={`/vendas/${l.id}`}>VD {String(l.numero).padStart(6, '0')}</Link> : <Link href={`/assistencia/${l.id}`}>OS {String(l.numero).padStart(6, '0')}</Link>}</td>
+                    <td data-rotulo="Data" className="numero">{l.data}</td>
+                    <td data-rotulo="Pessoa">{l.pessoa}</td>
+                    {verLucro ? <td data-rotulo="Base" className="direita numero">{formatarReais(l.base)}</td> : null}
+                    <td data-rotulo="%" className="direita numero">{formatarPercentualBps(l.bps)}</td>
+                    <td data-rotulo="Comissão" className="direita numero">{formatarReais(l.comissao)}</td>
+                  </tr>
+                ))}</tbody></table></div>
+              <p className="ajuda">Venda: comissão sobre o total ou sobre o lucro, como estava configurado no dia da venda. OS: sobre a mão de obra, já com o desconto. Venda cancelada não entra.</p>
+            </section>
+          ) : null}
+        </>
       ) : null}
     </div>
   );

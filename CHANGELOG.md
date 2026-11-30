@@ -13,6 +13,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   WhatsApp ou CPF) fica como está. Aceita a data de nascimento do Excel.
 - "Começar a usar" no Início vai até a primeira venda: dados da loja,
   aparelhos, maquininha, clientes, equipe e primeira venda.
+- Comissão da equipe (Configurações › Equipe): percentual de cada pessoa
+  sobre as vendas e sobre os serviços das OS em que é o técnico; a loja
+  escolhe se a comissão da venda é sobre o total ou sobre o lucro. O
+  percentual fica gravado na venda e na entrega da OS (mudar depois não muda
+  o passado). Relatório de comissão do período por pessoa, com o detalhe de
+  cada venda e OS e a planilha. Migração 0033.
 
 ## [0.6.0] — Etapa 4: financeiro e clientes
 

@@ -1,4 +1,5 @@
-// Regras da equipe (convidar, mudar perfil, desativar). Puras.
+// Regras da equipe (convidar, mudar perfil, desativar, comissão). Puras.
+import { ErroDominio, lerPercentual } from '@gestorcell/core';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -67,5 +68,19 @@ export function mensagemErroConvite(codigo: string | undefined): string {
       return 'Este e-mail não pode receber convite. Confira ou use outro.';
     default:
       return 'Não foi possível enviar o convite agora. Tente de novo em instantes.';
+  }
+}
+
+/** Percentuais de comissão digitados ("5", "2,5"); vazio vale 0%. */
+export function lerComissoes(venda: unknown, servico: unknown): { vendaBps: number; servicoBps: number } | { erro: string } {
+  const ler = (v: unknown, campo: string) => {
+    const t = typeof v === 'string' ? v.trim() : '';
+    return t ? lerPercentual(t, campo) : 0;
+  };
+  try {
+    return { vendaBps: ler(venda, 'comissão sobre vendas'), servicoBps: ler(servico, 'comissão sobre serviços') };
+  } catch (e) {
+    if (e instanceof ErroDominio) return { erro: e.message };
+    throw e;
   }
 }

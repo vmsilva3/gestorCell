@@ -7,8 +7,8 @@ import { convidadorSupabase } from '@/lib/auth/admin.ts';
 import { contexto, exigirPermissao, type Sessao } from '@/lib/auth/sessao.ts';
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
-import { convidar, definirAtivo, mudarPerfil, reenviarConvite, type QuemSou } from './dados.ts';
-import { validarConvite, type DadosConvite } from './regras.ts';
+import { convidar, definirAtivo, definirBaseComissao, definirComissao, mudarPerfil, reenviarConvite, type QuemSou } from './dados.ts';
+import { lerComissoes, validarConvite, type DadosConvite } from './regras.ts';
 
 export interface EstadoEquipe {
   ok?: string;
@@ -78,4 +78,30 @@ export async function definirAtivoAcao(_a: EstadoEquipe, form: FormData): Promis
   }
   revalidatePath('/configuracoes/equipe');
   return { ok: ativo ? 'Acesso reativado.' : 'Acesso desativado.' };
+}
+
+export async function salvarComissaoAcao(_a: EstadoEquipe, form: FormData): Promise<EstadoEquipe> {
+  const s = await exigirPermissao('config.usuarios');
+  const lido = lerComissoes(form.get('venda'), form.get('servico'));
+  if ('erro' in lido) return { erro: lido.erro };
+  try {
+    await comEmpresa(contexto(s), (tx) => definirComissao(tx, String(form.get('id') ?? ''), lido.vendaBps, lido.servicoBps, quem(s)));
+  } catch (e) {
+    return tratar(e);
+  }
+  revalidatePath('/configuracoes/equipe');
+  return { ok: 'Comissão salva. Vale para as próximas vendas e entregas.' };
+}
+
+export async function salvarBaseComissaoAcao(_a: EstadoEquipe, form: FormData): Promise<EstadoEquipe> {
+  const s = await exigirPermissao('config.usuarios');
+  const base = form.get('base') === 'total' ? 'total' : form.get('base') === 'lucro' ? 'lucro' : null;
+  if (!base) return { erro: 'Escolha se a comissão é sobre o total ou sobre o lucro.' };
+  try {
+    await comEmpresa(contexto(s), (tx) => definirBaseComissao(tx, base, quem(s)));
+  } catch (e) {
+    return tratar(e);
+  }
+  revalidatePath('/configuracoes/equipe');
+  return { ok: 'Base da comissão salva. Vale para as próximas vendas.' };
 }

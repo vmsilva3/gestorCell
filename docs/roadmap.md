@@ -98,7 +98,14 @@ fica para depois. Uma parte por PR:
 
 - [x] **5-1 · Preparar o beta**: importar clientes por planilha e "Começar a
   usar" no Início até a primeira venda
+- [x] **5-1b · Comissão da equipe**: percentual por pessoa sobre vendas
+  (total ou lucro) e sobre serviços da OS, gravado na venda e na entrega;
+  relatório do período com planilha
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de
   cobrança (decisão do dono do produto)
+
+Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
+produto (fornecedores, preços e planos a decidir com calma). Antes delas,
+seguem as melhorias que não dependem de fornecedor.

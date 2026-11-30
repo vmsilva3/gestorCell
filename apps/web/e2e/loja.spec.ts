@@ -916,6 +916,27 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.passo').filter({ hasText: 'Primeira venda' })).toContainText('Feito');
   });
 
+  await test.step('comissão: percentual da vendedora, base da loja e relatório do período', async () => {
+    await page.goto('/configuracoes/equipe');
+    await pronta(page);
+    const form = page.getByRole('form', { name: 'Comissão de Vendedora E2E' });
+    await form.getByLabel('Vendas (%)').fill('2,5');
+    await form.getByLabel('Serviços da OS (%)').fill('30');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByText('Comissão salva. Vale para as próximas vendas e entregas.')).toBeVisible();
+    await page.getByLabel('Comissão da venda').selectOption('total');
+    await page.getByRole('button', { name: 'Salvar base' }).click();
+    await expect(page.getByText('Base da comissão salva. Vale para as próximas vendas.')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.goto('/relatorios?tipo=comissao');
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Por pessoa' })).toBeVisible();
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Comissão do período' })).toBeVisible();
+    await semRolagemLateral(page);
+    const planilha = await page.request.get((await page.getByRole('link', { name: 'Exportar planilha' }).getAttribute('href'))!);
+    expect(await planilha.text()).toMatch(/^\uFEFFPessoa;Vendas;Comissão das vendas;OS;Comissão dos serviços;Total/);
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
@@ -925,7 +946,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

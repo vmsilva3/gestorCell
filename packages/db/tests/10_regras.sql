@@ -1092,4 +1092,56 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '38. comissão: percentual do vendedor gravado na venda e do técnico na entrega; a aplicação não muda depois'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_eu uuid := (SELECT id FROM usuario WHERE auth_id = 'auth|a');
+  v_cli uuid;
+  v_prod uuid;
+  v_cx uuid;
+  v_os uuid;
+  v_r jsonb;
+  v_corpo jsonb;
+BEGIN
+  PERFORM set_config('app.usuario_id', v_eu::text, true);
+  UPDATE usuario SET comissao_venda_bps = 500, comissao_servico_bps = 3000 WHERE id = v_eu;
+  PERFORM teste_esperar_erro(format($q$UPDATE usuario SET comissao_venda_bps = 10000 WHERE id = %L$q$, v_eu), 'usuario_comissao_venda_bps_check');
+  UPDATE empresa SET comissao_base = 'total';
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente comissão', true) RETURNING id INTO v_cli;
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Capa comissão', 'acessorio', 5000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 5, 2000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_r := registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 5000, 'desconto', 0, 'total', 5000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 5000))));
+  IF (SELECT comissao_bps FROM venda WHERE id = (v_r ->> 'venda_id')::uuid) <> 500
+     OR (SELECT comissao_base FROM venda WHERE id = (v_r ->> 'venda_id')::uuid) <> 'total' THEN
+    RAISE EXCEPTION 'comissão não gravada na venda';
+  END IF;
+  -- mudar o percentual depois não muda a venda; a aplicação não grava a comissão da venda
+  UPDATE usuario SET comissao_venda_bps = 800 WHERE id = v_eu;
+  IF (SELECT comissao_bps FROM venda WHERE id = (v_r ->> 'venda_id')::uuid) <> 500 THEN RAISE EXCEPTION 'comissão da venda mudou'; END IF;
+  PERFORM teste_esperar_erro(format($q$UPDATE venda SET comissao_bps = 9000 WHERE id = %L$q$, v_r ->> 'venda_id'), 'permission denied');
+  -- OS: técnico ganha sobre serviços; a venda da entrega não dá comissão de venda
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho, tecnico_id) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'Galaxy A15', v_eu)
+  RETURNING id INTO v_os;
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario) VALUES (empresa_atual(), v_os, 'servico', 'Troca de tela', 1, 20000);
+  PERFORM enviar_orcamento(v_os, 20000);
+  PERFORM decidir_orcamento(v_os, 'aprovado', 20000, null);
+  PERFORM mudar_status_os(v_os, 'pronto', null);
+  IF (SELECT comissao_tecnico_bps FROM os WHERE id = v_os) <> 0 THEN RAISE EXCEPTION 'comissão antes da entrega'; END IF;
+  v_r := entregar_os(v_os, jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 20000, 'desconto', 0, 'total', 20000,
+    'itens', jsonb_build_array(jsonb_build_object('descricao', 'Troca de tela', 'quantidade', 1, 'preco_unitario', 20000, 'desconto', 0, 'total', 20000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 20000))), null, 90);
+  IF (SELECT comissao_tecnico_bps FROM os WHERE id = v_os) <> 3000 OR (SELECT comissao_tecnico_id FROM os WHERE id = v_os) <> v_eu THEN
+    RAISE EXCEPTION 'comissão do técnico não gravada na entrega';
+  END IF;
+  IF (SELECT comissao_bps FROM venda WHERE id = (v_r ->> 'venda_id')::uuid) <> 0 THEN RAISE EXCEPTION 'venda da OS deu comissão de venda'; END IF;
+  PERFORM teste_esperar_erro(format($q$UPDATE os SET comissao_tecnico_bps = 9000 WHERE id = %L$q$, v_os), 'permission denied');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

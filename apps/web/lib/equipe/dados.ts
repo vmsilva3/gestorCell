@@ -1,7 +1,7 @@
 // Equipe: leitura e ações na transação do comEmpresa. O envio do convite e o
 // bloqueio do login ficam atrás de um Convidador (Supabase Auth em produção,
 // um falso nos testes), para o banco e o Auth andarem juntos.
-import { ErroDominio } from '@gestorcell/core';
+import { ErroDominio, type BaseComissao } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { motivoParaNaoGerenciar, podeAtribuirPerfil, type DadosConvite, type Eu } from './regras.ts';
 
@@ -27,20 +27,24 @@ export interface Membro {
   perfilId: string;
   perfilNome: string;
   permissoesDoPerfil: string[];
+  comissaoVendaBps: number;
+  comissaoServicoBps: number;
 }
 
 export interface Perfil { id: string; nome: string; permissoes: string[] }
 
 export interface QuemSou extends Eu { empresaId: string }
 
-export async function listarEquipe(tx: Transacao): Promise<{ membros: Membro[]; perfis: Perfil[] }> {
+export async function listarEquipe(tx: Transacao): Promise<{ membros: Membro[]; perfis: Perfil[]; comissaoBase: BaseComissao }> {
   const membros = await tx<Membro[]>`
     select u.id, u.nome, u.email, u.ativo, u.auth_id as "authId", p.id as "perfilId", p.nome as "perfilNome",
-           p.permissoes as "permissoesDoPerfil"
+           p.permissoes as "permissoesDoPerfil",
+           u.comissao_venda_bps as "comissaoVendaBps", u.comissao_servico_bps as "comissaoServicoBps"
       from usuario u join perfil p on p.empresa_id = u.empresa_id and p.id = u.perfil_id
      order by u.ativo desc, lower(u.nome)`;
   const perfis = await tx<Perfil[]>`select id, nome, permissoes from perfil order by cardinality(permissoes) desc, nome`;
-  return { membros: [...membros], perfis: [...perfis] };
+  const [e] = await tx<{ base: BaseComissao }[]>`select comissao_base as base from empresa`;
+  return { membros: [...membros], perfis: [...perfis], comissaoBase: e?.base ?? 'lucro' };
 }
 
 async function perfilPermitido(tx: Transacao, perfilId: string, eu: QuemSou): Promise<Perfil> {
@@ -57,7 +61,8 @@ async function membroGerenciavel(tx: Transacao, id: string, eu: QuemSou): Promis
   if (!UUID.test(id)) throw new ErroDominio('USUARIO_NAO_ENCONTRADO', 'Pessoa não encontrada.');
   const [m] = await tx<Membro[]>`
     select u.id, u.nome, u.email, u.ativo, u.auth_id as "authId", p.id as "perfilId", p.nome as "perfilNome",
-           p.permissoes as "permissoesDoPerfil"
+           p.permissoes as "permissoesDoPerfil",
+           u.comissao_venda_bps as "comissaoVendaBps", u.comissao_servico_bps as "comissaoServicoBps"
       from usuario u join perfil p on p.empresa_id = u.empresa_id and p.id = u.perfil_id
      where u.id = ${id} for update of u`;
   if (!m) throw new ErroDominio('USUARIO_NAO_ENCONTRADO', 'Pessoa não encontrada.');
@@ -117,4 +122,22 @@ export async function definirAtivo(tx: Transacao, id: string, ativo: boolean, eu
   await tx`update usuario set ativo = ${ativo} where id = ${m.id}`;
   await auditar(tx, eu, ativo ? 'reativar' : 'desativar', m.id, { email: m.email });
   if (m.authId) await c.bloquear(m.authId, !ativo);
+}
+
+/** Percentual de comissão de alguém da equipe (nunca o próprio: ver motivoParaNaoGerenciar). */
+export async function definirComissao(tx: Transacao, id: string, vendaBps: number, servicoBps: number, eu: QuemSou): Promise<void> {
+  const m = await membroGerenciavel(tx, id, eu);
+  if (m.comissaoVendaBps === vendaBps && m.comissaoServicoBps === servicoBps) return;
+  await tx`update usuario set comissao_venda_bps = ${vendaBps}, comissao_servico_bps = ${servicoBps} where id = ${m.id}`;
+  await auditar(tx, eu, 'mudar_comissao', m.id, {
+    de: { venda: m.comissaoVendaBps, servico: m.comissaoServicoBps }, para: { venda: vendaBps, servico: servicoBps },
+  });
+}
+
+/** Comissão da venda sobre o total ou sobre o lucro, para a loja toda. Vale para as próximas vendas. */
+export async function definirBaseComissao(tx: Transacao, base: BaseComissao, eu: QuemSou): Promise<void> {
+  if (base !== 'total' && base !== 'lucro') throw new ErroDominio('BASE_COMISSAO', 'Escolha se a comissão é sobre o total ou sobre o lucro.');
+  await tx`update empresa set comissao_base = ${base} where id = ${eu.empresaId}`;
+  await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
+           values (${eu.empresaId}, ${eu.usuarioId}, 'mudar_base_comissao', 'empresa', ${eu.empresaId}, ${tx.json({ base } as never)})`;
 }
