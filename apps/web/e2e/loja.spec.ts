@@ -249,7 +249,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     });
     await expect(page.getByLabel('Coluna da planilha: IMEI')).toHaveValue('3');
     await expect(page.getByLabel('Coluna da planilha: Custo')).toHaveValue('4');
-    await expect(page.getByText('Sem IMEI nem número de série, ficam de fora: linha 5.')).toBeVisible();
+    await expect(page.getByText('Sem IMEI e sem modelo reconhecido, ficam de fora: linha 5.')).toBeVisible();
     await page.getByLabel('“iPhone 13 128 GB Midnight” (1 aparelho)').fill('iPhone 13 128 GB Meia-noite');
     await expect(page.getByText('2 aparelhos prontos para a entrada.')).toBeVisible();
     await semRolagemLateral(page);
