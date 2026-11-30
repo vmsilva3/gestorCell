@@ -5,6 +5,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Importar clientes por planilha (Clientes › Importar planilha): .xlsx, .csv
+  ou células coladas, com as colunas reconhecidas pelo cabeçalho, prévia e
+  problemas por linha; só o nome é obrigatório e quem já existe (mesmo
+  WhatsApp ou CPF) fica como está. Aceita a data de nascimento do Excel.
+- "Começar a usar" no Início vai até a primeira venda: dados da loja,
+  aparelhos, maquininha, clientes, equipe e primeira venda.
+
 ## [0.6.0] — Etapa 4: financeiro e clientes
 
 PRs #52 a #59, todos com CI verde (tipos, testes, banco e ponta a ponta em

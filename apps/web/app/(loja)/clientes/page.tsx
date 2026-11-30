@@ -29,7 +29,12 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           <h1>Clientes</h1>
           <p className="discreto">Cadastro, ficha de cada cliente, pós-venda e aniversariantes. As mensagens abrem no WhatsApp; nada é enviado sozinho.</p>
         </div>
-        {pode(s.permissoes, 'clientes.editar') ? <Link href="/clientes/novo" className="botao-principal botao-pequeno">Novo cliente</Link> : null}
+        {pode(s.permissoes, 'clientes.editar') ? (
+          <div className="acoes-cabecalho">
+            <Link href="/clientes/importar" className="botao-neutro botao-pequeno">Importar planilha</Link>
+            <Link href="/clientes/novo" className="botao-principal botao-pequeno">Novo cliente</Link>
+          </div>
+        ) : null}
       </header>
       <nav className="abas-estoque" aria-label="Listas de clientes">
         <Link href="/clientes" className="aba" aria-current={ver === 'todos' ? 'page' : undefined}>Todos</Link>

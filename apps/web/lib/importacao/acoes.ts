@@ -1,10 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { ErroDominio } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
-import { CAMPOS_PRODUTO, importarProdutos, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
+import { CAMPOS_PRODUTO, importarClientes, importarProdutos, limparLinhasProdutos, limparMapa, salvarMapa } from './dados.ts';
+import { conferirClientes, limparLinhasClientes } from './clientes.ts';
 import { conferirProdutos } from './produtos.ts';
 
 /** Guarda o mapa de colunas e modelos da planilha de aparelhos para a próxima importação. */
@@ -39,6 +40,28 @@ export async function importarProdutosAcao(linhas: unknown, colunas: unknown): P
       return resumo;
     });
     revalidatePath('/estoque/produtos');
+    return { ok: true, ...r };
+  } catch (e) {
+    if (e instanceof ErroDominio) return { ok: false, erro: e.message };
+    if (e instanceof ErroBancoInesperado) { console.error(e.cause); return { ok: false, erro: e.message }; }
+    throw e;
+  }
+}
+
+export type RespostaImportacaoClientes =
+  | { ok: true; criados: number; jaExistiam: number }
+  | { ok: false; erro?: string; problemas?: { origem: number; mensagem: string }[] };
+
+/** Clientes da planilha: confere de novo no servidor e grava numa transação. */
+export async function importarClientesAcao(linhas: unknown): Promise<RespostaImportacaoClientes> {
+  const s = await exigirPermissao('clientes.editar');
+  const limpas = limparLinhasClientes(linhas);
+  if (limpas.length === 0) return { ok: false, erro: 'Nenhuma linha para importar.' };
+  const { prontos, problemas } = conferirClientes(limpas, hojeNoFuso());
+  if (problemas.length > 0) return { ok: false, problemas };
+  try {
+    const r = await comEmpresa(contexto(s), (tx) => importarClientes(tx, prontos, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+    revalidatePath('/clientes');
     return { ok: true, ...r };
   } catch (e) {
     if (e instanceof ErroDominio) return { ok: false, erro: e.message };

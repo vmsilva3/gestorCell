@@ -90,7 +90,15 @@ relatórios essenciais. Uma parte por PR:
 - [x] **4-6 · Relatórios essenciais**: vendas, lucro, estoque, OS,
   crediário, com exportar e imprimir
 
-## Etapa 5 — Fiscal, cotação e lançamento
+## Etapa 5 — Fiscal, cobrança e lançamento
 
-NFC-e/NF-e via API, Robô de Listas, assinatura e cobrança do plano, beta com
-lojas reais.
+NFC-e/NF-e via API, assinatura e cobrança do plano, beta com lojas reais. O
+Robô de Listas (cotação) é um produto à parte do dono do produto: integração
+fica para depois. Uma parte por PR:
+
+- [x] **5-1 · Preparar o beta**: importar clientes por planilha e "Começar a
+  usar" no Início até a primeira venda
+- [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
+  fiscal e de um certificado A1 de teste (decisão do dono do produto)
+- [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de
+  cobrança (decisão do dono do produto)
