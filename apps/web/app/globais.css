@@ -513,9 +513,9 @@ fieldset.campo > legend + * { margin-top: 0; }
 .dre .subtotal { border-top: 1px solid var(--linha); padding-top: 8px; font-weight: 600; }
 .dre .subtotal dt { color: var(--grafite); }
 
-/* Telas de acesso (entrar, criar conta, senha): fundo com ondas nas cores da loja */
-body:has(.cartao-entrada) { background: var(--vidro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cpath fill='%230e6e55' fill-opacity='.10' d='M0 470C300 380 620 600 960 520S1340 360 1440 400V900H0Z'/%3E%3Cpath fill='%230e6e55' fill-opacity='.18' d='M0 640C260 560 600 740 940 670S1300 560 1440 600V900H0Z'/%3E%3Cpath fill='%230e6e55' fill-opacity='.30' d='M0 780C380 720 700 860 1060 790S1360 740 1440 760V900H0Z'/%3E%3Ccircle cx='1300' cy='110' r='180' fill='%23e2c044' fill-opacity='.10'/%3E%3C/svg%3E") no-repeat center bottom / 100% 100%; min-height: 100dvh; }
-.cartao-entrada { box-shadow: 0 12px 32px rgba(30, 35, 40, 0.08); border: 1px solid var(--linha); }
+/* Telas de acesso (entrar, criar conta, senha): fundo em relevo (faixas retas em diagonal) nas cores da loja */
+body:has(.cartao-entrada) { background: #f3f7f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cpolygon fill='%230e6e55' fill-opacity='.08' points='0,0 640,0 0,250'/%3E%3Cpolygon fill='%230e6e55' fill-opacity='.10' points='0,520 1440,250 1440,900 0,900'/%3E%3Cpolygon fill='%230e6e55' fill-opacity='.16' points='0,670 1440,440 1440,900 0,900'/%3E%3Cpolygon fill='%230e6e55' fill-opacity='.28' points='0,800 1440,640 1440,900 0,900'/%3E%3C/svg%3E") no-repeat center bottom / 100% 100%; min-height: 100dvh; }
+.cartao-entrada { box-shadow: 0 12px 32px rgba(30, 35, 40, 0.08); border: 1px solid var(--linha); border-top: 4px solid var(--verde); }
 .marca-acesso { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin-bottom: 18px; }
 .campo-senha { position: relative; display: block; }
 .campo-senha input { width: 100%; padding-right: 48px; }

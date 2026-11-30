@@ -103,8 +103,9 @@ Migrações 0023 a 0028 aplicadas na produção antes de cada merge.
 - No celular e no tablet, as telas fora da barra de baixo (Clientes,
   Financeiro, Configurações) ficam numa linha no topo que rola de lado.
 
-- Telas de acesso (entrar, criar conta, senha): fundo com ondas nas cores da
-  loja e cartão com sombra; na tela de entrada, a marca no topo, botão de olho
+- Telas de acesso (entrar, criar conta, senha): fundo em relevo (faixas
+  retas em diagonal em tons de verde, desenho próprio) e cartão com sombra e
+  borda verde no topo; na tela de entrada, a marca no topo, botão de olho
   para mostrar ou esconder a senha e "Esqueci minha senha" logo abaixo do campo.
 
 - Revisão de layout em todas as telas: espaço entre campo e botão, entre
