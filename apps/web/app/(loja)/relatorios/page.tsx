@@ -46,7 +46,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         {TIPOS.map(([v, rot]) => <Link key={v} href={`/relatorios?${new URLSearchParams({ tipo: v, de: periodo.de, ate: periodo.ate })}`} className="aba" aria-current={tipo === v ? 'page' : undefined}>{rot}</Link>)}
       </nav>
       {comPeriodo ? (
-        <form className="barra-filtros nao-imprimir" action="/relatorios">
+        <form className="barra-filtros filtro-periodo nao-imprimir" action="/relatorios">
           <input type="hidden" name="tipo" value={tipo} />
           <div className="campo"><label htmlFor="rel-de">De</label><input id="rel-de" name="de" type="date" max={hoje} defaultValue={periodo.de} /></div>
           <div className="campo"><label htmlFor="rel-ate">Até</label><input id="rel-ate" name="ate" type="date" max={hoje} defaultValue={periodo.ate} /></div>
@@ -66,12 +66,12 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
           <div className="colunas">
             <section className="painel" aria-labelledby="t-por-vendedor">
               <h2 id="t-por-vendedor">Por vendedor</h2>
-              <table className="tabela"><thead><tr><th scope="col">Vendedor</th><th scope="col" className="direita">Vendas</th><th scope="col" className="direita">Total</th>{verLucro ? <th scope="col" className="direita">Lucro</th> : null}</tr></thead>
+              <table className="tabela tabela-fixa"><thead><tr><th scope="col">Vendedor</th><th scope="col" className="direita">Vendas</th><th scope="col" className="direita">Total</th>{verLucro ? <th scope="col" className="direita">Lucro</th> : null}</tr></thead>
                 <tbody>{r.vendas.porVendedor.map((v) => <tr key={v.nome}><td data-rotulo="Vendedor">{v.nome}</td><td data-rotulo="Vendas" className="direita numero">{v.qtd}</td><td data-rotulo="Total" className="direita numero">{formatarReais(v.total)}</td>{verLucro ? <td data-rotulo="Lucro" className="direita numero">{formatarReais(v.lucro)}</td> : null}</tr>)}</tbody></table>
             </section>
             <section className="painel" aria-labelledby="t-por-forma">
               <h2 id="t-por-forma">Por forma de pagamento</h2>
-              <table className="tabela"><thead><tr><th scope="col">Forma</th><th scope="col" className="direita">Pagamentos</th><th scope="col" className="direita">Total</th></tr></thead>
+              <table className="tabela tabela-fixa"><thead><tr><th scope="col">Forma</th><th scope="col" className="direita">Pagamentos</th><th scope="col" className="direita">Total</th></tr></thead>
                 <tbody>{r.vendas.porForma.map((f) => <tr key={f.forma}><td data-rotulo="Forma">{ROTULO_FORMA_VENDA[f.forma as FormaVenda] ?? f.forma}</td><td data-rotulo="Pagamentos" className="direita numero">{f.qtd}</td><td data-rotulo="Total" className="direita numero">{formatarReais(f.total)}</td></tr>)}</tbody></table>
             </section>
           </div>

@@ -31,7 +31,7 @@ export function NovaContaFinanceira() {
   return (
     <Formulario action={acao} estado={estado} limparAoSalvar className="formulario-acao sem-borda" noValidate>
       <div className="grade-campos">
-        <div className="campo"><label htmlFor="conta-fin-nome">Nome</label><input id="conta-fin-nome" name="nome" maxLength={60} placeholder="Ex.: Banco X, Conta da maquininha" /></div>
+        <div className="campo"><label htmlFor="conta-fin-nome">Nome</label><input id="conta-fin-nome" name="nome" maxLength={60} placeholder="Ex.: Banco X" /></div>
         <div className="campo"><label htmlFor="conta-fin-tipo">Tipo</label>
           <select id="conta-fin-tipo" name="tipo" defaultValue="banco"><option value="banco">Banco</option><option value="caixa">Caixa / cofre</option><option value="maquininha">Conta da maquininha</option></select></div>
         <div className="campo"><label htmlFor="conta-fin-saldo">Saldo de hoje (R$)</label><input id="conta-fin-saldo" name="saldo" inputMode="decimal" placeholder="0,00" /></div>
