@@ -1049,7 +1049,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(cadastro.getByLabel('Nome do modelo')).toHaveValue('Moto G84');
     await expect(cadastro.getByLabel('Capacidade (opcional)')).toHaveValue('256 GB');
     await cadastro.getByRole('button', { name: 'Cadastrar modelo' }).click();
-    await expect(page.getByText('Escolhido.')).toBeVisible();
+    // o modelo novo entra no catálogo da loja e a planilha passa a reconhecer o texto sozinha
+    await expect(cadastro).toBeHidden();
+    await expect(page.getByText('1 aparelho pronto para a entrada.')).toBeVisible();
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Adicionar 1 aparelho à entrada' }).click();
     await expect(page.getByLabel('Modelo (catálogo)')).toHaveValue('Moto G84 256 GB');
