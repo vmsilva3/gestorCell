@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { encargosAtraso, formatarPercentualBps, formatarReais, hojeNoFuso, mensagemCobranca, pode } from '@gestorcell/core';
+import { encargosAtraso, formatarPercentualBps, formatarReais, hojeNoFuso, mensagemCobranca, pode, rotuloParcela } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { contaPadraoDaBaixa, listarContasFinanceiras } from '@/lib/financeiro/contas.ts';
@@ -53,19 +53,20 @@ export default async function Crediario() {
               <ul className="lista-contas">
                 {c.parcelas.map((p) => {
                   const falta = p.valor - p.valorPago;
+                  const r = rotuloParcela(p);
                   const enc = encargosAtraso({ falta, vencimento: p.vencimento, hoje, multaBps: cfg.multaBps, jurosMesBps: cfg.jurosMesBps });
                   return (
                     <li key={p.id} className="conta">
                       <div className="conta-dados">
-                        <span>Parcela {p.parcela}/{p.parcelas}</span>
-                        <span className="discreto">{p.descricao.split(' · ')[0]}</span>
+                        <span>{r.titulo}</span>
+                        <span className="discreto">{r.detalhe}</span>
                       </div>
                       <div className="conta-valores">
                         <span className="numero forte">{formatarReais(falta)}</span>
                         <span className={p.vencimento < hoje ? 'texto-alerta' : 'discreto'}>vence {data(p.vencimento)}{enc.diasAtraso ? ` · ${enc.diasAtraso} dias de atraso` : ''}</span>
                         {enc.total ? <span className="discreto numero">+ {formatarReais(enc.total)} de multa e juros</span> : null}
                       </div>
-                      {podeEditar ? <ReceberParcela id={p.id} rotulo={`parcela ${p.parcela}/${p.parcelas} de ${c.nome}`} falta={falta} encargos={enc.total} hoje={hoje} contas={opcoes} contaPadrao={contaPadrao ?? opcoes[0]?.id ?? ''} /> : null}
+                      {podeEditar ? <ReceberParcela id={p.id} rotulo={`${r.titulo.toLowerCase()} de ${c.nome}`} falta={falta} encargos={enc.total} hoje={hoje} contas={opcoes} contaPadrao={contaPadrao ?? opcoes[0]?.id ?? ''} /> : null}
                     </li>
                   );
                 })}

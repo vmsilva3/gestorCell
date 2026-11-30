@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encargosAtraso, limiteDisponivel, mensagemCobranca, parcelasCrediario } from './crediario.ts';
+import { encargosAtraso, limiteDisponivel, mensagemCobranca, parcelasCrediario, rotuloParcela } from './crediario.ts';
 import { formatarReais } from './dinheiro.ts';
 import { ErroDominio } from './erros.ts';
 
@@ -27,4 +27,10 @@ test('limite disponível e mensagem de cobrança', () => {
   const m = mensagemCobranca({ cliente: 'Maria Souza', loja: 'Loja X', parcelas: [{ vencimento: '10/12/2026', valor: 5000 }], formatar: formatarReais });
   assert.match(m, /^Olá, Maria! Aqui é da Loja X/);
   assert.match(m, /10\/12\/2026: R\$ 50,00/);
+});
+
+test('rótulo da parcela: numerada, importada só com o número e sem número', () => {
+  assert.deepEqual(rotuloParcela({ descricao: 'Venda VD 000012 · Maria', parcela: 2, parcelas: 3 }), { titulo: 'Parcela 2/3', detalhe: 'Venda VD 000012' });
+  assert.deepEqual(rotuloParcela({ descricao: 'iPhone 15 Pro (Lacrado) · parcela 8', parcela: null, parcelas: null }), { titulo: 'Parcela 8', detalhe: 'iPhone 15 Pro (Lacrado)' });
+  assert.deepEqual(rotuloParcela({ descricao: 'Crediário do sistema anterior', parcela: null, parcelas: null }), { titulo: 'Parcela', detalhe: 'Crediário do sistema anterior' });
 });
