@@ -539,3 +539,47 @@ body:has(.cartao-entrada) { background: #f3f7f5 url("data:image/svg+xml,%3Csvg x
   body { background: #fff; }
   .painel, .cartao-numero { border: 1px solid #ccc; break-inside: avoid; }
 }
+
+/* Revisão de telas (financeiro, clientes, relatórios) */
+/* listas de contas: dados no alto, valores à direita e a ação (Pagar/Receber) logo abaixo dos dados */
+.conta { align-items: start; }
+.conta-dados { align-content: start; }
+.conta:has(> .conta-acoes) > .conta-valores { grid-row: span 2; }
+.conta-acoes { grid-column: 1; }
+.conta-acoes[open] { grid-column: 1 / -1; }
+.conta-acoes > summary { min-height: 32px; width: fit-content; }
+@media (min-width: 900px) {
+  .conta-valores { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 14px; }
+  .conta-valores > .forte { order: 2; min-width: 108px; }
+}
+/* botão de enviar não fica colado no último campo */
+.formulario-acao > .linha-acao:last-child, .formulario-acao > button[type='submit']:last-child { margin-top: 8px; }
+/* filtro de período: campos do tamanho da data, botão ao lado */
+.filtro-periodo { justify-content: flex-start; align-items: flex-end; gap: 12px 16px; }
+.filtro-periodo .campo input { width: auto; min-width: 160px; }
+/* resultado do mês: respiro entre o total, a nota e as despesas por categoria */
+.linhas-resumo + .ajuda { margin-top: 10px; }
+.painel > .subtitulo { margin-top: 22px; font-size: 16px; }
+/* tabelas curtas (até 4 colunas estreitas) continuam tabela no celular; as médias, só no tablet */
+@media (max-width: 899px) {
+  .tabela.tabela-fixa { display: table; }
+  .tabela-fixa thead { display: table-header-group; }
+  .tabela-fixa tbody { display: table-row-group; }
+  .tabela-fixa tr { display: table-row; padding: 0; border: 0; }
+  .tabela-fixa td, .tabela-fixa tbody th { display: table-cell; width: auto; padding: 10px 6px; border-top: 1px solid var(--vidro); text-align: left; }
+  .tabela-fixa td::before { content: none; }
+  .tabela-fixa .direita { text-align: right; }
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  .tabela.tabela-tablet { display: table; }
+  .tabela-tablet thead { display: table-header-group; }
+  .tabela-tablet tbody { display: table-row-group; }
+  .tabela-tablet tr { display: table-row; padding: 0; border: 0; }
+  .tabela-tablet td, .tabela-tablet tbody th { display: table-cell; width: auto; padding: 10px 6px; border-top: 1px solid var(--vidro); text-align: left; }
+  .tabela-tablet td::before { content: none; }
+  .tabela-tablet .direita { text-align: right; }
+}
+/* telas curtas no celular: o topo não estica para preencher a altura */
+@media (max-width: 899px) { .casca { align-content: start; } }
+/* importação: botão do tamanho do texto, não da caixa */
+.painel-importar > button { justify-self: start; }

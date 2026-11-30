@@ -59,7 +59,7 @@ export default async function QuantoSobrou({ searchParams }: { searchParams: Pro
               <>
                 <h3 className="subtitulo">Despesas por categoria</h3>
                 <div className="tabela-rolavel">
-                  <table className="tabela">
+                  <table className="tabela tabela-fixa">
                     <thead><tr><th scope="col">Categoria</th><th scope="col">Tipo</th><th scope="col" className="direita">Valor</th></tr></thead>
                     <tbody>
                       {dre.porCategoria.map((c) => (
@@ -82,7 +82,7 @@ export default async function QuantoSobrou({ searchParams }: { searchParams: Pro
         <h2 id="t-fluxo">Fluxo de caixa previsto</h2>
         <p className="discreto">Saldo de hoje nas contas: <strong className="numero">{formatarReais(fluxo.saldo)}</strong>. Soma o que vence a receber e a pagar.</p>
         <div className="tabela-rolavel">
-          <table className="tabela">
+          <table className="tabela tabela-tablet">
             <thead><tr><th scope="col">Período</th><th scope="col" className="direita">Entradas</th><th scope="col" className="direita">Saídas</th><th scope="col" className="direita">Saldo no fim</th></tr></thead>
             <tbody>
               {previsto.faixas.map((f) => (
