@@ -59,7 +59,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                     <span className="discreto">{c.whatsapp ? formatarWhatsapp(c.whatsapp) : 'sem WhatsApp'}{c.ultimaCompra ? ` · última compra ${c.ultimaCompra}` : ''}</span>
                   </div>
                   <div className="conta-valores">
-                    <span className="numero">{formatarReais(c.totalGasto)}</span>
+                    {c.totalGasto ? <span className="numero">comprou {formatarReais(c.totalGasto)}</span> : null}
                     {c.devendo ? <span className="texto-alerta numero">deve {formatarReais(c.devendo)}</span> : null}
                   </div>
                 </li>
