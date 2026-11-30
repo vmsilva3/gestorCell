@@ -72,7 +72,7 @@ Uma parte por PR:
   e o valor do sinal; sinal registrado entra no caixa e abate na entrega
 - [x] **3-5 · Fotos da OS pelo celular** (QR Code)
 
-## Etapa 4 — Financeiro e clientes
+## Etapa 4 — Financeiro e clientes (`v0.6.0`)
 
 Contas, maquininhas, crediário, “quanto sobrou”, pós-venda, aniversariantes,
 relatórios essenciais. Uma parte por PR:

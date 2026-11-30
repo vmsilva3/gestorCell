@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.6.0] — Etapa 4: financeiro e clientes
+
+PRs #52 a #59, todos com CI verde (tipos, testes, banco e ponta a ponta em
+celular, tablet e computador). Migrações 0029 a 0032 aplicadas na produção
+antes de cada merge.
+
 ### Adicionado
 
 - Financeiro (menu Financeiro): contas a pagar e a receber com resumo
