@@ -14,10 +14,14 @@ export interface EntradaDre {
   taxas: Centavos;
   despesas: readonly { categoria: string; natureza: Natureza | null; valor: Centavos }[];
   outrasReceitas: Centavos;
+  /** Devolvido aos clientes no mês (devolução parcial) e o custo do que voltou ao estoque. */
+  devolucoes?: Centavos;
+  custoDevolvido?: Centavos;
 }
 
 export interface Dre {
   vendas: Centavos;
+  devolucoes: Centavos;
   custo: Centavos;
   taxas: Centavos;
   margem: Centavos;
@@ -31,7 +35,10 @@ export interface Dre {
 }
 
 export function calcularDre(e: EntradaDre): Dre {
-  for (const v of [e.vendas, e.custo, e.taxas, e.outrasReceitas]) garantirCentavos(v);
+  const devolucoes = e.devolucoes ?? 0;
+  const custoDevolvido = e.custoDevolvido ?? 0;
+  for (const v of [e.vendas, e.custo, e.taxas, e.outrasReceitas, devolucoes, custoDevolvido]) garantirCentavos(v);
+  const custo = e.custo - custoDevolvido;
   const agrupado = new Map<string, { categoria: string; natureza: Natureza | null; valor: Centavos }>();
   for (const d of e.despesas) {
     garantirCentavos(d.valor);
@@ -44,12 +51,12 @@ export function calcularDre(e: EntradaDre): Dre {
   const porCategoria = [...agrupado.values()].sort((a, b) => b.valor - a.valor);
   const despesasFixas = porCategoria.filter((d) => d.natureza === 'fixa').reduce((a, d) => a + d.valor, 0);
   const despesasVariaveis = porCategoria.filter((d) => d.natureza !== 'fixa').reduce((a, d) => a + d.valor, 0);
-  const margem = e.vendas - e.custo - e.taxas;
+  const margem = e.vendas - devolucoes - custo - e.taxas;
   const sobrou = margem - despesasFixas - despesasVariaveis + e.outrasReceitas;
   return {
-    vendas: e.vendas, custo: e.custo, taxas: e.taxas, margem, despesasFixas, despesasVariaveis, porCategoria,
+    vendas: e.vendas, devolucoes, custo, taxas: e.taxas, margem, despesasFixas, despesasVariaveis, porCategoria,
     outrasReceitas: e.outrasReceitas, sobrou,
-    margemLiquidaBps: e.vendas === 0 ? 0 : Math.round((sobrou * 10_000) / e.vendas),
+    margemLiquidaBps: e.vendas - devolucoes <= 0 ? 0 : Math.round((sobrou * 10_000) / (e.vendas - devolucoes)),
   };
 }
 
