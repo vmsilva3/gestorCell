@@ -16,6 +16,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // Como nos aplicativos: sem zoom sozinho ao tocar num campo nem por toque
+  // duplo. No iPhone o gesto de pinça continua para quem precisa (acessibilidade).
+  maximumScale: 1,
+  viewportFit: 'cover',
   themeColor: '#EEF1F0',
 };
 

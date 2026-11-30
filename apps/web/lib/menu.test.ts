@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { itemAtivo, itensDoMenu, type ItemMenu } from './menu.ts';
+import { dividirCelular, itemAtivo, itensDoMenu, type ItemMenu } from './menu.ts';
 
 test('menu respeita a permissão de ver', () => {
   assert.deepEqual(itensDoMenu(['inicio.ver']).map((i) => i.href), ['/']);
@@ -9,19 +9,28 @@ test('menu respeita a permissão de ver', () => {
   assert.deepEqual(itensDoMenu(['inicio.ver', 'config.loja']).map((i) => i.href), ['/', '/configuracoes']);
   assert.deepEqual(itensDoMenu(['inicio.ver', 'estoque.ver', 'venda.criar']).map((i) => i.href), ['/', '/vender', '/estoque', '/caixa']);
   assert.deepEqual(itensDoMenu(['inicio.ver', 'os.ver']).map((i) => i.href), ['/', '/assistencia']);
-  // no celular a barra tem no máximo 5; Configurações vai para o topo
-  const todos = itensDoMenu(['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver', 'config.loja']);
-  assert.equal(todos.filter((i) => i.celular).length, 5);
-  assert.equal(todos.find((i) => i.href === '/configuracoes')!.celular, false);
   assert.equal(itensDoMenu(['inicio.ver', 'financeiro.ver']).find((i) => i.href === '/financeiro')!.celular, false);
   assert.deepEqual(itensDoMenu([]), []);
 });
 
+test('celular: até 5 telas ficam todas na barra; com mais, 4 do dia a dia e o resto em Mais', () => {
+  const poucas = dividirCelular(itensDoMenu(['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver']));
+  assert.deepEqual(poucas.barra.map((i) => i.href), ['/', '/vender', '/assistencia', '/estoque', '/caixa']);
+  assert.deepEqual(poucas.mais, []);
+  const dono = dividirCelular(itensDoMenu(['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver', 'clientes.ver', 'financeiro.ver', 'relatorios.ver', 'config.loja']));
+  assert.deepEqual(dono.barra.map((i) => i.href), ['/', '/vender', '/assistencia', '/estoque']);
+  assert.deepEqual(dono.mais.map((i) => i.href), ['/caixa', '/clientes', '/financeiro', '/relatorios', '/configuracoes']);
+  // técnico sem vender: o que sobra sobe para a barra
+  const tecnico = dividirCelular(itensDoMenu(['inicio.ver', 'os.ver', 'estoque.ver', 'clientes.ver', 'relatorios.ver', 'config.loja']));
+  assert.deepEqual(tecnico.barra.map((i) => i.href), ['/', '/assistencia', '/estoque', '/clientes']);
+  assert.deepEqual(tecnico.mais.map((i) => i.href), ['/relatorios', '/configuracoes']);
+});
+
 test('item ativo é o mais específico', () => {
   const itens: ItemMenu[] = [
-    { rotulo: 'Início', href: '/', permissao: 'inicio.ver', celular: true },
-    { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', celular: true },
-    { rotulo: 'Entrada', href: '/estoque/entrada', permissao: 'estoque.entrada', celular: false },
+    { rotulo: 'Início', href: '/', permissao: 'inicio.ver', icone: 'inicio', celular: true },
+    { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', icone: 'estoque', celular: true },
+    { rotulo: 'Entrada', href: '/estoque/entrada', permissao: 'estoque.entrada', icone: 'estoque', celular: false },
   ];
   assert.equal(itemAtivo(itens, '/'), '/');
   assert.equal(itemAtivo(itens, '/estoque'), '/estoque');

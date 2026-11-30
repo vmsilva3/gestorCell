@@ -120,9 +120,12 @@ assinatura e cobrança do plano, beta com lojas reais. Divida em partes, uma
 por PR, como nas etapas anteriores. O fiscal depende de escolher o provedor da
 API (decisão do dono do produto) e do certificado A1 de uma loja de teste.
 
-Menu hoje: Início, Vender, Assistência, Estoque, Caixa (barra do celular) e
-Clientes, Financeiro (com Contas e saldos, Crediário, Quanto sobrou),
-Relatórios e Configurações (no topo do celular, numa linha que rola). O CI guarda o artefato `telas` com a foto de cada tela
+Menu hoje: lateral com ícones no computador. No celular e no tablet, barra
+de baixo com ícones (Início, Vender, Assistência, Estoque) e "Mais", que abre
+uma folha com Caixa, Clientes, Financeiro, Relatórios, Configurações e Sair
+(`lib/menu.ts`, `dividirCelular`; com até 5 telas, todas ficam na barra).
+Tela de carregamento entre telas (`(loja)/loading.tsx`), resposta ao toque,
+sem zoom sozinho em campos (16px no celular) e rolagens de lado sem barra. O CI guarda o artefato `telas` com a foto de cada tela
 nas três larguras: use para revisar o layout depois de mexer no CSS.
 
 Antes de lojas reais, fora do código:

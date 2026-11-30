@@ -1,31 +1,44 @@
 // Itens do menu principal. Cada item só aparece quando a tela existe e o
 // perfil tem a permissão de ver. Puro, para testar.
 import { pode, type Permissao } from '@gestorcell/core';
+import type { NomeIcone } from '@/components/Icone.tsx';
 
 export interface ItemMenu {
   rotulo: string;
   href: string;
   permissao: Permissao;
-  /** Na barra inferior do celular (até 5 itens, como pede a especificação). */
+  icone: NomeIcone;
+  /** Na barra de baixo do celular (as do dia a dia); o resto fica em "Mais". */
   celular: boolean;
 }
 
 /** Em ordem. Telas novas entram aqui quando ficam prontas. */
 export const MENU: readonly ItemMenu[] = [
-  { rotulo: 'Início', href: '/', permissao: 'inicio.ver', celular: true },
-  { rotulo: 'Vender', href: '/vender', permissao: 'venda.criar', celular: true },
-  { rotulo: 'Assistência', href: '/assistencia', permissao: 'os.ver', celular: true },
-  { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', celular: true },
-  { rotulo: 'Caixa', href: '/caixa', permissao: 'venda.criar', celular: true },
-  // fora da barra do celular (cabem 5): fica no topo da tela
-  { rotulo: 'Clientes', href: '/clientes', permissao: 'clientes.ver', celular: false },
-  { rotulo: 'Financeiro', href: '/financeiro', permissao: 'financeiro.ver', celular: false },
-  { rotulo: 'Relatórios', href: '/relatorios', permissao: 'relatorios.ver', celular: false },
-  { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', celular: false },
+  { rotulo: 'Início', href: '/', permissao: 'inicio.ver', icone: 'inicio', celular: true },
+  { rotulo: 'Vender', href: '/vender', permissao: 'venda.criar', icone: 'vender', celular: true },
+  { rotulo: 'Assistência', href: '/assistencia', permissao: 'os.ver', icone: 'assistencia', celular: true },
+  { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', icone: 'estoque', celular: true },
+  { rotulo: 'Caixa', href: '/caixa', permissao: 'venda.criar', icone: 'caixa', celular: false },
+  { rotulo: 'Clientes', href: '/clientes', permissao: 'clientes.ver', icone: 'clientes', celular: false },
+  { rotulo: 'Financeiro', href: '/financeiro', permissao: 'financeiro.ver', icone: 'financeiro', celular: false },
+  { rotulo: 'Relatórios', href: '/relatorios', permissao: 'relatorios.ver', icone: 'relatorios', celular: false },
+  { rotulo: 'Configurações', href: '/configuracoes', permissao: 'config.loja', icone: 'configuracoes', celular: false },
 ];
 
 export function itensDoMenu(permissoes: readonly string[]): ItemMenu[] {
   return MENU.filter((i) => pode(permissoes, i.permissao));
+}
+
+/**
+ * Barra de baixo do celular, como nos aplicativos grandes: até 5 lugares.
+ * Com até 5 telas, todas ficam na barra; com mais, 4 do dia a dia e "Mais".
+ */
+export function dividirCelular(itens: readonly ItemMenu[]): { barra: ItemMenu[]; mais: ItemMenu[] } {
+  if (itens.length <= 5) return { barra: [...itens], mais: [] };
+  const principais = itens.filter((i) => i.celular);
+  const outros = itens.filter((i) => !i.celular);
+  const barra = [...principais, ...outros].slice(0, 4);
+  return { barra, mais: itens.filter((i) => !barra.includes(i)) };
 }
 
 /** Item ativo: o mais específico cujo endereço é prefixo do caminho atual. */
