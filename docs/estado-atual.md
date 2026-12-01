@@ -113,6 +113,19 @@ Vendedor Teste (`vitorsilva.m33+vendedor@gmail.com`). Entradas EN 000001
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
 
+## Em andamento: orçamento de venda (ramo `feat/orcamento-venda`)
+
+Feito no ramo: migração 0039 (tabela `orcamento_venda` com número OV,
+validade, link `orcamento_publico`/`aceitar_orcamento_publico`, situação
+aberto → aceito → vendido/cancelado) e o teste 44 do banco. Falta: no PDV,
+"Salvar como orçamento" (resumo montado no servidor com o preço do banco,
+limite de desconto, troca e parcelado da maquininha padrão); lista em
+Vendas › Orçamentos com "Enviar no WhatsApp" e "Virar venda" (abre o PDV
+como a venda em espera e liga a venda ao orçamento ao finalizar); página
+do cliente `/o/<token>` com "Quero comprar"; e2e. Mockup aprovado pelo dono
+do produto na conversa de 30/11. Corrigir junto: `itensPorIds` em
+`lib/vendas/espera.ts` não traz `pendente` nem "IMEI pendente" no detalhe.
+
 ## Próximo passo: etapa 5 (fiscal, cotação e lançamento)
 
 Ver `docs/roadmap.md`: NFC-e/NF-e via API fiscal, Robô de Listas (cotação),

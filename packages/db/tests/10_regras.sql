@@ -1250,11 +1250,16 @@ BEGIN
 END $$;
 ROLLBACK;
 
+<<<<<<< HEAD
 \echo '43. recebimento do crediário no caixa: entra no caixa aberto e baixa a parcela; sem caixa, recusa'
+=======
+\echo '44. orçamento de venda: número, link do cliente só do seu token, aceitar só aberto e dentro da validade'
+>>>>>>> 782f149 (wip(db): orçamento de venda (migração e testes))
 BEGIN;
 SELECT set_config('app.empresa_id', :'emp_a', true) \gset
 DO $$
 DECLARE
+<<<<<<< HEAD
   v_cli uuid;
   v_l uuid;
   v_cx uuid;
@@ -1269,6 +1274,38 @@ BEGIN
   IF (SELECT pago_em FROM lancamento WHERE id = v_l) IS NULL THEN RAISE EXCEPTION 'parcela não foi baixada'; END IF;
   IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'recebimento' AND forma = 'pix' AND valor = 30000) THEN RAISE EXCEPTION 'recebimento fora do caixa'; END IF;
   IF EXISTS (SELECT 1 FROM conta_movimento WHERE origem_id = v_l) THEN RAISE EXCEPTION 'recebimento no caixa não deveria ir direto para a conta'; END IF;
+=======
+  v_id uuid;
+  v_r jsonb;
+  v_token text := 'orcamentoTesteToken0123456789abcdefXYZ';
+BEGIN
+  INSERT INTO orcamento_venda (empresa_id, numero, carrinho, resumo, total, validade, token)
+  VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{"total":311900}', 311900, current_date + 7, v_token) RETURNING id INTO v_id;
+  IF (SELECT numero FROM orcamento_venda WHERE id = v_id) <> 1 THEN RAISE EXCEPTION 'numeração do orçamento errada'; END IF;
+  -- sem empresa na sessão, como o link do cliente
+  PERFORM set_config('app.empresa_id', '', true);
+  IF EXISTS (SELECT 1 FROM orcamento_venda) THEN RAISE EXCEPTION 'orçamento visível sem empresa e sem token'; END IF;
+  v_r := orcamento_publico(v_token);
+  IF v_r IS NULL OR (v_r -> 'resumo' ->> 'total')::bigint <> 311900 OR v_r ->> 'status' <> 'aberto' THEN RAISE EXCEPTION 'orçamento público errado: %', v_r; END IF;
+  IF orcamento_publico('outroTokenQueNaoExiste0123456789abcdef') IS NOT NULL THEN RAISE EXCEPTION 'token errado devolveu orçamento'; END IF;
+  PERFORM aceitar_orcamento_publico(v_token);
+  PERFORM aceitar_orcamento_publico(v_token); -- tocar de novo não dá erro
+END $$;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_id uuid := (SELECT id FROM orcamento_venda LIMIT 1);
+BEGIN
+  IF (SELECT status FROM orcamento_venda WHERE id = v_id) <> 'aceito' OR (SELECT aceito_em FROM orcamento_venda WHERE id = v_id) IS NULL THEN
+    RAISE EXCEPTION 'aceitar pelo link não marcou';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$UPDATE orcamento_venda SET status = 'aberto' WHERE id = %L$q$, v_id), 'ORCAMENTO_SITUACAO');
+  PERFORM teste_esperar_erro(format($q$UPDATE orcamento_venda SET status = 'vendido' WHERE id = %L$q$, v_id), 'check');
+  UPDATE orcamento_venda SET status = 'cancelado' WHERE id = v_id;
+  INSERT INTO orcamento_venda (empresa_id, numero, carrinho, resumo, total, validade, token)
+  VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{}', 1, current_date - 1, 'orcamentoVencidoToken0123456789abcdefXY');
+  PERFORM set_config('app.empresa_id', '', true);
+  PERFORM teste_esperar_erro($q$SELECT aceitar_orcamento_publico('orcamentoVencidoToken0123456789abcdefXY')$q$, 'ORCAMENTO_VENCIDO');
+>>>>>>> 782f149 (wip(db): orçamento de venda (migração e testes))
 END $$;
 ROLLBACK;
 
