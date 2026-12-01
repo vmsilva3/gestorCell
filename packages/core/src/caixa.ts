@@ -8,10 +8,10 @@ export const ROTULO_FORMA: Readonly<Record<FormaPagamento, string>> = {
   dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito',
 };
 
-export const TIPOS_MOVIMENTO_CAIXA = ['abertura', 'suprimento', 'sangria', 'venda', 'estorno', 'sinal'] as const;
+export const TIPOS_MOVIMENTO_CAIXA = ['abertura', 'suprimento', 'sangria', 'venda', 'estorno', 'sinal', 'recebimento'] as const;
 export type TipoMovimentoCaixa = (typeof TIPOS_MOVIMENTO_CAIXA)[number];
 export const ROTULO_MOVIMENTO_CAIXA: Readonly<Record<TipoMovimentoCaixa, string>> = {
-  abertura: 'Abertura (troco)', suprimento: 'Suprimento', sangria: 'Sangria', venda: 'Venda', estorno: 'Estorno', sinal: 'Sinal de OS',
+  abertura: 'Abertura (troco)', suprimento: 'Suprimento', sangria: 'Sangria', venda: 'Venda', estorno: 'Estorno', sinal: 'Sinal de OS', recebimento: 'Recebimento de crediário',
 };
 
 export interface MovimentoCaixa {

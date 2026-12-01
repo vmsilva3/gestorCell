@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Corrigido
+
+- Recebimento do crediário entra no caixa do dia (dinheiro ou Pix), como o
+  cliente paga no balcão; "direto na conta" continua para depósito ou Pix
+  sem vir à loja. Antes ia sempre direto para uma conta. Migração 0038.
+
 ### Adicionado
 
 - Importar clientes por planilha (Clientes › Importar planilha): .xlsx, .csv

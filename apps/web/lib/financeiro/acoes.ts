@@ -142,7 +142,8 @@ export async function receberParcelaAcao(_a: EstadoConta, f: FormData): Promise<
     const data = txt(f, 'data') || hojeNoFuso();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ErroDominio('BAIXA_DATA', 'Data inválida.');
     const r = await comEmpresa(contexto(s), (tx) => receberParcela(tx, txt(f, 'id'), {
-      valorTexto: txt(f, 'valor'), data, contaId: txt(f, 'conta'), cobrarEncargos: f.get('encargos') === 'sim',
+      valorTexto: txt(f, 'valor'), data, cobrarEncargos: f.get('encargos') === 'sim',
+      destino: txt(f, 'destino') === 'caixa:pix' ? { caixa: 'pix' } : txt(f, 'destino').startsWith('conta:') ? { contaId: txt(f, 'destino').slice(6) } : { caixa: 'dinheiro' },
     }, { empresaId: s.empresaId }));
     revalidatePath('/financeiro/crediario');
     revalidatePath('/financeiro');

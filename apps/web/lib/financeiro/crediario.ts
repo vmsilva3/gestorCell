@@ -2,7 +2,7 @@
 import { encargosAtraso, ErroDominio, lerBaixa, limiteDisponivel, type Centavos } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
-import { baixarConta } from './dados.ts';
+import { baixarConta, receberNoCaixa } from './dados.ts';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -73,7 +73,7 @@ export async function definirLimite(tx: Transacao, clienteId: string, limite: Ce
  * parte, já recebida na mesma conta.
  */
 export async function receberParcela(
-  tx: Transacao, id: string, d: { valorTexto: string; data: string; contaId: string; cobrarEncargos: boolean }, q: { empresaId: string },
+  tx: Transacao, id: string, d: { valorTexto: string; data: string; destino: { caixa: 'dinheiro' | 'pix' } | { contaId: string }; cobrarEncargos: boolean }, q: { empresaId: string },
 ): Promise<{ quitado: boolean; encargos: Centavos }> {
   if (!UUID.test(id)) throw new ErroDominio('LANCAMENTO_NAO_ENCONTRADO', 'Parcela não encontrada.');
   const [l] = await tx<{ falta: number; vencimento: string; descricao: string; pessoaId: string | null; crediario: boolean }[]>`
@@ -91,8 +91,9 @@ export async function receberParcela(
       insert into lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, categoria, natureza)
       values (${q.empresaId}, 'receber', ${`Multa e juros · ${l.descricao}`.slice(0, 200)}, ${l.pessoaId}, ${encargos}, ${d.data}, 'manual', 'Multa e juros', 'variavel')
       returning id`;
-    await baixarConta(tx, j!.id, encargos, d.data, 'Atraso do crediário', d.contaId);
+    if ('caixa' in d.destino) await receberNoCaixa(tx, j!.id, encargos, d.destino.caixa, 'Atraso do crediário');
+    else await baixarConta(tx, j!.id, encargos, d.data, 'Atraso do crediário', d.destino.contaId);
   }
-  const quitado = await baixarConta(tx, id, valor, d.data, '', d.contaId);
+  const quitado = 'caixa' in d.destino ? await receberNoCaixa(tx, id, valor, d.destino.caixa, '') : await baixarConta(tx, id, valor, d.data, '', d.destino.contaId);
   return { quitado, encargos };
 }

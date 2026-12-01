@@ -84,6 +84,12 @@ export async function baixarConta(tx: Transacao, id: string, valor: Centavos, da
   return Boolean(r?.r.quitado);
 }
 
+/** Recebimento no balcão: entra no caixa aberto (dinheiro ou Pix) e a conta a receber é baixada. */
+export async function receberNoCaixa(tx: Transacao, id: string, valor: Centavos, forma: 'dinheiro' | 'pix', obs: string): Promise<boolean> {
+  const [r] = await tx<{ r: { quitado: boolean } }[]>`select receber_no_caixa(${id}, ${valor}, ${forma}, ${obs || null}) as r`;
+  return Boolean(r?.r.quitado);
+}
+
 export async function cancelarConta(tx: Transacao, id: string): Promise<void> {
   if (!UUID.test(id)) throw new ErroDominio('LANCAMENTO_NAO_ENCONTRADO', 'Conta não encontrada.');
   await tx`select cancelar_lancamento(${id})`;
