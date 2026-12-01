@@ -86,7 +86,7 @@ a { color: var(--verde-escuro); }
 /* Estrutura das telas da loja */
 .pular { position: absolute; left: -9999px; top: 8px; background: var(--superficie); padding: 8px 12px; border-radius: 8px; z-index: 10; }
 .pular:focus { left: 8px; }
-.casca { min-height: 100dvh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+.casca { min-height: 100dvh; display: grid; grid-template-columns: 221px minmax(0, 1fr); }
 .menu-lateral { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 2px; padding: 24px 14px; }
 .marca-loja { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin-bottom: 16px; }
 .marca-textos { display: flex; flex-direction: column; min-width: 0; }
