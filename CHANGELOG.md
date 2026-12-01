@@ -29,6 +29,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Menu do computador como no protótipo: ordem, visual sem ícones, Configurações
   pela marca da loja e aviso do caixa (aberto desde quando e por quem, ou
   fechado), que abre o Caixa. A barra do celular não muda.
+- Busca geral como no protótipo (Ctrl K, no menu e no Início): aparelho por
+  IMEI ou modelo, cliente, venda e OS, só com o que a pessoa pode ver. Setas e
+  Enter para abrir, F2 para Nova venda e bipe de IMEI a qualquer momento.
 - "Começar a usar" some quando todos os passos estão feitos, e o passo que a
   loja não usa pode ser dispensado ("Trabalho sozinho", "Não uso
   maquininha"...), com Desfazer no Início e em Configurações. Migração 0041.

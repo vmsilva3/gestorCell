@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { dataPorExtenso, formatarReaisCurto, hojeNoFuso, horaNoFuso, nomeDoMes, mesAteAgora, pode, saudacao } from '@gestorcell/core';
+import { AbrirBusca } from '@/components/AbrirBusca.tsx';
 import { AvisarOs } from '@/components/AvisarOs.tsx';
 import { AvisoOrcamentos } from '@/components/AvisoOrcamentos.tsx';
 import { ComecarAUsar } from '@/components/ComecarAUsar.tsx';
@@ -61,10 +62,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="pagina pagina-inicio">
-      <header className="saudacao">
-        <span>{dataPorExtenso(hoje)}</span>
-        <h1>{saudacao(horaNoFuso())}, {s.usuarioNome.split(' ')[0]}</h1>
-      </header>
+      <div className="topo-inicio">
+        <header className="saudacao">
+          <span>{dataPorExtenso(hoje)}</span>
+          <h1>{saudacao(horaNoFuso())}, {s.usuarioNome.split(' ')[0]}</h1>
+        </header>
+        <AbrirBusca onde="inicio" />
+      </div>
 
       <div className="atalhos-inicio">
         {vende ? <Link href="/vender" className="atalho-vender">Vender</Link> : null}
