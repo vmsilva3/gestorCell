@@ -42,7 +42,7 @@ export function BotoesOrcamento({ id, numero, podeVender }: { id: string; numero
       {podeVender ? (
         <Formulario action={acaoCancelar} estado={cancelar}>
           <input type="hidden" name="id" value={id} />
-          <button type="submit" className="link-botao" disabled={cancelando} aria-label={`Cancelar ${numero}`}>Cancelar orçamento</button>
+          <button type="submit" className="link-botao" disabled={cancelando} aria-label={`Cancelar ${numero}`}>Cancelar</button>
         </Formulario>
       ) : null}
       {cancelar.erro ? <p className="erro" role="alert">{cancelar.erro}</p> : null}

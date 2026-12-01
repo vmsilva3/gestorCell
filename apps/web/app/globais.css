@@ -314,7 +314,7 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 }
 
 /* Inventário */
-.abas-estoque { overflow-x: auto; }
+.abas-estoque { overflow-x: auto; overflow-y: hidden; }
 .aba { white-space: nowrap; }
 .formulario-bipar { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 10px; align-items: end; }
 .campo-bipar input { font-size: 18px; min-height: 52px; }
@@ -676,5 +676,8 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 .lista-orcamentos .linhas-resumo dt, .orcamento-cliente .linhas-resumo dt { overflow-wrap: anywhere; min-width: 0; }
 .lista-orcamentos .linhas-resumo dd, .orcamento-cliente .linhas-resumo dd { white-space: nowrap; }
 .orcamento-cliente .linhas-resumo { margin: 14px 0; }
-.botao-largo { width: 100%; }
+.formulario-acao > .botao-largo { width: 100%; align-self: stretch; margin-top: 12px; }
+.orcamento-cliente .formulario-acao .ajuda { text-align: center; }
+.orcamento-cliente .formulario-acao + .recibo-meta { margin-top: 12px; }
+.botoes-recibo > form { display: contents; }
 .salvar-orcamento { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }

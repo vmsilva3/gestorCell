@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Orçamento de venda cuja venda foi cancelada aparece como cancelado na lista e
+  no link do cliente (antes continuava "Vendido"). Migração 0040. Ajustes na
+  página do cliente e nos botões da lista; some a barra de rolagem ao lado das
+  abas (Vendas, Clientes, Estoque, Financeiro e Relatórios).
 - Venda em espera com aparelho de IMEI pendente: ao retomar, o PDV mostra
   "IMEI pendente" e pede o IMEI antes de finalizar.
 - Recebimento do crediário entra no caixa do dia (dinheiro ou Pix), como o
