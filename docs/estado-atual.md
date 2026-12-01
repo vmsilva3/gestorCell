@@ -185,5 +185,6 @@ Cuidados aprendidos:
 
 ### Mensagem sugerida para abrir a sessão nova
 
-> Leia o CLAUDE.md e o docs/estado-atual.md e siga para a etapa 5, uma parte
-> por PR, com CI verde antes de cada merge.
+> Tarefa: [o que fazer]. Leia o CLAUDE.md e o docs/estado-atual.md e siga o
+> "Jeito de trabalhar". Nesta tarefa, com o CI verde, você está autorizado a
+> aplicar a migração dela na produção e fazer o merge.
