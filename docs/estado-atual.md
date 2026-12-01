@@ -113,7 +113,7 @@ Vendedor Teste (`vitorsilva.m33+vendedor@gmail.com`). Entradas EN 000001
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
 
-## Em andamento: orçamento de venda (ramo `feat/orcamento-venda`)
+## Em andamento: orçamento de venda (ramo `feat/orcamento-venda-v2`)
 
 Feito no ramo: migração 0039 (tabela `orcamento_venda` com número OV,
 validade, link `orcamento_publico`/`aceitar_orcamento_publico`, situação
