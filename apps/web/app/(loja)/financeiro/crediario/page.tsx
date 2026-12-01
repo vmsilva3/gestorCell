@@ -8,8 +8,8 @@ import { clientesComLimite, configCrediario, crediarioEmAberto } from '@/lib/fin
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { ConfigCrediario, DefinirLimite, ReceberParcela } from './Formularios.tsx';
 
-/** Parcelas à mostra por cliente; as outras ficam em "Ver mais" (as vencidas vêm primeiro). */
-const VISIVEIS = 3;
+/** Parcela à mostra por cliente (a mais antiga); as outras ficam em "Ver mais". */
+const VISIVEIS = 1;
 
 export const metadata: Metadata = { title: 'Crediário · GestorCell' };
 const data = (iso: string) => iso.split('-').reverse().join('/');
