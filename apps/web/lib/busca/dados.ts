@@ -7,6 +7,10 @@ import type { GrupoBusca, ItemBusca, Termo } from './regras.ts';
 
 const POR_GRUPO = 5;
 const juntar = (...partes: (string | null | undefined | false)[]) => partes.filter(Boolean).join(' · ');
+/** O "R$" não se separa do valor na quebra de linha. */
+const reais = (v: number) => formatarReais(v).replace('R$ ', 'R$\u00a0');
+/** Só aparelho que ainda pode ser vendido mostra preço. */
+const COM_PRECO: readonly StatusItem[] = ['disponivel', 'reservado', 'em_revisao', 'em_conserto'];
 /** A descrição gravada traz detalhes depois de " · "; aqui basta o produto. */
 const produto = (d: string | null) => d?.split(' · ')[0] ?? null;
 
@@ -29,7 +33,7 @@ async function aparelhos(tx: Transacao, t: Termo, verVenda: boolean): Promise<It
     chave: `aparelho-${i.id}`, href: `/estoque/${i.id}`,
     titulo: juntar(nomeAparelho(i), ROTULO_CONDICAO[i.condicao] ?? i.condicao),
     detalhe: juntar(ROTULO_STATUS[i.status], i.bateria !== null && `bateria ${i.bateria}%`,
-      i.troca !== null && verVenda ? `troca da venda #${i.troca}` : i.status !== 'vendido' && i.preco !== null && formatarReais(i.preco)),
+      i.troca !== null && verVenda ? `troca da venda #${i.troca}` : COM_PRECO.includes(i.status) && i.preco !== null && reais(i.preco)),
     imei: i.imei1, serial: i.serial,
   }));
 }
@@ -62,8 +66,8 @@ async function clientes(tx: Transacao, t: Termo, verVenda: boolean): Promise<Ite
 async function vendas(tx: Transacao, t: Termo): Promise<ItemBusca[]> {
   if (t.so === 'os') return [];
   const soNumero = t.so === 'venda';
-  const linhas = await tx<{ id: string; numero: number; total: number; status: string; quando: string; item: string | null; cliente: string | null }[]>`
-    select v.id, v.numero::int as numero, v.total::int as total, v.status, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM') as quando, c.nome as cliente,
+  const linhas = await tx<{ id: string; numero: number; total: number; status: string; quando: string; item: string | null }[]>`
+    select v.id, v.numero::int as numero, v.total::int as total, v.status, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM') as quando,
            (select vi.descricao from venda_item vi where vi.empresa_id = v.empresa_id and vi.venda_id = v.id order by vi.total desc limit 1) as item
       from venda v left join pessoa c on c.empresa_id = v.empresa_id and c.id = v.cliente_id
      where v.numero = ${t.numero}::bigint
@@ -75,15 +79,15 @@ async function vendas(tx: Transacao, t: Termo): Promise<ItemBusca[]> {
      order by (v.numero = ${t.numero}::bigint) desc nulls last, v.criado_em desc limit ${POR_GRUPO}`;
   return linhas.map((v) => ({
     chave: `venda-${v.id}`, href: `/vendas/${v.id}`, titulo: `Venda #${v.numero}`,
-    detalhe: juntar(produto(v.item), v.cliente, formatarReais(v.total), v.quando, v.status === 'cancelada' && 'cancelada'),
+    detalhe: juntar(produto(v.item), reais(v.total), v.quando, v.status === 'cancelada' && 'cancelada'),
   }));
 }
 
 async function ordens(tx: Transacao, t: Termo): Promise<ItemBusca[]> {
   if (t.so === 'venda') return [];
   const soNumero = t.so === 'os';
-  const linhas = await tx<{ id: string; numero: number; aparelho: string; defeito: string | null; status: StatusOs; cliente: string }[]>`
-    select o.id, o.numero::int as numero, o.aparelho, o.defeitos[1] as defeito, o.status, c.nome as cliente
+  const linhas = await tx<{ id: string; numero: number; aparelho: string; defeito: string | null; status: StatusOs }[]>`
+    select o.id, o.numero::int as numero, o.aparelho, o.defeitos[1] as defeito, o.status
       from os o join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
      where o.numero = ${t.numero}::bigint
         or (not ${soNumero}::boolean and (o.aparelho ilike ${t.padrao} or c.nome ilike ${t.padrao} or o.imei = ${t.codigo} or o.serial = ${t.codigo}
@@ -91,7 +95,7 @@ async function ordens(tx: Transacao, t: Termo): Promise<ItemBusca[]> {
      order by (o.numero = ${t.numero}::bigint) desc nulls last, o.criado_em desc limit ${POR_GRUPO}`;
   return linhas.map((o) => ({
     chave: `os-${o.id}`, href: `/assistencia/${o.id}`, titulo: `OS #${o.numero}`,
-    detalhe: juntar(o.aparelho, o.defeito, o.cliente, ROTULO_STATUS_OS[o.status]),
+    detalhe: juntar(o.aparelho, o.defeito, ROTULO_STATUS_OS[o.status]),
   }));
 }
 
