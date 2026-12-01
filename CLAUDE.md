@@ -98,3 +98,40 @@ não entende. Dependência nova vai com o `pnpm-lock.yaml` atualizado no mesmo P
 - Todo PR precisa do CI verde (tipos, testes, banco e ponta a ponta).
 - Versão semântica por etapa entregue (`v0.1.0` = etapa 1a), registrada no
   `CHANGELOG.md`. Tag só depois do CI verde.
+
+## Jeito de trabalhar (vale para toda conversa)
+
+Fale com o dono do produto sempre em português do Brasil, simples e direto.
+
+1. **Antes de começar**: `git status`, ramo atual e PRs abertos. Trabalho que
+   não é da tarefa não se mexe: avise. Se outra conversa estiver usando a
+   pasta, trabalhe num `git worktree` separado.
+2. **Uma parte por PR**, em ramo novo a partir da `main` atualizada.
+3. **Testes do que mudou**: core e web (`pnpm test`), tipos e build; teste
+   numerado em `packages/db/tests` para regra do banco; `*.banco.ts` para o
+   que grava; passo em `apps/web/e2e` para tela ou fluxo novo.
+4. **CI até o fim, no último commit** (confira o `headSha`). Falhou: ache a
+   causa. Expectativa de teste só muda quando a regra mudou, e diga por quê.
+5. **Tela nova ou alterada**: olhe as fotos do artefato `telas` do CI
+   (celular e computador) antes do merge.
+6. **Merge e migração na produção só com autorização do dono do produto para
+   aquela tarefa.** Autorizado: CI verde, aplicar a migração com o texto do
+   arquivo, conferir (`execute_sql` e `get_advisors`), merge, conferir a
+   Vercel. Migração que muda ou apaga dados existentes: pare e pergunte.
+7. **No mesmo PR**: `CHANGELOG.md`, `docs/estado-atual.md` e, se mudou, o
+   `docs/roadmap.md`.
+8. **Decisão do dono do produto** (preço, fornecedor, regra de negócio,
+   contratar): pergunte. O resto, siga o padrão de mercado e conte.
+
+Nunca: pedir, digitar ou mostrar senha ou chave secreta; pôr nome, texto ou
+dados de concorrente em arquivo, commit, PR ou tela; versionar os mapeamentos
+privados que ficam em `docs/` (ignorados só no computador do dono);
+`git add -A`, force push ou apagar ramo ou dado sem autorização; mexer em
+dados reais de loja sem autorização.
+
+Para gastar menos: leia só os trechos necessários, agrupe comandos, abra
+poucas fotos e espere o CI em segundo plano. Conversa longa: anote em
+`docs/estado-atual.md` onde parou e entregue a mensagem para a próxima.
+
+Ao terminar, diga: o que mudou e como usar, link do PR, o que foi testado, o
+que **não** foi testado ou ficou de fora, e o próximo passo.
