@@ -36,7 +36,7 @@ export async function abrirCaixaAcao(_a: EstadoCaixa, form: FormData): Promise<E
   } catch (e) {
     return tratar(e);
   }
-  revalidatePath('/caixa');
+  revalidatePath('/', 'layout'); // o aviso do menu também
   return { ok: 'Caixa aberto.' };
 }
 

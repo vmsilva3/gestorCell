@@ -764,3 +764,19 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 }
 @media (max-width: 559px) { .passo-acoes { flex: 1 1 100%; padding-left: 44px; } .passos-comecar .dispensar-passo .link-botao { padding-left: 0; } }
 @media (max-width: 479px) { .atalho, .atalho-vender { flex: 1 1 calc(50% - 5px); padding-inline: 10px; text-align: center; } }
+
+/* Menu do computador (medidas e cores do protótipo) */
+.menu-lateral { overflow-y: auto; }
+.menu-lateral .marca-loja { margin-bottom: 12px; border-radius: 10px; text-decoration: none; color: var(--grafite); }
+a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
+.menu-lateral .logo { font-size: 16px; }
+.menu-lateral .marca-textos { flex: 1; gap: 2px; }
+.menu-lateral .marca-textos strong { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.marca-sub { font-size: 12px; line-height: 1.3; color: #4b5563; }
+.engrenagem { flex: none; fill: none; stroke: #4b5563; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-lateral .item-menu { display: block; min-height: 0; flex: none; padding: 10px 12px; font-size: 15px; line-height: 1.3; }
+.aviso-caixa { flex: none; margin-top: 24px; margin-bottom: 16px; padding: 12px; border-radius: 10px; background: #f0fdf4; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.3; color: #3a4248; text-decoration: none; }
+.aviso-caixa-titulo { font-weight: 600; color: #166534; }
+.aviso-caixa.fechado { background: var(--etiqueta); }
+.aviso-caixa.fechado .aviso-caixa-titulo { color: #6b5300; }
+.aviso-caixa:hover { filter: brightness(0.97); }

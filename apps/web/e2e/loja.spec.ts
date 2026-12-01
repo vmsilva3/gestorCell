@@ -404,6 +404,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   await test.step('caixa: abrir com troco, sangria, suprimento e fechar com diferença explicada', async () => {
     await page.goto('/caixa');
     await expect(page.getByText('O caixa está fechado.')).toBeVisible();
+    if ((page.viewportSize()?.width ?? 1280) >= 900) await expect(page.locator('.aviso-caixa')).toContainText('Caixa fechado');
     await pronta(page);
     await page.getByLabel('Dinheiro na gaveta para troco (R$)').fill('200,00');
     await page.getByRole('button', { name: 'Abrir caixa' }).click();
@@ -970,6 +971,20 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     const planilha = await page.request.get((await page.getByRole('link', { name: 'Exportar planilha' }).getAttribute('href'))!);
     expect(await planilha.text()).toMatch(/^\uFEFFPessoa;Vendas;Comissão das vendas;OS;Comissão dos serviços;Total/);
+  });
+
+  await test.step('menu do computador: ordem do protótipo, Configurações pela marca e aviso do caixa', async () => {
+    if ((page.viewportSize()?.width ?? 1280) < 900) return; // no celular é a barra de baixo
+    await page.goto('/');
+    await pronta(page);
+    const menu = page.getByRole('navigation', { name: 'Menu principal', exact: true });
+    await expect(menu.locator('.item-menu')).toHaveText(['Início', 'Vender', 'Estoque', 'Assistência', 'Financeiro', 'Clientes', 'Relatórios']);
+    const aviso = menu.locator('.aviso-caixa');
+    await expect(aviso).toContainText(/Caixa aberto\s*Desde \d{2}:\d{2} · Dona/);
+    await aviso.click();
+    await expect(page.getByRole('heading', { name: 'Caixa', level: 1 })).toBeVisible();
+    await menu.getByRole('link', { name: /Configurações/ }).click();
+    await expect(page.getByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
   });
 
   await test.step('menu do celular: barra com ícones e "Mais" com as outras telas', async () => {

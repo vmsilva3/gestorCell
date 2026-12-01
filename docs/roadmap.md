@@ -96,7 +96,7 @@ O protótipo é a referência de layout, medidas, textos e ordem; só se sai del
 com autorização do dono do produto. Nesta ordem, uma parte por PR:
 
 - [x] **Início** (painel do dia, pendências, mês até agora)
-- [ ] **Menu do computador** (ordem, visual e aviso do caixa)
+- [x] **Menu do computador** (ordem, visual e aviso do caixa)
 - [ ] **Busca geral** (Ctrl K e no Início)
 - [ ] **Crediário e Financeiro**
 - [ ] **Vender**

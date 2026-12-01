@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { ErroDominio } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { abrirCaixa, caixaAbertoId, fecharCaixa, historicoCaixas, lerCaixa, movimentarCaixa } from './dados.ts';
+import { abrirCaixa, avisoDoCaixa, caixaAbertoId, fecharCaixa, historicoCaixas, lerCaixa, movimentarCaixa } from './dados.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -56,4 +56,13 @@ test('fecha: diferença exige motivo, fechado não aceita movimento e entra no h
   const novo = await acesso.comEmpresa(ctx, (tx) => abrirCaixa(tx, 0, q()));
   const zero = await acesso.comEmpresa(ctx, (tx) => fecharCaixa(tx, novo, { dinheiro: 0 }, '', q()));
   assert.equal(zero.precisaMotivo, false);
+});
+
+test('aviso do menu: fechado, aberto hoje com hora e primeiro nome, e só da própria loja', async () => {
+  assert.deepEqual(await acesso.comEmpresa(ctx, avisoDoCaixa), { desde: null, quem: null });
+  await acesso.comEmpresa(ctx, (tx) => abrirCaixa(tx, 0, q()));
+  const a = await acesso.comEmpresa(ctx, avisoDoCaixa);
+  assert.match(a.desde!, /^\d{2}:\d{2}$/);
+  assert.equal(a.quem, 'Dono');
+  assert.deepEqual(await acesso.comEmpresa(outra, avisoDoCaixa), { desde: null, quem: null });
 });

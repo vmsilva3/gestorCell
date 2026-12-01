@@ -26,6 +26,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   Ocultar valores e o mês até agora com gráfico e comparação com os mesmos dias
   do mês anterior. Cada bloco respeita as permissões. Estoque ganha o filtro
   "Parados há mais de 30 dias".
+- Menu do computador como no protótipo: ordem, visual sem ícones, Configurações
+  pela marca da loja e aviso do caixa (aberto desde quando e por quem, ou
+  fechado), que abre o Caixa. A barra do celular não muda.
 - "Começar a usar" some quando todos os passos estão feitos, e o passo que a
   loja não usa pode ser dispensado ("Trabalho sozinho", "Não uso
   maquininha"...), com Desfazer no Início e em Configurações. Migração 0041.

@@ -30,6 +30,17 @@ export function itensDoMenu(permissoes: readonly string[]): ItemMenu[] {
 }
 
 /**
+ * Menu do computador, na ordem do protótipo. Configurações abre pela marca da
+ * loja e o Caixa, pelo aviso embaixo do menu.
+ */
+const ORDEM_COMPUTADOR = ['/', '/vender', '/estoque', '/assistencia', '/financeiro', '/clientes', '/relatorios'];
+
+export function itensDoComputador(permissoes: readonly string[]): ItemMenu[] {
+  const itens = itensDoMenu(permissoes);
+  return ORDEM_COMPUTADOR.flatMap((href) => itens.filter((i) => i.href === href));
+}
+
+/**
  * Barra de baixo do celular, como nos aplicativos grandes: até 5 lugares.
  * Com até 5 telas, todas ficam na barra; com mais, 4 do dia a dia e "Mais".
  */
