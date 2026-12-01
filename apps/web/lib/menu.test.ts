@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dividirCelular, itemAtivo, itensDoMenu, type ItemMenu } from './menu.ts';
+import { dividirCelular, itemAtivo, itensDoComputador, itensDoMenu, type ItemMenu } from './menu.ts';
 
 test('menu respeita a permissão de ver', () => {
   assert.deepEqual(itensDoMenu(['inicio.ver']).map((i) => i.href), ['/']);
@@ -38,4 +38,10 @@ test('item ativo é o mais específico', () => {
   assert.equal(itemAtivo(itens, '/estoque/entrada'), '/estoque/entrada');
   assert.equal(itemAtivo(itens, '/estoquex'), null);
   assert.equal(itemAtivo(itens, '/outra'), null);
+});
+
+test('computador: ordem do protótipo, sem Caixa (aviso) nem Configurações (marca), e só o que pode ver', () => {
+  const dono = ['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver', 'clientes.ver', 'financeiro.ver', 'relatorios.ver', 'config.loja'];
+  assert.deepEqual(itensDoComputador(dono).map((i) => i.rotulo), ['Início', 'Vender', 'Estoque', 'Assistência', 'Financeiro', 'Clientes', 'Relatórios']);
+  assert.deepEqual(itensDoComputador(['inicio.ver', 'os.ver', 'estoque.ver']).map((i) => i.href), ['/', '/estoque', '/assistencia']);
 });

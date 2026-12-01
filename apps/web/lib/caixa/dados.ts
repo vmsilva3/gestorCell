@@ -46,6 +46,25 @@ export async function caixaAbertoId(tx: Transacao): Promise<string | null> {
   return c?.id ?? null;
 }
 
+export interface AvisoCaixa {
+  /** "09:02", ou "30/11 09:02" quando não abriu hoje; null com o caixa fechado. */
+  desde: string | null;
+  /** Primeiro nome de quem abriu. */
+  quem: string | null;
+}
+
+/** Aviso do menu: aberto desde quando e por quem, ou fechado. */
+export async function avisoDoCaixa(tx: Transacao): Promise<AvisoCaixa> {
+  const loja = await lojaPrincipal(tx);
+  const [c] = await tx<{ desde: string; quem: string | null }[]>`
+    select to_char(c.aberto_em at time zone 'America/Sao_Paulo',
+                   case when (c.aberto_em at time zone 'America/Sao_Paulo')::date = (now() at time zone 'America/Sao_Paulo')::date then 'HH24:MI' else 'DD/MM HH24:MI' end) as desde,
+           split_part(btrim(u.nome), ' ', 1) as quem
+      from caixa c left join usuario u on u.empresa_id = c.empresa_id and u.id = c.aberto_por
+     where c.loja_id = ${loja} and c.status = 'aberto'`;
+  return c ?? { desde: null, quem: null };
+}
+
 export async function abrirCaixa(tx: Transacao, troco: Centavos, q: Quem): Promise<string> {
   if (!Number.isSafeInteger(troco) || troco < 0) throw new ErroDominio('VALOR_INVALIDO', 'Informe o troco da gaveta (pode ser zero).');
   if (await caixaAbertoId(tx)) throw new ErroDominio('CAIXA_JA_ABERTO', 'O caixa já está aberto.');

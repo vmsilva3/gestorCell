@@ -1,31 +1,47 @@
+import Link from 'next/link';
+import { pode } from '@gestorcell/core';
 import type { ReactNode } from 'react';
 import { sair } from '@/lib/auth/acoes.ts';
 import type { Sessao } from '@/lib/auth/sessao.ts';
-import { dividirCelular, itensDoMenu } from '@/lib/menu.ts';
+import { dividirCelular, itensDoComputador, itensDoMenu } from '@/lib/menu.ts';
+import type { AvisoCaixa as DadosCaixa } from '@/lib/caixa/dados.ts';
+import { AvisoCaixa } from './AvisoCaixa.tsx';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
 import { MenuMais } from './MenuMais.tsx';
 
+function Marca({ loja }: { loja: string }) {
+  return (
+    <>
+      <span className="logo" aria-hidden="true">G</span>
+      <span className="marca-textos"><strong>GestorCell</strong><span className="marca-sub">{loja}</span></span>
+    </>
+  );
+}
+
 /**
- * Estrutura das telas da loja: menu lateral no computador e, no celular,
+ * Estrutura das telas da loja: menu lateral no computador (protótipo) e, no celular,
  * barra de baixo com ícones (as telas do dia a dia) e "Mais" com o resto.
  * Só mostra telas que o perfil pode ver.
  */
-export function Casca({ sessao, children }: { sessao: Sessao; children: ReactNode }) {
+export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: DadosCaixa | null; children: ReactNode }) {
   const itens = itensDoMenu(sessao.permissoes);
   const { barra, mais } = dividirCelular(itens);
   return (
     <div className="casca">
       <a href="#conteudo" className="pular">Pular para o conteúdo</a>
       <nav className="menu-lateral" aria-label="Menu principal">
-        <div className="marca-loja">
-          <span className="logo" aria-hidden="true">G</span>
-          <span className="marca-textos">
-            <strong>GestorCell</strong>
-            <span className="discreto">{sessao.empresaNome}</span>
-          </span>
-        </div>
-        <LinksMenu itens={itens} classe="item-menu" />
+        {pode(sessao.permissoes, 'config.loja') ? (
+          <Link href="/configuracoes" className="marca-loja" title="Configurações da loja">
+            <Marca loja={`${sessao.empresaNome} · Configurações`} />
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" className="engrenagem">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+            </svg>
+          </Link>
+        ) : <div className="marca-loja"><Marca loja={sessao.empresaNome} /></div>}
+        <LinksMenu itens={itensDoComputador(sessao.permissoes)} classe="item-menu" semIcone />
+        {caixa ? <AvisoCaixa inicial={caixa} /> : null}
         <div className="usuario-menu">
           <span>
             <strong>{sessao.usuarioNome}</strong>
