@@ -1250,4 +1250,26 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '43. recebimento do crediário no caixa: entra no caixa aberto e baixa a parcela; sem caixa, recusa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_cli uuid;
+  v_l uuid;
+  v_cx uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente balcão', true) RETURNING id INTO v_cli;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario)
+  VALUES (empresa_atual(), 'receber', 'Parcela balcão', v_cli, 30000, current_date, 'migracao', true) RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT receber_no_caixa(%L, 30000, 'dinheiro', null)$q$, v_l), 'CAIXA_FECHADO');
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), (SELECT id FROM loja LIMIT 1)) RETURNING id INTO v_cx;
+  PERFORM teste_esperar_erro(format($q$SELECT receber_no_caixa(%L, 30000, 'credito', null)$q$, v_l), 'RECEBIMENTO_FORMA');
+  PERFORM receber_no_caixa(v_l, 30000, 'pix', null);
+  IF (SELECT pago_em FROM lancamento WHERE id = v_l) IS NULL THEN RAISE EXCEPTION 'parcela não foi baixada'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'recebimento' AND forma = 'pix' AND valor = 30000) THEN RAISE EXCEPTION 'recebimento fora do caixa'; END IF;
+  IF EXISTS (SELECT 1 FROM conta_movimento WHERE origem_id = v_l) THEN RAISE EXCEPTION 'recebimento no caixa não deveria ir direto para a conta'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

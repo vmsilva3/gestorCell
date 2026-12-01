@@ -12,6 +12,7 @@ export function ReceberParcela({ id, rotulo, falta, encargos, hoje, contas, cont
   id: string; rotulo: string; falta: number; encargos: number; hoje: string; contas: { id: string; nome: string }[]; contaPadrao: string;
 }) {
   const [estado, acao, enviando] = useActionState<EstadoConta, FormData>(receberParcelaAcao, {});
+  const [direto, setDireto] = useState(false);
   return (
     <details className="conta-acoes">
       <summary>Receber<span className="visualmente-oculto"> {rotulo}</span></summary>
@@ -19,9 +20,14 @@ export function ReceberParcela({ id, rotulo, falta, encargos, hoje, contas, cont
         <input type="hidden" name="id" value={id} />
         <div className="grade-campos">
           <div className="campo"><label htmlFor={`cred-valor-${id}`}>Valor da parcela recebido (R$)</label><input id={`cred-valor-${id}`} name="valor" inputMode="decimal" defaultValue={reais(falta)} /></div>
-          <div className="campo"><label htmlFor={`cred-conta-${id}`}>Entrou em</label>
-            <select id={`cred-conta-${id}`} name="conta" defaultValue={contaPadrao}>{contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
-          <div className="campo"><label htmlFor={`cred-data-${id}`}>Data</label><input id={`cred-data-${id}`} name="data" type="date" max={hoje} defaultValue={hoje} /></div>
+          <div className="campo"><label htmlFor={`cred-destino-${id}`}>Recebido em</label>
+            <select id={`cred-destino-${id}`} name="destino" defaultValue="caixa:dinheiro" onChange={(e) => setDireto(e.target.value.startsWith('conta:'))}>
+              <option value="caixa:dinheiro">Caixa de hoje · dinheiro</option>
+              <option value="caixa:pix">Caixa de hoje · Pix</option>
+              {contas.map((c) => <option key={c.id} value={`conta:${c.id}`}>Direto na conta {c.nome}{c.id === contaPadrao ? ' (padrão)' : ''}</option>)}
+            </select>
+            <p className="ajuda">No balcão, entra no caixa aberto. Depósito ou Pix sem vir à loja: direto na conta.</p></div>
+          {direto ? <div className="campo"><label htmlFor={`cred-data-${id}`}>Data</label><input id={`cred-data-${id}`} name="data" type="date" max={hoje} defaultValue={hoje} /></div> : null}
         </div>
         {encargos > 0 ? (
           <label className="opcao"><input type="checkbox" name="encargos" value="sim" defaultChecked /> Cobrar multa e juros ({formatarReais(encargos)} sobre o total)</label>
