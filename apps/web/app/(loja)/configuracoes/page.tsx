@@ -7,6 +7,9 @@ import { NUMERACOES } from '@/lib/configuracoes/regras.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerListas } from '@/lib/listas/dados.ts';
 import { ApagarExemplos, AvisoExemplos, CarregarExemplos } from '@/components/DadosExemplo.tsx';
+import { DispensarPasso } from '@/components/DispensarPasso.tsx';
+import { lerDadosInicio } from '@/lib/inicio/dados.ts';
+import { passosPrimeiroAcesso } from '@/lib/inicio/passos.ts';
 import { contarExemplos } from '@/lib/exemplos/dados.ts';
 import { configVenda } from '@/lib/vendas/dados.ts';
 import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
@@ -22,7 +25,8 @@ export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx)] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx)] as const);
+  const dispensados = passosPrimeiroAcesso(inicio).filter((p) => p.dispensado);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const { exemplos: avisoExemplos } = await searchParams;
   const todas = Object.keys(PERMISSOES) as Permissao[];
@@ -101,6 +105,21 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           </>
         )}
       </section>
+
+      {dispensados.length ? (
+        <section className="painel" aria-labelledby="t-dispensados">
+          <h2 id="t-dispensados">Passos dispensados</h2>
+          <details>
+            <summary className="link-acao">Mostrar passos dispensados ({dispensados.length})</summary>
+            <p className="discreto">Passos do "Começar a usar" que a loja marcou que não usa. Ao desfazer, o passo volta para o Início.</p>
+            <ul className="passos-dispensados">
+              {dispensados.map((p) => (
+                <li key={p.chave}><span>{p.titulo} <span className="discreto">· {p.dispensar}</span></span><DispensarPasso passo={p.chave} dispensar={false} texto="Desfazer" rotulo={`Desfazer: ${p.titulo}`} /></li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      ) : null}
 
       {verPerfis ? (
         <section className="painel" aria-labelledby="t-perfis">

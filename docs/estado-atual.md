@@ -28,15 +28,15 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 | Parte | Situação |
 |---|---|
 | `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro), troca (checklist, termo), OS (checklist de entrada, desenho, transições do quadro, termo de entrada), orçamento (itens, total, situação), entrega (laudo, garantia e termo do reparo) e Pix (copia e cola com CRC16, chave, sinal). |
-| `packages/db` | Migrações 0001 a 0040. Testes do banco numerados de 1 a 44 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda). |
-| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Menu: Início, Vender, Assistência, Estoque, Caixa, Configurações. Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (atalho da calculadora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
+| `packages/db` | Migrações 0001 a 0041. Testes do banco numerados de 1 a 45 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados). |
+| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Menu: Início, Vender, Assistência, Estoque, Caixa, Configurações. Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (saudação, atalhos, "Começar a usar" enquanto falta passo, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
 | Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
 
 ### Banco de produção
 
-- Migrações 0001 a 0040 aplicadas e registradas em `controle.migracao`. Esse
+- Migrações 0001 a 0041 aplicadas e registradas em `controle.migracao`. Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
@@ -125,6 +125,14 @@ Ver `docs/roadmap.md`: NFC-e/NF-e via API fiscal, Robô de Listas (cotação),
 assinatura e cobrança do plano, beta com lojas reais. Divida em partes, uma
 por PR, como nas etapas anteriores. O fiscal depende de escolher o provedor da
 API (decisão do dono do produto) e do certificado A1 de uma loja de teste.
+
+**Alinhamento ao protótipo em andamento** (ordem em `docs/roadmap.md`). Início
+(`lib/inicio`): cada bloco só consulta o que a permissão deixa (`dados.faturamento`
+para valor vendido e mês, `dados.custo_lucro` para lucro e margem, `venda.criar`
+para o dinheiro da gaveta). Pendência de exemplo não entra; cotação, NFC-e e
+restrição de IMEI não existem e não aparecem. A escolha de ocultar valores fica
+num cookie do aparelho. "OS pronta" fica na lista até ser entregue, porque o
+sistema não registra se o cliente foi avisado.
 
 Menu hoje: lateral com ícones no computador. No celular e no tablet, barra
 de baixo com ícones (Início, Vender, Assistência, Estoque) e "Mais", que abre

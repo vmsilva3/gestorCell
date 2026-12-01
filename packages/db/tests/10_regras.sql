@@ -1310,4 +1310,22 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '45. passos dispensados do "Começar a usar": só os opcionais, e só na própria empresa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+BEGIN
+  IF (SELECT passos_dispensados FROM empresa) <> '{}'::text[] THEN RAISE EXCEPTION 'loja deveria nascer sem passo dispensado'; END IF;
+  UPDATE empresa SET passos_dispensados = '{equipe,maquininha}';
+  IF (SELECT count(*) FROM empresa WHERE passos_dispensados = '{equipe,maquininha}') <> 1 THEN RAISE EXCEPTION 'passo dispensado não gravou'; END IF;
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET passos_dispensados = '{venda}'$q$, 'check');
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET passos_dispensados = '{conta}'$q$, 'check');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF (SELECT passos_dispensados FROM empresa) <> '{}'::text[] THEN RAISE EXCEPTION 'passo dispensado vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

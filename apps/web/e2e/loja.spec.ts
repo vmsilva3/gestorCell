@@ -30,9 +30,37 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
-    await expect(page.getByRole('heading', { name: 'Bem-vindo, Dona' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Dona$/ })).toBeVisible();
     await expect(page.getByText(/^Começar a usar · [12] de 7$/)).toBeVisible();
     await semRolagemLateral(page);
+  });
+
+  await test.step('Início: painel com a lista, sem pendência de exemplo, e passo que a loja não usa', async () => {
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Precisa de você hoje' })).toBeVisible();
+    await expect(page.getByText('Nada pendente por agora.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vendas de hoje' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ocultar valores' }).click();
+    await expect(page.locator('.vendas-hoje-total')).toHaveText('R$ •••••');
+    await page.reload();
+    await pronta(page);
+    await expect(page.locator('.vendas-hoje-total')).toHaveText('R$ •••••'); // lembra a escolha
+    await page.getByRole('button', { name: 'Mostrar valores' }).click();
+    await expect(page.locator('.vendas-hoje-total')).toHaveText('R$ 0');
+    const titulo = page.getByRole('heading', { name: /^Começar a usar/ });
+    const antes = await titulo.textContent();
+    await page.getByRole('button', { name: /^Trabalho sozinho/ }).click();
+    await expect(page.getByRole('button', { name: 'Desfazer: Sua equipe' })).toBeVisible();
+    await expect(titulo).not.toHaveText(antes!);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/inicio-comecar.png`, fullPage: true });
+    await page.goto('/configuracoes');
+    await pronta(page);
+    await page.getByText('Mostrar passos dispensados (1)').click();
+    await page.getByRole('button', { name: 'Desfazer: Sua equipe' }).click();
+    await expect(page.getByText('Mostrar passos dispensados (1)')).toHaveCount(0);
+    await page.goto('/');
+    await expect(titulo).toHaveText(antes!);
   });
 
   await test.step('loja nova vem com dados de exemplo, que saem num clique', async () => {
@@ -126,8 +154,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await outra.getByLabel('Senha', { exact: true }).fill(SENHA);
     await outra.getByLabel('Repita a senha').fill(SENHA);
     await outra.getByRole('button', { name: 'Salvar senha e entrar' }).click();
-    await expect(outra.getByRole('heading', { name: 'Bem-vindo, Vendedora' })).toBeVisible();
+    await expect(outra.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Vendedora$/ })).toBeVisible();
     await expect(outra.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
+    // sem ver faturamento nem lucro: só a quantidade de vendas; sem o mês e sem dispensar passo
+    await expect(outra.getByRole('heading', { name: 'Vendas de hoje' })).toBeVisible();
+    await expect(outra.getByText('Lucro', { exact: true })).toHaveCount(0);
+    await expect(outra.getByText('Margem média')).toHaveCount(0);
+    await expect(outra.getByRole('heading', { name: /até agora$/ })).toHaveCount(0);
+    await expect(outra.getByRole('button', { name: /^Trabalho sozinho/ })).toHaveCount(0);
     await outra.goto('/configuracoes');
     await expect(outra.getByRole('heading', { name: 'Sem acesso a esta tela' })).toBeVisible();
     await outra.goto('/estoque');
@@ -355,7 +389,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
 
     await page.goto('/');
-    await page.getByRole('link', { name: 'Calculadora de cobrança' }).click();
+    await page.getByRole('link', { name: 'Calculadora' }).click();
     await pronta(page);
     await page.getByLabel('Quero receber (R$)').fill('1.000,00');
     const debito = page.getByRole('row', { name: /Débito/ });
@@ -900,7 +934,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
-  await test.step('importar clientes de planilha colada; o Início marca o passo dos clientes', async () => {
+  await test.step('importar clientes de planilha colada; "Começar a usar" some com todos os passos feitos', async () => {
     await page.goto('/clientes');
     await page.getByRole('link', { name: 'Importar planilha' }).click();
     await pronta(page);
@@ -912,8 +946,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('1 cliente cadastrado, 1 já existia (sem mudança).')).toBeVisible();
     await page.goto('/');
     await pronta(page);
-    await expect(page.locator('.passo').filter({ hasText: 'Seus clientes' })).toContainText('Feito');
-    await expect(page.locator('.passo').filter({ hasText: 'Primeira venda' })).toContainText('Feito');
+    // era o último passo: "Começar a usar" some e o painel fica
+    await expect(page.getByRole('heading', { name: 'Precisa de você hoje' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Começar a usar/ })).toHaveCount(0);
   });
 
   await test.step('comissão: percentual da vendedora, base da loja e relatório do período', async () => {
