@@ -1,6 +1,6 @@
 // Consulta da lista do Estoque. Recebe a transação aberta por comEmpresa
 // (a RLS já limita à empresa da sessão); não importa o banco direto.
-import { margemBps, STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
+import { DIAS_PARADO_INICIO, hojeNoFuso, margemBps, STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { POR_PAGINA, SITUACOES, type FiltrosEstoque } from './filtros.ts';
 
@@ -47,6 +47,9 @@ export async function consultarEstoque(tx: Transacao, f: FiltrosEstoque, verCust
         ? tx`and (m.nome ilike ${b.padraoLike} or m.cor ilike ${b.padraoLike} or p.nome ilike ${b.padraoLike}
                   or i.serial like ${b.serial})`
         : tx``;
+  const soParados = f.situacao === 'parados'
+    ? tx`and ${hojeNoFuso()}::date - (i.criado_em at time zone 'America/Sao_Paulo')::date > ${DIAS_PARADO_INICIO}::int`
+    : tx``;
 
   const linhas = await tx<(Omit<AparelhoNaLista, 'custoTotal'> & { custoTotal: number; total: number })[]>`
     select i.id, m.nome as modelo, m.capacidade_gb as "capacidadeGb", m.cor, i.imei1, i.serial, i.condicao,
@@ -56,7 +59,7 @@ export async function consultarEstoque(tx: Transacao, f: FiltrosEstoque, verCust
       join modelo m on m.id = i.modelo_id
       left join entrada e on e.empresa_id = i.empresa_id and e.id = i.entrada_id
       left join pessoa p on p.empresa_id = e.empresa_id and p.id = e.fornecedor_id
-     where i.status = any(${status}) ${filtroBusca}
+     where i.status = any(${status}) ${filtroBusca} ${soParados}
      order by i.criado_em desc, i.id
      limit ${POR_PAGINA} offset ${(f.pagina - 1) * POR_PAGINA}`;
 

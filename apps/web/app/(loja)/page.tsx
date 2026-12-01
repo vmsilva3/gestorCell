@@ -1,32 +1,78 @@
 import Link from 'next/link';
-import { pode } from '@gestorcell/core';
-import { ApagarExemplos, AvisoExemplos } from '@/components/DadosExemplo.tsx';
-import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
+import { cookies } from 'next/headers';
+import { dataPorExtenso, formatarReaisCurto, hojeNoFuso, horaNoFuso, nomeDoMes, mesAteAgora, pode, saudacao } from '@gestorcell/core';
+import { AvisarOs } from '@/components/AvisarOs.tsx';
 import { AvisoOrcamentos } from '@/components/AvisoOrcamentos.tsx';
+import { ComecarAUsar } from '@/components/ComecarAUsar.tsx';
+import { ApagarExemplos, AvisoExemplos } from '@/components/DadosExemplo.tsx';
+import { PainelNumeros, type NumerosHoje, type NumerosMes } from '@/components/PainelNumeros.tsx';
+import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { formatarPercentual } from '@/lib/formato.ts';
+import { lerDadosInicio, lerPainel, lerPendencias, type PainelInicio } from '@/lib/inicio/dados.ts';
+import { passosPrimeiroAcesso } from '@/lib/inicio/passos.ts';
+import { linhasPendencias, vePendencias, type LinhaPendencia } from '@/lib/inicio/pendencias.ts';
 import { contarAceitos } from '@/lib/orcamentos/dados.ts';
-import { lerDadosInicio } from '@/lib/inicio/dados.ts';
-import { passosPrimeiroAcesso, resumoPassos } from '@/lib/inicio/passos.ts';
+
+function numerosHoje(h: PainelInicio['hoje']): NumerosHoje | null {
+  if (h.qtd === null && h.dinheiro === undefined) return null;
+  return {
+    total: h.total === null ? null : formatarReaisCurto(h.total),
+    vendas: h.qtd === null ? null : String(h.qtd),
+    lucro: h.lucro === null ? null : formatarReaisCurto(h.lucro),
+    caixa: h.dinheiro === undefined ? null : h.dinheiro === null ? 'Fechado' : formatarReaisCurto(h.dinheiro),
+  };
+}
+
+function numerosMes(m: PainelInicio['mes'], hoje: string, verLucro: boolean): NumerosMes | null {
+  if (!m) return null;
+  const mes = nomeDoMes(hoje);
+  const anterior = nomeDoMes(mesAteAgora(hoje).anterior.de);
+  return {
+    titulo: `${mes.charAt(0).toUpperCase()}${mes.slice(1)} até agora`,
+    variacao: m.variacao === null ? null : m.variacao === 0 ? `igual a ${anterior}` : `${m.variacao > 0 ? '+' : ''}${m.variacao}% sobre ${anterior}`,
+    queda: (m.variacao ?? 0) < 0,
+    rotuloGrafico: `Vendas por dia de 1 a ${m.dias.length} de ${mes}; hoje em destaque`,
+    alturas: m.alturas,
+    faturamento: formatarReaisCurto(m.total),
+    margem: !verLucro ? null : m.margemBps === null ? '—' : formatarPercentual(m.margemBps),
+  };
+}
+
+function AcaoPendencia({ acao }: { acao: LinhaPendencia['acao'] }) {
+  if (acao.tipo === 'avisar_os') return <AvisarOs id={acao.osId} texto={acao.texto} />;
+  if (acao.tipo === 'externo') return <a href={acao.href} target="_blank" rel="noreferrer" className="botao-pendencia">{acao.texto}</a>;
+  return <Link href={acao.href} className="botao-pendencia">{acao.texto}</Link>;
+}
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('inicio.ver');
-  const dados = await lerDadosInicio(contexto(s));
-  const aceitos = pode(s.permissoes, 'venda.ver') ? await comEmpresa(contexto(s), contarAceitos) : 0;
-  const passos = passosPrimeiroAcesso(dados);
-  const resumo = resumoPassos(passos);
-  const primeiroNome = s.usuarioNome.split(' ')[0];
+  const hoje = hojeNoFuso();
+  const [dados, pendencias, painel, aceitos] = await comEmpresa(contexto(s), async (tx) => [
+    await lerDadosInicio(tx), await lerPendencias(tx, s.permissoes, hoje), await lerPainel(tx, s.permissoes, hoje),
+    pode(s.permissoes, 'venda.ver') ? await contarAceitos(tx) : 0,
+  ] as const);
+  const linhas = linhasPendencias(pendencias, s.permissoes, s.empresaNome);
+  const daHoje = numerosHoje(painel.hoje);
+  const doMes = numerosMes(painel.mes, hoje, pode(s.permissoes, 'dados.custo_lucro'));
+  const ocultar = (await cookies()).get('ocultar_valores')?.value === '1';
   const { exemplos: avisoExemplos } = await searchParams;
+  const vende = pode(s.permissoes, 'venda.criar');
 
   return (
-    <div className="pagina">
-      <header className="cabecalho-pagina">
-        <h1>Bem-vindo, {primeiroNome}</h1>
-        <p className="discreto">
-          {resumo.completo
-            ? 'Sua loja está pronta para usar.'
-            : `Faltam ${resumo.total - resumo.feitos} ${resumo.total - resumo.feitos === 1 ? 'passo' : 'passos'} para começar de verdade.`}
-        </p>
+    <div className="pagina pagina-inicio">
+      <header className="saudacao">
+        <span>{dataPorExtenso(hoje)}</span>
+        <h1>{saudacao(horaNoFuso())}, {s.usuarioNome.split(' ')[0]}</h1>
       </header>
+
+      <div className="atalhos-inicio">
+        {vende ? <Link href="/vender" className="atalho-vender">Vender</Link> : null}
+        {pode(s.permissoes, 'estoque.entrada') ? <Link href="/estoque/entrada" className="atalho">Entrada de aparelhos</Link> : null}
+        {pode(s.permissoes, 'os.criar') ? <Link href="/assistencia/nova" className="atalho">Nova OS</Link> : null}
+        {vende ? <Link href="/calculadora" className="atalho">Calculadora</Link> : null}
+      </div>
+
       <AvisoOrcamentos aceitos={aceitos} />
       <AvisoExemplos aviso={avisoExemplos} />
       {dados.exemplos > 0 ? (
@@ -41,46 +87,27 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             : <p className="discreto">Peça ao dono da loja para apagar os dados de exemplo.</p>}
         </section>
       ) : null}
-      <div className="colunas">
-        <section className="painel painel-largo" aria-labelledby="titulo-passos">
-          <h2 id="titulo-passos">Começar a usar · {resumo.feitos} de {resumo.total}</h2>
-          <ol className="passos">
-            {passos.map((p, n) => (
-              <li key={p.chave} className="passo">
-                <span className={p.feito ? 'marcador feito' : 'marcador'} aria-hidden="true">{p.feito ? '✓' : n + 1}</span>
-                <span className="passo-textos">
-                  <strong>{p.titulo}</strong>
-                  <span className="discreto">{p.descricao}</span>
-                </span>
-                {p.feito ? (
-                  <span className="selo-feito">Feito</span>
-                ) : p.href ? (
-                  <Link href={p.href} className="botao-principal botao-pequeno">Fazer agora</Link>
-                ) : (
-                  <span className="discreto">Em breve</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-        {pode(s.permissoes, 'venda.criar') ? (
-          <section className="painel" aria-labelledby="titulo-atalhos">
-            <h2 id="titulo-atalhos">Atalhos</h2>
-            <p><Link href="/calculadora" className="botao-neutro botao-pequeno">Calculadora de cobrança</Link></p>
-            <p className="discreto">Quanto cobrar no cartão para receber o valor que você quer.</p>
+
+      <ComecarAUsar passos={passosPrimeiroAcesso(dados)} dados={dados} permissoes={s.permissoes} />
+
+      <div className="painel-inicio">
+        {vePendencias(s.permissoes) ? (
+          <section className="pendencias" aria-labelledby="t-pendencias">
+            <h2 id="t-pendencias">Precisa de você hoje</h2>
+            {linhas.length === 0 ? <p className="pendencias-vazio">Nada pendente por agora.</p> : (
+              <ul>
+                {linhas.map((l) => (
+                  <li key={l.chave} className="pendencia">
+                    <span aria-hidden="true" className={`ponto ponto-${l.cor}`} />
+                    <div className="pendencia-textos"><strong>{l.titulo}</strong><span>{l.detalhe}</span></div>
+                    <AcaoPendencia acao={l.acao} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         ) : null}
-        <section className="painel" aria-labelledby="titulo-pronto">
-          <h2 id="titulo-pronto">O que já vem pronto</h2>
-          <dl className="lista-dados">
-            <dt>Catálogo</dt>
-            <dd className="numero">{dados.modelosNoCatalogo} modelos</dd>
-            <dt>Perfis de acesso</dt>
-            <dd className="numero">{dados.perfis} perfis: dono, gerente, vendedor e técnico</dd>
-            <dt>Numeração</dt>
-            <dd>Vendas, OS e entradas</dd>
-          </dl>
-        </section>
+        {daHoje || doMes ? <aside className="numeros-inicio" aria-label="Números da loja"><PainelNumeros hoje={daHoje} mes={doMes} ocultoInicial={ocultar} /></aside> : null}
       </div>
     </div>
   );

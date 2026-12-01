@@ -1,6 +1,6 @@
 // Filtros da lista do Estoque, lidos do endereço (?situacao=&busca=&pagina=).
 // Puros: o que vem do navegador é validado aqui antes de virar consulta.
-import { STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
+import { DIAS_PARADO_INICIO, STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
 
 export const SITUACOES = {
   estoque: { rotulo: 'Em estoque', status: STATUS_EM_ESTOQUE },
@@ -8,6 +8,8 @@ export const SITUACOES = {
   em_revisao: { rotulo: 'Em revisão', status: ['em_revisao'] },
   reservado: { rotulo: 'Reservados', status: ['reservado'] },
   em_conserto: { rotulo: 'Em conserto', status: ['em_conserto'] },
+  /** Disponíveis há mais de 30 dias (pendência do Início). */
+  parados: { rotulo: `Parados há mais de ${DIAS_PARADO_INICIO} dias`, status: ['disponivel'] },
   vendido: { rotulo: 'Vendidos', status: ['vendido'] },
   baixado: { rotulo: 'Baixados', status: ['baixado'] },
 } as const satisfies Record<string, { rotulo: string; status: readonly StatusItem[] }>;

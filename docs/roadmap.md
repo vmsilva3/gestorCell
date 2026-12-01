@@ -90,6 +90,19 @@ relatórios essenciais. Uma parte por PR:
 - [x] **4-6 · Relatórios essenciais**: vendas, lucro, estoque, OS,
   crediário, com exportar e imprimir
 
+## Alinhar as telas ao protótipo
+
+O protótipo é a referência de layout, medidas, textos e ordem; só se sai dele
+com autorização do dono do produto. Nesta ordem, uma parte por PR:
+
+- [x] **Início** (painel do dia, pendências, mês até agora)
+- [ ] **Menu do computador** (ordem, visual e aviso do caixa)
+- [ ] **Busca geral** (Ctrl K e no Início)
+- [ ] **Crediário e Financeiro**
+- [ ] **Vender**
+- [ ] **Clientes, Estoque, Assistência e Relatórios**
+- [ ] **Demais telas**
+
 ## Etapa 5 — Fiscal, cobrança e lançamento
 
 NFC-e/NF-e via API, assinatura e cobrança do plano, beta com lojas reais. O

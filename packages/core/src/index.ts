@@ -25,3 +25,4 @@ export * from './relatorios.ts';
 export * from './comissao.ts';
 export * from './devolucao.ts';
 export * from './orcamento-venda.ts';
+export * from './inicio.ts';

@@ -112,7 +112,8 @@ Fale com o dono do produto sempre em português do Brasil, simples e direto.
    que grava; passo em `apps/web/e2e` para tela ou fluxo novo.
 4. **CI até o fim, no último commit** (confira o `headSha`). Falhou: ache a
    causa. Expectativa de teste só muda quando a regra mudou, e diga por quê.
-5. **Tela nova ou alterada**: olhe as fotos do artefato `telas` do CI
+5. **Tela nova ou alterada: abra antes a tela do protótipo e só saia dele com
+   autorização do dono do produto.** Olhe as fotos do artefato `telas` do CI
    (celular e computador) antes do merge.
 6. **Merge e migração na produção só com autorização do dono do produto para
    aquela tarefa.** Autorizado: CI verde, aplicar a migração com o texto do

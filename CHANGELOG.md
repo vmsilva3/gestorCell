@@ -19,6 +19,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Início como no protótipo: data e saudação, botões Vender, Entrada de
+  aparelhos, Nova OS e Calculadora, "Precisa de você hoje" (contas vencidas ou
+  de hoje, crediário atrasado, OS prontas, aparelhos parados há mais de 30 dias
+  e itens abaixo do mínimo, com o link para resolver), "Vendas de hoje" com
+  Ocultar valores e o mês até agora com gráfico e comparação com os mesmos dias
+  do mês anterior. Cada bloco respeita as permissões. Estoque ganha o filtro
+  "Parados há mais de 30 dias".
+- "Começar a usar" some quando todos os passos estão feitos, e o passo que a
+  loja não usa pode ser dispensado ("Trabalho sozinho", "Não uso
+  maquininha"...), com Desfazer no Início e em Configurações. Migração 0041.
 - Orçamento de venda (Vendas › Orçamentos): no PDV, "Salvar como orçamento"
   gera o OV com número, validade, cliente, itens, desconto, troca e o
   parcelado da maquininha padrão (já com a taxa). "Enviar no WhatsApp" manda
