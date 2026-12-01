@@ -388,7 +388,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
 
     await page.goto('/');
-    await page.getByRole('link', { name: 'Calculadora de cobrança' }).click();
+    await page.getByRole('link', { name: 'Calculadora' }).click();
     await pronta(page);
     await page.getByLabel('Quero receber (R$)').fill('1.000,00');
     const debito = page.getByRole('row', { name: /Débito/ });
