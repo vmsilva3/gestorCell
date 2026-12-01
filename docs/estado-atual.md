@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 29/11/2026 (v0.6.0). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 01/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -28,8 +28,8 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 | Parte | Situação |
 |---|---|
 | `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro), troca (checklist, termo), OS (checklist de entrada, desenho, transições do quadro, termo de entrada), orçamento (itens, total, situação), entrega (laudo, garantia e termo do reparo) e Pix (copia e cola com CRC16, chave, sinal). |
-| `packages/db` | Migrações 0001 a 0038. Testes do banco numerados de 1 a 43 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial). |
-| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Menu: Início, Vender, Assistência, Estoque, Caixa, Configurações. Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (atalho da calculadora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
+| `packages/db` | Migrações 0001 a 0039. Testes do banco numerados de 1 a 44 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda). |
+| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Menu: Início, Vender, Assistência, Estoque, Caixa, Configurações. Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (atalho da calculadora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário), Entrada de aparelhos (com planilha), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações (dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
 | Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
@@ -56,7 +56,12 @@ conversa onde o projeto começou não fica disponível para outras sessões.
   linha de serviço e pagamento "sinal" só dentro dela (marca
   `gestorcell.faturando_os`). Sinal: `registrar_sinal_os` e
   `devolver_sinal_os`. Link do cliente: `os_publica(token)` e
-  `decidir_orcamento_publico` (única gravação sem login).
+  `decidir_orcamento_publico`.
+- Orçamento de venda: link `orcamento_publico(token)` e
+  `aceitar_orcamento_publico`. São as duas gravações sem login do sistema
+  (com a da OS). O `resumo` mostrado ao cliente é montado no servidor
+  (`lib/orcamentos/regras.ts`); não reserva estoque. Ao finalizar, a mesma
+  transação liga a venda; orçamento já fechado desfaz a venda.
 - Recibo pelo link: `recibo_publico(token)` roda como a aplicação; a política
   `venda_por_recibo` libera só a venda do token ligado naquela chamada.
 - Verificador de segurança: só o aviso de proteção contra senhas vazadas
@@ -112,19 +117,6 @@ Vendedor Teste (`vitorsilva.m33+vendedor@gmail.com`). Entradas EN 000001
 (2 aparelhos de exemplo, um deles baixado) e EN 000002 (Fornecedor Teste).
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
-
-## Em andamento: orçamento de venda (ramo `feat/orcamento-venda-v2`)
-
-Feito no ramo: migração 0039 (tabela `orcamento_venda` com número OV,
-validade, link `orcamento_publico`/`aceitar_orcamento_publico`, situação
-aberto → aceito → vendido/cancelado) e o teste 44 do banco. Falta: no PDV,
-"Salvar como orçamento" (resumo montado no servidor com o preço do banco,
-limite de desconto, troca e parcelado da maquininha padrão); lista em
-Vendas › Orçamentos com "Enviar no WhatsApp" e "Virar venda" (abre o PDV
-como a venda em espera e liga a venda ao orçamento ao finalizar); página
-do cliente `/o/<token>` com "Quero comprar"; e2e. Mockup aprovado pelo dono
-do produto na conversa de 30/11. Corrigir junto: `itensPorIds` em
-`lib/vendas/espera.ts` não traz `pendente` nem "IMEI pendente" no detalhe.
 
 ## Próximo passo: etapa 5 (fiscal, cotação e lançamento)
 

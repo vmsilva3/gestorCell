@@ -7,12 +7,21 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Venda em espera com aparelho de IMEI pendente: ao retomar, o PDV mostra
+  "IMEI pendente" e pede o IMEI antes de finalizar.
 - Recebimento do crediário entra no caixa do dia (dinheiro ou Pix), como o
   cliente paga no balcão; "direto na conta" continua para depósito ou Pix
   sem vir à loja. Antes ia sempre direto para uma conta. Migração 0038.
 
 ### Adicionado
 
+- Orçamento de venda (Vendas › Orçamentos): no PDV, "Salvar como orçamento"
+  gera o OV com número, validade, cliente, itens, desconto, troca e o
+  parcelado da maquininha padrão (já com a taxa). "Enviar no WhatsApp" manda
+  um link sem login em que o cliente vê o resumo e toca em "Quero comprar"; a
+  loja vê o aviso no Início, em Vender e em Vendas. "Virar venda" abre o PDV
+  preenchido, confere preço e estoque de novo e liga a venda ao orçamento.
+  Não reserva estoque. Migração 0039.
 - Importar clientes por planilha (Clientes › Importar planilha): .xlsx, .csv
   ou células coladas, com as colunas reconhecidas pelo cabeçalho, prévia e
   problemas por linha; só o nome é obrigatório e quem já existe (mesmo

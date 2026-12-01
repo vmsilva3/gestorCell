@@ -25,6 +25,8 @@ test('rotas públicas', () => {
   // recibo pelo link do cliente abre sem login; o resto que começa com /r não
   assert.ok(ehRotaPublica('/r/abc'));
   assert.ok(!ehRotaPublica('/recibo/abc'));
+  assert.ok(ehRotaPublica('/o/abc'));
+  assert.ok(!ehRotaPublica('/vendas/orcamentos'));
   assert.ok(ehRotaPublica('/criar-conta'));
   assert.ok(ehRotaPublica('/auth/confirmar'));
   assert.ok(ehRotaPublica('/auth/convite'));

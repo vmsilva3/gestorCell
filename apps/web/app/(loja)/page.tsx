@@ -2,12 +2,16 @@ import Link from 'next/link';
 import { pode } from '@gestorcell/core';
 import { ApagarExemplos, AvisoExemplos } from '@/components/DadosExemplo.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
+import { AvisoOrcamentos } from '@/components/AvisoOrcamentos.tsx';
+import { comEmpresa } from '@/lib/db/index.ts';
+import { contarAceitos } from '@/lib/orcamentos/dados.ts';
 import { lerDadosInicio } from '@/lib/inicio/dados.ts';
 import { passosPrimeiroAcesso, resumoPassos } from '@/lib/inicio/passos.ts';
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
   const s = await exigirPermissaoTela('inicio.ver');
   const dados = await lerDadosInicio(contexto(s));
+  const aceitos = pode(s.permissoes, 'venda.ver') ? await comEmpresa(contexto(s), contarAceitos) : 0;
   const passos = passosPrimeiroAcesso(dados);
   const resumo = resumoPassos(passos);
   const primeiroNome = s.usuarioNome.split(' ')[0];
@@ -23,6 +27,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             : `Faltam ${resumo.total - resumo.feitos} ${resumo.total - resumo.feitos === 1 ? 'passo' : 'passos'} para começar de verdade.`}
         </p>
       </header>
+      <AvisoOrcamentos aceitos={aceitos} />
       <AvisoExemplos aviso={avisoExemplos} />
       {dados.exemplos > 0 ? (
         <section className="painel aviso-exemplo" aria-labelledby="t-exemplo">
