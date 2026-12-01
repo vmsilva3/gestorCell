@@ -1272,4 +1272,42 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '44. orçamento de venda: número, link do cliente só do seu token, aceitar só aberto e dentro da validade'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_id uuid;
+  v_r jsonb;
+  v_token text := 'orcamentoTesteToken0123456789abcdefXYZ';
+BEGIN
+  INSERT INTO orcamento_venda (empresa_id, numero, carrinho, resumo, total, validade, token)
+  VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{"total":311900}', 311900, current_date + 7, v_token) RETURNING id INTO v_id;
+  IF (SELECT numero FROM orcamento_venda WHERE id = v_id) <> 1 THEN RAISE EXCEPTION 'numeração do orçamento errada'; END IF;
+  -- sem empresa na sessão, como o link do cliente
+  PERFORM set_config('app.empresa_id', '', true);
+  IF EXISTS (SELECT 1 FROM orcamento_venda) THEN RAISE EXCEPTION 'orçamento visível sem empresa e sem token'; END IF;
+  v_r := orcamento_publico(v_token);
+  IF v_r IS NULL OR (v_r -> 'resumo' ->> 'total')::bigint <> 311900 OR v_r ->> 'status' <> 'aberto' THEN RAISE EXCEPTION 'orçamento público errado: %', v_r; END IF;
+  IF orcamento_publico('outroTokenQueNaoExiste0123456789abcdef') IS NOT NULL THEN RAISE EXCEPTION 'token errado devolveu orçamento'; END IF;
+  PERFORM aceitar_orcamento_publico(v_token);
+  PERFORM aceitar_orcamento_publico(v_token); -- tocar de novo não dá erro
+END $$;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_id uuid := (SELECT id FROM orcamento_venda LIMIT 1);
+BEGIN
+  IF (SELECT status FROM orcamento_venda WHERE id = v_id) <> 'aceito' OR (SELECT aceito_em FROM orcamento_venda WHERE id = v_id) IS NULL THEN
+    RAISE EXCEPTION 'aceitar pelo link não marcou';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$UPDATE orcamento_venda SET status = 'aberto' WHERE id = %L$q$, v_id), 'ORCAMENTO_SITUACAO');
+  PERFORM teste_esperar_erro(format($q$UPDATE orcamento_venda SET status = 'vendido' WHERE id = %L$q$, v_id), 'check');
+  UPDATE orcamento_venda SET status = 'cancelado' WHERE id = v_id;
+  INSERT INTO orcamento_venda (empresa_id, numero, carrinho, resumo, total, validade, token)
+  VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{}', 1, current_date - 1, 'orcamentoVencidoToken0123456789abcdefXY');
+  PERFORM set_config('app.empresa_id', '', true);
+  PERFORM teste_esperar_erro($q$SELECT aceitar_orcamento_publico('orcamentoVencidoToken0123456789abcdefXY')$q$, 'ORCAMENTO_VENCIDO');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

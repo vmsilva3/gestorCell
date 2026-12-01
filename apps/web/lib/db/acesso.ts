@@ -1,5 +1,5 @@
 import type { TransactionSql } from 'postgres';
-import { ErroDominio, perfisParaCadastro } from '@gestorcell/core';
+import { ErroDominio, perfisParaCadastro, type ResumoOrcamentoVenda, type StatusOrcamentoVenda } from '@gestorcell/core';
 import type { Cliente } from './conexao.ts';
 import { traduzirErroBanco } from './erros.ts';
 
@@ -46,6 +46,17 @@ export interface OsPublica {
   sinal?: { valor: number; forma: 'dinheiro' | 'pix'; quando: string } | null;
   /** Chave Pix da loja, só quando a loja pede sinal. */
   pix?: { chave: string; nome: string; cidade: string; sinal_bps: number } | null;
+}
+
+/** Orçamento de venda como a função orcamento_publico devolve (só o resumo montado no servidor). */
+export interface OrcamentoVendaPublico {
+  loja: { nome: string; whatsapp: string | null; endereco: string | null };
+  numero: number;
+  status: StatusOrcamentoVenda;
+  validade: string;
+  vencido: boolean;
+  cliente: string | null;
+  resumo: ResumoOrcamentoVenda;
 }
 
 export interface EntregaPublica {
@@ -226,7 +237,28 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico };
+  /** Orçamento de venda pelo link do cliente (sem login), no mesmo padrão do recibo. */
+  async function lerOrcamentoPublico(token: string): Promise<OrcamentoVendaPublico | null> {
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null;
+    try {
+      const [linha] = await sql<{ r: OrcamentoVendaPublico | null }[]>`select orcamento_publico(${token}) as r`;
+      return linha?.r ?? null;
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  /** Cliente toca em "Quero comprar" (sem login). O banco confere token, situação e validade. */
+  async function aceitarOrcamentoPublico(token: string): Promise<void> {
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) throw new ErroDominio('ORCAMENTO_NAO_ENCONTRADO', 'Link inválido. Peça um novo à loja.');
+    try {
+      await sql.begin(async (tx) => { await tx`select aceitar_orcamento_publico(${token})`; });
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

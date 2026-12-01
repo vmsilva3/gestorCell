@@ -1,4 +1,4 @@
-// Venda em espera (orçamento ou pedido): o carrinho guardado para retomar.
+// Venda em espera: o carrinho guardado para retomar (o orçamento com link fica em lib/orcamentos).
 // Não reserva estoque; ao retomar, os itens vêm do banco de novo.
 import { ErroDominio, type Centavos } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
@@ -45,7 +45,7 @@ export function lerEstadoPdv(bruto: unknown): EstadoPdv {
 
 export async function guardarEspera(tx: Transacao, estado: EstadoPdv, total: Centavos, q: Quem): Promise<string> {
   const quando = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date());
-  const descricao = estado.cliente ? `${estado.cliente.nome} · ${quando}` : `Orçamento · ${quando}`;
+  const descricao = estado.cliente ? `${estado.cliente.nome} · ${quando}` : `Sem cliente · ${quando}`;
   const [e] = await tx<{ id: string }[]>`
     insert into venda_espera (empresa_id, descricao, cliente_id, total, carrinho)
     values (${q.empresaId}, ${descricao.slice(0, 120)}, ${estado.cliente?.id ?? null}, ${Math.max(0, total)}, ${tx.json(estado as never)})
@@ -74,13 +74,13 @@ async function itensPorIds(tx: Transacao, aparelhos: string[], produtos: string[
   const a = aparelhos.length === 0 ? [] : await tx<(ItemParaVenda & { custo: number })[]>`
     select 'aparelho' as tipo, i.id,
            m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as descricao,
-           coalesce('IMEI ' || i.imei1, 'Série ' || i.serial) || ' · ' || i.condicao || coalesce(' · bateria ' || i.bateria || '%', '') as detalhe,
-           i.preco, (i.custo + i.custo_extra) as custo, null::int as saldo, i.status
+           coalesce('IMEI ' || i.imei1, 'Série ' || i.serial, 'IMEI pendente') || ' · ' || i.condicao || coalesce(' · bateria ' || i.bateria || '%', '') as detalhe,
+           i.preco, (i.custo + i.custo_extra) as custo, null::int as saldo, i.status, (i.imei1 is null and i.serial is null) as pendente
       from item_serializado i join modelo m on m.id = i.modelo_id
      where i.id = any(${aparelhos}::uuid[]) and i.status in ('disponivel', 'reservado')`;
   const p = produtos.length === 0 ? [] : await tx<(ItemParaVenda & { custo: number })[]>`
     select 'produto' as tipo, p.id, p.nome as descricao, coalesce('Código ' || p.codigo_barras, 'Sem código') as detalhe,
-           p.preco, p.custo_medio as custo, coalesce((select sum(quantidade) from produto_saldo s where s.produto_id = p.id), 0)::int as saldo, null as status
+           p.preco, p.custo_medio as custo, coalesce((select sum(quantidade) from produto_saldo s where s.produto_id = p.id), 0)::int as saldo, null as status, false as pendente
       from produto p where p.id = any(${produtos}::uuid[]) and p.ativo`;
   return [...a, ...p].map((i) => ({ ...i, custo: verCusto ? i.custo : null }));
 }
@@ -96,8 +96,12 @@ export interface EsperaRetomada {
 export async function retomarEspera(tx: Transacao, id: string, verCusto: boolean): Promise<EsperaRetomada | null> {
   if (!UUID.test(id)) return null;
   const [e] = await tx<{ carrinho: unknown }[]>`select carrinho from venda_espera where id = ${id}`;
-  if (!e) return null;
-  const estado = lerEstadoPdv(e.carrinho);
+  return e ? retomarCarrinho(tx, id, e.carrinho, verCusto) : null;
+}
+
+/** Carrinho guardado (espera ou orçamento) com os itens do banco, só o que ainda está à venda. */
+export async function retomarCarrinho(tx: Transacao, id: string, carrinho: unknown, verCusto: boolean): Promise<EsperaRetomada> {
+  const estado = lerEstadoPdv(carrinho);
   const itens = await itensPorIds(tx,
     estado.linhas.filter((l) => l.tipo === 'aparelho').map((l) => l.id),
     estado.linhas.filter((l) => l.tipo === 'produto').map((l) => l.id), verCusto);

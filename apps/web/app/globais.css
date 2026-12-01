@@ -665,3 +665,16 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 .pedir-imei { display: grid; gap: 10px; }
 .pedir-imei p { margin: 0; }
 .link-acao { color: var(--verde-escuro); font-weight: 600; min-height: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Orçamento de venda */
+.lista-orcamentos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 20px; align-items: start; }
+.topo-orcamento { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.topo-orcamento h2 { margin: 0; }
+.selo-orcamento { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--vidro); color: var(--grafite); white-space: nowrap; }
+.selo-orcamento-aberto { background: #faeeda; color: #633806; }
+.selo-orcamento-aceito, .selo-orcamento-vendido { background: #ddf1e8; color: var(--verde-escuro); }
+.lista-orcamentos .linhas-resumo dt, .orcamento-cliente .linhas-resumo dt { overflow-wrap: anywhere; min-width: 0; }
+.lista-orcamentos .linhas-resumo dd, .orcamento-cliente .linhas-resumo dd { white-space: nowrap; }
+.orcamento-cliente .linhas-resumo { margin: 14px 0; }
+.botao-largo { width: 100%; }
+.salvar-orcamento { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }

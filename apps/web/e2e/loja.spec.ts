@@ -542,10 +542,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel('Buscar aparelho ou produto').fill('Película');
     await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
-    await page.getByRole('button', { name: 'Guardar para depois (orçamento)' }).click();
+    await page.getByRole('button', { name: 'Guardar para depois' }).click();
     await expect(page.getByText('Venda guardada. Retome quando o cliente voltar.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toBeVisible();
-    await page.getByRole('link', { name: /^Retomar Orçamento/ }).click();
+    await page.getByRole('link', { name: /^Retomar Sem cliente/ }).click();
     await expect(page.getByLabel('Quantidade de Película 3D', { exact: true })).toHaveValue('1');
     await pronta(page);
     await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
@@ -1059,11 +1059,71 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
   });
 
+  await test.step('orçamento de venda: salvar no PDV, cliente quer comprar pelo link, virar venda', async () => {
+    await page.goto('/vender');
+    await pronta(page);
+    await page.getByLabel('Buscar aparelho ou produto').fill('Galaxy S23');
+    await page.getByRole('button', { name: 'Adicionar Galaxy S23 256 GB Preto' }).click();
+    await page.getByLabel('Preço de Galaxy S23 256 GB Preto (R$)').fill('2.500,00');
+    await page.getByLabel('Buscar cliente (opcional)').fill('Maria');
+    await page.getByRole('button', { name: /Maria Souza/ }).click();
+    await page.getByLabel('Validade do orçamento').selectOption('15');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Salvar como orçamento' }).click();
+    await expect(page.getByText('Orçamento OV 000001 salvo. Agora envie ao cliente.')).toBeVisible();
+    const ov = page.getByRole('region', { name: 'OV 000001' });
+    await expect(ov.getByText('Aguardando cliente')).toBeVisible();
+    await expect(ov).toContainText('R$ 2.500,00');
+    await expect(ov).toContainText(/ou \d+x de R\$/);
+    await semRolagemLateral(page);
+    await pronta(page);
+    await ov.getByRole('button', { name: 'Copiar link do OV 000001' }).click();
+    await expect(ov.getByText('Link do orçamento copiado.')).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toMatch(/\/o\/[A-Za-z0-9_-]{43}$/);
+
+    // o cliente abre sem estar logado
+    const cliente = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const aba = await cliente.newPage();
+    await aba.goto(link);
+    await pronta(aba);
+    await expect(aba.getByRole('heading', { name: 'Orçamento OV 000001' })).toBeVisible();
+    await expect(aba.getByText(/^Para Maria · válido até/)).toBeVisible();
+    await semRolagemLateral(aba);
+    await aba.screenshot({ path: `telas/${info.project.name}/orcamento-cliente.png`, fullPage: true });
+    await aba.getByRole('button', { name: 'Quero comprar' }).click();
+    await expect(aba.getByText(/A loja (recebeu o aviso|já sabe que você quer comprar)/)).toBeVisible();
+    await aba.reload();
+    await expect(aba.getByText('A loja já sabe que você quer comprar', { exact: false })).toBeVisible();
+    await aba.goto(link.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')));
+    await expect(aba.getByRole('heading', { name: 'Orçamento não encontrado' })).toBeVisible();
+
+    // a loja vê o aviso e vira venda
+    await page.goto('/');
+    await expect(page.getByText('1 cliente quer comprar pelo orçamento.', { exact: false })).toBeVisible();
+    await page.getByRole('link', { name: 'Ver orçamentos' }).click();
+    await expect(ov.getByText('Cliente quer comprar', { exact: true })).toBeVisible();
+    await ov.getByRole('link', { name: 'Virar venda OV 000001' }).click();
+    await expect(page.getByText('Vendendo pelo orçamento OV 000001.')).toBeVisible();
+    await pronta(page);
+    await expect(page.getByLabel('Preço de Galaxy S23 256 GB Preto (R$)')).toHaveValue('2.500,00');
+    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
+    await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('2.500,00');
+    await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+    await expect(page.getByRole('heading', { name: /^Venda VD \d+/ })).toBeVisible();
+    await page.goto('/vendas/orcamentos');
+    await expect(ov.getByText('Vendido', { exact: true })).toBeVisible();
+    await expect(ov.getByRole('link', { name: /^VD \d+/ })).toBeVisible();
+    await aba.goto(link);
+    await expect(aba.getByText('Compra concluída. Obrigado!')).toBeVisible();
+    await cliente.close();
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
     const telas: [string, string][] = [
-      ['inicio', '/'], ['vender', '/vender'], ['vendas', '/vendas'], ['assistencia-quadro', '/assistencia'],
+      ['inicio', '/'], ['vender', '/vender'], ['vendas', '/vendas'], ['vendas-orcamentos', '/vendas/orcamentos'], ['assistencia-quadro', '/assistencia'],
       ['assistencia-lista', '/assistencia?ver=lista'], ['assistencia-nova', '/assistencia/nova'], ['assistencia-servicos', '/assistencia/servicos'], ['caixa', '/caixa'],
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],

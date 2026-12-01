@@ -40,7 +40,7 @@ export async function criarClienteAcao(d: { nome: string; whatsapp: string; orig
   }
 }
 
-export async function finalizarVendaAcao(carrinhoBruto: unknown, esperaId: string | null = null): Promise<{ erro: string }> {
+export async function finalizarVendaAcao(carrinhoBruto: unknown, esperaId: string | null = null, orcamentoId: string | null = null): Promise<{ erro: string }> {
   const s = await exigirPermissao('venda.criar');
   let vendaId: string;
   try {
@@ -48,7 +48,7 @@ export async function finalizarVendaAcao(carrinhoBruto: unknown, esperaId: strin
     const r = await comEmpresa(contexto(s), (tx) => finalizarVenda(tx, carrinho, {
       editarPreco: pode(s.permissoes, 'venda.editar_preco'),
       descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),
-    }, typeof esperaId === 'string' ? esperaId : null));
+    }, typeof esperaId === 'string' ? esperaId : null, typeof orcamentoId === 'string' ? orcamentoId : null));
     vendaId = r.vendaId;
   } catch (e) {
     return { erro: mensagem(e) };
@@ -90,7 +90,7 @@ export async function salvarConfigVendaAcao(_a: EstadoConfigVenda, form: FormDat
   return { ok: 'Garantia e desconto salvos.' };
 }
 
-/** Guarda o carrinho para retomar depois (orçamento ou pedido). */
+/** Guarda o carrinho para retomar depois. */
 export async function guardarEsperaAcao(estadoBruto: unknown, total: number): Promise<{ erro: string }> {
   const s = await exigirPermissao('venda.criar');
   try {

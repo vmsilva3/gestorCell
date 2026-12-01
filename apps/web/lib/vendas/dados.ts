@@ -97,9 +97,9 @@ export async function criarClienteRapido(tx: Transacao, d: { nome: string; whats
 }
 
 /** Itens do carrinho como o banco os vê (preço de tabela, custo, condição), só os que ainda estão à venda. */
-async function itensDoBanco(tx: Transacao, carrinho: Carrinho): Promise<ItemDoBanco[]> {
-  const aparelhos = carrinho.linhas.filter((l) => l.tipo === 'aparelho').map((l) => l.id);
-  const produtos = carrinho.linhas.filter((l) => l.tipo === 'produto').map((l) => l.id);
+export async function itensDoBanco(tx: Transacao, linhas: readonly { tipo: 'aparelho' | 'produto'; id: string }[]): Promise<ItemDoBanco[]> {
+  const aparelhos = linhas.filter((l) => l.tipo === 'aparelho').map((l) => l.id);
+  const produtos = linhas.filter((l) => l.tipo === 'produto').map((l) => l.id);
   const a = aparelhos.length === 0 ? [] : await tx<ItemDoBanco[]>`
     select 'aparelho' as tipo, i.id, m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as descricao, i.preco as "precoTabela",
            (i.custo + i.custo_extra) as custo, i.condicao
@@ -118,11 +118,11 @@ export async function maquininhasTaxas(tx: Transacao): Promise<MaquininhaTaxas[]
 export interface VendaRegistrada { vendaId: string; numero: number }
 
 /** Confere tudo de novo no servidor e grava pela registrar_venda (que confere mais uma vez no banco). */
-export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes, esperaId: string | null = null): Promise<VendaRegistrada> {
+export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes, esperaId: string | null = null, orcamentoId: string | null = null): Promise<VendaRegistrada> {
   const caixaId = await caixaAbertoId(tx);
   if (!caixaId) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa antes de vender.');
   const lojaId = await lojaPrincipal(tx);
-  const [itens, maquininhas, config] = [await itensDoBanco(tx, carrinho), await maquininhasTaxas(tx), await configVenda(tx)];
+  const [itens, maquininhas, config] = [await itensDoBanco(tx, carrinho.linhas), await maquininhasTaxas(tx), await configVenda(tx)];
   const { corpo } = montarVenda(carrinho, itens, maquininhas, config, pode, hojeNoFuso(), { lojaId, caixaId });
   if (carrinho.trocas.length > 0) {
     const ids = [...new Set(carrinho.trocas.map((t) => t.modeloId))];
@@ -137,6 +137,12 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
   if (!r) throw new Error('registrar_venda não devolveu resultado');
   // venda retomada da espera: sai da lista junto com a venda
   if (esperaId && /^[0-9a-f-]{36}$/i.test(esperaId)) await tx`delete from venda_espera where id = ${esperaId}`;
+  // "Virar venda": o orçamento fica ligado à venda; se outra pessoa já vendeu ou cancelou, nada é gravado
+  if (orcamentoId !== null) {
+    const o = !UUID.test(orcamentoId) ? null : await tx`
+      update orcamento_venda set status = 'vendido', venda_id = ${r.r.venda_id} where id = ${orcamentoId} and status in ('aberto', 'aceito')`;
+    if (!o || o.count === 0) throw new ErroDominio('ORCAMENTO_FECHADO', 'Este orçamento já foi vendido ou cancelado. Confira em Vendas › Orçamentos.');
+  }
   return { vendaId: r.r.venda_id, numero: Number(r.r.numero) };
 }
 

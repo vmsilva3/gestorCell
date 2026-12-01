@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
   calcularVenda, CHECKLIST_TROCA, ErroDominio, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
-  type ChaveChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
+  VALIDADES_ORCAMENTO, type ChaveChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
 import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
+import { salvarOrcamentoAcao } from '@/lib/orcamentos/acoes.ts';
 import { informarImeiAcao } from '@/lib/aparelho/acoes.ts';
 import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
 import type { ClienteNaVenda, ItemParaVenda } from '@/lib/vendas/dados.ts';
@@ -20,8 +21,10 @@ interface Props {
   origens: string[];
   descontoMaximoBps: number;
   pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean };
-  /** Venda em espera sendo retomada. */
+  /** Venda em espera ou orçamento sendo retomado. */
   inicial?: EsperaRetomada | null;
+  /** "Virar venda": o orçamento que fica ligado à venda. */
+  orcamentoId?: string | null;
 }
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
@@ -54,7 +57,7 @@ function trocaValida(t: unknown): t is Troca {
   return typeof x?.modeloTexto === 'string' && typeof x.imei === 'string' && typeof x.valorTexto === 'string' && typeof x.checklist === 'object';
 }
 
-export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, inicial }: Props) {
+export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, inicial, orcamentoId = null }: Props) {
   const padrao = maquininhas.find((m) => m.padrao)?.id ?? maquininhas[0]?.id ?? '';
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ItemParaVenda[] | null>(null);
@@ -75,6 +78,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
   const [trocaAberta, setTrocaAberta] = useState<Troca | null>(null);
   const [cpf, setCpf] = useState('');
   const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
+  const [validade, setValidade] = useState(7);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState(inicial?.indisponiveis ? `${inicial.indisponiveis} ${inicial.indisponiveis === 1 ? 'item guardado não está' : 'itens guardados não estão'} mais à venda e ${inicial.indisponiveis === 1 ? 'saiu' : 'saíram'} do carrinho.` : '');
   const [enviando, iniciar] = useTransition();
@@ -111,7 +115,12 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
       const r = await informarImeiAcao(item.id, pareceImei ? t : '', pareceImei ? '' : t);
       if (!r.ok) { setErroImei(r.erro); return; }
       setPedirImei(null); setImeiTexto(''); setErroImei('');
-      adicionar({ ...item, pendente: false, detalhe: (item.detalhe ?? '').replace('IMEI pendente', r.detalhe) });
+      const pronto = { ...item, pendente: false, detalhe: (item.detalhe ?? '').replace('IMEI pendente', r.detalhe) };
+      // item de carrinho retomado: só atualiza a linha
+      if (linhas.some((l) => l.tipo === 'aparelho' && l.id === item.id)) {
+        setLinhas((ls) => ls.map((l) => (l.tipo === 'aparelho' && l.id === item.id ? { ...l, pendente: false, detalhe: pronto.detalhe } : l)));
+        setAviso(`IMEI de ${item.descricao} salvo.`);
+      } else adicionar(pronto);
     });
   }
 
@@ -185,7 +194,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
   const venda = 'venda' in calc ? calc.venda : null;
   const acimaDoLimite = venda ? venda.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
   const faltaCliente = (trocas.length > 0 || pagamentos.some((p) => p.forma === 'crediario')) && !cliente;
-  const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite && !faltaCliente;
+  const imeiPendente = linhas.some((l) => l.pendente);
+  const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite && !faltaCliente && !imeiPendente;
 
   function adicionarPagamento() {
     const restante = venda ? venda.total - trocas.reduce((a, t) => a + (centavos(t.valorTexto) ?? 0), 0)
@@ -228,7 +238,21 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
       observacao,
     };
     iniciar(async () => {
-      const r = await finalizarVendaAcao(carrinho, inicial?.id ?? null);
+      const r = await finalizarVendaAcao(carrinho, orcamentoId ? null : inicial?.id ?? null, orcamentoId);
+      if (r?.erro) setErro(r.erro);
+    });
+  }
+
+  const estadoDoPdv = () => ({
+    linhas: linhas.map((l) => ({ tipo: l.tipo, id: l.id, quantidade: l.quantidade, precoTexto: l.precoTexto })),
+    descTipo, descTexto, cliente, trocas, observacao,
+  });
+
+  function salvarOrcamento() {
+    if (!venda || acimaDoLimite) return;
+    setErro('');
+    iniciar(async () => {
+      const r = await salvarOrcamentoAcao(estadoDoPdv(), validade, inicial?.id ?? null);
       if (r?.erro) setErro(r.erro);
     });
   }
@@ -236,12 +260,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
   function guardar() {
     if (linhas.length === 0) return;
     setErro('');
-    const estado = {
-      linhas: linhas.map((l) => ({ tipo: l.tipo, id: l.id, quantidade: l.quantidade, precoTexto: l.precoTexto })),
-      descTipo, descTexto, cliente, trocas, observacao,
-    };
     iniciar(async () => {
-      const r = await guardarEsperaAcao(estado, venda?.total ?? 0);
+      const r = await guardarEsperaAcao(estadoDoPdv(), venda?.total ?? 0);
       if (r?.erro) setErro(r.erro);
     });
   }
@@ -282,7 +302,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
               </div>
               {erroImei ? <p className="erro" role="alert">{erroImei}</p> : null}
               <div className="linha-acao">
-                <button type="button" className="botao-principal botao-pequeno" disabled={salvandoImei || !imeiTexto.trim()} onClick={confirmarImei}>{salvandoImei ? 'Salvando…' : 'Salvar IMEI e adicionar'}</button>
+                <button type="button" className="botao-principal botao-pequeno" disabled={salvandoImei || !imeiTexto.trim()} onClick={confirmarImei}>{salvandoImei ? 'Salvando…' : linhas.some((l) => l.id === pedirImei.id) ? 'Salvar IMEI' : 'Salvar IMEI e adicionar'}</button>
                 <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setPedirImei(null); setAviso(''); }}>Cancelar</button>
               </div>
             </div>
@@ -310,6 +330,10 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
                   <div className="linha-carrinho-nome">
                     <span className="forte">{l.descricao}</span>
                     <span className="discreto">{l.detalhe}</span>
+                    {l.pendente ? (
+                      <button type="button" className="link-botao" aria-label={`Informar IMEI de ${l.descricao}`}
+                        onClick={() => { setPedirImei(l); setImeiTexto(''); setErroImei(''); }}>Informar IMEI</button>
+                    ) : null}
                   </div>
                   {l.tipo === 'produto' ? (
                     <div className="campo campo-qtd-pdv">
@@ -570,6 +594,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
         {'problema' in calc && calc.problema ? <p className="ajuda">{calc.problema}</p> : null}
         {faltaCliente ? <p className="erro">Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.</p> : null}
 
+        {imeiPendente ? <p className="erro">Há aparelho com IMEI pendente: informe o IMEI para vender.</p> : null}
+
         <div className="campo">
           <label htmlFor="obs-venda">Observação (opcional)</label>
           <input id="obs-venda" maxLength={500} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
@@ -578,9 +604,24 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
         <button type="button" className="botao-principal" disabled={!pronta || enviando} onClick={finalizar}>
           {enviando ? 'Finalizando…' : venda ? `Finalizar venda · ${formatarReais(venda.total)}` : 'Finalizar venda'}
         </button>
-        <button type="button" className="botao-neutro botao-pequeno" disabled={linhas.length === 0 || enviando} onClick={guardar}>
-          Guardar para depois (orçamento)
-        </button>
+        {orcamentoId ? null : (
+          <>
+            <div className="salvar-orcamento">
+              <div className="campo">
+                <label htmlFor="validade-orcamento">Validade do orçamento</label>
+                <select id="validade-orcamento" value={validade} onChange={(e) => setValidade(Number(e.target.value))}>
+                  {VALIDADES_ORCAMENTO.map((d) => <option key={d} value={d}>{d} dias</option>)}
+                </select>
+              </div>
+              <button type="button" className="botao-neutro botao-pequeno" disabled={!venda || acimaDoLimite || enviando} onClick={salvarOrcamento}>
+                Salvar como orçamento
+              </button>
+            </div>
+            <button type="button" className="botao-neutro botao-pequeno" disabled={linhas.length === 0 || enviando} onClick={guardar}>
+              Guardar para depois
+            </button>
+          </>
+        )}
       </aside>
     </div>
   );

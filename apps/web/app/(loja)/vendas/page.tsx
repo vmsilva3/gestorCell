@@ -3,13 +3,15 @@ import Link from 'next/link';
 import { formatarReais, pode } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { AbasVendas } from '@/components/AbasVendas.tsx';
+import { contarAceitos } from '@/lib/orcamentos/dados.ts';
 import { listarVendas } from '@/lib/vendas/dados.ts';
 
 export const metadata: Metadata = { title: 'Vendas · GestorCell' };
 
 export default async function Vendas() {
   const s = await exigirPermissaoTela('venda.ver');
-  const vendas = await comEmpresa(contexto(s), (tx) => listarVendas(tx));
+  const { vendas, aceitos } = await comEmpresa(contexto(s), async (tx) => ({ vendas: await listarVendas(tx), aceitos: await contarAceitos(tx) }));
   return (
     <div className="pagina">
       <header className="cabecalho-pagina cabecalho-com-acoes">
@@ -19,6 +21,7 @@ export default async function Vendas() {
         </div>
         {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal botao-pequeno">Nova venda</Link> : null}
       </header>
+      <AbasVendas atual="vendas" aceitos={aceitos} />
       <section className="painel">
         {vendas.length === 0 ? <p className="estado-vazio">Nenhuma venda ainda.</p> : (
           <div className="tabela-rolavel">

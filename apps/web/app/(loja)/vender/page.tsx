@@ -8,6 +8,9 @@ import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
 import { configVenda } from '@/lib/vendas/dados.ts';
 import { listarEsperas, retomarEspera } from '@/lib/vendas/espera.ts';
+import { AvisoOrcamentos } from '@/components/AvisoOrcamentos.tsx';
+import { contarAceitos, retomarOrcamento } from '@/lib/orcamentos/dados.ts';
+import { numeroOv } from '@/lib/orcamentos/regras.ts';
 import { descartarEsperaAcao } from '@/lib/vendas/acoes.ts';
 import { formatarReais } from '@gestorcell/core';
 import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
@@ -16,9 +19,9 @@ import { Pdv } from './Pdv.tsx';
 
 export const metadata: Metadata = { title: 'Vender · GestorCell' };
 
-export default async function Vender({ searchParams }: { searchParams: Promise<{ espera?: string; guardada?: string }> }) {
+export default async function Vender({ searchParams }: { searchParams: Promise<{ espera?: string; guardada?: string; orcamento?: string; orcado?: string }> }) {
   const s = await exigirPermissaoTela('venda.criar');
-  const { espera, guardada } = await searchParams;
+  const { espera, guardada, orcamento, orcado } = await searchParams;
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const dados = await comEmpresa(contexto(s), async (tx) => ({
     caixa: await caixaAbertoId(tx),
@@ -27,7 +30,9 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
     config: await configVenda(tx),
     modelos: (await opcoesDaEntrada(tx)).modelos,
     esperas: await listarEsperas(tx),
-    retomada: espera ? await retomarEspera(tx, espera, verCusto) : null,
+    retomada: orcamento ? null : espera ? await retomarEspera(tx, espera, verCusto) : null,
+    doOrcamento: orcamento ? await retomarOrcamento(tx, orcamento, verCusto, pode(s.permissoes, 'venda.editar_preco')) : null,
+    aceitos: pode(s.permissoes, 'venda.ver') ? await contarAceitos(tx) : 0,
   }));
   return (
     <div className="pagina pagina-larga">
@@ -39,7 +44,16 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
         {pode(s.permissoes, 'venda.ver') ? <Link href="/vendas" className="botao-neutro botao-pequeno">Vendas de hoje</Link> : null}
       </header>
       {guardada ? <p className="aviso-ok" role="status">Venda guardada. Retome quando o cliente voltar.</p> : null}
-      {dados.esperas.length > 0 && !dados.retomada ? (
+      {orcado && /^\d{1,9}$/.test(orcado) ? <p className="aviso-ok" role="status">Orçamento {numeroOv(Number(orcado))} salvo.</p> : null}
+      {orcamento && !dados.doOrcamento ? <p className="aviso" role="status">Este orçamento não existe mais ou já foi vendido ou cancelado.</p> : null}
+      {dados.doOrcamento ? (
+        <p className="aviso" role="status">
+          Vendendo pelo orçamento {numeroOv(dados.doOrcamento.orcamento.numero)}.
+          {dados.doOrcamento.orcamento.vencido ? ' Ele já venceu: confira os preços com o cliente.' : ''}
+          {dados.doOrcamento.orcamento.precoMudou ? ' O preço de algum item mudou desde o orçamento: o carrinho está com o preço de hoje.' : ''}
+        </p>
+      ) : <AvisoOrcamentos aceitos={dados.aceitos} />}
+      {dados.esperas.length > 0 && !dados.retomada && !dados.doOrcamento ? (
         <section className="painel" aria-labelledby="t-espera">
           <h2 id="t-espera">Vendas em espera</h2>
           <ul className="lista-escolha">
@@ -65,8 +79,9 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
         </section>
       ) : (
         <Pdv
-          key={dados.retomada?.id ?? 'nova'}
-          inicial={dados.retomada}
+          key={dados.doOrcamento?.id ?? dados.retomada?.id ?? 'nova'}
+          inicial={dados.doOrcamento ?? dados.retomada}
+          orcamentoId={dados.doOrcamento?.id ?? null}
           maquininhas={dados.maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao }))}
           origens={dados.origens}
           modelos={dados.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
