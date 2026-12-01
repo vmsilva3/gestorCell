@@ -784,7 +784,8 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 /* Busca geral (protótipo: Busca) */
 .abrir-busca { display: flex; align-items: center; gap: 8px; border: 1px solid #d1d5db; background: #fff; border-radius: 10px; color: #4b5563; font: inherit; text-align: left; cursor: pointer; }
 .abrir-busca > svg { flex: none; }
-.abrir-busca > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abrir-busca > span { flex: 1; min-width: 0; }
+.abrir-busca-inicio > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .abrir-busca:hover { border-color: #9ca3af; }
 .abrir-busca kbd, .busca-item kbd { font: inherit; font-size: 12px; border: 1px solid #dde3e1; border-radius: 4px; padding: 1px 6px; color: #4b5563; white-space: nowrap; }
 .abrir-busca-menu { flex: none; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; line-height: 1.3; gap: 8px; }
