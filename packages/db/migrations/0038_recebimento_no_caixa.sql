@@ -8,7 +8,7 @@ DO $$
 DECLARE c text;
 BEGIN
   FOR c IN SELECT conname FROM pg_constraint
-            WHERE conrelid = 'caixa_movimento'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%tipo%' AND pg_get_constraintdef(oid) LIKE '%sangria%' LOOP
+            WHERE conrelid = 'caixa_movimento'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%abertura%' AND pg_get_constraintdef(oid) LIKE '%sinal%' LOOP
     EXECUTE format('ALTER TABLE caixa_movimento DROP CONSTRAINT %I', c);
   END LOOP;
 END
