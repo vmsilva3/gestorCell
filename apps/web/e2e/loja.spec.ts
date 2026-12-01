@@ -987,6 +987,43 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
   });
 
+  await test.step('busca geral: Ctrl K, resultado por grupo, teclado, bipe e F2', async () => {
+    await page.goto('/');
+    await pronta(page);
+    await page.getByRole('main').getByRole('button', { name: 'Busca geral' }).click();
+    const busca = page.getByRole('dialog', { name: 'Busca' });
+    await expect(busca.getByRole('option', { name: /Nova venda/ })).toBeVisible();
+    const campo = busca.getByRole('combobox');
+    await campo.fill('iphone 13');
+    await expect(busca.getByRole('group', { name: 'Aparelhos' })).toBeVisible();
+    await expect(busca.getByRole('group', { name: 'Vendas e OS' })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/busca.png` });
+    await campo.press('ArrowDown');
+    await expect(busca.locator('[aria-selected="true"]')).toHaveCount(1);
+    await campo.fill('zzzz nada');
+    await expect(busca.getByText('Nada encontrado para “zzzz nada”.')).toBeVisible();
+    await campo.press('Escape');
+    await expect(busca).toBeHidden();
+    await page.keyboard.press('Control+k');
+    await expect(busca).toBeVisible();
+    await campo.fill('venda 1');
+    await expect(busca.getByRole('option', { name: /^Venda #1\b/ })).toBeVisible();
+    await campo.press('Enter');
+    await expect(page).toHaveURL(/\/vendas\/[0-9a-f-]{36}$/);
+    await expect(busca).toBeHidden();
+    // bipe sem campo com foco: digita rápido e manda Enter
+    await page.goto('/relatorios');
+    await pronta(page);
+    await page.keyboard.type(imei);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/estoque\/[0-9a-f-]{36}$/);
+    await page.goto('/relatorios');
+    await pronta(page);
+    await page.keyboard.press('F2');
+    await expect(page).toHaveURL(/\/vender$/);
+  });
+
   await test.step('menu do celular: barra com ícones e "Mais" com as outras telas', async () => {
     if ((page.viewportSize()?.width ?? 1280) >= 900) return; // no computador o menu é lateral
     await page.goto('/');

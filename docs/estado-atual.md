@@ -134,6 +134,11 @@ restrição de IMEI não existem e não aparecem. A escolha de ocultar valores f
 num cookie do aparelho. "OS pronta" fica na lista até ser entregue, porque o
 sistema não registra se o cliente foi avisado.
 
+Busca geral (`lib/busca`, `components/BuscaGeral.tsx`, `/api/busca`): Ctrl K,
+campo do menu e do Início, F2 (Nova venda) e bipe de IMEI fora de campos (menos
+nas telas que já têm campo de bipar). Cada grupo só é consultado com a
+permissão de ver. O texto vai por POST para não ficar em registro.
+
 Menu hoje: no computador, lateral na ordem do protótipo e sem ícones
 (`itensDoComputador`), Configurações pela marca no topo e o Caixa pelo aviso
 embaixo (`AvisoCaixa`, conferido de novo a cada tela em `/api/caixa`). No celular e no tablet, barra

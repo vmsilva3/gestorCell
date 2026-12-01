@@ -5,6 +5,8 @@ import { sair } from '@/lib/auth/acoes.ts';
 import type { Sessao } from '@/lib/auth/sessao.ts';
 import { dividirCelular, itensDoComputador, itensDoMenu } from '@/lib/menu.ts';
 import type { AvisoCaixa as DadosCaixa } from '@/lib/caixa/dados.ts';
+import { AbrirBusca } from './AbrirBusca.tsx';
+import { BuscaGeral } from './BuscaGeral.tsx';
 import { AvisoCaixa } from './AvisoCaixa.tsx';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
@@ -40,6 +42,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
             </svg>
           </Link>
         ) : <div className="marca-loja"><Marca loja={sessao.empresaNome} /></div>}
+        <AbrirBusca onde="menu" />
         <LinksMenu itens={itensDoComputador(sessao.permissoes)} classe="item-menu" semIcone />
         {caixa ? <AvisoCaixa inicial={caixa} /> : null}
         <div className="usuario-menu">
@@ -62,6 +65,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
         ) : null}
       </header>
       <main id="conteudo" className="conteudo">{children}</main>
+      <BuscaGeral acoes={{ vender: pode(sessao.permissoes, 'venda.criar'), entrada: pode(sessao.permissoes, 'estoque.entrada') }} />
       {itens.length > 1 ? (
         <nav className="barra-inferior" aria-label="Menu principal no celular">
           <LinksMenu itens={barra} classe="item-barra" />
