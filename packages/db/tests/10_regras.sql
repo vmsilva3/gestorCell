@@ -1250,16 +1250,11 @@ BEGIN
 END $$;
 ROLLBACK;
 
-<<<<<<< HEAD
 \echo '43. recebimento do crediário no caixa: entra no caixa aberto e baixa a parcela; sem caixa, recusa'
-=======
-\echo '44. orçamento de venda: número, link do cliente só do seu token, aceitar só aberto e dentro da validade'
->>>>>>> 782f149 (wip(db): orçamento de venda (migração e testes))
 BEGIN;
 SELECT set_config('app.empresa_id', :'emp_a', true) \gset
 DO $$
 DECLARE
-<<<<<<< HEAD
   v_cli uuid;
   v_l uuid;
   v_cx uuid;
@@ -1274,7 +1269,14 @@ BEGIN
   IF (SELECT pago_em FROM lancamento WHERE id = v_l) IS NULL THEN RAISE EXCEPTION 'parcela não foi baixada'; END IF;
   IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'recebimento' AND forma = 'pix' AND valor = 30000) THEN RAISE EXCEPTION 'recebimento fora do caixa'; END IF;
   IF EXISTS (SELECT 1 FROM conta_movimento WHERE origem_id = v_l) THEN RAISE EXCEPTION 'recebimento no caixa não deveria ir direto para a conta'; END IF;
-=======
+END $$;
+ROLLBACK;
+
+\echo '44. orçamento de venda: número, link do cliente só do seu token, aceitar só aberto e dentro da validade'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
   v_id uuid;
   v_r jsonb;
   v_token text := 'orcamentoTesteToken0123456789abcdefXYZ';
@@ -1305,7 +1307,6 @@ BEGIN
   VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{}', 1, current_date - 1, 'orcamentoVencidoToken0123456789abcdefXY');
   PERFORM set_config('app.empresa_id', '', true);
   PERFORM teste_esperar_erro($q$SELECT aceitar_orcamento_publico('orcamentoVencidoToken0123456789abcdefXY')$q$, 'ORCAMENTO_VENCIDO');
->>>>>>> 782f149 (wip(db): orçamento de venda (migração e testes))
 END $$;
 ROLLBACK;
 
