@@ -53,6 +53,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('button', { name: 'Desfazer: Sua equipe' })).toBeVisible();
     await expect(titulo).not.toHaveText(antes!);
     await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/inicio-comecar.png`, fullPage: true });
     await page.goto('/configuracoes');
     await pronta(page);
     await page.getByText('Mostrar passos dispensados (1)').click();
@@ -933,7 +934,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
-  await test.step('importar clientes de planilha colada; o Início marca o passo dos clientes', async () => {
+  await test.step('importar clientes de planilha colada; "Começar a usar" some com todos os passos feitos', async () => {
     await page.goto('/clientes');
     await page.getByRole('link', { name: 'Importar planilha' }).click();
     await pronta(page);
@@ -945,8 +946,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('1 cliente cadastrado, 1 já existia (sem mudança).')).toBeVisible();
     await page.goto('/');
     await pronta(page);
-    await expect(page.locator('.passo').filter({ hasText: 'Seus clientes' })).toContainText('Feito');
-    await expect(page.locator('.passo').filter({ hasText: 'Primeira venda' })).toContainText('Feito');
+    // era o último passo: "Começar a usar" some e o painel fica
+    await expect(page.getByRole('heading', { name: 'Precisa de você hoje' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Começar a usar/ })).toHaveCount(0);
   });
 
   await test.step('comissão: percentual da vendedora, base da loja e relatório do período', async () => {
