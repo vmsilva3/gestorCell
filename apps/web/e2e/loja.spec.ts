@@ -1116,6 +1116,20 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(ov.getByRole('link', { name: /^VD \d+/ })).toBeVisible();
     await aba.goto(link);
     await expect(aba.getByText('Compra concluída. Obrigado!')).toBeVisible();
+
+    // venda cancelada: a lista e o link do cliente acompanham
+    await ov.getByRole('link', { name: /^VD \d+/ }).click();
+    await pronta(page);
+    await page.getByText('Cancelar esta venda').click();
+    await page.getByLabel('Motivo do cancelamento').fill('Cliente desistiu');
+    await page.getByLabel(/^Cancelar: os itens voltam ao estoque/).check();
+    await page.getByRole('button', { name: 'Cancelar venda' }).click();
+    await expect(page.getByText(/^Venda VD \d+ cancelada\./)).toBeVisible();
+    await page.goto('/vendas/orcamentos');
+    await expect(ov.getByText('Cancelado', { exact: true })).toBeVisible();
+    await expect(ov.getByText('(venda cancelada)', { exact: false })).toBeVisible();
+    await aba.goto(link);
+    await expect(aba.getByText('Este orçamento foi cancelado. Fale com a loja.')).toBeVisible();
     await cliente.close();
   });
 

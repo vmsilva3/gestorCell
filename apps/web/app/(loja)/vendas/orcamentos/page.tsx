@@ -48,7 +48,7 @@ export default async function Orcamentos({ searchParams }: { searchParams: Promi
                 {parcelado ? <p className="ajuda">ou {parcelado} no crédito (com a taxa da maquininha)</p> : null}
                 <p className="ajuda">
                   Feito em {o.quando}{o.vendedor ? ` por ${o.vendedor}` : ''}{o.aceitoEm ? ` · aceito pelo cliente em ${o.aceitoEm}` : ''}
-                  {o.venda ? <> · <Link href={`/vendas/${o.venda.id}`}>VD {String(o.venda.numero).padStart(6, '0')}</Link></> : null}
+                  {o.venda ? <> · <Link href={`/vendas/${o.venda.id}`}>VD {String(o.venda.numero).padStart(6, '0')}</Link>{o.venda.cancelada ? ' (venda cancelada)' : ''}</> : null}
                 </p>
                 {aberto ? <BotoesOrcamento id={o.id} numero={numeroOv(o.numero)} podeVender={podeVender} /> : null}
               </section>

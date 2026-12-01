@@ -40,7 +40,7 @@ export default async function OrcamentoDoCliente({ params }: { params: Promise<{
           : situacao === 'vencido' ? <p className="aviso" role="status">Este orçamento venceu. Peça um novo à loja.</p>
           : <p className="aviso" role="status">Este orçamento foi cancelado. Fale com a loja.</p>}
         {o.loja.whatsapp ? <p className="recibo-meta"><a href={linkWhatsapp(o.loja.whatsapp, `Olá! É sobre o orçamento ${numeroOv(o.numero)}.`)}>Falar com a loja no WhatsApp</a></p> : null}
-        <p className="recibo-meta discreto">O orçamento não reserva o aparelho: depende do estoque da loja.</p>
+        {situacao === 'aberto' || situacao === 'aceito' ? <p className="recibo-meta discreto">O orçamento não reserva os itens: depende do estoque da loja.</p> : null}
       </main>
     </div>
   );

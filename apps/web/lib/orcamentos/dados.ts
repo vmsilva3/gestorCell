@@ -48,7 +48,7 @@ export interface OrcamentoNaLista {
   total: Centavos;
   resumo: ResumoOrcamentoVenda;
   aceitoEm: string | null;
-  venda: { id: string; numero: number } | null;
+  venda: { id: string; numero: number; cancelada: boolean } | null;
 }
 
 /** Os aceitos pelo cliente primeiro (a loja precisa responder), depois os mais novos. */
@@ -56,22 +56,23 @@ export async function listarOrcamentos(tx: Transacao): Promise<OrcamentoNaLista[
   const hoje = hojeNoFuso();
   const linhas = await tx<{
     id: string; numero: number; status: StatusOrcamentoVenda; validade: string; quando: string; vendedor: string | null; clienteNome: string | null;
-    clienteWhatsapp: string | null; total: number; resumo: ResumoOrcamentoVenda; aceitoEm: string | null; vendaId: string | null; vendaNumero: number | null;
+    clienteWhatsapp: string | null; total: number; resumo: ResumoOrcamentoVenda; aceitoEm: string | null; vendaId: string | null; vendaNumero: number | null; vendaCancelada: boolean;
   }[]>`
     select o.id, o.numero::int as numero, o.status, to_char(o.validade, 'YYYY-MM-DD') as validade,
            to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando, u.nome as vendedor,
            c.nome as "clienteNome", c.whatsapp as "clienteWhatsapp", o.total, o.resumo,
-           to_char(o.aceito_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as "aceitoEm", v.id as "vendaId", v.numero::int as "vendaNumero"
+           to_char(o.aceito_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as "aceitoEm", v.id as "vendaId", v.numero::int as "vendaNumero",
+           coalesce(v.status = 'cancelada', false) as "vendaCancelada"
       from orcamento_venda o
       left join usuario u on u.empresa_id = o.empresa_id and u.id = o.criado_por
       left join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
       left join venda v on v.empresa_id = o.empresa_id and v.id = o.venda_id
      order by (o.status = 'aceito') desc, o.criado_em desc limit 100`;
   return linhas.map((o) => ({
-    id: o.id, numero: o.numero, situacao: situacaoDoOrcamentoVenda(o.status, o.validade, hoje), validade: o.validade, quando: o.quando, vendedor: o.vendedor,
+    id: o.id, numero: o.numero, situacao: situacaoDoOrcamentoVenda(o.status, o.validade, hoje, o.vendaCancelada), validade: o.validade, quando: o.quando, vendedor: o.vendedor,
     cliente: o.clienteNome ? { nome: o.clienteNome, whatsapp: o.clienteWhatsapp } : null,
     total: Number(o.total), resumo: o.resumo, aceitoEm: o.aceitoEm,
-    venda: o.vendaId && o.vendaNumero !== null ? { id: o.vendaId, numero: o.vendaNumero } : null,
+    venda: o.vendaId && o.vendaNumero !== null ? { id: o.vendaId, numero: o.vendaNumero, cancelada: o.vendaCancelada } : null,
   }));
 }
 

@@ -55,8 +55,9 @@ export function validadeDoOrcamento(hoje: DataISO, dias: number): DataISO {
 export type StatusOrcamentoVenda = 'aberto' | 'aceito' | 'vendido' | 'cancelado';
 export type SituacaoOrcamentoVenda = StatusOrcamentoVenda | 'vencido';
 
-/** Situação para a tela: "vencido" é o aberto que passou da validade (aceito continua valendo para a loja). */
-export function situacaoDoOrcamentoVenda(status: StatusOrcamentoVenda, validade: DataISO, hoje: DataISO): SituacaoOrcamentoVenda {
+/** Situação para a tela: "vencido" é o aberto que passou da validade (aceito continua valendo para a loja); venda cancelada cancela o orçamento. */
+export function situacaoDoOrcamentoVenda(status: StatusOrcamentoVenda, validade: DataISO, hoje: DataISO, vendaCancelada = false): SituacaoOrcamentoVenda {
+  if (status === 'vendido' && vendaCancelada) return 'cancelado';
   return status === 'aberto' && diasRestantes(validade, hoje) === 0 ? 'vencido' : status;
 }
 

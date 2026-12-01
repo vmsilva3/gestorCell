@@ -8,7 +8,7 @@ import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { criarMaquininha } from '../maquininhas/dados.ts';
 import { criarProduto } from '../produtos/dados.ts';
-import { criarClienteRapido, finalizarVenda, listarVendas } from '../vendas/dados.ts';
+import { cancelarVenda, criarClienteRapido, finalizarVenda, listarVendas } from '../vendas/dados.ts';
 import { guardarEspera, lerEstadoPdv, retomarEspera } from '../vendas/espera.ts';
 import type { Carrinho } from '../vendas/regras.ts';
 import { cancelarOrcamento, contarAceitos, listarOrcamentos, orcamentoParaEnviar, retomarOrcamento, salvarOrcamento } from './dados.ts';
@@ -107,6 +107,21 @@ test('orçamento já fechado desfaz a venda inteira; item vendido sai do carrinh
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => salvarOrcamento(tx, estado(), 7, dono, q())), erro('ITEM_INDISPONIVEL'));
   await assert.rejects(acesso.comEmpresa(outra, (tx) => salvarOrcamento(tx, so, 7, dono, { empresaId: outra.empresaId, usuarioId: outra.usuarioId })), erro('ITEM_INDISPONIVEL'));
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => salvarOrcamento(tx, estado({ cliente: { id: randomUUID(), nome: 'X' }, linhas: so.linhas }), 7, dono, q())), erro('CLIENTE_NAO_ENCONTRADO'));
+});
+
+test('venda cancelada: o orçamento e o link do cliente aparecem como cancelados', async () => {
+  const so = estado({ linhas: [{ tipo: 'produto', id: produto, quantidade: 1, precoTexto: '' }] });
+  const { id } = await acesso.comEmpresa(ctx, (tx) => salvarOrcamento(tx, so, 7, vendedor, q()));
+  const v = await acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, {
+    ...carrinho(0), linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }], pagamentos: [{ forma: 'pix', valor: 5000 }],
+  }, dono, null, id));
+  const { token } = await acesso.comEmpresa(ctx, (tx) => orcamentoParaEnviar(tx, id));
+  assert.equal((await acesso.lerOrcamentoPublico(token))!.status, 'vendido');
+  await acesso.comEmpresa(ctx, (tx) => cancelarVenda(tx, v.vendaId, 'Cliente desistiu'));
+  assert.equal((await acesso.lerOrcamentoPublico(token))!.status, 'cancelado');
+  const o = (await acesso.comEmpresa(ctx, (tx) => listarOrcamentos(tx))).find((x) => x.id === id)!;
+  assert.deepEqual([o.situacao, o.venda!.cancelada], ['cancelado', true]);
+  await assert.rejects(acesso.aceitarOrcamentoPublico(token), erro('ORCAMENTO_FECHADO'));
 });
 
 test('troca pelo catálogo e espera com IMEI pendente', async () => {

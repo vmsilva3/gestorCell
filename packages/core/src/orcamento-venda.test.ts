@@ -39,4 +39,6 @@ test('validade e situação', () => {
   assert.equal(situacaoDoOrcamentoVenda('aberto', '2026-12-07', '2026-12-07'), 'aberto');
   assert.equal(situacaoDoOrcamentoVenda('aberto', '2026-12-07', '2026-12-08'), 'vencido');
   assert.equal(situacaoDoOrcamentoVenda('aceito', '2026-12-07', '2026-12-08'), 'aceito');
+  assert.equal(situacaoDoOrcamentoVenda('vendido', '2026-12-07', '2026-12-08'), 'vendido');
+  assert.equal(situacaoDoOrcamentoVenda('vendido', '2026-12-07', '2026-12-08', true), 'cancelado');
 });
