@@ -29,6 +29,7 @@ export function BuscaGeral({ acoes }: { acoes: Acoes }) {
   const [resposta, setResposta] = useState<{ texto: string; grupos: GrupoBusca[]; erro: boolean }>({ texto: '', grupos: [], erro: false });
   /** -1: nada marcado (busca sem resultado: Enter não abre uma ação sem querer). */
   const [marcado, setMarcado] = useState(0);
+  /** O "close" chega atrasado: se já reabriu, continua aberta (por isso o onClose olha o dialog). */
   const [aberta, setAberta] = useState(false);
   const router = useRouter();
   const caminho = usePathname();
@@ -142,7 +143,7 @@ export function BuscaGeral({ acoes }: { acoes: Acoes }) {
   }
 
   return (
-    <dialog ref={dialogo} className="busca-geral" aria-label="Busca" onClose={() => setAberta(false)} onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
+    <dialog ref={dialogo} className="busca-geral" aria-label="Busca" onClose={() => setAberta(dialogo.current?.open ?? false)} onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
       <div className="busca-caixa">
         <div className="busca-topo">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B5563" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
