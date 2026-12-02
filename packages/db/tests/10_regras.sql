@@ -1304,7 +1304,7 @@ BEGIN
   PERFORM teste_esperar_erro(format($q$UPDATE orcamento_venda SET status = 'vendido' WHERE id = %L$q$, v_id), 'check');
   UPDATE orcamento_venda SET status = 'cancelado' WHERE id = v_id;
   INSERT INTO orcamento_venda (empresa_id, numero, carrinho, resumo, total, validade, token)
-  VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{}', 1, current_date - 1, 'orcamentoVencidoToken0123456789abcdefXY');
+  VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{}', 1, (now() AT TIME ZONE 'America/Sao_Paulo')::date - 1, 'orcamentoVencidoToken0123456789abcdefXY');
   PERFORM set_config('app.empresa_id', '', true);
   PERFORM teste_esperar_erro($q$SELECT aceitar_orcamento_publico('orcamentoVencidoToken0123456789abcdefXY')$q$, 'ORCAMENTO_VENCIDO');
 END $$;
