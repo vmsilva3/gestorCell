@@ -8,22 +8,26 @@ export interface Quem { empresaId: string; usuarioId: string }
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export type FiltroContas = 'abertas' | 'vencidas' | 'semana' | 'mes' | 'pagas';
+/** Abas do protótipo: contas a pagar, a receber (sem o crediário) e crediário. */
+export type AbaContas = 'pagar' | 'receber' | 'crediario';
 
 export interface ContaNaLista {
   id: string; tipo: TipoLancamento; descricao: string; categoria: string | null; natureza: Natureza | null;
-  pessoa: string | null; valor: Centavos; valorPago: Centavos; vencimento: string; pagoEm: string | null;
+  pessoa: string | null; whatsapp: string | null; valor: Centavos; valorPago: Centavos; vencimento: string; pagoEm: string | null;
   canceladoEm: string | null; origem: 'manual' | 'entrada' | 'venda' | 'os' | 'migracao'; parcela: number | null; parcelas: number | null;
 }
 
-export async function listarContas(tx: Transacao, tipo: TipoLancamento, filtro: FiltroContas, hoje: string, busca: string): Promise<ContaNaLista[]> {
+export async function listarContas(tx: Transacao, aba: AbaContas, filtro: FiltroContas, hoje: string, busca: string): Promise<ContaNaLista[]> {
   const b = busca.trim().slice(0, 80);
   const padrao = b ? `%${escaparLike(b)}%` : null;
+  const tipo: TipoLancamento = aba === 'pagar' ? 'pagar' : 'receber';
   const linhas = await tx<ContaNaLista[]>`
-    select l.id, l.tipo, l.descricao, l.categoria, l.natureza, p.nome as pessoa, l.valor::int as valor, l.valor_pago::int as "valorPago",
+    select l.id, l.tipo, l.descricao, l.categoria, l.natureza, p.nome as pessoa, p.whatsapp, l.valor::int as valor, l.valor_pago::int as "valorPago",
            to_char(l.vencimento, 'YYYY-MM-DD') as vencimento, to_char(l.pago_em, 'YYYY-MM-DD') as "pagoEm",
            l.cancelado_em::text as "canceladoEm", l.origem, l.parcela, l.parcelas
       from lancamento l left join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
      where l.tipo = ${tipo}
+       and (${aba} = 'pagar' or l.crediario = (${aba} = 'crediario'))
        and (${padrao}::text is null or l.descricao ilike ${padrao} or l.categoria ilike ${padrao} or p.nome ilike ${padrao})
        and case ${filtro}
              when 'pagas' then l.pago_em is not null
@@ -37,17 +41,39 @@ export async function listarContas(tx: Transacao, tipo: TipoLancamento, filtro: 
   return [...linhas];
 }
 
-export interface ResumoContas { vencido: Centavos; hoje: Centavos; semana: Centavos; mes: Centavos }
+export interface ResumoFinanceiro { aReceber: Centavos; aPagar: Centavos; taxasMes: Centavos }
 
-/** O que falta pagar (ou receber) por faixa de vencimento. */
-export async function resumoContas(tx: Transacao, tipo: TipoLancamento, hoje: string): Promise<ResumoContas> {
-  const [r] = await tx<ResumoContas[]>`
-    select coalesce(sum(valor - valor_pago) filter (where vencimento < ${hoje}::date), 0)::bigint::int as vencido,
-           coalesce(sum(valor - valor_pago) filter (where vencimento = ${hoje}::date), 0)::bigint::int as hoje,
-           coalesce(sum(valor - valor_pago) filter (where vencimento between ${hoje}::date and ${hoje}::date + 7), 0)::bigint::int as semana,
-           coalesce(sum(valor - valor_pago) filter (where date_trunc('month', vencimento) = date_trunc('month', ${hoje}::date)), 0)::bigint::int as mes
-      from lancamento where tipo = ${tipo} and pago_em is null and cancelado_em is null`;
-  return r ?? { vencido: 0, hoje: 0, semana: 0, mes: 0 };
+/**
+ * Cartões do protótipo: o que falta receber e pagar até 30 dias à frente (o
+ * vencido entra, porque ainda falta) e as taxas de cartão das vendas do mês.
+ */
+export async function resumoFinanceiro(tx: Transacao, hoje: string): Promise<ResumoFinanceiro> {
+  const [r] = await tx<ResumoFinanceiro[]>`
+    select coalesce(sum(valor - valor_pago) filter (where tipo = 'receber'), 0)::bigint::int as "aReceber",
+           coalesce(sum(valor - valor_pago) filter (where tipo = 'pagar'), 0)::bigint::int as "aPagar",
+           (select coalesce(sum(v.taxas), 0)::bigint::int from venda v
+             where v.status = 'concluida'
+               and date_trunc('month', (v.criado_em at time zone 'America/Sao_Paulo')::date) = date_trunc('month', ${hoje}::date)) as "taxasMes"
+      from lancamento where pago_em is null and cancelado_em is null and vencimento <= ${hoje}::date + 30`;
+  return r ?? { aReceber: 0, aPagar: 0, taxasMes: 0 };
+}
+
+export interface MovimentoContador {
+  data: string; tipo: TipoLancamento; descricao: string; categoria: string | null; natureza: Natureza | null;
+  pessoa: string | null; documento: string | null; vencimento: string; valor: Centavos;
+}
+
+/** Exportar para o contador: cada pagamento e recebimento (baixa) do período. CNPJ só de empresa (CPF de cliente não sai). */
+export async function movimentosDoPeriodo(tx: Transacao, de: string, ate: string): Promise<MovimentoContador[]> {
+  const linhas = await tx<MovimentoContador[]>`
+    select to_char(b.data, 'DD/MM/YYYY') as data, l.tipo, l.descricao, l.categoria, l.natureza, p.nome as pessoa, case when p.tipo_pessoa = 'PJ' then p.documento end as documento,
+           to_char(l.vencimento, 'DD/MM/YYYY') as vencimento, b.valor::int as valor
+      from lancamento_baixa b
+      join lancamento l on l.empresa_id = b.empresa_id and l.id = b.lancamento_id
+      left join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
+     where b.data between ${de}::date and ${ate}::date
+     order by b.data, b.id limit 10000`;
+  return [...linhas];
 }
 
 export interface NovaConta {

@@ -1,99 +1,141 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarReais, hojeNoFuso, pode, ROTULO_NATUREZA, ROTULO_SITUACAO_LANCAMENTO, situacaoLancamento, type TipoLancamento } from '@gestorcell/core';
+import { formatarReais, hojeNoFuso, mensagemCobranca, pode, situacaoLancamento } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
-import { listarContas, resumoContas, type FiltroContas } from '@/lib/financeiro/dados.ts';
-import { AcoesConta } from './AcoesConta.tsx';
 import { contaPadraoDaBaixa, listarContasFinanceiras } from '@/lib/financeiro/contas.ts';
+import { descricaoConta, lerAba, origemConta, SITUACAO_CONTA } from '@/lib/financeiro/contas-regras.ts';
+import { listarContas, resumoFinanceiro, type AbaContas, type FiltroContas } from '@/lib/financeiro/dados.ts';
+import { linkWhatsapp } from '@/lib/recibo/regras.ts';
+import { BaixarConta } from './AcoesConta.tsx';
 
 export const metadata: Metadata = { title: 'Financeiro · GestorCell' };
 
+const ABAS: [AbaContas, string][] = [['pagar', 'Contas a pagar'], ['receber', 'Contas a receber'], ['crediario', 'Crediário']];
 const FILTROS: [FiltroContas, string][] = [['abertas', 'Em aberto'], ['vencidas', 'Vencidas'], ['semana', 'Próximos 7 dias'], ['mes', 'Este mês'], ['pagas', 'Pagas']];
-const data = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—');
+const data = (iso: string) => iso.split('-').reverse().join('/');
+const diaMes = (iso: string) => data(iso).slice(0, 5);
 
-export default async function Financeiro({ searchParams }: { searchParams: Promise<{ tipo?: string; filtro?: string; busca?: string; criada?: string }> }) {
+export default async function Financeiro({ searchParams }: {
+  searchParams: Promise<{ tipo?: string; filtro?: string; busca?: string; criada?: string; baixar?: string; quitada?: string; cancelada?: string }>;
+}) {
   const s = await exigirPermissaoTela('financeiro.ver');
   const q = await searchParams;
-  const tipo: TipoLancamento = q.tipo === 'receber' ? 'receber' : 'pagar';
+  const aba = lerAba(q.tipo);
   const filtro: FiltroContas = (FILTROS.map((f) => f[0]) as string[]).includes(q.filtro ?? '') ? (q.filtro as FiltroContas) : 'abertas';
   const busca = (q.busca ?? '').slice(0, 80);
   const hoje = hojeNoFuso();
   const [contas, resumo, contasDinheiro, contaPadrao] = await comEmpresa(contexto(s), async (tx) => [
-    await listarContas(tx, tipo, filtro, hoje, busca), await resumoContas(tx, tipo, hoje), await listarContasFinanceiras(tx, true), await contaPadraoDaBaixa(tx),
+    await listarContas(tx, aba, filtro, hoje, busca), await resumoFinanceiro(tx, hoje), await listarContasFinanceiras(tx, true), await contaPadraoDaBaixa(tx),
   ] as const);
+  const saldo = contasDinheiro.reduce((a, c) => a + c.saldo, 0);
   const opcoesConta = contasDinheiro.map((c) => ({ id: c.id, nome: c.nome }));
   const podeEditar = pode(s.permissoes, 'financeiro.editar');
-  const url = (m: Record<string, string>) => `/financeiro?${new URLSearchParams({ tipo, filtro, ...(busca ? { busca } : {}), ...m })}`;
-  const verbo = tipo === 'pagar' ? 'pagar' : 'receber';
+  const verTaxas = pode(s.permissoes, 'dados.custo_lucro');
+  const lista = { tipo: aba, filtro, ...(busca ? { busca } : {}) };
+  const url = (m: Record<string, string> = {}) => `/financeiro?${new URLSearchParams({ ...lista, ...m })}`;
+  const verbo = aba === 'pagar' ? 'pagar' : 'receber';
+  const baixar = podeEditar && q.baixar ? contas.find((c) => c.id === q.baixar && !c.pagoEm && !c.canceladoEm) ?? null : null;
+
   return (
-    <div className="pagina">
+    <div className="pagina pagina-financeiro">
       <header className="cabecalho-pagina cabecalho-com-acoes">
         <div>
           <h1>Financeiro</h1>
-          <p className="discreto">Contas a pagar e a receber da loja. As de entrada e de cartão entram sozinhas.</p>
+          <p className="discreto">Contas, crediário e taxas de maquininha · próximos 30 dias</p>
         </div>
         <div className="acoes-cabecalho">
-          <Link href="/financeiro/contas" className="botao-neutro botao-pequeno">Contas e saldos</Link>
-          <Link href="/financeiro/resultado" className="botao-neutro botao-pequeno">Quanto sobrou</Link>
-          <Link href="/financeiro/crediario" className="botao-neutro botao-pequeno">Crediário</Link>
-          {podeEditar ? <Link href={`/financeiro/nova?tipo=${tipo}`} className="botao-principal botao-pequeno">Nova conta {tipo === 'pagar' ? 'a pagar' : 'a receber'}</Link> : null}
+          <a href="/financeiro/contador" className="botao-neutro" download>Exportar para o contador</a>
+          {podeEditar ? <Link href={`/financeiro/nova?tipo=${verbo}`} className="botao-principal">Novo lançamento</Link> : null}
+          {pode(s.permissoes, 'venda.criar') ? <Link href="/caixa" className="botao-neutro">Fechar caixa</Link> : null}
+          <Link href="/financeiro/crediario" className="botao-neutro">Crediário</Link>
         </div>
       </header>
       {q.criada ? <p className="aviso-ok" role="status">Conta lançada.</p> : null}
-      <nav className="abas-estoque" aria-label="Pagar ou receber">
-        <Link href="/financeiro?tipo=pagar" className="aba" aria-current={tipo === 'pagar' ? 'page' : undefined}>A pagar</Link>
-        <Link href="/financeiro?tipo=receber" className="aba" aria-current={tipo === 'receber' ? 'page' : undefined}>A receber</Link>
-      </nav>
-      <div className="cartoes-resumo">
-        <div className="cartao-numero"><span className="discreto">Vencido</span><strong className={resumo.vencido ? 'texto-alerta numero' : 'numero'}>{formatarReais(resumo.vencido)}</strong></div>
-        <div className="cartao-numero"><span className="discreto">Vence hoje</span><strong className="numero">{formatarReais(resumo.hoje)}</strong></div>
-        <div className="cartao-numero"><span className="discreto">Próximos 7 dias</span><strong className="numero">{formatarReais(resumo.semana)}</strong></div>
-        <div className="cartao-numero"><span className="discreto">Falta {verbo} no mês</span><strong className="numero">{formatarReais(resumo.mes)}</strong></div>
+
+      <div className="cartoes-financeiro">
+        <Link href="/financeiro/contas" className="cartao-numero cartao-link">
+          <span className="discreto">Saldo em caixa e bancos</span><strong className="numero">{formatarReais(saldo)}</strong>
+          <span className="visualmente-oculto">: ver contas e saldos</span>
+        </Link>
+        <div className="cartao-numero"><span className="discreto">A receber</span><strong className="numero valor-entrada">{formatarReais(resumo.aReceber)}</strong></div>
+        <div className="cartao-numero"><span className="discreto">A pagar</span><strong className="numero valor-saida">{formatarReais(resumo.aPagar)}</strong></div>
+        {verTaxas ? <div className="cartao-numero"><span className="discreto">Taxas de cartão no mês</span><strong className="numero">{formatarReais(resumo.taxasMes)}</strong></div> : null}
       </div>
-      <section className="painel" aria-labelledby="t-contas">
-        <h2 id="t-contas" className="visualmente-oculto">Contas {tipo === 'pagar' ? 'a pagar' : 'a receber'}</h2>
+
+      <section className="painel painel-contas" id="contas" aria-labelledby="t-contas">
+        <h2 id="t-contas" className="visualmente-oculto">{ABAS.find((a) => a[0] === aba)![1]}</h2>
+        <nav className="abas-contas" aria-label="Tipo de conta">
+          {ABAS.map(([v, r]) => <Link key={v} href={`/financeiro?tipo=${v}`} className="pilula" aria-current={aba === v ? 'page' : undefined}>{r}</Link>)}
+        </nav>
         <div className="barra-filtros">
           <nav className="filtros-situacao filtros-rolaveis" aria-label="Filtrar contas">
-            {FILTROS.map(([v, r]) => <Link key={v} href={url({ filtro: v })} className="pilula" aria-current={filtro === v ? 'page' : undefined}>{r}</Link>)}
+            {FILTROS.map(([v, r]) => <Link key={v} href={url({ filtro: v })} className="filtro-conta" aria-current={filtro === v ? 'page' : undefined}>{r}</Link>)}
           </nav>
           <form className="busca-estoque" action="/financeiro">
-            <input type="hidden" name="tipo" value={tipo} />
+            <input type="hidden" name="tipo" value={aba} />
             <input type="hidden" name="filtro" value={filtro} />
             <label htmlFor="busca-contas" className="visualmente-oculto">Buscar conta</label>
             <input id="busca-contas" name="busca" defaultValue={busca} placeholder="Descrição, categoria ou pessoa" />
             <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
           </form>
         </div>
-        {contas.length === 0 ? <p className="estado-vazio">Nenhuma conta aqui.{podeEditar && filtro === 'abertas' ? ' Lance o aluguel, a internet e as outras contas da loja.' : ''}</p> : (
-          <ul className="lista-contas">
-            {contas.map((c) => {
-              const sit = situacaoLancamento(c, hoje);
-              const falta = c.valor - c.valorPago;
-              return (
-                <li key={c.id} className="conta">
-                  <div className="conta-dados">
-                    <span className="forte">{c.descricao}</span>
-                    <span className="discreto">
-                      {[c.categoria, c.natureza ? ROTULO_NATUREZA[c.natureza] : null, c.pessoa, c.origem === 'manual' ? null : c.origem === 'venda' ? 'Cartão de venda' : c.origem === 'entrada' ? 'Entrada de aparelhos' : c.origem === 'migracao' ? 'Sistema anterior' : 'OS'].filter(Boolean).join(' · ')}
-                    </span>
-                  </div>
-                  <div className="conta-valores">
-                    <span className="numero forte">{formatarReais(c.valor)}</span>
-                    {c.valorPago > 0 && !c.pagoEm ? <span className="discreto numero">falta {formatarReais(falta)}</span> : null}
-                    <span className="discreto">{c.pagoEm ? `pago em ${data(c.pagoEm)}` : `vence ${data(c.vencimento)}`}</span>
-                    <span className={`situacao situacao-conta-${sit}`}>{ROTULO_SITUACAO_LANCAMENTO[sit]}</span>
-                  </div>
-                  {podeEditar && !c.pagoEm && !c.canceladoEm ? (
-                    <AcoesConta id={c.id} descricao={c.descricao} falta={falta} hoje={hoje} verbo={verbo} podeCancelar={c.origem === 'manual' && c.valorPago === 0}
-                      contas={opcoesConta} contaPadrao={contaPadrao ?? opcoesConta[0]?.id ?? ''} />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+        {q.quitada ? <p className="aviso-ok" role="status">Conta quitada.</p> : null}
+        {q.cancelada ? <p className="aviso-ok" role="status">Conta cancelada.</p> : null}
+        {contas.length === 0 ? (
+          <p className="estado-vazio">Nenhuma conta aqui.{podeEditar && filtro === 'abertas' && aba !== 'crediario' ? ' Lance o aluguel, a internet e as outras contas da loja.' : ''}</p>
+        ) : (
+          <div className="tabela-rolavel">
+            <table className="tabela tabela-contas">
+              <thead>
+                <tr>
+                  <th scope="col">Vencimento</th><th scope="col">Descrição</th><th scope="col">Categoria</th><th scope="col">Origem</th>
+                  <th scope="col" className="direita">Valor</th><th scope="col">Situação</th><th scope="col"><span className="visualmente-oculto">Ação</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {contas.map((c) => {
+                  const sit = situacaoLancamento(c, hoje);
+                  const falta = c.valor - c.valorPago;
+                  const descricao = descricaoConta(c, aba);
+                  const aberta = !c.pagoEm && !c.canceladoEm;
+                  const zap = aba === 'crediario' && aberta && c.pessoa
+                    ? linkWhatsapp(c.whatsapp, mensagemCobranca({ cliente: c.pessoa, loja: s.empresaNome, formatar: formatarReais, parcelas: [{ vencimento: data(c.vencimento), valor: falta }] }))
+                    : null;
+                  return (
+                    <tr key={c.id} aria-current={baixar?.id === c.id ? 'true' : undefined}>
+                      <td data-rotulo="Vencimento" className="numero">{diaMes(c.vencimento)}</td>
+                      <td data-rotulo="Descrição" className="forte">{descricao}</td>
+                      <td data-rotulo="Categoria" className="discreto">{c.categoria ?? '—'}</td>
+                      <td data-rotulo="Origem" className="discreto">{origemConta(c, aba)}</td>
+                      <td data-rotulo="Valor" className="direita numero forte">
+                        <span>
+                          {formatarReais(c.valor)}
+                          {c.valorPago > 0 && aberta ? <span className="falta-conta">falta {formatarReais(falta)}</span> : null}
+                        </span>
+                      </td>
+                      <td data-rotulo="Situação"><span className={`situacao situacao-conta-${sit}`}>{SITUACAO_CONTA[sit]}</span></td>
+                      <td data-rotulo="" className="direita celula-acao">
+                        {zap ? <a href={zap} target="_blank" rel="noreferrer" className="botao-linha">Cobrar<span className="visualmente-oculto"> {descricao}</span></a>
+                          : podeEditar && aberta && aba !== 'crediario' ? (
+                            <Link href={`${url({ baixar: c.id })}#baixar`} className="botao-linha">{aba === 'pagar' ? 'Pagar' : 'Receber'}<span className="visualmente-oculto"> {descricao}</span></Link>
+                          ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
+        {baixar ? (
+          <BaixarConta key={baixar.id} id={baixar.id} descricao={baixar.descricao} falta={baixar.valor - baixar.valorPago} hoje={hoje} verbo={verbo}
+            podeCancelar={baixar.origem === 'manual' && baixar.valorPago === 0} contas={opcoesConta} contaPadrao={contaPadrao ?? opcoesConta[0]?.id ?? ''}
+            voltar={url()} />
+        ) : null}
+        {aba === 'crediario' ? <p className="discreto nota-aba">Para receber parcela, abra o <Link href="/financeiro/crediario">Crediário</Link>.</p> : null}
       </section>
+      <p className="discreto"><Link href="/financeiro/resultado">Quanto sobrou</Link> no mês e fluxo de caixa previsto.</p>
     </div>
   );
 }

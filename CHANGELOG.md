@@ -22,6 +22,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Financeiro como no protótipo: Exportar para o contador (planilha com cada
+  pagamento e recebimento do mês, CNPJ só de empresa), Novo lançamento, Fechar
+  caixa e Crediário no topo; cartões Saldo em caixa e bancos (abre Contas e
+  saldos), A receber e A pagar dos próximos 30 dias e Taxas de cartão no mês
+  (só com a permissão de ver custo e lucro); abas Contas a pagar, Contas a
+  receber e Crediário, com a tabela de vencimento, descrição, categoria,
+  origem, valor e situação. Pagar e Receber abrem a baixa abaixo da tabela;
+  na aba Crediário, Cobrar abre o WhatsApp. Fora do protótipo, com
+  autorização do dono do produto: coluna Origem no lugar de Forma (a conta
+  não guarda a forma), filtros e busca mantidos (o Início usa a busca), sem
+  Conciliar (não há conciliação da maquininha) e "Quanto sobrou" como link
+  abaixo.
 - Crediário como no protótipo: cartões Em aberto, Em atraso e Recebido no mês;
   tabela "Clientes com crediário" (em aberto, dias de atraso e próximo
   vencimento) ao lado da ficha do cliente escolhido, com a venda, o limite, a

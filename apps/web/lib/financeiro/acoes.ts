@@ -41,21 +41,34 @@ export async function criarContaAcao(_a: EstadoConta, f: FormData): Promise<Esta
   redirect(`/financeiro?tipo=${tipo}&criada=1`);
 }
 
+/** Volta para a lista do Financeiro com o aviso no endereço (só endereços da própria tela). */
+function voltarAoFinanceiro(f: FormData, aviso: string): never {
+  const v = txt(f, 'voltar');
+  const base = /^\/financeiro\?[\w=&%.+-]*$/.test(v) ? v : '/financeiro?';
+  const u = new URLSearchParams(base.slice('/financeiro?'.length));
+  u.delete('baixar'); u.delete('quitada'); u.delete('cancelada'); u.delete('criada');
+  u.set(aviso, '1');
+  redirect(`/financeiro?${u}`);
+}
+
 export async function baixarContaAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
   const s = await exigirPermissao('financeiro.editar');
+  let quitado: boolean;
   try {
     const id = txt(f, 'id');
     const data = txt(f, 'data') || hojeNoFuso();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ErroDominio('BAIXA_DATA', 'Data da baixa inválida.');
-    const quitado = await comEmpresa(contexto(s), async (tx) => {
+    quitado = await comEmpresa(contexto(s), async (tx) => {
       const valor = lerBaixa(txt(f, 'valor'), await faltaDaConta(tx, id));
       return baixarConta(tx, id, valor, data, txt(f, 'observacao').trim(), txt(f, 'conta'));
     });
     revalidatePath('/financeiro');
-    return { ok: quitado ? 'Conta quitada.' : 'Baixa parcial registrada.' };
   } catch (e) {
     return { erro: mensagem(e) };
   }
+  if (!quitado) return { ok: 'Baixa parcial registrada.' };
+  // quitada, a conta sai da lista e o formulário vai junto: o aviso vai no endereço
+  voltarAoFinanceiro(f, 'quitada');
 }
 
 export async function cancelarContaAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
@@ -66,7 +79,7 @@ export async function cancelarContaAcao(_a: EstadoConta, f: FormData): Promise<E
     return { erro: mensagem(e) };
   }
   revalidatePath('/financeiro');
-  return { ok: 'Conta cancelada.' };
+  voltarAoFinanceiro(f, 'cancelada');
 }
 
 export async function criarContaFinanceiraAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {

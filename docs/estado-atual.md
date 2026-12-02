@@ -141,6 +141,13 @@ antigo); Receber e Baixa parcial abrem o formulário abaixo da tabela por
 `?quitada=<encargos>`. Os endereços `/financeiro/crediario` e
 `/financeiro?tipo=pagar&busca=...` do Início continuam valendo.
 
+Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|crediario`
+(a receber não mostra o crediário); Pagar e Receber abrem a baixa por
+`?baixar=<id>`; quitada ou cancelada, a ação volta à mesma lista com o aviso
+(`voltar` só aceita `/financeiro?...`). Exportar para o contador:
+`/financeiro/contador?de=&ate=` (padrão: o mês até hoje), pelas baixas
+(`lancamento_baixa`).
+
 Busca geral (`lib/busca`, `components/BuscaGeral.tsx`, `/api/busca`): Ctrl K,
 campo do menu e do Início, F2 (Nova venda) e bipe de IMEI fora de campos (menos
 nas telas que já têm campo de bipar). Cada grupo só é consultado com a
