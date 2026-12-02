@@ -17,6 +17,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Início, "Começar a usar": todo passo que falta ganha o botão "Fazer agora"
+  (antes só o próximo da lista tinha). Com a maquininha e a equipe faltando
+  ao mesmo tempo, "Sua equipe" ficava só com "Trabalho sozinho"; agora
+  "Fazer agora" leva a Configurações › Equipe para quem pode gerenciar
+  usuários. O marcador escuro continua só no próximo passo.
+
 - Maquininha: depois de um erro ao salvar (uma taxa digitada errado, por
   exemplo), "Parcela até" voltava sozinho para 1x, com as caixas das
   parcelas ainda na tela. Ao corrigir e salvar, só a taxa à vista era
