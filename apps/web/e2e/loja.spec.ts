@@ -49,8 +49,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.vendas-hoje-total')).toHaveText('R$ 0');
     const titulo = page.getByRole('heading', { name: /^Começar a usar/ });
     const antes = await titulo.textContent();
+    // todo passo pendente tem o seu "Fazer agora", não só o próximo
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua maquininha' })).toHaveAttribute('href', '/configuracoes/maquininhas');
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toHaveAttribute('href', '/configuracoes/equipe');
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toBeVisible();
     await page.getByRole('button', { name: /^Trabalho sozinho/ }).click();
     await expect(page.getByRole('button', { name: 'Desfazer: Sua equipe' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toHaveCount(0);
     await expect(titulo).not.toHaveText(antes!);
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/inicio-comecar.png`, fullPage: true });
