@@ -70,7 +70,7 @@ export async function lerCliente(tx: Transacao, id: string, hoje: string): Promi
       from venda where cliente_id = ${id} order by criado_em desc limit 100`;
   const aparelhos = await tx<FichaCliente['aparelhos']>`
     select vi.descricao, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as quando, to_char(vi.garantia_fim, 'DD/MM/YYYY') as "garantiaFim",
-           vi.item_id as "itemId", i.imei, i.serial
+           vi.item_id as "itemId", i.imei1 as imei, i.serial
       from venda_item vi join venda v on v.empresa_id = vi.empresa_id and v.id = vi.venda_id
       left join item_serializado i on i.empresa_id = vi.empresa_id and i.id = vi.item_id
      where v.cliente_id = ${id} and v.status = 'concluida' and vi.item_id is not null order by v.criado_em desc limit 50`;
