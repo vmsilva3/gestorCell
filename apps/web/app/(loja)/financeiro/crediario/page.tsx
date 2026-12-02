@@ -67,8 +67,10 @@ export default async function Crediario({ searchParams }: { searchParams: Promis
                   <td data-rotulo="Parcela">{n}</td>
                   <td data-rotulo="Vencimento" className="numero">{data(p.vencimento)}</td>
                   <td data-rotulo="Valor" className="direita numero">
-                    {formatarReais(p.pagoEm ? p.valor : falta)}{enc ? ` + juros ${formatarReais(enc)}` : ''}
-                    {!p.pagoEm && p.valorPago > 0 ? <span className="discreto"> (de {formatarReais(p.valor)})</span> : null}
+                    <span>
+                      {formatarReais(p.pagoEm ? p.valor : falta)}{enc ? ` + juros ${formatarReais(enc)}` : ''}
+                      {!p.pagoEm && p.valorPago > 0 ? <span className="discreto"> (de {formatarReais(p.valor)})</span> : null}
+                    </span>
                   </td>
                   <td data-rotulo="Situação"><Selo s={situacaoParcela(p, hoje)} /></td>
                   <td data-rotulo="" className="direita celula-acao">
