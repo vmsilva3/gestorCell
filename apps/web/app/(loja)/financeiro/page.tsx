@@ -49,6 +49,7 @@ export default async function Financeiro({ searchParams }: {
           {podeEditar ? <Link href={`/financeiro/nova?tipo=${verbo}`} className="botao-principal">Novo lançamento</Link> : null}
           {pode(s.permissoes, 'venda.criar') ? <Link href="/caixa" className="botao-neutro">Fechar caixa</Link> : null}
           <Link href="/financeiro/crediario" className="botao-neutro">Crediário</Link>
+          <Link href="/financeiro/resultado" className="botao-neutro" title="Quanto sobrou no mês e fluxo de caixa previsto">Quanto sobrou</Link>
         </div>
       </header>
       {q.criada ? <p className="aviso-ok" role="status">Conta lançada.</p> : null}
@@ -135,7 +136,6 @@ export default async function Financeiro({ searchParams }: {
         ) : null}
         {aba === 'crediario' ? <p className="discreto nota-aba">Para receber parcela, abra o <Link href="/financeiro/crediario">Crediário</Link>.</p> : null}
       </section>
-      <p className="discreto"><Link href="/financeiro/resultado">Quanto sobrou</Link> no mês e fluxo de caixa previsto.</p>
     </div>
   );
 }
