@@ -46,6 +46,13 @@ export function validarMaquininha(ler: (campo: string) => string): { dados: Dado
   if (!(n >= 1 && n <= MAX_PARCELAS)) {
     erros.parcelas = `Escolha de 1 a ${MAX_PARCELAS} parcelas.`;
   } else {
+    // taxa preenchida além de "Parcela até": o formulário e a escolha não batem; não grava pela metade
+    for (let i = MAX_PARCELAS; i > n; i--) {
+      if (ler(`credito_${i}`).trim()) {
+        erros.parcelas = `Há taxa preenchida até ${i}x, mas "Parcela até" está em ${n}x. Confira a escolha antes de salvar.`;
+        break;
+      }
+    }
     for (let i = 1; i <= n; i++) {
       const r = percentual(ler(`credito_${i}`), `taxa de ${i}x`);
       if ('erro' in r) (erros.credito ??= {})[i - 1] = r.erro;

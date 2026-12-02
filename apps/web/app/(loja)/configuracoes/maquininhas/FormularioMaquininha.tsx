@@ -40,7 +40,9 @@ export function FormularioMaquininha({ inicial, prefixo }: { inicial?: Inicial; 
         </div>
         <div className="campo">
           <label htmlFor={id('parcelas')}>Parcela até</label>
-          <select id={id('parcelas')} name="parcelas" value={parcelas} onChange={(ev) => setParcelas(Number(ev.target.value))}>
+          {/* não controlado: o React 19 limpa o form a cada envio, e um select controlado voltava para 1x
+              (com as caixas das parcelas ainda na tela); com defaultValue a limpeza volta para o valor certo */}
+          <select id={id('parcelas')} name="parcelas" defaultValue={parcelas} onChange={(ev) => setParcelas(Number(ev.target.value))}>
             {Array.from({ length: MAX_PARCELAS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}x</option>)}
           </select>
           {e.parcelas ? <p className="erro">{e.parcelas}</p> : null}
