@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { concluirInventarioAcao, type EstadoConclusao } from '@/lib/inventario/acoes.ts';
 import { Formulario } from '@/components/Formulario.tsx';
 
-export function Concluir({ id, faltando, naoContados, podeBaixa }: { id: string; faltando: number; naoContados: number; podeBaixa: boolean }) {
+export function Concluir({ id, faltando, naoContados, podeBaixa, baixarMarcado = false }: { id: string; faltando: number; naoContados: number; podeBaixa: boolean; baixarMarcado?: boolean }) {
   const [estado, acao, enviando] = useActionState<EstadoConclusao, FormData>(concluirInventarioAcao, {});
   return (
     <Formulario action={acao} className="formulario-acao sem-borda">
@@ -16,7 +16,7 @@ export function Concluir({ id, faltando, naoContados, podeBaixa }: { id: string;
           <label className="opcao"><input type="checkbox" name="zerarNaoContados" value="sim" /> Zerar os {naoContados} acessório(s) que não foram bipados</label>
         ) : null}
         {faltando > 0 && podeBaixa ? (
-          <label className="opcao"><input type="checkbox" name="baixarFaltantes" value="sim" /> Dar baixa nos {faltando} aparelho(s) faltando (motivo Balanço)</label>
+          <label className="opcao"><input type="checkbox" name="baixarFaltantes" value="sim" defaultChecked={baixarMarcado} /> Dar baixa nos {faltando} aparelho(s) faltando (motivo Balanço)</label>
         ) : null}
       </fieldset>
       <p className="ajuda">O resultado fica guardado. Baixa e ajuste não se desfazem: confira antes.</p>

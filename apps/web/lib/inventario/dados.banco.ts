@@ -20,6 +20,7 @@ const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
 const imei = (b: string) => b + digitoLuhn(b);
 const A = imei('35100000000001');
 const B = imei('35100000000002');
+const C = imei('35100000000003'); // em conserto: fora da loja, não falta
 let capinha: string;
 
 before(async () => {
@@ -28,11 +29,12 @@ before(async () => {
   const m = montarEntrada({
     tipo: 'ajuste', fornecedorId: '', fornecedorNovo: '', data: '2026-11-20', moeda: 'BRL', cotacao: '', custosExtras: '', margem: '',
     statusInicial: 'disponivel', pagamento: 'agora', vencimento: '', observacao: '',
-    itens: [A, B].map((i) => ({ modeloId: 'iphone-13-128-estelar', imei: i, serial: '', condicao: 'seminovo', bateria: '', custo: '100,00', preco: '' })),
+    itens: [A, B, C].map((i) => ({ modeloId: 'iphone-13-128-estelar', imei: i, serial: '', condicao: 'seminovo', bateria: '', custo: '100,00', preco: '' })),
   }, '2026-11-26');
   assert.ok(m.ok);
   if (!m.ok) return;
   await acesso.comEmpresa(ctx, async (tx) => salvarEntrada(tx, m.entrada, (await opcoesDaEntrada(tx)).lojaId, ctx.empresaId));
+  await acesso.comEmpresa(ctx, (tx) => tx`update item_serializado set status = 'em_conserto' where imei1 = ${C}`);
   capinha = await acesso.comEmpresa(ctx, (tx) => criarProduto(tx,
     { nome: 'Capinha', categoria: 'acessorio', codigoBarras: 'CAP-1', preco: 1000, estoqueMinimo: 0 }, { quantidade: 10, custo: 300 }, q()));
   await acesso.comEmpresa(ctx, (tx) => criarProduto(tx,
@@ -55,8 +57,9 @@ test('bipar: conferido, repetido, produto com quantidade, não encontrado e desf
   assert.deepEqual(await ler('cap-1', 5), { tipo: 'produto', nome: 'Capinha', contado: 5 });
   assert.deepEqual(await ler('CAP-1', 2), { tipo: 'produto', nome: 'Capinha', contado: 7 });
   assert.deepEqual(await ler('ZZZ-999'), { tipo: 'nao_encontrado', codigo: 'ZZZ-999' });
-  const { total, recentes } = await acesso.comEmpresa(ctx, (tx) => leiturasRecentes(tx, inv));
+  const { total, recentes, ultimaEm } = await acesso.comEmpresa(ctx, (tx) => leiturasRecentes(tx, inv));
   assert.equal(total, 4);
+  assert.ok(ultimaEm instanceof Date);
   await acesso.comEmpresa(ctx, (tx) => desfazerLeitura(tx, inv, recentes[0]?.id ?? 0));
   assert.equal((await acesso.comEmpresa(ctx, (tx) => leiturasRecentes(tx, inv))).total, 3);
   await assert.rejects(ler('<x>'), (e: unknown) => e instanceof ErroDominio && e.codigo === 'LEITURA_INVALIDA');
@@ -68,6 +71,8 @@ test('resumo e conclusão: ajusta produto contado, zera o não contado e dá bai
   assert.equal(r.aparelhosEsperados, 2);
   assert.equal(r.aparelhosConferidos, 1);
   assert.deepEqual(r.aparelhosFaltando.map((a) => a.codigo), [B]);
+  assert.deepEqual(r.aparelhosForaDaLoja?.map((a) => [a.codigo, a.status]), [[C, 'Em conserto']]);
+  assert.deepEqual(r.aparelhosEncontrados?.map((a) => a.codigo), [A]);
   assert.deepEqual(r.produtos.map((p) => [p.nome, p.saldo, p.contado, p.diferenca]), [['Capinha', 10, 7, -3]]);
   assert.deepEqual(r.produtosNaoContados.map((p) => p.nome), ['Película']);
 
@@ -77,6 +82,8 @@ test('resumo e conclusão: ajusta produto contado, zera o não contado e dá bai
     select status, motivo_baixa as motivo from item_serializado where imei1 = ${B}`);
   assert.equal(b?.status, 'baixado');
   assert.match(b?.motivo ?? '', /^Balanço: Inventário de /);
+  const [c] = await acesso.comEmpresa(ctx, (tx) => tx<{ status: string }[]>`select status from item_serializado where imei1 = ${C}`);
+  assert.equal(c?.status, 'em_conserto');
   const [pel] = await acesso.comEmpresa(ctx, (tx) => tx<{ q: number }[]>`
     select s.quantidade as q from produto_saldo s join produto p on p.id = s.produto_id where p.nome = 'Película'`);
   assert.equal(pel?.q, 0);

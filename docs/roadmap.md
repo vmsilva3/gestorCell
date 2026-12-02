@@ -125,7 +125,14 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   "Importar planilha" abrindo o importador. Mantidos além do protótipo: os
   filtros por situação e as abas de acessórios. Fora até escolher o serviço:
   consulta de restrição do IMEI (depende de fornecedor pago; decisão do dono).
-- [ ] **A3 · Inventário** (16 e 24: computador e celular)
+- [x] **A3 · Inventário** (16 e 24): no computador, cartões (no sistema,
+  bipados, faltando, divergências), campo grande com F2 e a tabela da
+  contagem com os selos do protótipo, "Registrar baixa do que falta" e
+  "Exportar Excel"; no celular, barra de progresso, "Escanear próximo IMEI"
+  com a câmera (Android e iPhone), "Precisa de atenção" com baixa por
+  aparelho e "Concluir inventário". Por decisão do dono: acessórios
+  continuam, numa parte abaixo; aparelho em conserto não bipado fica "Fora
+  da loja" e não conta como faltando. Sem migração.
 - [ ] **A4 · Entrada de aparelhos e importar planilha** (7 e 14)
 - [ ] **A5 · Etiquetas com QR Code** (15)
 - [ ] **A6 · Assistência: quadro e Nova OS em 3 passos** (4 e 17)

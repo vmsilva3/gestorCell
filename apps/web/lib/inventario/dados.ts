@@ -78,7 +78,7 @@ export async function desfazerLeitura(tx: Transacao, inventarioId: string, leitu
 
 export interface LeituraRecente { id: number; codigo: string; descricao: string; quantidade: number; quando: string }
 
-export async function leiturasRecentes(tx: Transacao, inventarioId: string): Promise<{ total: number; recentes: LeituraRecente[] }> {
+export async function leiturasRecentes(tx: Transacao, inventarioId: string): Promise<{ total: number; recentes: LeituraRecente[]; ultimaEm: Date | null }> {
   const recentes = await tx<LeituraRecente[]>`
     select l.id, l.codigo, l.quantidade, to_char(l.criado_em at time zone 'America/Sao_Paulo', 'HH24:MI') as quando,
            coalesce(m.nome || coalesce(' ' || m.capacidade_gb || ' GB', '') || coalesce(' ' || m.cor, ''), p.nome, 'Não encontrado') as descricao
@@ -87,15 +87,16 @@ export async function leiturasRecentes(tx: Transacao, inventarioId: string): Pro
       left join modelo m on m.id = i.modelo_id
       left join produto p on p.empresa_id = l.empresa_id and p.id = l.produto_id
      where l.inventario_id = ${inventarioId} order by l.criado_em desc, l.id desc limit 20`;
-  const [t] = await tx<{ n: number }[]>`select count(*)::int as n from inventario_leitura where inventario_id = ${inventarioId}`;
-  return { total: t?.n ?? 0, recentes: [...recentes] };
+  const [t] = await tx<{ n: number; ultima: Date | null }[]>`
+    select count(*)::int as n, max(criado_em) as ultima from inventario_leitura where inventario_id = ${inventarioId}`;
+  return { total: t?.n ?? 0, recentes: [...recentes], ultimaEm: t?.ultima ?? null };
 }
 
 export async function resumoInventario(tx: Transacao, inventarioId: string): Promise<ResumoInventario> {
   const [inv] = await tx<{ lojaId: string }[]>`select loja_id as "lojaId" from inventario where id = ${inventarioId}`;
   if (!inv) throw new ErroDominio('INVENTARIO_NAO_ENCONTRADO', 'Inventário não encontrado.');
-  const emEstoque = await tx<{ id: string; nome: string; capacidadeGb: number | null; cor: string | null; codigo: string | null }[]>`
-    select i.id, m.nome, m.capacidade_gb as "capacidadeGb", m.cor, coalesce(i.imei1, i.serial) as codigo
+  const emEstoque = await tx<{ id: string; nome: string; capacidadeGb: number | null; cor: string | null; codigo: string | null; status: StatusItem }[]>`
+    select i.id, m.nome, m.capacidade_gb as "capacidadeGb", m.cor, coalesce(i.imei1, i.serial) as codigo, i.status
       from item_serializado i join modelo m on m.id = i.modelo_id
      where i.loja_id = ${inv.lojaId} and i.status = any(${EM_ESTOQUE}) order by m.nome`;
   const lidos = await tx<{ id: string; nome: string; capacidadeGb: number | null; cor: string | null; status: StatusItem; lojaId: string }[]>`
@@ -114,7 +115,8 @@ export async function resumoInventario(tx: Transacao, inventarioId: string): Pro
      where s.loja_id = ${inv.lojaId} and s.quantidade > 0 and p.ativo order by p.nome`;
   const n = (a: { nome: string; capacidadeGb: number | null; cor: string | null }) => nomeAparelho({ nome: a.nome, capacidade_gb: a.capacidadeGb, cor: a.cor });
   return calcularResumo({
-    emEstoque: emEstoque.map((a) => ({ id: a.id, nome: n(a), codigo: a.codigo })),
+    // em conserto e não bipado: está fora da loja, não falta (decisão do dono, dez/2026)
+    emEstoque: emEstoque.map((a) => ({ id: a.id, nome: n(a), codigo: a.codigo, status: ROTULO_STATUS[a.status], foraDaLoja: a.status === 'em_conserto' })),
     lidosAparelhos: lidos.map((a) => ({ id: a.id, nome: n(a), status: ROTULO_STATUS[a.status], emEstoque: EM_ESTOQUE.includes(a.status) && a.lojaId === inv.lojaId })),
     naoEncontrados: naoEncontrados.map((x) => x.codigo),
     produtosContados: [...contados],

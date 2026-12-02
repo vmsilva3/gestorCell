@@ -255,7 +255,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/estoque');
     await page.getByRole('link', { name: 'Inventário', exact: true }).click();
     await page.getByRole('button', { name: 'Começar inventário' }).click();
-    await expect(page.getByRole('heading', { name: 'Inventário em andamento' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Inventário/ })).toBeVisible();
+    const computador = (page.viewportSize()?.width ?? 1280) >= 900;
     await pronta(page);
     const codigo = page.getByLabel('IMEI, número de série ou código do acessório');
 
@@ -273,9 +274,23 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.retorno-bipe')).toContainText('Código NAO-EXISTE-1 não encontrado');
     await page.getByRole('button', { name: /Desfazer leitura de .*NAO-EXISTE-1/ }).click();
     await expect(page.getByRole('button', { name: /Desfazer leitura de .*NAO-EXISTE-1/ })).toHaveCount(0);
+    // como no protótipo: tabela com os cartões no computador; "Precisa de atenção" no celular
+    if (computador) {
+      await expect(page.getByRole('row', { name: /Bipado, mas consta baixado/ })).toBeVisible();
+      await expect(page.locator('.cartoes-inventario')).toContainText('1 consta baixado');
+      await expect(page.getByRole('link', { name: 'Pausar' })).toBeVisible();
+    } else {
+      await expect(page.getByText('aparelhos bipados')).toBeVisible();
+      await expect(page.locator('.lista-atencao')).toContainText('Consta baixado');
+    }
+    const planilha = await page.request.get(`${page.url()}/planilha`);
+    expect(planilha.ok()).toBeTruthy();
+    expect(await planilha.text()).toContain('Modelo;IMEI ou série;No sistema;Na contagem');
     await semRolagemLateral(page);
+    await pronta(page);
+    await page.screenshot({ path: `telas/${info.project.name}/inventario-contagem.png`, fullPage: true });
 
-    await page.getByRole('link', { name: 'Ver resultado e concluir' }).click();
+    await page.getByRole('link', { name: computador ? 'Concluir e ajustar' : 'Concluir inventário' }).click();
     await expect(page.getByRole('heading', { name: 'Resultado do inventário' })).toBeVisible();
     const linha = page.getByRole('row', { name: /Capinha iPhone 13/ });
     await expect(linha).toContainText('5');
