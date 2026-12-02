@@ -26,7 +26,7 @@ export default async function Equipe() {
   return (
     <div className="pagina">
       <header className="cabecalho-pagina">
-        <Link href="/configuracoes" className="voltar">‹ Configurações</Link>
+        <Link href="/configuracoes?aba=permissoes" className="voltar">‹ Configurações</Link>
         <h1>Equipe</h1>
         <p className="discreto">Quem acessa a loja e com qual perfil.</p>
       </header>

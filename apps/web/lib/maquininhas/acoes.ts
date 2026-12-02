@@ -38,6 +38,7 @@ export async function salvarMaquininhaAcao(anterior: EstadoMaquininha, form: For
     return { ...tratar(e), vez, valores };
   }
   revalidatePath('/configuracoes/maquininhas');
+  revalidatePath('/configuracoes');
   return { ok: id ? `"${dados.nome}" atualizada.` : `"${dados.nome}" cadastrada.`, vez };
 }
 
@@ -45,10 +46,12 @@ export async function padraoMaquininhaAcao(form: FormData): Promise<void> {
   const s = await exigirPermissao('config.loja');
   await comEmpresa(contexto(s), (tx) => definirPadrao(tx, String(form.get('id') ?? ''), { empresaId: s.empresaId, usuarioId: s.usuarioId }));
   revalidatePath('/configuracoes/maquininhas');
+  revalidatePath('/configuracoes');
 }
 
 export async function ativaMaquininhaAcao(form: FormData): Promise<void> {
   const s = await exigirPermissao('config.loja');
   await comEmpresa(contexto(s), (tx) => definirAtiva(tx, String(form.get('id') ?? ''), form.get('ativa') === 'sim', { empresaId: s.empresaId, usuarioId: s.usuarioId }));
   revalidatePath('/configuracoes/maquininhas');
+  revalidatePath('/configuracoes');
 }

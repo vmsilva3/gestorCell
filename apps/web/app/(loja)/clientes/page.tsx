@@ -157,7 +157,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
             </nav>
             <p className="discreto">Sugestão para esta janela: <b className="forte">{SUGESTAO_POS_VENDA[marco]}</b>. O sistema não envia nada sozinho: você abre a conversa e escreve.</p>
             {marco === 15 && !dados.avaliacao && pode(s.permissoes, 'config.loja') ? (
-              <p className="aviso">Para a mensagem levar o link de avaliação, cadastre-o em <Link href="/configuracoes#t-posvenda-cfg">Configurações</Link>.</p>
+              <p className="aviso">Para a mensagem levar o link de avaliação, cadastre-o em <Link href="/configuracoes?aba=loja#t-posvenda-cfg">Configurações</Link>.</p>
             ) : null}
             {daJanela.length === 0 ? <p className="estado-vazio">Ninguém para chamar nesta janela.</p> : (
               <ul className="lista-posvenda">

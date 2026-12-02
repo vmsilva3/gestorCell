@@ -22,8 +22,8 @@ function atualizarTelas() {
 
 /** Volta para a tela de onde veio, com o aviso no endereço (a seção que mostraria a mensagem some ao apagar). */
 function voltar(form: FormData | null, aviso: 'apagados' | 'carregados'): never {
-  const origem = form?.get('voltar') === 'inicio' ? '/' : '/configuracoes';
-  redirect(`${origem}?exemplos=${aviso}`);
+  const origem = form?.get('voltar') === 'inicio' ? '/?' : '/configuracoes?aba=listas&';
+  redirect(`${origem}exemplos=${aviso}`);
 }
 
 export async function apagarExemplosAcao(_a: EstadoExemplos, form: FormData): Promise<EstadoExemplos> {
