@@ -63,17 +63,57 @@ export function idade(iso: DataISO, hoje: DataISO): number | null {
 export const MARCOS_POS_VENDA = [7, 15, 30, 90] as const;
 export type MarcoPosVenda = (typeof MARCOS_POS_VENDA)[number];
 
+/**
+ * Até quantos dias de compra o cliente continua na lista do marco se ninguém
+ * marcar "Feito": até o próximo marco; o de 90 dias, por mais 30.
+ */
+export const FIM_DO_MARCO: Readonly<Record<MarcoPosVenda, number>> = { 7: 15, 15: 30, 30: 90, 90: 120 };
+
+/** Em que lista do pós-venda entra uma compra feita há `dias` dias (null = em nenhuma). */
+export function marcoDoPosVenda(dias: number): MarcoPosVenda | null {
+  for (const m of [...MARCOS_POS_VENDA].reverse()) {
+    if (dias >= m) return dias < FIM_DO_MARCO[m] ? m : null;
+  }
+  return null;
+}
+
+/** O que fazer em cada marco (texto da tela). */
+export const SUGESTAO_POS_VENDA: Readonly<Record<MarcoPosVenda, string>> = {
+  7: 'Perguntar se está tudo certo com o aparelho',
+  15: 'Pedir avaliação no Google',
+  30: 'Oferecer película e capa',
+  90: 'Oferecer troca por um modelo mais novo',
+};
+
 const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? '';
 
-export function mensagemPosVenda(d: { cliente: string; loja: string; dias: MarcoPosVenda; produto: string | null }): string {
+export function mensagemPosVenda(d: { cliente: string; loja: string; dias: MarcoPosVenda; produto: string | null; avaliacao?: string | null }): string {
   const oi = `Olá, ${primeiroNome(d.cliente)}! Aqui é da ${d.loja}.`;
   const coisa = d.produto ? `o ${d.produto}` : 'a sua compra';
   switch (d.dias) {
     case 7: return `${oi} Passando para saber se está tudo certo com ${coisa}. Qualquer dúvida, é só chamar.`;
-    case 15: return `${oi} Como está ${coisa}? Se precisar de película, capinha ou carregador, temos aqui.`;
-    case 30: return `${oi} Já faz um mês da sua compra. Se gostou do atendimento, indique a gente para quem precisa de celular.`;
-    case 90: return `${oi} Lembrando que fazemos revisão e limpeza do aparelho. Se precisar, é só passar na loja.`;
+    case 15: return d.avaliacao
+      ? `${oi} Esperamos que esteja gostando! Se puder, deixe sua avaliação da loja no Google: ${d.avaliacao} Ajuda muito a gente.`
+      : `${oi} Esperamos que esteja gostando! Se puder, deixe sua avaliação da loja no Google. Ajuda muito a gente.`;
+    case 30: return `${oi} Já faz um mês da sua compra. Que tal proteger ${coisa} com película e capinha? Temos várias aqui na loja.`;
+    case 90: return `${oi} Já pensou em trocar por um modelo mais novo? Seu aparelho pode entrar como parte do pagamento. Passe na loja para uma avaliação.`;
   }
+}
+
+/** Aniversariantes mostrados: de hoje até daqui a 30 dias. */
+export const JANELA_ANIVERSARIANTES = 30;
+
+const DIAS_DA_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
+
+/** "Hoje · 21/11", "Amanhã · 22/11", "Quinta · 26/11" na semana; depois só "09/12". */
+export function rotuloAniversario(iso: DataISO, hoje: DataISO): string {
+  const dias = diasAteAniversario(iso, hoje);
+  const alvo = new Date(Date.parse(`${hoje}T00:00:00Z`) + dias * 86_400_000);
+  const dm = `${String(alvo.getUTCDate()).padStart(2, '0')}/${String(alvo.getUTCMonth() + 1).padStart(2, '0')}`;
+  if (dias === 0) return `Hoje · ${dm}`;
+  if (dias === 1) return `Amanhã · ${dm}`;
+  if (dias < 7) return `${DIAS_DA_SEMANA[alvo.getUTCDay()]} · ${dm}`;
+  return dm;
 }
 
 export function mensagemAniversario(d: { cliente: string; loja: string }): string {

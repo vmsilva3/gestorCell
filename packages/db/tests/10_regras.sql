@@ -1423,4 +1423,58 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '48. clientes: indicado por outro cliente da mesma loja; pós-venda feito só inclui, uma vez por venda e marco; link de avaliação só https'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_quem uuid;
+  v_novo uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Quem indicou', true) RETURNING id INTO v_quem;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, origem, indicado_por) VALUES (empresa_atual(), 'Indicado', true, 'Indicação', v_quem) RETURNING id INTO v_novo;
+  IF (SELECT count(*) FROM pessoa WHERE indicado_por = v_quem) <> 1 THEN RAISE EXCEPTION 'indicação não gravou'; END IF;
+  PERFORM teste_esperar_erro(format($q$UPDATE pessoa SET indicado_por = id WHERE id = %L$q$, v_quem), 'pessoa_indicado_por_outro');
+  -- quem não é cliente desta loja não serve (FK composta com a empresa)
+  PERFORM teste_esperar_erro(format($q$UPDATE pessoa SET indicado_por = %L WHERE id = %L$q$, gen_random_uuid(), v_novo), 'pessoa_indicado_por_fk');
+  -- apagar quem indicou (o "apagar dados de exemplo" apaga clientes) só tira a indicação
+  IF (SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'pessoa_indicado_por_fk') NOT LIKE '%ON DELETE SET NULL (indicado_por)%'
+    THEN RAISE EXCEPTION 'apagar quem indicou deveria só limpar a indicação'; END IF;
+END $$;
+ROLLBACK;
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_prod uuid;
+  v_cx uuid;
+  v_venda uuid;
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Capinha pós-venda', 'acessorio', 5000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 1, 1000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_venda := (registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 5000, 'desconto', 0, 'total', 5000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 5000)))) ->> 'venda_id')::uuid;
+  INSERT INTO posvenda_feito (empresa_id, venda_id, marco) VALUES (empresa_atual(), v_venda, 7);
+  INSERT INTO posvenda_feito (empresa_id, venda_id, marco) VALUES (empresa_atual(), v_venda, 15);
+  PERFORM teste_esperar_erro(format($q$INSERT INTO posvenda_feito (empresa_id, venda_id, marco) VALUES (empresa_atual(), %L, 7)$q$, v_venda), 'posvenda_feito_empresa_id_venda_id_marco_key');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO posvenda_feito (empresa_id, venda_id, marco) VALUES (empresa_atual(), %L, 8)$q$, v_venda), 'posvenda_feito_marco_check');
+  PERFORM teste_esperar_erro($q$UPDATE posvenda_feito SET marco = 30$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$DELETE FROM posvenda_feito$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$INSERT INTO posvenda_feito (empresa_id, venda_id, marco, usuario_id) VALUES (empresa_atual(), gen_random_uuid(), 30, gen_random_uuid())$q$, 'permission denied');
+  -- link de avaliação: só https
+  UPDATE empresa SET avaliacao_google = 'https://g.page/r/exemplo/review';
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET avaliacao_google = 'http://g.page/r/exemplo'$q$, 'empresa_avaliacao_google_check');
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET avaliacao_google = 'javascript:alert(1)'$q$, 'empresa_avaliacao_google_check');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM posvenda_feito) THEN RAISE EXCEPTION 'pós-venda feito vazou para outra empresa'; END IF;
+  PERFORM teste_esperar_erro($q$INSERT INTO posvenda_feito (empresa_id, venda_id, marco) VALUES (empresa_atual(), gen_random_uuid(), 7)$q$, 'posvenda_feito_empresa_id_venda_id_fkey');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

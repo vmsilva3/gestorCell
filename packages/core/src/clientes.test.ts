@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aniversarioNoPeriodo, diasAteAniversario, formatarAniversario, idade, lerAniversario, mensagemAniversario, mensagemPosVenda } from './clientes.ts';
+import { aniversarioNoPeriodo, diasAteAniversario, formatarAniversario, idade, lerAniversario, marcoDoPosVenda, mensagemAniversario, mensagemPosVenda, rotuloAniversario } from './clientes.ts';
 import { ErroDominio } from './erros.ts';
 
 const hoje = '2026-11-29';
@@ -34,6 +34,33 @@ test('dias até o aniversário, período e idade', () => {
 
 test('mensagens de pós-venda e aniversário', () => {
   assert.match(mensagemPosVenda({ cliente: 'Maria Souza', loja: 'Loja X', dias: 7, produto: 'iPhone 13' }), /^Olá, Maria! Aqui é da Loja X\. .*o iPhone 13/);
-  assert.match(mensagemPosVenda({ cliente: 'Ana', loja: 'L', dias: 90, produto: null }), /revisão/);
+  assert.match(mensagemPosVenda({ cliente: 'Ana', loja: 'L', dias: 90, produto: null }), /modelo mais novo/);
+  assert.match(mensagemPosVenda({ cliente: 'Ana', loja: 'L', dias: 30, produto: 'iPhone 13' }), /proteger o iPhone 13 com película e capinha/);
+  assert.match(mensagemPosVenda({ cliente: 'Ana', loja: 'L', dias: 15, produto: null, avaliacao: 'https://g.page/r/x/review' }), /no Google: https:\/\/g\.page\/r\/x\/review /);
+  assert.doesNotMatch(mensagemPosVenda({ cliente: 'Ana', loja: 'L', dias: 15, produto: null, avaliacao: null }), /http/);
   assert.match(mensagemAniversario({ cliente: 'João Lima', loja: 'Loja X' }), /^Olá, João!.*feliz aniversário/);
+});
+
+test('pós-venda: o cliente fica na lista do marco até o próximo marco', () => {
+  assert.equal(marcoDoPosVenda(0), null);
+  assert.equal(marcoDoPosVenda(6), null);
+  assert.equal(marcoDoPosVenda(7), 7);
+  assert.equal(marcoDoPosVenda(14), 7);
+  assert.equal(marcoDoPosVenda(15), 15);
+  assert.equal(marcoDoPosVenda(29), 15);
+  assert.equal(marcoDoPosVenda(30), 30);
+  assert.equal(marcoDoPosVenda(89), 30);
+  assert.equal(marcoDoPosVenda(90), 90);
+  assert.equal(marcoDoPosVenda(119), 90);
+  assert.equal(marcoDoPosVenda(120), null);
+  assert.equal(marcoDoPosVenda(400), null);
+});
+
+test('rótulo do aniversário: hoje, amanhã, dia da semana e depois só a data', () => {
+  // 2026-11-29 é domingo
+  assert.equal(rotuloAniversario('1990-11-29', hoje), 'Hoje · 29/11');
+  assert.equal(rotuloAniversario('1904-11-30', hoje), 'Amanhã · 30/11');
+  assert.equal(rotuloAniversario('1985-12-03', hoje), 'Quinta · 03/12');
+  assert.equal(rotuloAniversario('1985-12-09', hoje), '09/12');
+  assert.equal(rotuloAniversario('1904-02-29', '2027-02-27'), 'Amanhã · 28/02');
 });

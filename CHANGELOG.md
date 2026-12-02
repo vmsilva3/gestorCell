@@ -7,6 +7,17 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Clientes como no protótipo: tabela com origem, compras, total gasto,
+  situação do crediário e garantias ativas, e o resumo do cliente ao lado
+  (cliente desde, compras, quem indicou, último aparelho, OS e aparelhos com
+  IMEI). Pós-venda por janela (7, 15, 30 e 90 dias) com contagem, sugestão e
+  "Marcar como feito": o cliente fica na lista até alguém marcar ou chegar o
+  próximo marco, e o sistema grava quem marcou e quando. Mensagens novas (15
+  dias pede avaliação no Google, com o link em Configurações, Pós-venda; 30
+  dias película e capa; 90 dias troca por um modelo mais novo). Campo
+  "Indicado por" no cadastro (WhatsApp ou nome de outro cliente). Aniversariantes
+  dos próximos 30 dias com "Hoje", "Amanhã" e o dia da semana. Migração 0044.
+
 - Plano até o beta: terminar as telas e funções do protótipo (A1 a A13 no
   roadmap), depois o código do beta (termos, aceite, suporte, exportar
   dados). Checklist do lançamento em `docs/beta.md`.
