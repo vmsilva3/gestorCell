@@ -27,3 +27,9 @@ test('limite de reembolso: o que entrou em dinheiro, Pix ou cartão menos o já 
   assert.equal(limiteDeReembolso(50000, 20000), 30000);
   assert.equal(limiteDeReembolso(10000, 20000), 0);
 });
+
+test('entrega de OS: devolve o valor pago, mas a peça não volta ao estoque (custo zero)', () => {
+  const peca = { total: 6000, quantidade: 1, custoUnitario: 2500, devolvidaQtd: 0, devolvidoValor: 0 };
+  assert.deepEqual(valorDaDevolucao(peca, 1, false), { valor: 6000, custo: 0 });
+  assert.deepEqual(valorDaDevolucao(peca, 1), { valor: 6000, custo: 2500 });
+});

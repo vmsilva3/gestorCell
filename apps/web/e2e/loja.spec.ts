@@ -803,6 +803,30 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText(/Venda VD \d{6}/).first()).toBeVisible();
   });
 
+  await test.step('devolver valor da entrega da OS: sem cancelar a venda, reembolso no caixa e nota na OS', async () => {
+    await page.goto('/assistencia?status=entregue');
+    await page.getByRole('link', { name: 'OS 000001' }).first().click();
+    await pronta(page);
+    const urlOs = page.url();
+    await page.getByRole('region', { name: 'Entrega', exact: true }).getByRole('link', { name: /VD \d{6}/ }).click();
+    await pronta(page);
+    await expect(page.getByText('Cancelar esta venda')).toHaveCount(0);
+    const devolver = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Devolver valor ao cliente' }) });
+    await devolver.locator('summary').click();
+    await devolver.getByLabel(/Troca de tela/).check();
+    await devolver.getByLabel('Reembolso em').selectOption('pix');
+    await devolver.getByLabel('Motivo da devolução').fill('Serviço não resolveu');
+    await expect(devolver.getByText(/^Devolver R\$ [\d.,]+ ao cliente\.$/)).toBeVisible();
+    await devolver.getByLabel(/a peça usada no reparo não volta ao estoque/).check();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/os-devolver-valor.png`, fullPage: true });
+    await devolver.getByRole('button', { name: 'Devolver valor' }).click();
+    await expect(page.getByText(/^Valor devolvido: R\$ [\d.,]+ saiu do caixa\./)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Devoluções' }).getByText(/Troca de tela/)).toBeVisible();
+    await page.goto(urlOs);
+    await expect(page.getByRole('region', { name: 'Histórico' }).getByText(/Valor devolvido ao cliente: R\$ [\d.,]+ em Pix · Serviço não resolveu/)).toBeVisible();
+  });
+
   await test.step('cancelar OS: só o dono, com motivo; sai das abertas e fica no histórico', async () => {
     await page.goto('/assistencia/nova');
     await pronta(page);

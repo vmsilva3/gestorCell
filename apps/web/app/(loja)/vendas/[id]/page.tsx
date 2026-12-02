@@ -106,7 +106,13 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
       </header>
       {nova ? <p className="aviso-ok" role="status">Venda {numero} finalizada. O aparelho saiu do estoque e o pagamento entrou no caixa.</p> : null}
       {cancelada ? <p className="aviso-ok" role="status">Venda {numero} cancelada. Itens de volta ao estoque e estorno lançado no caixa.</p> : null}
-      {devolvida ? <p className="aviso-ok" role="status">Devolução registrada: {formatarReais(Number(devolvida) || 0)} de reembolso no caixa e os itens de volta ao estoque.</p> : null}
+      {devolvida ? (
+        <p className="aviso-ok" role="status">
+          {v.daOs
+            ? `Valor devolvido: ${formatarReais(Number(devolvida) || 0)} saiu do caixa. A OS ganhou a anotação no histórico.`
+            : `Devolução registrada: ${formatarReais(Number(devolvida) || 0)} de reembolso no caixa e os itens de volta ao estoque.`}
+        </p>
+      ) : null}
       {v.cancelamento ? (
         <p className="aviso-erro" role="status">Cancelada em {v.cancelamento.quando}{v.cancelamento.quem ? ` por ${v.cancelamento.quem}` : ''}. Motivo: {v.cancelamento.motivo}</p>
       ) : null}
@@ -130,14 +136,15 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
           </ul>
         </section>
       ) : null}
-      {v.status === 'concluida' && !v.daOs && pode(s.permissoes, 'venda.cancelar') && v.itens.some((i) => i.quantidade > i.devolvidaQtd) ? (
+      {v.status === 'concluida' && pode(s.permissoes, 'venda.cancelar') && v.itens.some((i) => i.quantidade > i.devolvidaQtd) ? (
         <details className="painel">
-          <summary>Devolver itens</summary>
-          <DevolverItens vendaId={v.id} reembolsavel={v.reembolsavel}
+          <summary>{v.daOs ? 'Devolver valor ao cliente' : 'Devolver itens'}</summary>
+          {v.daOs ? <p className="ajuda">Para quando o serviço não resolveu ou houve cobrança errada. Refazer o reparo é pelo retorno em garantia, na Assistência.</p> : null}
+          <DevolverItens vendaId={v.id} reembolsavel={v.reembolsavel} daOs={v.daOs}
             itens={v.itens.map((i) => ({ id: i.id, descricao: i.descricao, quantidade: i.quantidade, total: i.total, aparelho: Boolean(i.itemId), devolvidaQtd: i.devolvidaQtd, devolvidoValor: i.devolvidoValor }))} />
         </details>
       ) : null}
-      {v.status === 'concluida' && v.devolucoes.length === 0 && pode(s.permissoes, 'venda.cancelar') ? (
+      {v.status === 'concluida' && !v.daOs && v.devolucoes.length === 0 && pode(s.permissoes, 'venda.cancelar') ? (
         <details className="painel">
           <summary>Cancelar esta venda</summary>
           <CancelarVenda id={v.id} temTroca={v.trocas.length > 0} />
