@@ -17,6 +17,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Maquininha: depois de um erro ao salvar (uma taxa digitada errado, por
+  exemplo), "Parcela até" voltava sozinho para 1x, com as caixas das
+  parcelas ainda na tela. Ao corrigir e salvar, só a taxa à vista era
+  gravada. Agora a escolha se mantém, e o servidor recusa salvar quando há
+  taxa preenchida além de "Parcela até". Maquininha que já ficou só com a
+  taxa à vista: abra "Editar taxas e prazos", escolha as parcelas e preencha
+  de novo.
+
 - Relatórios: os cartões que abriam a mesma tela viraram um só ("Vendas por
   período", com o lucro, e "Estoque e aparelhos parados").
 - Exportar para o contador: a planilha passa a trazer as contas que já
