@@ -435,6 +435,9 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 .ver-senha { display: inline-flex; gap: 8px; align-items: center; }
 .situacao-os-pronto { background: #e6f4ec; color: #14532d; }
 .situacao-os-sem_conserto { background: #fbeae6; color: var(--alerta); }
+.situacao-os-cancelada { background: #eceff1; color: #3a4248; }
+.cancelar-os { align-self: flex-start; max-width: 40rem; }
+.cancelar-os > summary { cursor: pointer; color: var(--alerta); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 
 /* Quadro da assistência */
 .alternar-visao { margin: 0 0 8px; }

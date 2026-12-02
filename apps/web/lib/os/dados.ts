@@ -1,6 +1,6 @@
 // OS, na transação do comEmpresa. A senha chega aqui já cifrada.
 import { randomBytes } from 'node:crypto';
-import { ErroDominio, type ChecklistOs, type StatusOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
+import { ErroDominio, lerMotivoCancelamento, type ChecklistOs, type StatusOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
 import type { EntregaPublica, Transacao } from '../db/acesso.ts';
 import { lojaPrincipal } from '../produtos/dados.ts';
 import type { NovaOs } from './regras.ts';
@@ -71,7 +71,7 @@ export async function listarOs(tx: Transacao, status: StatusOs | 'abertas' | 'to
            to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando, to_char(o.previsao, 'DD/MM') as previsao, u.nome as tecnico
       from os o join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
       left join usuario u on u.empresa_id = o.empresa_id and u.id = o.tecnico_id
-     where ${status} = 'todas' or (${status} = 'abertas' and o.status not in ('entregue', 'sem_conserto')) or o.status = ${status}
+     where ${status} = 'todas' or (${status} = 'abertas' and o.status not in ('entregue', 'sem_conserto', 'cancelada')) or o.status = ${status}
      order by o.criado_em desc limit 200`;
   return [...linhas];
 }
@@ -148,6 +148,12 @@ export async function mudarStatusOs(tx: Transacao, id: string, para: StatusOs, n
   await tx`select mudar_status_os(${id}, ${para}, ${nota.replace(/\s+/g, ' ').trim().slice(0, 1000) || null})`;
 }
 
+/** Cancela a OS com o motivo (histórico e auditoria pela função do banco). */
+export async function cancelarOs(tx: Transacao, id: string, motivo: string): Promise<void> {
+  if (!UUID.test(id)) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
+  await tx`select cancelar_os(${id}, ${lerMotivoCancelamento(motivo)})`;
+}
+
 /** Anotação interna: só a equipe vê; fica no histórico (não se apaga). */
 export async function anotarOs(tx: Transacao, id: string, nota: string, q: Quem): Promise<void> {
   const texto = nota.replace(/\r\n/g, '\n').trim().slice(0, 1000);
@@ -170,6 +176,7 @@ export async function atualizarOs(tx: Transacao, id: string, d: { tecnicoId: str
       from os o left join usuario u on u.empresa_id = o.empresa_id and u.id = o.tecnico_id where o.id = ${id} for update of o`;
   if (!antes) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
   if (antes.status === 'entregue') throw new ErroDominio('OS_ENTREGUE', 'OS entregue não muda mais.');
+  if (antes.status === 'cancelada') throw new ErroDominio('OS_CANCELADA', 'OS cancelada não muda mais.');
   const [depois] = await tx<{ tecnico: string | null; previsao: string | null }[]>`
     update os set tecnico_id = ${d.tecnicoId}, previsao = ${d.previsao} where id = ${id}
     returning (select nome from usuario where id = ${d.tecnicoId}) as tecnico, to_char(previsao, 'DD/MM/YYYY') as previsao`;

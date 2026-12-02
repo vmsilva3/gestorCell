@@ -37,7 +37,7 @@ export default async function Acompanhar({ params }: { params: Promise<{ token: 
             : os.orcamento.recusado_em ? <p className="aviso" role="status">Recusado em {os.orcamento.recusado_em}. A loja vai entrar em contato.</p>
             : os.status === 'aguardando_aprovacao' ? <DecidirOrcamento token={token} total={os.orcamento.total ?? 0} /> : null}
           {os.sinal ? <p className="sinal-cliente">Sinal recebido pela loja: <strong>{formatarReais(os.sinal.valor)}</strong> em {os.sinal.quando}.</p>
-            : os.pix && os.status !== 'entregue' && os.status !== 'sem_conserto' && !os.orcamento.recusado_em && (os.orcamento.total ?? 0) > 0 ? (() => {
+            : os.pix && os.status !== 'entregue' && os.status !== 'sem_conserto' && os.status !== 'cancelada' && !os.orcamento.recusado_em && (os.orcamento.total ?? 0) > 0 ? (() => {
               const valor = valorDoSinal(os.orcamento.total ?? 0, os.pix.sinal_bps);
               if (valor <= 0) return null;
               return (

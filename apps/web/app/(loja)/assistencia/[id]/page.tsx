@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CHECKLIST_ENTRADA_OS, formatarReais, formatarWhatsapp, pode, ROTULO_STATUS_OS, valorDoSinal } from '@gestorcell/core';
+import { bloqueioDoCancelamento, CHECKLIST_ENTRADA_OS, formatarReais, formatarWhatsapp, osEncerrada, pode, ROTULO_STATUS_OS, valorDoSinal } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerOs, tecnicosDaLoja } from '@/lib/os/dados.ts';
@@ -22,13 +22,14 @@ import { qrCodeSvg } from '@/lib/os/qr.ts';
 import { MoverOs } from '../MoverOs.tsx';
 import { Anotar, TecnicoPrevisao } from './AcoesEquipe.tsx';
 import { BotoesOs, VerSenha } from './AcoesOs.tsx';
+import { CancelarOs } from './CancelarOs.tsx';
 
 export const metadata: Metadata = { title: 'OS · GestorCell' };
 const ESTADO: Record<string, string> = { ok: 'Ok', problema: 'Problema', nao_testado: 'Não testado' };
 
-export default async function FichaOs({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string }> }) {
+export default async function FichaOs({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string }> }) {
   const s = await exigirPermissaoTela('os.ver');
-  const [{ id }, { nova }] = await Promise.all([params, searchParams]);
+  const [{ id }, { nova, cancelada }] = await Promise.all([params, searchParams]);
   const podeMexer = pode(s.permissoes, 'os.criar');
   const [os, tecnicos, orcamento, servicos, entrega, guardadas] = await comEmpresa(contexto(s), async (tx) => [
     await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : [], await lerOrcamento(tx, id), podeMexer ? await listarServicos(tx, true) : [],
@@ -40,7 +41,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
   const fotos = await assinarFotos(armazemSupabase, guardadas);
   const h = await headers();
   const linkFotos = `${origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'))}/assistencia/${os.id}/fotos`;
-  const podeFotografar = podeMexer && os.status !== 'entregue';
+  const podeFotografar = podeMexer && !osEncerrada(os.status);
   const numero = `OS ${String(os.numero).padStart(6, '0')}`;
   return (
     <div className="pagina">
@@ -53,6 +54,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
         </p>
       </header>
       {nova ? <p className="aviso-ok" role="status">{numero} aberta. Imprima ou mande o comprovante de entrada ao cliente.</p> : null}
+      {cancelada && os.status === 'cancelada' ? <p className="aviso-ok" role="status">{numero} cancelada. O motivo ficou no histórico.</p> : null}
       <section className="painel" aria-labelledby="t-comprovante">
         <h2 id="t-comprovante">Comprovante de entrada</h2>
         <BotoesOs id={os.id} temWhatsapp={Boolean(os.cliente.whatsapp)} />
@@ -66,7 +68,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
             sinal={os.status === 'pronto' ? entrega.sinal?.valor ?? 0 : 0} />
         </section>
       ) : null}
-      {entrega && os.status !== 'entregue' && (entrega.sinal || (os.status !== 'sem_conserto' && (orcamento.situacao === 'enviado' || orcamento.situacao === 'aprovado'))) ? (
+      {entrega && !osEncerrada(os.status) && (entrega.sinal || (os.status !== 'sem_conserto' && (orcamento.situacao === 'enviado' || orcamento.situacao === 'aprovado'))) ? (
         <section className="painel" aria-labelledby="t-sinal-os">
           <h2 id="t-sinal-os">Sinal</h2>
           <Sinal osId={os.id} sinal={entrega.sinal} sugerido={valorDoSinal(orcamento.totalEnviado ?? 0, entrega.sinalBps)} />
@@ -87,7 +89,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
         <h2 id="t-orcamento-os">Orçamento</h2>
         <Orcamento osId={os.id} status={os.status} podeMexer={podeMexer} orcamento={orcamento} servicos={servicos} />
       </section>
-      {podeMexer && os.status !== 'entregue' ? (
+      {podeMexer && !osEncerrada(os.status) ? (
         <section className="painel" aria-labelledby="t-andamento-os">
           <h2 id="t-andamento-os">Andamento</h2>
           <div className="colunas">
@@ -149,6 +151,9 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
           </section>
         ) : null}
       </div>
+      {pode(s.permissoes, 'os.cancelar') && !osEncerrada(os.status) ? (
+        <CancelarOs id={os.id} numero={numero} bloqueio={bloqueioDoCancelamento(os.status, Boolean(entrega?.sinal))} />
+      ) : null}
     </div>
   );
 }

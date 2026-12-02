@@ -6,7 +6,7 @@ import { ErroDominio, lerChecklistOs } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { criarClienteRapido } from '../vendas/dados.ts';
-import { abrirOs, aparelhoPorCodigo, listarOs, lerOs, senhaCifradaDaOs, tecnicosDaLoja, tokenDaOs } from './dados.ts';
+import { abrirOs, aparelhoPorCodigo, atualizarOs, cancelarOs, listarOs, lerOs, senhaCifradaDaOs, tecnicosDaLoja, tokenDaOs } from './dados.ts';
 import type { NovaOs } from './regras.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -87,4 +87,22 @@ test('quadro: move pelas transições com nota, anota, troca técnico e previsã
   await assert.rejects(acesso.comEmpresa(outra, (tx) => mudarStatusOs(tx, a.id, 'pronto', '')),
     (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_NAO_ENCONTRADA');
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => anotarOs(tx, a.id, '  ', q())), (e: unknown) => e instanceof ErroDominio && e.codigo === 'NOTA_VAZIA');
+});
+
+test('cancelar OS: motivo obrigatório, sai das abertas, fica no histórico e não muda mais; outra loja não cancela', async () => {
+  const a = await acesso.comEmpresa(ctx, (tx) => abrirOs(tx, nova({ imei: null, aparelho: 'Galaxy A54' }), null, q()));
+  const abertasAntes = (await acesso.comEmpresa(ctx, (tx) => listarOs(tx, 'abertas'))).length;
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => cancelarOs(tx, a.id, '   ')),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'MOTIVO_OBRIGATORIO');
+  await assert.rejects(acesso.comEmpresa(outra, (tx) => cancelarOs(tx, a.id, 'engano')),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_NAO_ENCONTRADA');
+  await acesso.comEmpresa(ctx, (tx) => cancelarOs(tx, a.id, ' Aberta  em duplicidade '));
+  const os = await acesso.comEmpresa(ctx, (tx) => lerOs(tx, a.id));
+  assert.equal(os!.status, 'cancelada');
+  assert.deepEqual([os!.historico.at(-1)!.para, os!.historico.at(-1)!.nota], ['cancelada', 'Cancelada · Aberta em duplicidade']);
+  assert.equal((await acesso.comEmpresa(ctx, (tx) => listarOs(tx, 'abertas'))).length, abertasAntes - 1);
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => atualizarOs(tx, a.id, { tecnicoId: null, previsao: '2030-01-01' }, q())),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_CANCELADA');
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => cancelarOs(tx, a.id, 'de novo')),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_CANCELADA');
 });

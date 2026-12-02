@@ -1328,4 +1328,44 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '46. cancelar OS: só pela função, com motivo, sem sinal guardado e antes de entregar; cancelada não muda mais'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cli uuid;
+  v_os uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente cancela', true) RETURNING id INTO v_cli;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'iPhone 13')
+  RETURNING id INTO v_os;
+  -- a aplicação não marca cancelada sozinha
+  PERFORM teste_esperar_erro(format($q$UPDATE os SET status = 'cancelada' WHERE id = %L$q$, v_os), 'OS_CANCELAR_PELA_FICHA');
+  PERFORM teste_esperar_erro(format($q$SELECT mudar_status_os(%L, 'cancelada', 'x')$q$, v_os), 'OS_CANCELAR_PELA_FICHA');
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_os(%L, '   ')$q$, v_os), 'MOTIVO_OBRIGATORIO');
+  -- com sinal guardado, pede para devolver antes
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
+  VALUES (empresa_atual(), v_os, 'servico', 'Troca de tela', 1, 50000);
+  PERFORM enviar_orcamento(v_os, 50000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja);
+  PERFORM registrar_sinal_os(v_os, 10000, 'pix');
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_os(%L, 'Cliente desistiu')$q$, v_os), 'OS_COM_SINAL');
+  PERFORM devolver_sinal_os(v_os, 'Cliente desistiu');
+  PERFORM cancelar_os(v_os, '  Aberta em duplicidade  ');
+  IF (SELECT status FROM os WHERE id = v_os) <> 'cancelada' THEN RAISE EXCEPTION 'OS não foi cancelada'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM os_historico WHERE os_id = v_os AND status_de = 'aguardando_aprovacao' AND status_para = 'cancelada'
+                 AND nota = 'Cancelada · Aberta em duplicidade') THEN RAISE EXCEPTION 'cancelamento fora do histórico'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE entidade = 'os' AND entidade_id = v_os::text AND acao = 'cancelar'
+                 AND dados ->> 'motivo' = 'Aberta em duplicidade') THEN RAISE EXCEPTION 'cancelamento fora da auditoria'; END IF;
+  -- cancelada não muda mais
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_os(%L, 'de novo')$q$, v_os), 'OS_CANCELADA');
+  PERFORM teste_esperar_erro(format($q$SELECT mudar_status_os(%L, 'orcamento', null)$q$, v_os), 'OS_CANCELADA');
+  PERFORM teste_esperar_erro(format($q$SELECT registrar_sinal_os(%L, 10000, 'pix')$q$, v_os), 'OS_CANCELADA');
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_orcamento(%L, 'aprovado', 50000, null)$q$, v_os), 'ORCAMENTO_SEM_ENVIO');
+  PERFORM teste_esperar_erro(format($q$SELECT entregar_os(%L, null, null, 0)$q$, v_os), 'OS_NAO_PRONTA');
+  INSERT INTO os_historico (empresa_id, os_id, nota) VALUES (empresa_atual(), v_os, 'Cliente avisado'); -- anotar continua valendo
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

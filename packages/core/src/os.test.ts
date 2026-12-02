@@ -36,4 +36,21 @@ test('transições da OS: iguais às da migração 0024; entregue não sai do qu
   assert.deepEqual([...doBanco].sort(), [...doCodigo].sort());
   assert.equal(STATUS_OS.some((s) => podeMudarOs(s, 'entregue')), false);
   assert.deepEqual(TRANSICOES_OS.entregue, []);
+  // cancelada só pela função do banco, e não sai de lá
+  assert.equal(STATUS_OS.some((s) => podeMudarOs(s, 'cancelada')), false);
+  assert.deepEqual(TRANSICOES_OS.cancelada, []);
+});
+
+test('cancelar OS: antes de entregar, sem sinal guardado, com motivo', async () => {
+  const { bloqueioDoCancelamento, lerMotivoCancelamento, osEncerrada } = await import('./os.ts');
+  assert.equal(bloqueioDoCancelamento('orcamento', false), null);
+  assert.equal(bloqueioDoCancelamento('pronto', false), null);
+  assert.equal(bloqueioDoCancelamento('sem_conserto', false), null);
+  assert.match(bloqueioDoCancelamento('em_reparo', true)!, /Devolva o sinal/);
+  assert.match(bloqueioDoCancelamento('entregue', false)!, /garantia/);
+  assert.match(bloqueioDoCancelamento('cancelada', false)!, /já foi cancelada/);
+  assert.equal(lerMotivoCancelamento('  Aberta   em duplicidade '), 'Aberta em duplicidade');
+  assert.throws(() => lerMotivoCancelamento('   '), (e: unknown) => e instanceof Error && /Diga por que/.test(e.message));
+  assert.throws(() => lerMotivoCancelamento('x'.repeat(301)));
+  assert.deepEqual([osEncerrada('entregue'), osEncerrada('cancelada'), osEncerrada('pronto')], [true, true, false]);
 });

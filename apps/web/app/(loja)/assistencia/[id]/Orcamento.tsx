@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
-import { formatarReais, ROTULO_SITUACAO_ORCAMENTO, type StatusOs } from '@gestorcell/core';
+import { formatarReais, osEncerrada, ROTULO_SITUACAO_ORCAMENTO, type StatusOs } from '@gestorcell/core';
 import { Formulario } from '@/components/Formulario.tsx';
 import {
   buscarPecasAcao, decidirOrcamentoAcao, enviarOrcamentoAcao, incluirItemAcao, removerItemAcao, type EstadoOrcamento,
@@ -54,7 +54,7 @@ export function Orcamento({ osId, status, podeMexer, orcamento, servicos }: {
         <Enviar osId={osId} reenviar={aguardando} rotulo={aguardando ? 'Mandar o link ao cliente' : orcamento.situacao === 'recusado' ? 'Enviar de novo para o cliente' : 'Enviar para o cliente aprovar'} />
       ) : null}
       {aguardando ? <Resposta osId={osId} /> : null}
-      {podeMexer && !editavel && status !== 'aguardando_aprovacao' && status !== 'entregue' && orcamento.situacao !== 'aprovado' ? (
+      {podeMexer && !editavel && status !== 'aguardando_aprovacao' && !osEncerrada(status) && orcamento.situacao !== 'aprovado' ? (
         <p className="ajuda">Para mexer no orçamento, mude a situação para Orçamento.</p>
       ) : null}
     </>

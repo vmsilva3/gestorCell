@@ -26,7 +26,7 @@ export interface OsPublica {
   loja: { nome: string; cnpj: string | null; endereco: string | null; whatsapp: string | null; dias_retirada: number };
   numero: number;
   tipo: 'nova' | 'garantia';
-  status: 'orcamento' | 'aguardando_aprovacao' | 'aguardando_peca' | 'em_reparo' | 'pronto' | 'entregue' | 'sem_conserto';
+  status: 'orcamento' | 'aguardando_aprovacao' | 'aguardando_peca' | 'em_reparo' | 'pronto' | 'entregue' | 'sem_conserto' | 'cancelada';
   quando: string;
   cliente: string;
   aparelho: string;
