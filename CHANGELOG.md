@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Plano até o beta: terminar as telas e funções do protótipo (A1 a A13 no
+  roadmap), depois o código do beta (termos, aceite, suporte, exportar
+  dados). Checklist do lançamento em `docs/beta.md`.
+
 - Devolver valor na venda que é a entrega de uma OS (serviço que não
   resolveu ou cobrança errada, como prevê o CDC art. 20): na venda, "Devolver
   valor ao cliente" escolhe o serviço e/ou a peça, e o reembolso sai do caixa

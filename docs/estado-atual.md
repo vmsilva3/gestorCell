@@ -127,7 +127,14 @@ Vendedor Teste (`vitorsilva.m33+vendedor@gmail.com`). Entradas EN 000001
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
 
-## Próximo passo: etapa 5 (fiscal, cotação e lançamento)
+## Próximo passo: terminar as telas, depois o beta
+
+Plano combinado com o dono do produto (dez/2026): terminar 100% das telas e
+funções do protótipo (A1 a A13 em `docs/roadmap.md`, começando por
+**A1 · Clientes**), depois o código do beta (B1 a B5) e então abrir o beta.
+Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
+
+## Etapa 5 (fiscal, cotação e lançamento)
 
 Ver `docs/roadmap.md`: NFC-e/NF-e via API fiscal, Robô de Listas (cotação),
 assinatura e cobrança do plano, beta com lojas reais. Divida em partes, uma
