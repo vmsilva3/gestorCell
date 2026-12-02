@@ -510,6 +510,55 @@ fieldset.campo > legend + * { margin-top: 0; }
 .cartao-link:hover { outline: 1px solid var(--linha); }
 .cliente-crediario { border-top: 1px solid var(--linha); padding-top: 12px; margin-top: 12px; }
 .cliente-crediario .cabeca-linha { flex-wrap: wrap; gap: 8px; }
+/* Financeiro (protótipo: Financeiro) */
+.pagina-financeiro .acoes-cabecalho { gap: 10px; }
+.pagina-financeiro .acoes-cabecalho > a { margin-top: 0; display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; box-sizing: border-box; }
+.pagina-financeiro .acoes-cabecalho > a.botao-neutro { border-color: #d1d5db; }
+.cartoes-financeiro { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.cartoes-financeiro .cartao-numero { border: 1px solid #dde3e1; padding: 16px; }
+.cartoes-financeiro .cartao-numero strong { font-size: 22px; font-weight: 700; }
+.valor-entrada { color: #15803d; }
+.valor-saida { color: #b91c1c; }
+.painel-contas { border: 1px solid #dde3e1; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.painel-contas > .barra-filtros { margin-bottom: 0; }
+.abas-contas { display: flex; flex-wrap: wrap; gap: 8px; }
+.abas-contas .pilula { min-height: 40px; padding: 0 14px; font-size: 13px; border-color: #d1d5db; color: #3a4248; }
+.abas-contas .pilula[aria-current='page'] { border-color: var(--verde); background: #e3f1ec; color: #0b5a45; }
+.filtro-conta { min-height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #4b5563; text-decoration: none; }
+.filtro-conta:hover { background: var(--vidro); }
+.filtros-rolaveis .filtro-conta { white-space: nowrap; }
+.filtro-conta[aria-current='page'] { background: var(--vidro); color: var(--grafite); font-weight: 600; }
+.tabela-contas { font-size: 13px; min-width: 760px; }
+.tabela-contas th { font-weight: 500; color: #4b5563; }
+.tabela-contas td { border-top-color: #f3f4f6; }
+.tabela-contas tr[aria-current='true'] td { background: #f4f7f6; }
+.tabela-contas .situacao { font-size: 12px; background: #f3f4f6; color: #3a4248; }
+.tabela-contas .situacao-conta-vencido { background: #fef2f2; color: #b91c1c; }
+.tabela-contas .situacao-conta-vence_hoje { background: #fff7ed; color: #9a3412; }
+.tabela-contas .situacao-conta-pago { background: #f0fdf4; color: #166534; }
+.falta-conta { display: block; font-size: 12px; font-weight: 400; color: var(--discreto); }
+.botao-linha { display: inline-flex; align-items: center; min-height: 32px; padding: 7px 12px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: var(--grafite); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.botao-linha:hover { background: var(--vidro); }
+.baixar-conta { border-top: 1px solid var(--linha); padding-top: 14px; }
+.baixar-conta h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.baixar-conta .linha-acao .botao-principal { margin-top: 0; }
+.nota-aba { margin: 0; font-size: 14px; }
+@media (max-width: 899px) {
+  .pagina-financeiro .acoes-cabecalho > a { flex: 1 1 calc(50% - 5px); justify-content: center; min-height: 44px; }
+  .cartoes-financeiro { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cartoes-financeiro .cartao-numero { padding: 12px; }
+  .cartoes-financeiro .cartao-numero strong { font-size: 18px; }
+  .painel-contas { padding: 16px; }
+  .abas-contas .pilula { min-height: 44px; }
+  .filtro-conta { min-height: 44px; }
+  .tabela-contas { min-width: 0; font-size: 14px; }
+  .tabela-contas td[data-rotulo='Descrição'] { font-size: 15px; }
+  .tabela-contas td[data-rotulo='Descrição']::before { content: none; }
+  .tabela-contas td.celula-acao::before { content: none; }
+  .tabela-contas td.celula-acao:not(:has(a)) { display: none; }
+  .tabela-contas .botao-linha { flex: 1; justify-content: center; min-height: 44px; font-size: 14px; }
+  .falta-conta { display: inline; margin-left: 6px; }
+}
 /* Crediário (protótipo: Crediário) */
 .pagina-crediario .cabecalho-pagina p { font-size: 15px; max-width: 68ch; }
 .pagina-crediario a.botao-principal, .pagina-crediario a.botao-neutro { margin-top: 0; display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 10px; font-size: 15px; text-decoration: none; box-sizing: border-box; }

@@ -1,0 +1,73 @@
+// Integração: Financeiro (abas, cartões e planilha do contador) como o papel da aplicação.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { hojeNoFuso } from '@gestorcell/core';
+import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
+import { criarCliente } from '../db/conexao.ts';
+import { listarContasFinanceiras } from './contas.ts';
+import { baixarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
+
+const sql = criarCliente(undefined, { max: 2 });
+const acesso = criarAcesso(sql);
+let ctx: ContextoBanco;
+let outra: ContextoBanco;
+let pecas: string;
+const hoje = hojeNoFuso();
+const inicioMes = `${hoje.slice(0, 8)}01`;
+
+async function empresa(nome: string) {
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  return { empresaId: c.empresaId, usuarioId: c.usuarioId };
+}
+
+before(async () => {
+  ctx = await empresa('Financeiro (teste web)');
+  outra = await empresa('Financeiro outra (teste web)');
+  await acesso.comEmpresa(ctx, async (tx) => {
+    const [cli] = await tx<{ id: string }[]>`insert into pessoa (empresa_id, nome, whatsapp, eh_cliente) values (${ctx.empresaId}, 'Lucas Martins', '21987650105', true) returning id`;
+    const [f] = await tx<{ id: string }[]>`insert into pessoa (empresa_id, nome, tipo_pessoa, documento, eh_fornecedor) values (${ctx.empresaId}, 'Distribuidora X', 'PJ', '11222333000181', true) returning id`;
+    const [a] = await tx<{ id: string }[]>`
+      insert into lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, categoria, natureza)
+      values (${ctx.empresaId}, 'pagar', 'Peças', ${f!.id}, 136000, ${hoje}::date, 'manual', 'Peças para OS', 'variavel') returning id`;
+    pecas = a!.id;
+    await tx`insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, origem) values
+               (${ctx.empresaId}, 'pagar', 'Aluguel de daqui a 2 meses', 480000, ${hoje}::date + 60, 'manual'),
+               (${ctx.empresaId}, 'receber', 'Repasse da maquininha', 1482000, ${hoje}::date + 1, 'manual')`;
+    await tx`insert into lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario, parcela, parcelas)
+             values (${ctx.empresaId}, 'receber', 'Crediário', ${cli!.id}, 48000, ${hoje}::date - 5, 'migracao', true, 2, 5)`;
+  });
+});
+after(async () => { await sql.end(); });
+
+test('abas: a receber sem o crediário; crediário com o WhatsApp do cliente', async () => {
+  await acesso.comEmpresa(ctx, async (tx) => {
+    assert.deepEqual((await listarContas(tx, 'receber', 'abertas', hoje, '')).map((c) => c.descricao), ['Repasse da maquininha']);
+    const cred = await listarContas(tx, 'crediario', 'abertas', hoje, '');
+    assert.deepEqual(cred.map((c) => [c.pessoa, c.whatsapp, c.parcela, c.parcelas]), [['Lucas Martins', '21987650105', 2, 5]]);
+    assert.equal((await listarContas(tx, 'pagar', 'abertas', hoje, 'distribuidora')).length, 1);
+  });
+});
+
+test('cartões: a receber e a pagar até 30 dias (o vencido entra), taxas do mês', async () => {
+  await acesso.comEmpresa(ctx, async (tx) => {
+    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 1482000 + 48000, aPagar: 136000, taxasMes: 0 });
+  });
+});
+
+test('planilha do contador: a baixa do período, com CNPJ de empresa', async () => {
+  await acesso.comEmpresa(ctx, async (tx) => {
+    const conta = (await listarContasFinanceiras(tx, true))[0]!.id;
+    await baixarConta(tx, pecas, 36000, hoje, '', conta);
+    const m = await movimentosDoPeriodo(tx, inicioMes, hoje);
+    assert.equal(m.length, 1);
+    assert.deepEqual({ ...m[0] }, {
+      data: hoje.split('-').reverse().join('/'), tipo: 'pagar', descricao: 'Peças', categoria: 'Peças para OS', natureza: 'variavel',
+      pessoa: 'Distribuidora X', documento: '11222333000181', vencimento: hoje.split('-').reverse().join('/'), valor: 36000,
+    });
+  });
+  await acesso.comEmpresa(outra, async (tx) => {
+    assert.deepEqual(await movimentosDoPeriodo(tx, inicioMes, hoje), []);
+    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 0, aPagar: 0, taxasMes: 0 });
+  });
+});

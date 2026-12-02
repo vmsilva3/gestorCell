@@ -98,7 +98,7 @@ com autorização do dono do produto. Nesta ordem, uma parte por PR:
 - [x] **Início** (painel do dia, pendências, mês até agora)
 - [x] **Menu do computador** (ordem, visual e aviso do caixa)
 - [x] **Busca geral** (Ctrl K e no Início)
-- [ ] **Crediário e Financeiro** (Crediário feito; Financeiro em seguida)
+- [x] **Crediário e Financeiro**
 - [ ] **Vender**
 - [ ] **Clientes, Estoque, Assistência e Relatórios**
 - [ ] **Demais telas**

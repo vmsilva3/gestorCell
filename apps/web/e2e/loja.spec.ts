@@ -790,8 +790,11 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/financeiro');
     await pronta(page);
     await expect(page.getByRole('heading', { name: 'Financeiro' })).toBeVisible();
+    await expect(page.getByText('Saldo em caixa e bancos')).toBeVisible();
+    await expect(page.getByText('Taxas de cartão no mês')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Exportar para o contador' })).toHaveAttribute('href', '/financeiro/contador');
     await semRolagemLateral(page);
-    await page.getByRole('link', { name: 'Nova conta a pagar' }).click();
+    await page.getByRole('link', { name: 'Novo lançamento' }).click();
     await pronta(page);
     await page.getByLabel('Descrição').fill('Aluguel da loja');
     await page.getByLabel('Valor (R$)').fill('1.500,00');
@@ -802,19 +805,25 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Lançar conta' }).click();
     await expect(page.getByText('Conta lançada.')).toBeVisible();
-    await expect(page.locator('.conta-dados').getByText('Aluguel da loja (1/12)', { exact: true })).toBeVisible();
-    await page.getByText('Pagar Aluguel da loja (1/12)').click();
-    const valorPago = page.getByLabel('Valor pago (R$)').first();
+    await expect(page.getByRole('cell', { name: 'Aluguel da loja (1/12)', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Pagar Aluguel da loja (1/12)' }).click();
+    const valorPago = page.getByLabel('Valor pago (R$)');
     await expect(valorPago).toHaveValue('1500,00');
     await valorPago.fill('500');
-    await page.getByRole('button', { name: 'Registrar pagamento' }).first().click();
+    await page.getByRole('button', { name: 'Registrar pagamento' }).click();
+    await expect(page.getByText('Baixa parcial registrada.')).toBeVisible();
     await expect(page.getByText('falta R$ 1.000,00')).toBeVisible();
-    await page.getByRole('link', { name: 'A receber' }).click();
+    await semRolagemLateral(page);
+    // planilha do contador: a baixa de R$ 500,00 sai como pagamento
+    const planilha = await page.request.get('/financeiro/contador');
+    expect(planilha.headers()['content-disposition']).toMatch(/financeiro-\d{4}-\d{2}-01-a-/);
+    expect(await planilha.text()).toMatch(/Pagamento;Aluguel da loja \(1\/12\);Aluguel;Fixa;;;[\d/]+;;500,00/);
+    await page.getByRole('navigation', { name: 'Tipo de conta' }).getByRole('link', { name: 'Contas a receber' }).click();
     await expect(page.getByText(/Crédito 3x/).first()).toBeVisible();
     await semRolagemLateral(page);
 
     // contas onde o dinheiro fica: transferência e extrato (a baixa saiu da conta bancária)
-    await page.getByRole('link', { name: 'Contas e saldos' }).click();
+    await page.getByRole('link', { name: /Saldo em caixa e bancos/ }).click();
     await pronta(page);
     await expect(page.getByRole('heading', { name: 'Contas e saldos' })).toBeVisible();
     await expect(page.getByLabel('De', { exact: true })).toHaveValue(/.+/);
