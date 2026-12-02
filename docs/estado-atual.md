@@ -146,7 +146,8 @@ Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|cr
 `?baixar=<id>`; quitada ou cancelada, a ação volta à mesma lista com o aviso
 (`voltar` só aceita `/financeiro?...`). Exportar para o contador:
 `/financeiro/contador?de=&ate=` (padrão: o mês até hoje), pelas baixas
-(`lancamento_baixa`).
+(`lancamento_baixa`) e, para a conta que já nasce paga (entrada paga na hora),
+pelo `pago_em`: essa conta não tem baixa.
 
 Busca geral (`lib/busca`, `components/BuscaGeral.tsx`, `/api/busca`): Ctrl K,
 campo do menu e do Início, F2 (Nova venda) e bipe de IMEI fora de campos (menos

@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Exportar para o contador: a planilha passa a trazer as contas que já
+  nasceram pagas (entrada de aparelhos paga na hora e contas pagas antes da
+  baixa parcial existir), pela data do pagamento. Antes só saíam os
+  pagamentos feitos pela baixa. Dado de exemplo não sai.
 - Teste do banco do orçamento vencido falhava entre 21h e meia-noite de
   Brasília: a validade de "ontem" era calculada em UTC, e a regra confere no
   fuso de Brasília. Só o teste mudou; a regra continua a mesma.

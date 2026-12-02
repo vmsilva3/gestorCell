@@ -63,16 +63,32 @@ export interface MovimentoContador {
   pessoa: string | null; documento: string | null; vencimento: string; valor: Centavos;
 }
 
-/** Exportar para o contador: cada pagamento e recebimento (baixa) do período. CNPJ só de empresa (CPF de cliente não sai). */
+/**
+ * Exportar para o contador: cada pagamento e recebimento do período. Vem das
+ * baixas e, para a conta que já nasceu paga (entrada paga na hora, ou paga
+ * antes de existir a baixa), da data em que foi paga. Dado de exemplo não sai.
+ * CNPJ só de empresa (CPF de cliente não sai).
+ */
 export async function movimentosDoPeriodo(tx: Transacao, de: string, ate: string): Promise<MovimentoContador[]> {
   const linhas = await tx<MovimentoContador[]>`
-    select to_char(b.data, 'DD/MM/YYYY') as data, l.tipo, l.descricao, l.categoria, l.natureza, p.nome as pessoa, case when p.tipo_pessoa = 'PJ' then p.documento end as documento,
-           to_char(l.vencimento, 'DD/MM/YYYY') as vencimento, b.valor::int as valor
-      from lancamento_baixa b
-      join lancamento l on l.empresa_id = b.empresa_id and l.id = b.lancamento_id
+    with mov as (
+      select b.lancamento_id, b.data, b.valor, lpad(b.id::text, 20, '0') as ordem
+        from lancamento_baixa b
+       where b.data between ${de}::date and ${ate}::date
+      union all
+      select l.id, l.pago_em, l.valor, 'z' || l.id::text
+        from lancamento l
+       where l.pago_em between ${de}::date and ${ate}::date
+         and not exists (select 1 from lancamento_baixa b where b.empresa_id = l.empresa_id and b.lancamento_id = l.id)
+    )
+    select to_char(m.data, 'DD/MM/YYYY') as data, l.tipo, l.descricao, l.categoria, l.natureza, p.nome as pessoa,
+           case when p.tipo_pessoa = 'PJ' then p.documento end as documento,
+           to_char(l.vencimento, 'DD/MM/YYYY') as vencimento, m.valor::int as valor
+      from mov m
+      join lancamento l on l.id = m.lancamento_id
       left join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
-     where b.data between ${de}::date and ${ate}::date
-     order by b.data, b.id limit 10000`;
+     where not l.exemplo
+     order by m.data, l.criado_em, m.ordem limit 10000`;
   return [...linhas];
 }
 

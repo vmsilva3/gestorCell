@@ -55,7 +55,7 @@ test('cartões: a receber e a pagar até 30 dias (o vencido entra), taxas do mê
   });
 });
 
-test('planilha do contador: a baixa do período, com CNPJ de empresa', async () => {
+test('planilha do contador: baixas e contas já pagas do período, com CNPJ de empresa', async () => {
   await acesso.comEmpresa(ctx, async (tx) => {
     const conta = (await listarContasFinanceiras(tx, true))[0]!.id;
     await baixarConta(tx, pecas, 36000, hoje, '', conta);
@@ -65,6 +65,12 @@ test('planilha do contador: a baixa do período, com CNPJ de empresa', async () 
       data: hoje.split('-').reverse().join('/'), tipo: 'pagar', descricao: 'Peças', categoria: 'Peças para OS', natureza: 'variavel',
       pessoa: 'Distribuidora X', documento: '11222333000181', vencimento: hoje.split('-').reverse().join('/'), valor: 36000,
     });
+    // conta que já nasce paga (entrada paga na hora) entra pela data do pagamento; exemplo não entra
+    await tx`insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, pago_em, origem, exemplo) values
+               (${ctx.empresaId}, 'pagar', 'Entrada paga na hora', 493000, ${hoje}::date, ${hoje}::date, 'entrada', false),
+               (${ctx.empresaId}, 'pagar', 'Entrada de exemplo', 100, ${hoje}::date, ${hoje}::date, 'entrada', true)`;
+    const todos = await movimentosDoPeriodo(tx, inicioMes, hoje);
+    assert.deepEqual(todos.map((x) => [x.descricao, x.valor]), [['Peças', 36000], ['Entrada paga na hora', 493000]]);
   });
   await acesso.comEmpresa(outra, async (tx) => {
     assert.deepEqual(await movimentosDoPeriodo(tx, inicioMes, hoje), []);
