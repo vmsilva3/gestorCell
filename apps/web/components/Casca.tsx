@@ -43,7 +43,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
           </Link>
         ) : <div className="marca-loja"><Marca loja={sessao.empresaNome} /></div>}
         <AbrirBusca onde="menu" />
-        <LinksMenu itens={itensDoComputador(sessao.permissoes)} classe="item-menu" semIcone />
+        <LinksMenu itens={itensDoComputador(sessao.permissoes)} classe="item-menu" />
         {caixa ? <AvisoCaixa inicial={caixa} /> : null}
         <div className="usuario-menu">
           <span>

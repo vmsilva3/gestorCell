@@ -94,7 +94,12 @@ export default async function Crediario({ searchParams }: { searchParams: Promis
           <h1>Crediário</h1>
           <p className="discreto">Quem comprou parcelado na loja, quanto falta e quem está atrasado.</p>
         </div>
-        {pode(s.permissoes, 'venda.criar') ? <div className="acoes-cabecalho"><Link href="/vender" className="botao-principal">Novo crediário</Link></div> : null}
+        {podeEditar || pode(s.permissoes, 'venda.criar') ? (
+          <div className="acoes-cabecalho">
+            {podeEditar ? <Link href="/financeiro/crediario/importar" className="botao-neutro" title="Parcelas de crediário de outro sistema ou do caderno">Importar crediário</Link> : null}
+            {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal">Novo crediário</Link> : null}
+          </div>
+        ) : null}
       </header>
 
       <div className="cartoes-crediario">
@@ -196,9 +201,6 @@ export default async function Crediario({ searchParams }: { searchParams: Promis
         <p className="discreto">Hoje: multa de {formatarPercentualBps(cfg.multaBps)}% e juros de {formatarPercentualBps(cfg.jurosMesBps)}% ao mês, proporcionais aos dias. No recebimento, dá para dispensar.</p>
         {pode(s.permissoes, 'config.loja') ? <ConfigCrediario multaBps={cfg.multaBps} jurosMesBps={cfg.jurosMesBps} /> : null}
       </section>
-      {podeEditar ? (
-        <p className="discreto">Vindo de outro sistema ou do caderno? <Link href="/financeiro/crediario/importar">Importar crediário</Link></p>
-      ) : null}
     </div>
   );
 }
