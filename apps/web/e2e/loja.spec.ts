@@ -1033,7 +1033,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
 
     await page.goto('/clientes?ver=aniversariantes');
     await pronta(page);
-    await expect(page.getByRole('link', { name: 'Maria Souza' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Maria Souza', exact: true })).toBeVisible();
     await expect(page.getByText(/^Hoje · \d{2}\/\d{2}$/).first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Abrir WhatsApp de Maria Souza' })).toHaveAttribute('href', /wa\.me\/55\d+\?text=.*anivers/);
     await semRolagemLateral(page);
@@ -1051,7 +1051,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Cadastrar cliente' }).click();
     await expect(page.getByText('Cliente cadastrado.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'João Teste' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Maria Souza' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Maria Souza', exact: true })).toBeVisible();
     await semRolagemLateral(page);
   });
 
