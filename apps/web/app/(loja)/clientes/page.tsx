@@ -133,7 +133,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                   </>
                 ) : null}
                 <div className="linha-acao">
-                  {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal">Nova venda</Link> : null}
+                  {pode(s.permissoes, 'venda.criar') ? <Link href={`/vender?cliente=${f.id}`} className="botao-principal">Nova venda</Link> : null}
                   {f.whatsapp ? <a href={linkWhatsapp(f.whatsapp, '')} target="_blank" rel="noreferrer" className="botao-neutro">Abrir WhatsApp</a> : null}
                   <Link href={`/clientes/${f.id}`} className="botao-neutro">Ver ficha completa</Link>
                 </div>

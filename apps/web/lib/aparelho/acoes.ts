@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { ErroDominio, lerIdentificacao, pode, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissao, exigirSessao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado, type Transacao } from '@/lib/db/index.ts';
-import { alterarPreco, darBaixa, informarIdentificacao, mudarSituacao, type Quem } from './ficha.ts';
+import { alterarPreco, darBaixa, informarIdentificacao, mudarMarcador, mudarSituacao, type Quem } from './ficha.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { lerPrecoNovo, lerStatusManual, montarMotivoBaixa } from './regras.ts';
 
@@ -74,4 +74,10 @@ export async function informarImeiAcao(id: string, imei: string, serial: string)
     if (e instanceof ErroBancoInesperado) { console.error(e.cause); return { ok: false, erro: e.message }; }
     throw e;
   }
+}
+
+export async function marcadorAcao(_a: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const op = form.get('op') === 'tirar' ? 'tirar' : 'incluir';
+  return executar('estoque.editar', form, op === 'tirar' ? 'Marcador tirado.' : 'Marcador incluído.',
+    (tx, id, q) => mudarMarcador(tx, id, op, form.get('marcador'), q));
 }

@@ -35,6 +35,17 @@ export function diasRestantes(fim: DataISO, hoje: DataISO): number {
   return Math.max(0, paraDia(fim) - paraDia(hoje) + 1);
 }
 
+/**
+ * Quanto da garantia já passou, para a barra da ficha: dias que faltam e a
+ * parte usada em pontos-base (0 = acabou de começar, 10000 = venceu).
+ */
+export function progressoGarantia(inicio: DataISO, fim: DataISO, hoje: DataISO): { restantes: number; usadoBps: number } {
+  const total = paraDia(fim) - paraDia(inicio) + 1;
+  const restantes = Math.min(total, diasRestantes(fim, hoje));
+  if (total <= 0) return { restantes: 0, usadoBps: 10000 };
+  return { restantes, usadoBps: Math.round(((total - restantes) * 10000) / total) };
+}
+
 /** Data de hoje no fuso da loja (padrão: São Paulo), sem depender do fuso do servidor. */
 export function hojeNoFuso(agora: Date = new Date(), fuso = 'America/Sao_Paulo'): DataISO {
   return new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);

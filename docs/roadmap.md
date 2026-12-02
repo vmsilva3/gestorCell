@@ -116,9 +116,15 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   protótipo (15 dias pede avaliação no Google, com o link em Configurações),
   "Indicado por" no cadastro e aniversariantes dos próximos 30 dias.
   Barra do celular mantida (Assistência fica; Clientes no "Mais"), por decisão
-  do dono. Pendente: "Nova venda" no resumo ainda não traz o cliente escolhido
-  para o PDV.
-- [ ] **A2 · Estoque e ficha do aparelho** (3 e 13)
+  do dono. "Nova venda" no resumo leva o cliente para o PDV (feito no A2).
+- [x] **A2 · Estoque e ficha do aparelho** (3 e 13): cartões e colunas de
+  markup e margem (os dois lado a lado, por decisão do dono), cor da bateria,
+  marcadores livres da loja (também na busca), resultado da venda na ficha com
+  a taxa da maquininha rateada, barra da garantia, "Nova venda com este
+  aparelho" e "Abrir OS de garantia" preenchidos, baixa com motivo em botões e
+  "Importar planilha" abrindo o importador. Mantidos além do protótipo: os
+  filtros por situação e as abas de acessórios. Fora até escolher o serviço:
+  consulta de restrição do IMEI (depende de fornecedor pago; decisão do dono).
 - [ ] **A3 · Inventário** (16 e 24: computador e celular)
 - [ ] **A4 · Entrada de aparelhos e importar planilha** (7 e 14)
 - [ ] **A5 · Etiquetas com QR Code** (15)

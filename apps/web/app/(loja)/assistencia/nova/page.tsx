@@ -6,18 +6,21 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
-import { tecnicosDaLoja } from '@/lib/os/dados.ts';
+import { inicioOsDoAparelho, tecnicosDaLoja } from '@/lib/os/dados.ts';
 import { NovaOs } from './NovaOs.tsx';
 
 export const metadata: Metadata = { title: 'Nova OS · GestorCell' };
 
-export default async function PaginaNovaOs() {
+export default async function PaginaNovaOs({ searchParams }: { searchParams: Promise<{ aparelho?: string }> }) {
   const s = await exigirPermissaoTela('os.criar');
+  const { aparelho } = await searchParams;
   const d = await comEmpresa(contexto(s), async (tx) => ({
     modelos: (await opcoesDaEntrada(tx)).modelos,
     defeitos: await opcoesAtivas(tx, 'defeito'),
     origens: await opcoesAtivas(tx, 'origem_cliente'),
     tecnicos: await tecnicosDaLoja(tx),
+    // "Abrir OS de garantia" da ficha do aparelho
+    inicial: aparelho ? await inicioOsDoAparelho(tx, aparelho) : null,
   }));
   return (
     <div className="pagina">
@@ -29,6 +32,7 @@ export default async function PaginaNovaOs() {
       <NovaOs
         modelos={d.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
         defeitos={d.defeitos} origens={d.origens} tecnicos={d.tecnicos} hoje={hojeNoFuso()}
+        inicial={d.inicial}
       />
     </div>
   );

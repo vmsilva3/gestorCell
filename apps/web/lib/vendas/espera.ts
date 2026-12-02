@@ -108,3 +108,28 @@ export async function retomarCarrinho(tx: Transacao, id: string, carrinho: unkno
   const disponiveis = estado.linhas.filter((l) => itens.some((i) => i.tipo === l.tipo && i.id === l.id && (i.tipo === 'aparelho' || (i.saldo ?? 0) > 0)));
   return { id, estado: { ...estado, linhas: disponiveis }, itens, indisponiveis: estado.linhas.length - disponiveis.length };
 }
+
+/**
+ * Venda nova já preenchida pelos atalhos da ficha do aparelho ("Nova venda com
+ * este aparelho") e do cliente ("Vender para este cliente"). Não é espera
+ * guardada: o id vem vazio. Aparelho que não está à venda fica de fora.
+ */
+export async function prepararVenda(tx: Transacao, p: { aparelho?: string | undefined; cliente?: string | undefined }, verCusto: boolean): Promise<EsperaRetomada | null> {
+  const aparelho = p.aparelho && UUID.test(p.aparelho) ? p.aparelho : null;
+  const clienteId = p.cliente && UUID.test(p.cliente) ? p.cliente : null;
+  if (!aparelho && !clienteId) return null;
+  const itens = aparelho ? await itensPorIds(tx, [aparelho], [], verCusto) : [];
+  const [c] = clienteId
+    ? await tx<{ id: string; nome: string; whatsapp: string | null; origem: string | null }[]>`
+        select id, nome, whatsapp, origem from pessoa where id = ${clienteId} and eh_cliente`
+    : [];
+  return {
+    id: '',
+    estado: {
+      linhas: itens.map((i) => ({ tipo: i.tipo, id: i.id, quantidade: 1, precoTexto: '' })),
+      descTipo: 'valor', descTexto: '', cliente: c ?? null, trocas: [], observacao: '',
+    },
+    itens,
+    indisponiveis: aparelho && itens.length === 0 ? 1 : 0,
+  };
+}

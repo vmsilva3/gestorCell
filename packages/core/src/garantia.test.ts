@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diasRestantes, fimDaGarantia, hojeNoFuso } from './garantia.ts';
+import { diasRestantes, fimDaGarantia, hojeNoFuso, progressoGarantia } from './garantia.ts';
 import { ErroDominio } from './erros.ts';
 import { PERFIS_PADRAO, TODAS_PERMISSOES, pode } from './permissoes.ts';
 
@@ -34,4 +34,13 @@ test('perfis padrão', () => {
   assert.equal(pode(PERFIS_PADRAO.vendedor.permissoes, 'dados.custo_lucro'), false);
   assert.equal(pode(PERFIS_PADRAO.vendedor.permissoes, 'venda.criar'), true);
   assert.equal(pode(PERFIS_PADRAO.tecnico.permissoes, 'venda.criar'), false);
+});
+
+test('progresso da garantia para a barra da ficha', () => {
+  // 90 dias: de 14/11/2026 a 11/02/2027
+  const fim = fimDaGarantia('2026-11-14', 90);
+  assert.deepEqual(progressoGarantia('2026-11-14', fim, '2026-11-14'), { restantes: 90, usadoBps: 0 });
+  assert.deepEqual(progressoGarantia('2026-11-14', fim, '2026-11-21'), { restantes: 83, usadoBps: 778 });
+  assert.deepEqual(progressoGarantia('2026-11-14', fim, fim), { restantes: 1, usadoBps: 9889 });
+  assert.deepEqual(progressoGarantia('2026-11-14', fim, '2027-03-01'), { restantes: 0, usadoBps: 10000 });
 });

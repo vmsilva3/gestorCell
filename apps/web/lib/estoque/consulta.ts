@@ -1,6 +1,6 @@
 // Consulta da lista do Estoque. Recebe a transação aberta por comEmpresa
 // (a RLS já limita à empresa da sessão); não importa o banco direto.
-import { DIAS_PARADO_INICIO, hojeNoFuso, margemBps, STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
+import { DIAS_PARADO_INICIO, hojeNoFuso, margemBps, markupBps, STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { POR_PAGINA, SITUACOES, type FiltrosEstoque } from './filtros.ts';
 
@@ -19,6 +19,7 @@ export interface AparelhoNaLista {
   preco: number | null;
   status: StatusItem;
   exemplo: boolean;
+  marcadores: string[];
 }
 
 export interface ResumoEstoque {
@@ -29,6 +30,8 @@ export interface ResumoEstoque {
   valorVenda: number;
   /** Margem sobre o preço dos aparelhos em estoque com preço. Só com permissão. */
   margemMediaBps: number | null;
+  /** Markup (lucro sobre o custo) dos aparelhos em estoque com preço. Só com permissão. */
+  markupMedioBps: number | null;
 }
 
 export interface ResultadoEstoque {
@@ -45,7 +48,7 @@ export async function consultarEstoque(tx: Transacao, f: FiltrosEstoque, verCust
       ? tx`and (i.imei1 like ${`%${b.valor}%`} or i.imei2 like ${`%${b.valor}%`} or i.serial like ${`%${b.valor}%`})`
       : b.tipo === 'texto'
         ? tx`and (m.nome ilike ${b.padraoLike} or m.cor ilike ${b.padraoLike} or p.nome ilike ${b.padraoLike}
-                  or i.serial like ${b.serial})`
+                  or i.serial like ${b.serial} or exists (select 1 from unnest(i.marcadores) mk where mk ilike ${b.padraoLike}))`
         : tx``;
   const soParados = f.situacao === 'parados'
     ? tx`and ${hojeNoFuso()}::date - (i.criado_em at time zone 'America/Sao_Paulo')::date > ${DIAS_PARADO_INICIO}::int`
@@ -53,7 +56,7 @@ export async function consultarEstoque(tx: Transacao, f: FiltrosEstoque, verCust
 
   const linhas = await tx<(Omit<AparelhoNaLista, 'custoTotal'> & { custoTotal: number; total: number })[]>`
     select i.id, m.nome as modelo, m.capacidade_gb as "capacidadeGb", m.cor, i.imei1, i.serial, i.condicao,
-           i.bateria, p.nome as fornecedor, (i.custo + i.custo_extra) as "custoTotal", i.preco, i.status, i.exemplo,
+           i.bateria, p.nome as fornecedor, (i.custo + i.custo_extra) as "custoTotal", i.preco, i.status, i.exemplo, i.marcadores,
            count(*) over ()::int as total
       from item_serializado i
       join modelo m on m.id = i.modelo_id
@@ -82,6 +85,7 @@ export async function consultarEstoque(tx: Transacao, f: FiltrosEstoque, verCust
       valorCusto: verCusto ? resumoBanco.custo : null,
       valorVenda: resumoBanco.venda,
       margemMediaBps: verCusto && resumoBanco.venda > 0 ? margemBps(resumoBanco.venda, resumoBanco.custoComPreco) : null,
+      markupMedioBps: verCusto && resumoBanco.venda > 0 ? markupBps(resumoBanco.venda, resumoBanco.custoComPreco) : null,
     },
   };
 }

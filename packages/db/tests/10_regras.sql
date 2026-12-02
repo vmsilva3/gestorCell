@@ -1477,4 +1477,28 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '49. marcadores do aparelho: até 10, de 1 a 30 letras, sem repetir; só na própria empresa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_item uuid;
+BEGIN
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, serial, condicao, custo, status)
+  VALUES (empresa_atual(), (SELECT id FROM loja LIMIT 1), 'iphone-15-128-preto', 'MARC49X', 'seminovo', 100000, 'disponivel')
+  RETURNING id INTO v_item;
+  IF (SELECT marcadores FROM item_serializado WHERE id = v_item) <> '{}'::text[] THEN RAISE EXCEPTION 'aparelho deveria nascer sem marcador'; END IF;
+  UPDATE item_serializado SET marcadores = '{"Bateria trocada","Anunciado no Instagram"}' WHERE id = v_item;
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET marcadores = '{"Bateria trocada","bateria trocada"}' WHERE id = %L$q$, v_item), 'item_marcadores_validos');
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET marcadores = '{""}' WHERE id = %L$q$, v_item), 'item_marcadores_validos');
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET marcadores = ARRAY[repeat('x', 31)] WHERE id = %L$q$, v_item), 'item_marcadores_validos');
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET marcadores = ARRAY(SELECT 'm' || g FROM generate_series(1, 11) g) WHERE id = %L$q$, v_item), 'item_marcadores_validos');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM item_serializado WHERE serial = 'MARC49X') THEN RAISE EXCEPTION 'aparelho com marcador vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
