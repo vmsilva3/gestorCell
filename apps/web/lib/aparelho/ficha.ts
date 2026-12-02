@@ -1,6 +1,7 @@
 // Ficha do aparelho: dados, origem, histórico e as ações que mudam o aparelho.
 // Tudo na transação do comEmpresa (a RLS limita à empresa da sessão).
-import { ErroDominio, formatarReais, ROTULO_STATUS, validarTransicao, type Centavos, type StatusItem } from '@gestorcell/core';
+import { ErroDominio, formatarReais, ratear, ROTULO_STATUS, validarTransicao, type Centavos, type StatusItem } from '@gestorcell/core';
+import { mudarMarcadores } from './regras.ts';
 import type { Transacao } from '../db/acesso.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,8 +33,20 @@ export interface Ficha {
   garantiaFim: string | null;
   exemplo: boolean;
   entrada: { numero: number; data: string; tipo: string; fornecedor: string | null } | null;
+  marcadores: string[];
+  /** Última venda concluída deste aparelho (resultado e garantia da ficha). */
+  venda: {
+    id: string; numero: number; data: string; cliente: { id: string; nome: string } | null;
+    /** Valor do aparelho na venda (com o desconto rateado). */
+    valor: Centavos;
+    /** Só com permissão de ver custo. */
+    custo: Centavos | null; taxa: Centavos | null;
+    formas: string;
+  } | null;
   historico: EventoHistorico[];
 }
+
+const ROTULO_FORMA: Record<string, string> = { dinheiro: 'dinheiro', pix: 'Pix', debito: 'débito', credito: 'crédito' };
 
 const TIPO_ENTRADA: Record<string, string> = { compra: 'compra', troca: 'troca', ajuste: 'estoque inicial' };
 
@@ -45,7 +58,7 @@ export async function lerFicha(tx: Transacao, id: string, verCusto: boolean): Pr
   })[]>`
     select i.id, m.nome as modelo, m.capacidade_gb as "capacidadeGb", m.cor, i.imei1, i.imei2, i.serial, i.condicao,
            i.bateria, i.status, i.motivo_baixa as "motivoBaixa", i.preco, i.custo, i.custo_extra as "custoExtra",
-           i.garantia_fim::text as "garantiaFim", i.exemplo,
+           i.garantia_fim::text as "garantiaFim", i.exemplo, i.marcadores,
            e.numero as "entradaNumero", e.data::text as "entradaData", e.tipo as "entradaTipo", p.nome as fornecedor,
            u.nome as "entradaQuem", to_char(e.criado_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI:SS') as "entradaCriada"
       from item_serializado i
@@ -69,7 +82,43 @@ export async function lerFicha(tx: Transacao, id: string, verCusto: boolean): Pr
      where a.entidade = 'aparelho' and a.entidade_id = ${id} and a.acao = 'alterar_preco'
      order by a.criado_em, a.id`;
 
-  const historico: EventoHistorico[] = [];
+  const [v] = await tx<{
+    id: string; numero: number; data: string; quando: string; clienteId: string | null; cliente: string | null; quem: string | null;
+    valor: number; custo: number; taxas: number; itens: { id: number; total: number }[]; itemId: number;
+    formas: { forma: string; parcelas: number }[];
+  }[]>`
+    select v.id, v.numero::int as numero, (v.criado_em at time zone 'America/Sao_Paulo')::date::text as data,
+           to_char(v.criado_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI:SS') as quando,
+           p.id as "clienteId", p.nome as cliente, u.nome as quem, vi.total::int as valor, (vi.custo_unitario * vi.quantidade)::bigint::int as custo,
+           v.taxas::int as taxas, vi.id::int as "itemId",
+           (select jsonb_agg(jsonb_build_object('id', x.id, 'total', x.total) order by x.id) from venda_item x where x.empresa_id = v.empresa_id and x.venda_id = v.id) as itens,
+           (select jsonb_agg(jsonb_build_object('forma', g.forma, 'parcelas', g.parcelas) order by g.valor desc) from venda_pagamento g where g.empresa_id = v.empresa_id and g.venda_id = v.id) as formas
+      from venda_item vi
+      join venda v on v.empresa_id = vi.empresa_id and v.id = vi.venda_id
+      left join pessoa p on p.empresa_id = v.empresa_id and p.id = v.cliente_id
+      left join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
+     where vi.item_id = ${id} and v.status = 'concluida'
+     order by v.criado_em desc limit 1`;
+  let venda: Ficha['venda'] = null;
+  const historicoVenda: EventoHistorico[] = [];
+  if (v) {
+    // taxa da maquininha da venda dividida entre os itens pelo valor de cada um
+    const itens = v.itens ?? [];
+    const pos = itens.findIndex((x) => Number(x.id) === v.itemId);
+    const taxa = pos >= 0 && v.taxas > 0 ? ratear(v.taxas, itens.map((x) => Number(x.total)))[pos] ?? 0 : 0;
+    const formas = (v.formas ?? []).map((g) => `${ROTULO_FORMA[g.forma] ?? g.forma}${g.forma === 'credito' && g.parcelas > 1 ? ` ${g.parcelas}x` : ''}`).join(' + ');
+    venda = {
+      id: v.id, numero: v.numero, data: v.data, cliente: v.clienteId && v.cliente ? { id: v.clienteId, nome: v.cliente } : null,
+      valor: v.valor, custo: verCusto ? v.custo : null, taxa: verCusto ? taxa : null, formas,
+    };
+    historicoVenda.push({
+      quando: v.quando,
+      oQue: `Venda VD ${String(v.numero).padStart(6, '0')}${v.cliente ? ` para ${v.cliente}` : ''}${formas ? ` · ${formas}` : ''}`,
+      quem: v.quem, valor: v.valor,
+    });
+  }
+
+  const historico: EventoHistorico[] = [...historicoVenda];
   if (i.entradaNumero !== null) {
     const origem = i.entradaTipo === 'compra' && i.fornecedor ? `compra do fornecedor ${i.fornecedor}` : (TIPO_ENTRADA[i.entradaTipo ?? ''] ?? 'entrada');
     historico.push({
@@ -101,7 +150,7 @@ export async function lerFicha(tx: Transacao, id: string, verCusto: boolean): Pr
     condicao: i.condicao, bateria: i.bateria, status: i.status, motivoBaixa: i.motivoBaixa, preco: i.preco,
     custo: verCusto ? i.custo : null, custoExtra: verCusto ? i.custoExtra : null, garantiaFim: i.garantiaFim, exemplo: i.exemplo,
     entrada: i.entradaNumero === null ? null : { numero: i.entradaNumero, data: i.entradaData ?? '', tipo: i.entradaTipo ?? '', fornecedor: i.fornecedor },
-    historico,
+    marcadores: i.marcadores ?? [], venda, historico,
   };
 }
 
@@ -157,4 +206,22 @@ export async function informarIdentificacao(tx: Transacao, id: string, ids: { im
   if (a.status === 'vendido' || a.status === 'baixado') throw new ErroDominio('APARELHO_FORA_DO_ESTOQUE', 'Este aparelho não está mais no estoque.');
   await tx`update item_serializado set imei1 = ${ids.imei1}, serial = ${ids.serial} where id = ${id}`;
   await auditar(tx, q.empresaId, q.usuarioId, 'informar_imei', id, ids);
+}
+
+/** Inclui ou tira um marcador do aparelho ("Bateria trocada"); fica na auditoria. */
+export async function mudarMarcador(tx: Transacao, id: string, op: 'incluir' | 'tirar', texto: unknown, q: Quem): Promise<void> {
+  if (!UUID.test(id)) throw new ErroDominio('APARELHO_NAO_ENCONTRADO', 'Aparelho não encontrado.');
+  const [a] = await tx<{ marcadores: string[] }[]>`select marcadores from item_serializado where id = ${id} for update`;
+  if (!a) throw new ErroDominio('APARELHO_NAO_ENCONTRADO', 'Aparelho não encontrado.');
+  const novos = mudarMarcadores(a.marcadores, op, texto);
+  if (novos.length === a.marcadores.length && novos.every((m, n) => m === a.marcadores[n])) return;
+  await tx`update item_serializado set marcadores = ${novos}::text[] where id = ${id}`;
+  await auditar(tx, q.empresaId, q.usuarioId, 'marcador', id, { op, marcadores: novos });
+}
+
+/** Marcadores já usados na loja, para sugerir no "+ Adicionar". */
+export async function marcadoresDaLoja(tx: Transacao): Promise<string[]> {
+  const linhas = await tx<{ m: string }[]>`
+    select m from (select distinct unnest(marcadores) as m from item_serializado where cardinality(marcadores) > 0) x order by lower(m) limit 50`;
+  return linhas.map((l) => l.m);
 }

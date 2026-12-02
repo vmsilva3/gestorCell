@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lucroDoItem, margemBps, precoSugerido } from './precificacao.ts';
+import { lucroDoItem, margemBps, markupBps, precoSugerido } from './precificacao.ts';
 import { ErroDominio } from './erros.ts';
 
 test('margem sobre o preço de venda', () => {
@@ -33,4 +33,11 @@ test('lucro do item desconta custo e taxa', () => {
   const r = lucroDoItem(464900, 339500, 37192);
   assert.equal(r.lucro, 88208);
   assert.equal(r.margem, margemBps(464900, 339500 + 37192));
+});
+
+test('markup é o lucro sobre o custo; sem custo, não há markup', () => {
+  assert.equal(markupBps(589000, 460000), 2804);
+  assert.equal(markupBps(100000, 80000), 2500);
+  assert.equal(markupBps(70000, 80000), -1250);
+  assert.equal(markupBps(100000, 0), null);
 });

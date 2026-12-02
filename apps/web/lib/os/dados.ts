@@ -38,6 +38,31 @@ export async function aparelhoPorCodigo(tx: Transacao, codigo: string): Promise<
   };
 }
 
+/** OS aberta pela ficha do aparelho ("Abrir OS de garantia"): IMEI ou série e o cliente da última venda. */
+export interface InicioOsAparelho { codigo: string; aparelho: string; cliente: { id: string; nome: string; whatsapp: string | null; origem: string | null } | null }
+
+export async function inicioOsDoAparelho(tx: Transacao, itemId: string): Promise<InicioOsAparelho | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId)) return null;
+  const [r] = await tx<{ codigo: string | null; aparelho: string; clienteId: string | null; nome: string | null; whatsapp: string | null; origem: string | null }[]>`
+    select coalesce(i.imei1, i.serial) as codigo,
+           m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as aparelho,
+           p.id as "clienteId", p.nome, p.whatsapp, p.origem
+      from item_serializado i
+      join modelo m on m.id = i.modelo_id
+      left join lateral (
+        select v.cliente_id from venda_item vi join venda v on v.empresa_id = vi.empresa_id and v.id = vi.venda_id
+         where vi.empresa_id = i.empresa_id and vi.item_id = i.id and v.status = 'concluida'
+         order by v.criado_em desc limit 1) u on true
+      left join pessoa p on p.empresa_id = i.empresa_id and p.id = u.cliente_id
+     where i.id = ${itemId}`;
+  if (!r) return null;
+  return {
+    codigo: r.codigo ?? '',
+    aparelho: r.aparelho,
+    cliente: r.clienteId ? { id: r.clienteId, nome: r.nome ?? '', whatsapp: r.whatsapp, origem: r.origem } : null,
+  };
+}
+
 export async function abrirOs(tx: Transacao, os: NovaOs, senhaCifrada: string | null, q: Quem): Promise<{ id: string; numero: number }> {
   let origem: string | null = null;
   if (os.tipo === 'garantia') {

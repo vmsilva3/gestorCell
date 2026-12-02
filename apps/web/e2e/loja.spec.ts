@@ -172,12 +172,32 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await contexto.close();
   });
 
+  await test.step('estoque com markup e margem; marcador na ficha e na busca', async () => {
+    await page.goto('/estoque');
+    await expect(page.getByText('Markup médio')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Markup' })).toBeAttached();
+    await expect(page.getByRole('link', { name: 'Importar planilha' })).toHaveAttribute('href', '/estoque/entrada?importar=1');
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-lista.png`, fullPage: true });
+    await page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' }).click();
+    await pronta(page);
+    await page.getByRole('button', { name: '+ Adicionar' }).click();
+    await page.getByLabel('Novo marcador').fill('Bateria trocada');
+    await page.getByRole('button', { name: 'Incluir' }).click();
+    await expect(page.getByRole('button', { name: 'Tirar o marcador Bateria trocada' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Nova venda com este aparelho' })).toHaveAttribute('href', /\/vender\?aparelho=/);
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-ficha.png`, fullPage: true });
+    await page.goto('/estoque?busca=bateria+trocada');
+    await expect(page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' })).toHaveCount(1);
+    await expect(page.locator('.marcadores-linha')).toContainText('Bateria trocada');
+    await semRolagemLateral(page);
+  });
+
   await test.step('baixa com o motivo novo da lista da loja', async () => {
     await page.goto('/estoque');
     await page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' }).click();
     await pronta(page);
-    await page.getByRole('button', { name: 'Dar baixa (saiu sem venda)' }).click();
-    await page.getByLabel('Garantia do fornecedor').check();
+    await page.locator('label.pilula-radio', { hasText: 'Garantia do fornecedor' }).click();
+    await expect(page.getByLabel('Garantia do fornecedor')).toBeChecked();
     await page.getByLabel('Observação').fill('voltou para troca');
     await page.getByRole('button', { name: 'Registrar baixa' }).click();
     await expect(page.locator('.faixa-aparelho')).toContainText('Baixado');

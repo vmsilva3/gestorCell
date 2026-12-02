@@ -14,6 +14,17 @@ export function margemBps(preco: Centavos, custo: Centavos): number {
 }
 
 /**
+ * Markup: lucro sobre o custo (comprou por 800, vende por 1.000: markup de
+ * 25%). Em pontos-base arredondados; sem custo, não há markup (null).
+ */
+export function markupBps(preco: Centavos, custo: Centavos): number | null {
+  garantirCentavos(preco, 'preço');
+  garantirCentavos(custo, 'custo');
+  if (custo <= 0) return null;
+  return Math.round(((preco - custo) * BPS_100) / custo);
+}
+
+/**
  * Preço sugerido para atingir uma margem-alvo, arredondado PARA CIMA no
  * múltiplo informado (ex.: 1000 = de R$ 10 em R$ 10), para nunca ficar abaixo
  * da margem.

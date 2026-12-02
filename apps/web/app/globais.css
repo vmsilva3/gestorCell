@@ -649,6 +649,41 @@ fieldset.campo > legend + * { margin-top: 0; }
   .posvenda-acoes > a { flex: 1; }
 }
 
+/* Estoque e ficha do aparelho (A2, como no protótipo) */
+.pagina-estoque .acoes-cabecalho, .pagina-ficha-aparelho .acoes-cabecalho { gap: 10px; }
+.pagina-estoque .acoes-cabecalho > a, .pagina-ficha-aparelho .acoes-cabecalho > a { margin-top: 0; display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; box-sizing: border-box; }
+.pagina-estoque .acoes-cabecalho > a.botao-neutro, .pagina-ficha-aparelho .acoes-cabecalho > a.botao-neutro { border-color: #d1d5db; }
+.tabela-estoque th { font-size: 13px; font-weight: 600; color: #4b5563; border-bottom: 1px solid #dde3e1; }
+.bateria-boa { color: #15803d; }
+.bateria-baixa { color: #b45309; }
+.marcadores-linha { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: #4b5563; }
+.situacao-vendido { background: #e7f1fb; color: #1d4e89; }
+.situacao-garantia { background: #e3f1ec; color: #0b5a45; }
+.texto-lucro { color: #15803d; font-weight: 700; }
+.colunas-ficha { align-items: stretch; }
+.ficha-historico { flex: 2 1 600px; min-width: 0; }
+.ficha-resultado { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.pagina-ficha-aparelho .divisor { height: 1px; background: #dde3e1; }
+.garantia-barra { height: 8px; border-radius: 999px; background: #e5e9e7; overflow: hidden; }
+.garantia-barra > span { display: block; height: 100%; background: #0e6e55; border-radius: inherit; }
+.garantia-texto { display: block; margin: 6px 0 0; font-size: 13px; color: #4b5563; }
+.marcadores { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pilula-marcador { min-height: 32px; padding: 0 6px 0 12px; gap: 4px; font-size: 13px; cursor: default; }
+.form-marcador { display: inline-flex; margin: 0; }
+.tirar-marcador { min-width: 28px; min-height: 28px; border: 0; background: transparent; border-radius: 999px; font: inherit; font-size: 16px; line-height: 1; color: #4b5563; cursor: pointer; }
+.tirar-marcador:hover { background: #eceff1; color: var(--alerta); }
+.form-novo-marcador input { min-height: 36px; max-width: 220px; }
+.pilulas-escolha { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+.pilula-radio { position: relative; }
+.pilula-radio:has(input:checked) { border-color: var(--verde); background: #e3f1ec; color: var(--verde-escuro); }
+.pilula-radio:has(input:focus-visible) { outline: 2px solid var(--verde); outline-offset: 2px; }
+.form-baixa { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 640px) {
+  .pagina-estoque .acoes-cabecalho > a, .pagina-ficha-aparelho .acoes-cabecalho > a { flex: 1 1 calc(50% - 5px); justify-content: center; min-height: 44px; }
+  .pilula-marcador { min-height: 44px; }
+  .tirar-marcador { min-width: 44px; min-height: 44px; }
+}
+
 /* Telas de acesso (entrar, criar conta, senha): fundo em relevo (faixas retas em diagonal) nas cores da loja */
 body:has(.cartao-entrada) { background: #f3f7f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cpolygon fill='%230e6e55' fill-opacity='.08' points='0,0 640,0 0,250'/%3E%3Cpolygon fill='%230e6e55' fill-opacity='.10' points='0,520 1440,250 1440,900 0,900'/%3E%3Cpolygon fill='%230e6e55' fill-opacity='.16' points='0,670 1440,440 1440,900 0,900'/%3E%3Cpolygon fill='%230e6e55' fill-opacity='.28' points='0,800 1440,640 1440,900 0,900'/%3E%3C/svg%3E") no-repeat center bottom / 100% 100%; min-height: 100dvh; }
 .cartao-entrada { box-shadow: 0 12px 32px rgba(30, 35, 40, 0.08); border: 1px solid var(--linha); border-top: 4px solid var(--verde); }

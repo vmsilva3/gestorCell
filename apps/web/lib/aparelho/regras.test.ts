@@ -41,3 +41,13 @@ test('preço novo', () => {
   assert.throws(() => lerPrecoNovo('-10'), ErroDominio);
   assert.throws(() => lerPrecoNovo('abc'), ErroDominio);
 });
+
+test('marcadores do aparelho: inclui sem repetir, tira e limita', async () => {
+  const { mudarMarcadores } = await import('./regras.ts');
+  assert.deepEqual(mudarMarcadores([], 'incluir', '  Bateria   trocada '), ['Bateria trocada']);
+  assert.deepEqual(mudarMarcadores(['Bateria trocada'], 'incluir', 'bateria TROCADA'), ['Bateria trocada']);
+  assert.deepEqual(mudarMarcadores(['Bateria trocada', 'Instagram'], 'tirar', 'instagram'), ['Bateria trocada']);
+  assert.throws(() => mudarMarcadores([], 'incluir', ''), /Escreva o marcador/);
+  assert.throws(() => mudarMarcadores([], 'incluir', 'x'.repeat(31)), /30 letras/);
+  assert.throws(() => mudarMarcadores(Array.from({ length: 10 }, (_, n) => `m${n}`), 'incluir', 'novo'), /no máximo 10/);
+});

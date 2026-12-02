@@ -8,7 +8,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
 import { configVenda } from '@/lib/vendas/dados.ts';
-import { listarEsperas, retomarEspera } from '@/lib/vendas/espera.ts';
+import { listarEsperas, prepararVenda, retomarEspera } from '@/lib/vendas/espera.ts';
 import { AvisoOrcamentos } from '@/components/AvisoOrcamentos.tsx';
 import { contarAceitos, retomarOrcamento } from '@/lib/orcamentos/dados.ts';
 import { numeroOv } from '@/lib/orcamentos/regras.ts';
@@ -20,9 +20,9 @@ import { Pdv } from './Pdv.tsx';
 
 export const metadata: Metadata = { title: 'Vender · GestorCell' };
 
-export default async function Vender({ searchParams }: { searchParams: Promise<{ espera?: string; guardada?: string; orcamento?: string; orcado?: string }> }) {
+export default async function Vender({ searchParams }: { searchParams: Promise<{ espera?: string; guardada?: string; orcamento?: string; orcado?: string; aparelho?: string; cliente?: string }> }) {
   const s = await exigirPermissaoTela('venda.criar');
-  const { espera, guardada, orcamento, orcado } = await searchParams;
+  const { espera, guardada, orcamento, orcado, aparelho, cliente } = await searchParams;
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   // protótipo: o lucro abre escondido; quem escolheu "Mostrar" (aqui ou no Início) vê aberto
   const lucroOculto = (await cookies()).get('ocultar_valores')?.value !== '0';
@@ -34,6 +34,8 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
     modelos: (await opcoesDaEntrada(tx)).modelos,
     esperas: await listarEsperas(tx),
     retomada: orcamento ? null : espera ? await retomarEspera(tx, espera, verCusto) : null,
+    // atalhos da ficha do aparelho e do cliente: venda nova já preenchida
+    preparada: orcamento || espera ? null : await prepararVenda(tx, { aparelho, cliente }, verCusto),
     doOrcamento: orcamento ? await retomarOrcamento(tx, orcamento, verCusto, pode(s.permissoes, 'venda.editar_preco')) : null,
     aceitos: pode(s.permissoes, 'venda.ver') ? await contarAceitos(tx) : 0,
   }));
@@ -56,7 +58,8 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           {dados.doOrcamento.orcamento.precoMudou ? ' O preço de algum item mudou desde o orçamento: o carrinho está com o preço de hoje.' : ''}
         </p>
       ) : <AvisoOrcamentos aceitos={dados.aceitos} />}
-      {dados.esperas.length > 0 && !dados.retomada && !dados.doOrcamento ? (
+      {dados.preparada && dados.preparada.indisponiveis > 0 ? <p className="aviso" role="status">Este aparelho não está à venda agora (vendido, reservado em outra venda ou baixado). Confira a situação na ficha.</p> : null}
+      {dados.esperas.length > 0 && !dados.retomada && !dados.doOrcamento && !dados.preparada ? (
         <section className="painel" aria-labelledby="t-espera">
           <h2 id="t-espera">Vendas em espera</h2>
           <ul className="lista-escolha">
@@ -82,8 +85,8 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
         </section>
       ) : (
         <Pdv
-          key={dados.doOrcamento?.id ?? dados.retomada?.id ?? 'nova'}
-          inicial={dados.doOrcamento ?? dados.retomada}
+          key={dados.doOrcamento?.id ?? dados.retomada?.id ?? (dados.preparada ? `preparada:${aparelho ?? ''}:${cliente ?? ''}` : 'nova')}
+          inicial={dados.doOrcamento ?? dados.retomada ?? dados.preparada}
           orcamentoId={dados.doOrcamento?.id ?? null}
           maquininhas={dados.maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao }))}
           origens={dados.origens}

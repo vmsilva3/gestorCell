@@ -20,12 +20,13 @@ interface Props {
   marcas: string[];
   /** Modelo novo cadastrado aqui: entra na lista do formulário também. */
   onModeloNovo: (m: ModeloCatalogo) => void;
+  abertoInicial?: boolean;
 }
 
 /** Planilha do fornecedor → linhas da entrada. Ninguém grava nada aqui: as linhas vão para o formulário, que confere e salva. */
-export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar, marcas, onModeloNovo }: Props) {
+export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar, marcas, onModeloNovo, abertoInicial = false }: Props) {
   const [cadastrando, setCadastrando] = useState<string | null>(null);
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(abertoInicial);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
   const [mapa, setMapa] = useState<MapaColunas | null>(null);
   const [escolhas, setEscolhas] = useState<Record<string, string>>({});
