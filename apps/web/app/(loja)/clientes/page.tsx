@@ -1,123 +1,213 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarAniversario, formatarReais, formatarWhatsapp, hojeNoFuso, idade, mensagemAniversario, mensagemPosVenda, pode, type PeriodoAniversario } from '@gestorcell/core';
+import {
+  formatarReais, formatarWhatsapp, hojeNoFuso, MARCOS_POS_VENDA, mensagemAniversario, mensagemPosVenda, pode, ROTULO_STATUS_OS, rotuloAniversario,
+  SUGESTAO_POS_VENDA, type MarcoPosVenda, type StatusOs,
+} from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
-import { aniversariantes, listaPosVenda, listarClientes } from '@/lib/clientes/dados.ts';
+import { aniversariantes, contarClientes, lerCliente, linkAvaliacao, listaPosVenda, listarClientes } from '@/lib/clientes/dados.ts';
+import { situacaoCrediarioCliente, tomOrigem } from '@/lib/clientes/regras.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
+import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
+import { MarcarFeito } from './Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Clientes · GestorCell' };
 
-const ROTULO_PERIODO: Record<PeriodoAniversario, string> = { dia: 'Hoje', semana: 'Próximos 7 dias', mes: 'Este mês' };
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-export default async function Clientes({ searchParams }: { searchParams: Promise<{ ver?: string; periodo?: string; busca?: string }> }) {
+function Origem({ origem }: { origem: string | null }) {
+  if (!origem) return <span className="discreto">—</span>;
+  const tom = tomOrigem(origem);
+  return <span className={`selo-cred${tom === 'azul' ? ' selo-origem-azul' : tom === 'leve' ? ' selo-cred-leve' : ''}`}>{origem}</span>;
+}
+
+export default async function Clientes({ searchParams }: { searchParams: Promise<{ ver?: string; marco?: string; busca?: string; cliente?: string }> }) {
   const s = await exigirPermissaoTela('clientes.ver');
   const q = await searchParams;
   const ver = q.ver === 'posvenda' || q.ver === 'aniversariantes' ? q.ver : 'todos';
-  const periodo: PeriodoAniversario = q.periodo === 'dia' || q.periodo === 'mes' ? q.periodo : 'semana';
+  const marco: MarcoPosVenda = MARCOS_POS_VENDA.find((m) => String(m) === q.marco) ?? 7;
   const busca = (q.busca ?? '').slice(0, 80);
   const hoje = hojeNoFuso();
-  const dados = await comEmpresa(contexto(s), async (tx) => ({
-    todos: ver === 'todos' ? await listarClientes(tx, busca) : [],
-    posVenda: ver === 'posvenda' ? await listaPosVenda(tx, hoje) : [],
-    aniv: ver === 'aniversariantes' ? await aniversariantes(tx, hoje, periodo) : [],
-  }));
+  const podeEditar = pode(s.permissoes, 'clientes.editar');
+
+  const dados = await comEmpresa(contexto(s), async (tx) => {
+    if (ver === 'posvenda') return { ver, lista: await listaPosVenda(tx, hoje), avaliacao: await linkAvaliacao(tx) } as const;
+    if (ver === 'aniversariantes') return { ver, lista: await aniversariantes(tx, hoje) } as const;
+    const lista = await listarClientes(tx, busca, hoje);
+    // o cliente pedido pode estar fora das 300 primeiras linhas (veio do pós-venda ou dos aniversariantes)
+    const pedido = q.cliente ? await lerCliente(tx, q.cliente, hoje) : null;
+    const ficha = pedido ?? (lista[0] ? await lerCliente(tx, lista[0].id, hoje) : null);
+    return { ver, lista, total: busca ? lista.length : await contarClientes(tx), ficha } as const;
+  });
+
+  const urlTodos = (m: Record<string, string>) => `/clientes?${new URLSearchParams({ ...(busca ? { busca } : {}), ...m })}`;
+
   return (
-    <div className="pagina">
+    <div className="pagina pagina-clientes">
       <header className="cabecalho-pagina cabecalho-com-acoes">
         <div>
           <h1>Clientes</h1>
-          <p className="discreto">Cadastro, ficha de cada cliente, pós-venda e aniversariantes. As mensagens abrem no WhatsApp; nada é enviado sozinho.</p>
+          <p className="discreto">Quem compra, quanto já gastou e com quem falar hoje.</p>
         </div>
-        {pode(s.permissoes, 'clientes.editar') ? (
+        {podeEditar ? (
           <div className="acoes-cabecalho">
-            <Link href="/clientes/importar" className="botao-neutro botao-pequeno">Importar planilha</Link>
-            <Link href="/clientes/novo" className="botao-principal botao-pequeno">Novo cliente</Link>
+            <Link href="/clientes/importar" className="botao-neutro">Importar planilha</Link>
+            <Link href="/clientes/novo" className="botao-principal">Novo cliente</Link>
           </div>
         ) : null}
       </header>
-      <nav className="abas-estoque" aria-label="Listas de clientes">
-        <Link href="/clientes" className="aba" aria-current={ver === 'todos' ? 'page' : undefined}>Todos</Link>
-        <Link href="/clientes?ver=posvenda" className="aba" aria-current={ver === 'posvenda' ? 'page' : undefined}>Pós-venda</Link>
-        <Link href="/clientes?ver=aniversariantes" className="aba" aria-current={ver === 'aniversariantes' ? 'page' : undefined}>Aniversariantes</Link>
+      <nav className="abas-clientes" aria-label="Listas de clientes">
+        <Link href="/clientes" className="aba-clientes" aria-current={ver === 'todos' ? 'page' : undefined}>Todos os clientes</Link>
+        <Link href="/clientes?ver=posvenda" className="aba-clientes" aria-current={ver === 'posvenda' ? 'page' : undefined}>Pós-venda</Link>
+        <Link href="/clientes?ver=aniversariantes" className="aba-clientes" aria-current={ver === 'aniversariantes' ? 'page' : undefined}>Aniversariantes</Link>
       </nav>
 
-      {ver === 'todos' ? (
-        <section className="painel" aria-labelledby="t-todos-clientes">
-          <h2 id="t-todos-clientes" className="visualmente-oculto">Todos os clientes</h2>
-          <form className="busca-estoque" action="/clientes">
-            <label htmlFor="busca-clientes" className="visualmente-oculto">Buscar cliente</label>
-            <input id="busca-clientes" name="busca" defaultValue={busca} placeholder="Nome, WhatsApp ou CPF" />
-            <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
-          </form>
-          {dados.todos.length === 0 ? <p className="estado-vazio">{busca ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda. Eles entram pela venda, pela OS ou pelo botão Novo cliente.'}</p> : (
-            <ul className="lista-contas">
-              {dados.todos.map((c) => (
-                <li key={c.id} className="conta">
-                  <div className="conta-dados">
-                    <Link href={`/clientes/${c.id}`} className="forte">{c.nome}</Link>
-                    <span className="discreto">{c.whatsapp ? formatarWhatsapp(c.whatsapp) : 'sem WhatsApp'}{c.ultimaCompra ? ` · última compra ${c.ultimaCompra}` : ''}</span>
-                  </div>
-                  <div className="conta-valores">
-                    {c.totalGasto ? <span className="numero">comprou {formatarReais(c.totalGasto)}</span> : null}
-                    {c.devendo ? <span className="texto-alerta numero">deve {formatarReais(c.devendo)}</span> : null}
-                  </div>
-                </li>
+      {dados.ver === 'todos' ? (
+        <div className="colunas colunas-clientes">
+          <section className="painel clientes-lista" aria-labelledby="t-todos-clientes">
+            <h2 id="t-todos-clientes">{busca ? plural(dados.total, 'cliente encontrado', 'clientes encontrados') : plural(dados.total, 'cliente', 'clientes')}</h2>
+            <form className="busca-estoque" action="/clientes">
+              <label htmlFor="busca-clientes" className="visualmente-oculto">Buscar cliente</label>
+              <input id="busca-clientes" name="busca" defaultValue={busca} placeholder="Nome, WhatsApp ou CPF" />
+              <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
+            </form>
+            {dados.lista.length === 0 ? <p className="estado-vazio">{busca ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda. Eles entram pela venda, pela OS ou pelo botão Novo cliente.'}</p> : (
+              <div className="tabela-rolavel">
+                <table className="tabela tabela-clientes">
+                  <thead>
+                    <tr>
+                      <th scope="col">Cliente</th><th scope="col">WhatsApp</th><th scope="col">Origem</th><th scope="col" className="direita">Compras</th>
+                      <th scope="col" className="direita">Total gasto</th><th scope="col">Crediário</th><th scope="col" className="direita">Garantias ativas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dados.lista.map((c) => {
+                      const cred = situacaoCrediarioCliente(c, formatarReais);
+                      return (
+                        <tr key={c.id} aria-current={c.id === dados.ficha?.id ? 'true' : undefined}>
+                          <td data-rotulo="Cliente"><Link href={`${urlTodos({ cliente: c.id })}#resumo`} className="link-cliente">{c.nome}</Link></td>
+                          <td data-rotulo="WhatsApp" className="numero">{c.whatsapp ? formatarWhatsapp(c.whatsapp) : '—'}</td>
+                          <td data-rotulo="Origem"><Origem origem={c.origem} /></td>
+                          <td data-rotulo="Compras" className="direita numero">{c.compras}</td>
+                          <td data-rotulo="Total gasto" className="direita numero">{formatarReais(c.totalGasto)}</td>
+                          <td data-rotulo="Crediário">{cred ? cred.atraso ? <span className="selo-cred selo-cred-grave">{cred.texto}</span> : cred.texto : '—'}</td>
+                          <td data-rotulo="Garantias ativas" className="direita numero">{c.garantias}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {dados.ficha ? (() => {
+            const f = dados.ficha;
+            const concluidas = f.compras.filter((v) => v.status === 'concluida').length;
+            const ultimaOs = f.os[0];
+            return (
+              <section className="painel clientes-resumo" id="resumo" aria-labelledby="t-resumo-cliente">
+                <h2 id="t-resumo-cliente">{f.nome}</h2>
+                <dl className="lista-resumo">
+                  <dt>Cliente desde</dt><dd>{f.criadoEm.slice(3)}</dd>
+                  <dt>Compras</dt><dd className="numero">{concluidas} · {formatarReais(f.totalGasto)}</dd>
+                  <dt>Indicou</dt><dd>{f.indicou ? plural(f.indicou, 'cliente', 'clientes') : '—'}</dd>
+                  {f.indicadoPor ? <><dt>Indicado por</dt><dd><Link href={`${urlTodos({ cliente: f.indicadoPor.id })}#resumo`}>{f.indicadoPor.nome}</Link></dd></> : null}
+                  <dt>Último aparelho</dt><dd>{f.aparelhos[0]?.descricao.split(' · ')[0] ?? '—'}</dd>
+                  <dt>OS</dt>
+                  <dd>{ultimaOs ? <Link href={`/assistencia/${ultimaOs.id}`}>{ultimaOs.aparelho} · {ROTULO_STATUS_OS[ultimaOs.status as StatusOs]}{ultimaOs.garantiaFim ? ` (garantia até ${ultimaOs.garantiaFim.slice(0, 5)})` : ''}</Link> : '—'}</dd>
+                </dl>
+                {f.aparelhos.length ? (
+                  <>
+                    <div className="divisor" />
+                    <h3 className="titulo-resumo">Aparelhos comprados</h3>
+                    <ul className="aparelhos-cliente">
+                      {f.aparelhos.slice(0, 5).map((a, n) => (
+                        <li key={n}>
+                          {a.itemId ? <Link href={`/estoque/${a.itemId}`}>{a.descricao.split(' · ')[0]}</Link> : <span>{a.descricao.split(' · ')[0]}</span>}
+                          <EtiquetaImei imei={a.imei} serial={a.serial} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                <div className="linha-acao">
+                  {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal">Nova venda</Link> : null}
+                  {f.whatsapp ? <a href={linkWhatsapp(f.whatsapp, '')} target="_blank" rel="noreferrer" className="botao-neutro">Abrir WhatsApp</a> : null}
+                  <Link href={`/clientes/${f.id}`} className="botao-neutro">Ver ficha completa</Link>
+                </div>
+              </section>
+            );
+          })() : null}
+        </div>
+      ) : null}
+
+      {dados.ver === 'posvenda' ? (() => {
+        const daJanela = dados.lista.filter((p) => p.marco === marco);
+        return (
+          <section className="painel posvenda" aria-labelledby="t-posvenda">
+            <h2 id="t-posvenda">Pós-venda: quem comprou há</h2>
+            <nav className="janelas-posvenda" aria-label="Tempo da compra">
+              {MARCOS_POS_VENDA.map((m) => (
+                <Link key={m} href={`/clientes?ver=posvenda&marco=${m}`} className="pilula" aria-current={m === marco ? 'page' : undefined}>
+                  {m} dias · {dados.lista.filter((p) => p.marco === m).length}
+                </Link>
               ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
-
-      {ver === 'posvenda' ? (
-        <section className="painel" aria-labelledby="t-posvenda">
-          <h2 id="t-posvenda">Pós-venda de hoje</h2>
-          <p className="discreto">Quem comprou há 7, 15, 30 e 90 dias. A mensagem muda conforme o tempo da compra.</p>
-          {dados.posVenda.length === 0 ? <p className="estado-vazio">Ninguém completa 7, 15, 30 ou 90 dias de compra hoje.</p> : (
-            <ul className="lista-contas">
-              {dados.posVenda.map((p) => {
-                const zap = linkWhatsapp(p.whatsapp, mensagemPosVenda({ cliente: p.nome, loja: s.empresaNome, dias: p.marco, produto: p.produto }));
-                return (
-                  <li key={p.vendaId} className="conta">
-                    <div className="conta-dados">
-                      <Link href={`/clientes/${p.clienteId}`} className="forte">{p.nome}</Link>
-                      <span className="discreto">Comprou há {p.marco} dias · VD {String(p.numero).padStart(6, '0')}{p.produto ? ` · ${p.produto}` : ''}</span>
+            </nav>
+            <p className="discreto">Sugestão para esta janela: <b className="forte">{SUGESTAO_POS_VENDA[marco]}</b>. O sistema não envia nada sozinho: você abre a conversa e escreve.</p>
+            {marco === 15 && !dados.avaliacao && pode(s.permissoes, 'config.loja') ? (
+              <p className="aviso">Para a mensagem levar o link de avaliação, cadastre-o em <Link href="/configuracoes#t-posvenda-cfg">Configurações</Link>.</p>
+            ) : null}
+            {daJanela.length === 0 ? <p className="estado-vazio">Ninguém para chamar nesta janela.</p> : (
+              <ul className="lista-posvenda">
+                {daJanela.map((p) => (
+                  <li key={p.vendaId}>
+                    <div className="posvenda-dados">
+                      <Link href={`/clientes?cliente=${p.clienteId}#resumo`} className="link-cliente">{p.nome}</Link>
+                      <span className="discreto">{[p.produto, `${p.quando} · há ${p.dias} dias`, p.origem].filter(Boolean).join(' · ')}</span>
                     </div>
-                    <div className="conta-valores">
-                      {zap ? <a href={zap} target="_blank" rel="noreferrer" className="botao-neutro botao-pequeno">Mandar no WhatsApp</a> : <span className="discreto">sem WhatsApp</span>}
+                    <div className="posvenda-acoes">
+                      {p.whatsapp ? (
+                        <a href={linkWhatsapp(p.whatsapp, mensagemPosVenda({ cliente: p.nome, loja: s.empresaNome, dias: p.marco, produto: p.produto, avaliacao: dados.avaliacao }))}
+                          target="_blank" rel="noreferrer" className="botao-zap">Abrir WhatsApp<span className="visualmente-oculto"> de {p.nome}</span></a>
+                      ) : <span className="discreto">sem WhatsApp</span>}
+                      {podeEditar ? <MarcarFeito vendaId={p.vendaId} marco={p.marco} nome={p.nome} /> : null}
                     </div>
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      ) : null}
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })() : null}
 
-      {ver === 'aniversariantes' ? (
+      {dados.ver === 'aniversariantes' ? (
         <section className="painel" aria-labelledby="t-aniv">
-          <h2 id="t-aniv">Aniversariantes</h2>
-          <nav className="filtros-situacao" aria-label="Período">
-            {(['dia', 'semana', 'mes'] as const).map((p) => <Link key={p} href={`/clientes?ver=aniversariantes&periodo=${p}`} className="pilula" aria-current={periodo === p ? 'page' : undefined}>{ROTULO_PERIODO[p]}</Link>)}
-          </nav>
-          {dados.aniv.length === 0 ? <p className="estado-vazio">Nenhum aniversariante nesse período. O aniversário entra no cadastro do cliente.</p> : (
-            <ul className="lista-contas">
-              {dados.aniv.map((a) => {
-                const zap = linkWhatsapp(a.whatsapp, mensagemAniversario({ cliente: a.nome, loja: s.empresaNome }));
-                const anos = idade(a.aniversario, hoje);
-                return (
-                  <li key={a.id} className="conta">
-                    <div className="conta-dados">
-                      <Link href={`/clientes/${a.id}`} className="forte">{a.nome}</Link>
-                      <span className="discreto">{formatarAniversario(a.aniversario).slice(0, 5)}{a.dias === 0 ? ' · hoje' : a.dias < 7 ? ` · em ${a.dias} dia${a.dias > 1 ? 's' : ''}` : ''}{anos !== null && a.dias === 0 ? ` · ${anos} anos` : ''} · já gastou {formatarReais(a.totalGasto)}</span>
-                    </div>
-                    <div className="conta-valores">
-                      {zap ? <a href={zap} target="_blank" rel="noreferrer" className="botao-neutro botao-pequeno">Dar parabéns</a> : <span className="discreto">sem WhatsApp</span>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+          <h2 id="t-aniv">Aniversariantes dos próximos 30 dias</h2>
+          {dados.lista.length === 0 ? <p className="estado-vazio">Nenhum aniversariante nos próximos 30 dias. O aniversário entra no cadastro do cliente.</p> : (
+            <div className="tabela-rolavel">
+              <table className="tabela tabela-clientes">
+                <thead><tr><th scope="col">Cliente</th><th scope="col">Aniversário</th><th scope="col" className="direita">Total gasto</th><th scope="col">Origem</th><th scope="col"><span className="visualmente-oculto">Ação</span></th></tr></thead>
+                <tbody>
+                  {dados.lista.map((a) => (
+                    <tr key={a.id}>
+                      <td data-rotulo="Cliente"><Link href={`/clientes?cliente=${a.id}#resumo`} className="link-cliente">{a.nome}</Link></td>
+                      <td data-rotulo="Aniversário" className="numero">{rotuloAniversario(a.aniversario, hoje)}</td>
+                      <td data-rotulo="Total gasto" className="direita numero">{formatarReais(a.totalGasto)}</td>
+                      <td data-rotulo="Origem"><Origem origem={a.origem} /></td>
+                      <td data-rotulo="" className="direita celula-acao">
+                        {a.whatsapp ? (
+                          <a href={linkWhatsapp(a.whatsapp, mensagemAniversario({ cliente: a.nome, loja: s.empresaNome }))} target="_blank" rel="noreferrer" className="botao-zap">
+                            Abrir WhatsApp<span className="visualmente-oculto"> de {a.nome}</span>
+                          </a>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       ) : null}

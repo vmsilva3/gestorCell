@@ -21,7 +21,11 @@ export default async function FichaCliente({ params, searchParams }: { params: P
       <header className="cabecalho-pagina">
         <Link href="/clientes" className="voltar">‹ Clientes</Link>
         <h1>{c.nome}</h1>
-        <p className="discreto">Cliente desde {c.criadoEm}{c.origem ? ` · veio por ${c.origem}` : ''}</p>
+        <p className="discreto">
+          Cliente desde {c.criadoEm}{c.origem ? ` · veio por ${c.origem}` : ''}
+          {c.indicadoPor ? <> · indicado por <Link href={`/clientes/${c.indicadoPor.id}`}>{c.indicadoPor.nome}</Link></> : null}
+          {c.indicou ? ` · indicou ${c.indicou} ${c.indicou === 1 ? 'cliente' : 'clientes'}` : ''}
+        </p>
       </header>
       {novo ? <p className="aviso-ok" role="status">Cliente cadastrado.</p> : null}
       <div className="cartoes-resumo">
@@ -69,7 +73,7 @@ export default async function FichaCliente({ params, searchParams }: { params: P
         </section>
         <section className="painel coluna-acoes" aria-labelledby="t-dados-cliente">
           <h2 id="t-dados-cliente">Dados do cliente</h2>
-          {podeEditar ? <FormCliente id={c.id} dados={c} origens={origens} /> : (
+          {podeEditar ? <FormCliente id={c.id} dados={c} origens={origens} indicadoPor={c.indicadoPor?.nome ?? null} /> : (
             <dl className="lista-dados">
               <dt>WhatsApp</dt><dd>{c.whatsapp ?? '—'}</dd>
               <dt>E-mail</dt><dd>{c.email ?? '—'}</dd>

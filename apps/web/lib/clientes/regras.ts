@@ -32,3 +32,40 @@ export function lerDadosCliente(f: Record<string, string>, hoje: string, exigirW
   };
 }
 
+
+/** Cor do selo da origem, como no protótipo: indicação e redes em azul, anúncio pago em amarelo. */
+export function tomOrigem(origem: string | null): 'azul' | 'leve' | '' {
+  if (!origem) return '';
+  if (/indica|instagram|facebook|tiktok/i.test(origem)) return 'azul';
+  if (/tr[aá]fego|an[uú]ncio|pago/i.test(origem)) return 'leve';
+  return '';
+}
+
+/** Coluna "Crediário" da lista: o que está atrasado ou quantas parcelas já pagou; sem crediário aberto, nada. */
+export function situacaoCrediarioCliente(c: { atrasado: number; pagas: number; parcelas: number; abertas: number }, formatar: (centavos: number) => string): { texto: string; atraso: boolean } | null {
+  if (c.atrasado > 0) return { texto: `${formatar(c.atrasado)} em atraso`, atraso: true };
+  if (c.abertas > 0) return { texto: `${c.pagas} de ${c.parcelas} pagas`, atraso: false };
+  return null;
+}
+
+/** Link de avaliação no Google da loja: só https, sem espaço, até 300 caracteres. Vazio = sem link. */
+export function lerLinkAvaliacao(texto: string): string | null {
+  const t = texto.trim();
+  if (!t) return null;
+  let url: URL;
+  try { url = new URL(t); } catch { throw new ErroDominio('LINK_AVALIACAO_INVALIDO', 'Cole o link completo da avaliação, começando com https://'); }
+  if (url.protocol !== 'https:' || /\s/.test(t) || t.length > 300) throw new ErroDominio('LINK_AVALIACAO_INVALIDO', 'Cole o link completo da avaliação, começando com https://');
+  return t;
+}
+
+/**
+ * Como achar quem indicou pelo que foi digitado: WhatsApp (8 dígitos ou mais)
+ * ou o nome do cliente. Vazio = sem indicação.
+ */
+export function lerIndicadoPor(texto: string): { whatsapp: string } | { nome: string } | null {
+  const t = texto.replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (!t) return null;
+  const digitos = t.replace(/\D/g, '');
+  if (digitos.length >= 8 && digitos.length >= t.replace(/[\s()+.-]/g, '').length) return { whatsapp: digitos.replace(/^55(?=\d{10,11}$)/, '') };
+  return { nome: t };
+}

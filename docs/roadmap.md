@@ -110,8 +110,14 @@ ordem (o número é o da tela no protótipo). Em cada PR: abrir a tela do
 protótipo, listar o que falta de função além do visual e fazer junto o que
 o dono aprovar; o que ele deixar para depois fica anotado aqui.
 
-- [ ] **A1 · Clientes** (20 e 25: lista, ficha, pós-venda e aniversariantes,
-  pós-venda no celular)
+- [x] **A1 · Clientes** (20 e 25): tabela com origem, compras, crediário e
+  garantias, resumo do cliente ao lado, pós-venda por janela com "Marcar como
+  feito" (fica na lista até marcar ou chegar o próximo marco), mensagens do
+  protótipo (15 dias pede avaliação no Google, com o link em Configurações),
+  "Indicado por" no cadastro e aniversariantes dos próximos 30 dias.
+  Barra do celular mantida (Assistência fica; Clientes no "Mais"), por decisão
+  do dono. Pendente: "Nova venda" no resumo ainda não traz o cliente escolhido
+  para o PDV.
 - [ ] **A2 · Estoque e ficha do aparelho** (3 e 13)
 - [ ] **A3 · Inventário** (16 e 24: computador e celular)
 - [ ] **A4 · Entrada de aparelhos e importar planilha** (7 e 14)

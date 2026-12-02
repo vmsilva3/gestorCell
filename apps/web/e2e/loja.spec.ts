@@ -988,7 +988,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/clientes');
     await pronta(page);
     await semRolagemLateral(page);
-    await page.getByRole('link', { name: 'Maria Souza' }).click();
+    await expect(page.getByRole('heading', { name: /^\d+ clientes?$/ })).toBeVisible();
+    await page.getByRole('link', { name: 'Maria Souza' }).first().click();
+    const resumo = page.getByRole('region', { name: 'Maria Souza' });
+    await expect(resumo.getByText('Cliente desde')).toBeVisible();
+    await expect(resumo.getByText('Aparelhos comprados')).toBeVisible();
+    await semRolagemLateral(page);
+    await resumo.getByRole('link', { name: 'Ver ficha completa' }).click();
     await pronta(page);
     await expect(page.getByRole('heading', { name: 'Maria Souza', level: 1 })).toBeVisible();
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Total gasto' })).not.toContainText('R$ 0,00');
@@ -1000,20 +1006,27 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Cliente salvo.')).toBeVisible();
     await semRolagemLateral(page);
 
-    await page.goto('/clientes?ver=aniversariantes&periodo=dia');
+    await page.goto('/clientes?ver=aniversariantes');
     await pronta(page);
-    await expect(page.getByRole('link', { name: 'Maria Souza' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Dar parabéns' }).first()).toHaveAttribute('href', /wa\.me\/55\d+\?text=.*anivers/);
+    await expect(page.getByRole('link', { name: 'Maria Souza', exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hoje · \d{2}\/\d{2}$/).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Abrir WhatsApp de Maria Souza' })).toHaveAttribute('href', /wa\.me\/55\d+\?text=.*anivers/);
+    await semRolagemLateral(page);
     await page.getByRole('link', { name: 'Pós-venda' }).click();
-    await expect(page.getByRole('heading', { name: 'Pós-venda de hoje' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pós-venda: quem comprou há' })).toBeVisible();
+    await page.getByRole('link', { name: /^15 dias · \d+$/ }).click();
+    await expect(page.getByText('Pedir avaliação no Google')).toBeVisible();
+    await semRolagemLateral(page);
 
     await page.goto('/clientes/novo');
     await pronta(page);
     await page.getByLabel('Nome').fill('João Teste');
     await page.getByLabel('WhatsApp').fill('(11) 91234-5678');
+    await page.getByLabel('Indicado por (opcional)').fill('Maria Souza');
     await page.getByRole('button', { name: 'Cadastrar cliente' }).click();
     await expect(page.getByText('Cliente cadastrado.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'João Teste' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Maria Souza', exact: true })).toBeVisible();
     await semRolagemLateral(page);
   });
 
@@ -1370,7 +1383,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes'], ['clientes-posvenda', '/clientes?ver=posvenda'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);
