@@ -910,7 +910,7 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 .menu-lateral .marca-textos strong { font-size: 15px; font-weight: 700; line-height: 1.3; }
 .marca-sub { font-size: 12px; line-height: 1.3; color: #4b5563; }
 .engrenagem { flex: none; fill: none; stroke: #4b5563; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.menu-lateral .item-menu { display: block; min-height: 0; flex: none; padding: 10px 12px; font-size: 15px; line-height: 1.3; }
+.menu-lateral .item-menu { display: flex; min-height: 0; flex: none; padding: 10px 12px; font-size: 15px; line-height: 1.3; }
 .aviso-caixa { flex: none; margin-top: 24px; margin-bottom: 16px; padding: 12px; border-radius: 10px; background: #f0fdf4; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.3; color: #3a4248; text-decoration: none; }
 .aviso-caixa-titulo { font-weight: 600; color: #166534; }
 .aviso-caixa.fechado { background: var(--etiqueta); }

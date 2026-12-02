@@ -32,6 +32,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Menu do computador com os ícones de volta (Início, Vender, Estoque e os
+  outros), como já era na barra do celular. No Financeiro, "Quanto sobrou"
+  saiu do texto solto embaixo da tabela e virou botão junto de "Exportar
+  para o contador", "Novo lançamento", "Fechar caixa" e "Crediário". No
+  Crediário, "Importar crediário" virou botão ao lado de "Novo crediário"
+  (antes ficava no fim da página).
+
 - Início, "Começar a usar": todo passo que falta ganha o botão "Fazer agora"
   (antes só o próximo da lista tinha). Com a maquininha e a equipe faltando
   ao mesmo tempo, "Sua equipe" ficava só com "Trabalho sozinho"; agora

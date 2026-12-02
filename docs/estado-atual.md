@@ -135,6 +135,10 @@ funções do protótipo (A1 a A13 em `docs/roadmap.md`, começando por
 depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 
+Ajustes de tela pedidos pelo dono (02/12): ícones de volta no menu do
+computador, "Quanto sobrou" como botão no cabeçalho do Financeiro e
+"Importar crediário" como botão ao lado de "Novo crediário".
+
 ## Etapa 5 (fiscal, cotação e lançamento)
 
 Ver `docs/roadmap.md`: NFC-e/NF-e via API fiscal, Robô de Listas (cotação),
