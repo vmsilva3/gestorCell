@@ -19,3 +19,12 @@ test('erros apontam o campo e a parcela', () => {
   assert.match(erros.prazoCredito!, /0 a 60/);
   assert.match(validarMaquininha(form({ nome: 'A', debito: '1', parcelas: '22' })).erros.parcelas!, /1 a 21/);
 });
+
+test('taxa preenchida além de "Parcela até" é recusada, sem gravar só a de à vista', () => {
+  const taxas = Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`credito_${i + 1}`, String(3 + i)]));
+  const r = validarMaquininha(form({ nome: 'Stone', debito: '1,5', parcelas: '1', ...taxas }));
+  assert.match(r.erros.parcelas!, /até 18x.*1x/);
+  const ok = validarMaquininha(form({ nome: 'Stone', debito: '1,5', parcelas: '18', ...taxas }));
+  assert.equal(temErros(ok.erros), false);
+  assert.equal(ok.dados.creditoBps.length, 18);
+});

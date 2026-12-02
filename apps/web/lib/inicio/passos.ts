@@ -1,7 +1,7 @@
 // Lista "Começar a usar" do Início (protótipo: Primeiro acesso): o caminho da
 // loja nova até a primeira venda. Some quando todo passo está feito ou
 // dispensado ("Trabalho sozinho", "Não uso maquininha"...).
-import type { Permissao } from '@gestorcell/core';
+import { pode, type Permissao } from '@gestorcell/core';
 
 export interface SituacaoLoja {
   temCnpj: boolean;
@@ -67,6 +67,16 @@ export function passosPrimeiroAcesso(s: SituacaoLoja, telas = TELAS_DOS_PASSOS):
     passo('equipe', 'Sua equipe', 'Cadastre vendedores e técnicos com o perfil certo.', s.usuariosAtivos > 1, 'config.usuarios'),
     passo('venda', 'Primeira venda', 'Abra o caixa e faça a primeira venda no PDV.', s.vendas > 0, 'venda.criar'),
   ];
+}
+
+/**
+ * Passo pendente (nem feito nem dispensado) com tela pronta e permissão para
+ * abrir: ganha o botão "Fazer agora". Vale para todo pendente, não só o
+ * próximo: a loja faz os passos fora de ordem (ex.: maquininha e equipe
+ * faltando ao mesmo tempo) e cada um precisa do seu botão.
+ */
+export function fazerAgora(p: Passo, permissoes: readonly string[]): p is Passo & { href: string } {
+  return !p.feito && !p.dispensado && p.href !== null && pode(permissoes, p.permissao);
 }
 
 export function resumoPassos(passos: readonly Passo[]): { feitos: number; total: number; completo: boolean } {
