@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { formatarReais, type ProblemaLinha } from '@gestorcell/core';
 import { salvarEntradaAcao, type EstadoEntrada } from '@/lib/entrada/acoes.ts';
 import { montarEntrada, separarImeis, type DadosFormulario, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
-import type { OpcoesFormulario } from '@/lib/entrada/salvar.ts';
+import type { OpcoesFormulario, VendedorCliente as Vendedor } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
 import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
+import { VendedorCliente } from './VendedorCliente.tsx';
 
 const linhaVazia = (imei = ''): LinhaFormulario => ({ modeloId: '', imei, serial: '', condicao: 'seminovo', bateria: '', custo: '', preco: '' });
 
@@ -19,14 +20,20 @@ interface Props {
   mapaPlanilha: MapaSalvo | null;
   /** Veio pelo "Importar planilha" do Estoque: abre o importador. */
   abrirImportar?: boolean;
+  /** Compra de cliente paga pelo caixa: sem caixa aberto, avisa antes de salvar. */
+  caixaAberto?: boolean;
 }
 
-export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false }: Props) {
+const ORIGENS = [['compra', 'Compra de fornecedor'], ['cliente', 'Compra de cliente (usado)'], ['ajuste', 'Estoque que já tenho']] as const;
+
+export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false, caixaAberto = true }: Props) {
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
   const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
     tipo: 'compra', fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
     margem: '20', statusInicial: 'disponivel', pagamento: 'agora', vencimento: '', observacao: '', imeiPendente: '',
+    clienteId: '', clienteCpf: '', contaDesvinculada: '', formaCompra: 'dinheiro', etiquetas: '',
   });
+  const [vendedor, setVendedor] = useState<Vendedor | null>(null);
   const [itens, setItens] = useState<LinhaFormulario[]>([linhaVazia()]);
   const [colados, setColados] = useState('');
   const [nomeFornecedor, setNomeFornecedor] = useState('');
@@ -115,11 +122,25 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
         <section className="painel" aria-labelledby="t-origem">
           <h2 id="t-origem">De onde vêm os aparelhos</h2>
           <div role="radiogroup" aria-label="Tipo de entrada" className="filtros-situacao">
-            {([['compra', 'Compra de fornecedor'], ['ajuste', 'Estoque que já tenho']] as const).map(([v, r]) => (
+            {ORIGENS.map(([v, r]) => (
               <button key={v} type="button" role="radio" aria-checked={d.tipo === v} className="pilula"
-                onClick={() => muda('tipo', v)}>{r}</button>
+                // usado comprado de cliente entra em revisão (testar antes de vender)
+                onClick={() => setD((x) => ({ ...x, tipo: v, ...(v === 'cliente' ? { statusInicial: 'em_revisao', moeda: 'BRL' } : {}) }))}>{r}</button>
             ))}
           </div>
+          {d.tipo === 'cliente' ? (
+            <>
+              <VendedorCliente vendedor={vendedor} cpf={d.clienteCpf ?? ''}
+                aoEscolher={(v) => { setVendedor(v); muda('clienteId', v?.id ?? ''); }}
+                aoMudarCpf={(c) => muda('clienteCpf', c)}
+                erroCliente={geral('cliente')} erroCpf={geral('clienteCpf')} />
+              <label className="opcao">
+                <input type="checkbox" checked={d.contaDesvinculada === 'sim'} onChange={(e) => muda('contaDesvinculada', e.target.checked ? 'sim' : '')} />
+                O aparelho está desvinculado do iCloud ou da conta Google (conferido na frente do cliente)
+              </label>
+              {geral('contaDesvinculada') ? <p className="erro">{geral('contaDesvinculada')}</p> : null}
+            </>
+          ) : null}
           <div className="grade-campos">
             {d.tipo === 'compra' ? (
               <div className="campo">
@@ -137,6 +158,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
               <input id="data" type="date" value={d.data} max={hoje} onChange={(e) => muda('data', e.target.value)} aria-invalid={geral('data') ? true : undefined} />
               {geral('data') ? <p className="erro">{geral('data')}</p> : null}
             </div>
+            {d.tipo !== 'cliente' ? (<>
             <div className="campo">
               <label htmlFor="moeda">Moeda do custo</label>
               <select id="moeda" value={d.moeda} onChange={(e) => muda('moeda', e.target.value)}>
@@ -157,6 +179,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
               <input id="extras" inputMode="decimal" placeholder="0,00" value={d.custosExtras} onChange={(e) => muda('custosExtras', e.target.value)} aria-describedby="extras-ajuda" />
               <p id="extras-ajuda" className="ajuda">Dividido entre os aparelhos pelo custo.</p>
             </div>
+            </>) : null}
             <div className="campo">
               <label htmlFor="margem">Margem para sugerir preço (%)</label>
               <input id="margem" inputMode="decimal" value={d.margem} onChange={(e) => muda('margem', e.target.value)} aria-invalid={geral('margem') ? true : undefined} />
@@ -250,7 +273,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                         placeholder={calc?.precoVenda && !l.preco ? formatarReais(calc.precoVenda).replace('R$ ', '') : ''}
                         aria-describedby={`preco-ajuda-${i}`} aria-invalid={erroPreco ? true : undefined} className="numero" />
                       <p id={`preco-ajuda-${i}`} className="ajuda numero">
-                        {calc ? `Custo total ${formatarReais(calc.custoTotal)}${!l.preco && calc.precoVenda ? ` · sugerido ${formatarReais(calc.precoVenda)}` : ''}` : 'Vazio usa o preço sugerido.'}
+                        {calc ? `${calc.custoExtra > 0 ? `Frete rateado ${formatarReais(calc.custoExtra)} · ` : ''}Custo total ${formatarReais(calc.custoTotal)}${!l.preco && calc.precoVenda ? ` · sugerido ${formatarReais(calc.precoVenda)}` : ''}` : 'Vazio usa o preço sugerido.'}
                       </p>
                       {erroPreco ? <p className="erro">{erroPreco.mensagem}</p> : null}
                     </div>
@@ -289,8 +312,11 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
         {d.tipo === 'compra' ? (
           <fieldset className="campo">
             <legend>Pagamento ao fornecedor</legend>
-            <label className="opcao"><input type="radio" name="_pg" checked={d.pagamento === 'agora'} onChange={() => muda('pagamento', 'agora')} /> Pago na data da entrada</label>
-            <label className="opcao"><input type="radio" name="_pg" checked={d.pagamento === 'prazo'} onChange={() => muda('pagamento', 'prazo')} /> A prazo</label>
+            <div role="radiogroup" aria-label="Pagamento ao fornecedor" className="pilulas-pagamento">
+              <button type="button" role="radio" aria-checked={d.pagamento === 'agora'} className="pilula" onClick={() => muda('pagamento', 'agora')}>Pago agora</button>
+              <button type="button" role="radio" aria-checked={d.pagamento === 'prazo'} className="pilula" onClick={() => muda('pagamento', 'prazo')}>A prazo</button>
+            </div>
+            <p className="ajuda">{d.pagamento === 'prazo' ? 'Entra em contas a pagar, com o vencimento abaixo.' : 'Lançado como pago na data da entrada.'}</p>
             {d.pagamento === 'prazo' ? (
               <>
                 <label htmlFor="vencimento">Vencimento</label>
@@ -301,6 +327,22 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
             ) : null}
           </fieldset>
         ) : null}
+
+        {d.tipo === 'cliente' ? (
+          <fieldset className="campo">
+            <legend>Pagamento ao cliente (sai do caixa)</legend>
+            <div role="radiogroup" aria-label="Pagamento ao cliente" className="pilulas-pagamento">
+              <button type="button" role="radio" aria-checked={d.formaCompra === 'dinheiro'} className="pilula" onClick={() => muda('formaCompra', 'dinheiro')}>Dinheiro</button>
+              <button type="button" role="radio" aria-checked={d.formaCompra === 'pix'} className="pilula" onClick={() => muda('formaCompra', 'pix')}>Pix</button>
+            </div>
+            {!caixaAberto ? <p className="aviso">O caixa está fechado. <Link href="/caixa">Abra o caixa</Link> antes de salvar: o pagamento ao cliente sai dele.</p> : null}
+          </fieldset>
+        ) : null}
+
+        <label className="opcao">
+          <input type="checkbox" checked={d.etiquetas === 'sim'} onChange={(e) => muda('etiquetas', e.target.checked ? 'sim' : '')} />
+          Imprimir etiquetas ao salvar
+        </label>
 
         <div className="campo">
           <label htmlFor="observacao">Observação</label>
@@ -314,9 +356,10 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
 
         <button type="submit" className="botao-principal" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar entrada'}</button>
         <p className="ajuda centro">
+          {`Cria: ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque · `}
           {d.tipo === 'compra'
-            ? `Cria ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque e ${d.pagamento === 'prazo' ? 'a conta a pagar' : 'o pagamento ao fornecedor'}.`
-            : `Cria ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque, sem conta a pagar.`}
+            ? (d.pagamento === 'prazo' ? `conta a pagar${d.vencimento ? ` em ${d.vencimento.split('-').reverse().slice(0, 2).join('/')}` : ''}` : 'pagamento lançado')
+            : d.tipo === 'cliente' ? `saída do caixa em ${d.formaCompra === 'pix' ? 'Pix' : 'dinheiro'} e o termo para o cliente assinar` : 'sem conta a pagar'}
         </p>
         <Link href="/estoque" className="centro">Cancelar</Link>
       </aside>

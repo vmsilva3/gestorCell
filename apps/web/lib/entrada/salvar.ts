@@ -1,8 +1,10 @@
 // Grava a entrada: fornecedor novo (se houver) e registrar_entrada na MESMA
 // transação do comEmpresa. Erro em qualquer passo desfaz tudo.
-import { STATUS_EM_ESTOQUE } from '@gestorcell/core';
+import { ErroDominio, STATUS_EM_ESTOQUE } from '@gestorcell/core';
+import { caixaAbertoId } from '../caixa/dados.ts';
 import type { Transacao } from '../db/acesso.ts';
-import { paraRegistrarEntrada, type EntradaPronta } from './formulario.ts';
+import { escaparLike } from '../estoque/filtros.ts';
+import { paraCompraCliente, paraRegistrarEntrada, type EntradaPronta } from './formulario.ts';
 
 export interface EntradaSalva {
   entradaId: string;
@@ -33,6 +35,7 @@ export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> 
 }
 
 export async function salvarEntrada(tx: Transacao, e: EntradaPronta, lojaId: string, empresaId: string): Promise<EntradaSalva> {
+  if (e.tipo === 'cliente') return salvarCompraCliente(tx, e, lojaId);
   let fornecedorId: string | null = null;
   if (e.fornecedor && 'id' in e.fornecedor) {
     fornecedorId = e.fornecedor.id;
@@ -76,4 +79,37 @@ export async function conferirDuplicados(tx: Transacao, e: EntradaPronta) {
   return ids
     .filter((i) => repetidos.has(i.valor))
     .map((i) => ({ linha: i.linha, campo: i.campo, codigo: 'JA_EM_ESTOQUE', mensagem: 'Este aparelho já está no estoque.' }));
+}
+
+/**
+ * Compra de aparelho usado de um cliente: o CPF fica no cadastro dele (vai no
+ * termo) e registrar_compra_cliente grava a entrada e a saída do caixa.
+ */
+async function salvarCompraCliente(tx: Transacao, e: EntradaPronta, lojaId: string): Promise<EntradaSalva> {
+  if (!e.cliente) throw new ErroDominio('SEM_CLIENTE', 'Escolha ou cadastre quem está vendendo o aparelho.');
+  const caixa = await caixaAbertoId(tx);
+  if (!caixa) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa antes de comprar: o pagamento ao cliente sai dele.');
+  const [outro] = await tx<{ nome: string }[]>`
+    select nome from pessoa where documento = ${e.cliente.cpf} and id <> ${e.cliente.id} limit 1`;
+  if (outro) throw new ErroDominio('CPF_DE_OUTRO_CLIENTE', `Este CPF já está no cadastro de ${outro.nome}. Escolha esse cliente ou confira o número.`);
+  await tx`update pessoa set documento = ${e.cliente.cpf} where id = ${e.cliente.id} and eh_cliente and documento is distinct from ${e.cliente.cpf}`;
+  const [r] = await tx<{ r: { entrada_id: string; numero: number; itens: number } }[]>`
+    select registrar_compra_cliente(${tx.json(paraCompraCliente(e, lojaId, caixa))}) as r`;
+  if (!r) throw new Error('registrar_compra_cliente não devolveu resultado');
+  return { entradaId: r.r.entrada_id, numero: Number(r.r.numero), itens: Number(r.r.itens) };
+}
+
+/** Quem vende o aparelho na compra de cliente: busca por nome, WhatsApp ou CPF (com o CPF para o termo). */
+export interface VendedorCliente { id: string; nome: string; whatsapp: string | null; documento: string | null }
+
+export async function buscarVendedores(tx: Transacao, texto: string): Promise<VendedorCliente[]> {
+  const t = texto.trim().slice(0, 80);
+  if (t.length < 2) return [];
+  const digitos = t.replace(/\D/g, '');
+  const linhas = await tx<VendedorCliente[]>`
+    select id, nome, whatsapp, documento from pessoa
+     where eh_cliente and (nome ilike ${`%${escaparLike(t)}%`}
+       or (length(${digitos}) >= 4 and (whatsapp like ${`%${digitos}%`} or documento like ${`%${digitos}%`})))
+     order by lower(nome) limit 10`;
+  return [...linhas];
 }

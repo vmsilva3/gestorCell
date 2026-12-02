@@ -1501,4 +1501,46 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '50. compra de cliente: CPF, conta desvinculada e caixa aberto; entrada do cliente e saída do caixa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_cli uuid;
+  v_sem uuid;
+  v_cx uuid;
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_p jsonb;
+  v_r jsonb;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, documento) VALUES (empresa_atual(), 'Vendedor do usado', true, '52998224725') RETURNING id INTO v_cli;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Sem CPF', true) RETURNING id INTO v_sem;
+  v_p := jsonb_build_object('loja_id', v_loja, 'caixa_id', gen_random_uuid(), 'cliente_id', v_cli, 'forma', 'dinheiro',
+    'conta_desvinculada', true, 'data', current_date, 'total', 150000,
+    'itens', jsonb_build_array(jsonb_build_object('modelo_id', 'iphone-15-128-preto', 'serial', 'COMPRA50', 'condicao', 'usado', 'custo', 150000, 'preco', 199000)));
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p), 'CAIXA_FECHADO');
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_p := v_p || jsonb_build_object('caixa_id', v_cx);
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || '{"forma":"credito"}'), 'COMPRA_FORMA');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || '{"conta_desvinculada":false}'), 'CONTA_VINCULADA');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || jsonb_build_object('cliente_id', v_sem)), 'COMPRA_SEM_CPF');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || '{"total":100}'), 'TOTAL_NAO_CONFERE');
+  v_r := registrar_compra_cliente(v_p);
+  IF NOT EXISTS (SELECT 1 FROM entrada WHERE id = (v_r ->> 'entrada_id')::uuid AND tipo = 'cliente' AND cliente_id = v_cli AND conta_desvinculada AND total = 150000) THEN
+    RAISE EXCEPTION 'entrada do cliente errada'; END IF;
+  IF (SELECT status FROM item_serializado WHERE serial = 'COMPRA50') <> 'em_revisao' THEN RAISE EXCEPTION 'aparelho comprado deveria entrar em revisão'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'compra' AND forma = 'dinheiro' AND valor = 150000 AND origem_id = (v_r ->> 'entrada_id')::uuid) THEN
+    RAISE EXCEPTION 'pagamento ao cliente fora do caixa'; END IF;
+  IF EXISTS (SELECT 1 FROM lancamento WHERE origem_id = (v_r ->> 'entrada_id')::uuid) THEN RAISE EXCEPTION 'compra de cliente não gera conta a pagar'; END IF;
+  -- direto na tabela, sem cliente ou sem a conta desvinculada, o banco recusa
+  PERFORM teste_esperar_erro(format($q$INSERT INTO entrada (empresa_id, loja_id, numero, tipo, data, total) VALUES (empresa_atual(), %L, 999050, 'cliente', current_date, 1)$q$, v_loja), 'entrada_cliente_completa');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), %L, 'compra', 'debito', 100)$q$, v_cx), 'caixa_movimento_compra_forma');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM entrada WHERE tipo = 'cliente') THEN RAISE EXCEPTION 'compra de cliente vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

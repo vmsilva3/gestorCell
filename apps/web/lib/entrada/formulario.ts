@@ -2,7 +2,7 @@
 // uma EntradaInformada do core, com cada problema apontado no campo certo.
 // O cálculo (rateio, dólar, preço sugerido, IMEIs) é do core: calcularEntrada.
 import {
-  CONDICOES, EntradaInvalida, calcularEntrada, lerReais, ErroDominio,
+  CONDICOES, EntradaInvalida, calcularEntrada, lerCpf, lerReais, ErroDominio,
   type Condicao, type EntradaCalculada, type ItemEntradaInformado, type ProblemaLinha,
 } from '@gestorcell/core';
 
@@ -31,10 +31,17 @@ export interface DadosFormulario {
   observacao: string;
   /** 'sim': aceita aparelho sem IMEI nem série (IMEI pendente, informado na venda). */
   imeiPendente?: string;
+  /** Compra de cliente: quem vende, o CPF (vai no termo), a conta desvinculada e como a loja paga. */
+  clienteId?: string;
+  clienteCpf?: string;
+  contaDesvinculada?: string;
+  formaCompra?: string;
+  /** 'sim': depois de salvar, abre as etiquetas dos aparelhos que entraram. */
+  etiquetas?: string;
   itens: LinhaFormulario[];
 }
 
-export type TipoEntrada = 'compra' | 'ajuste';
+export type TipoEntrada = 'compra' | 'ajuste' | 'cliente';
 
 export interface EntradaPronta {
   tipo: TipoEntrada;
@@ -43,6 +50,9 @@ export interface EntradaPronta {
   statusInicial: 'disponivel' | 'em_revisao';
   pagamento: { vencimento: string; pagoEm: string | null } | null;
   observacao: string | null;
+  /** Só na compra de cliente. */
+  cliente: { id: string; cpf: string; forma: 'dinheiro' | 'pix' } | null;
+  imprimirEtiquetas: boolean;
   calculada: EntradaCalculada;
 }
 
@@ -118,8 +128,24 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
   const problemas: ProblemaLinha[] = [];
   const geral = (campo: string, codigo: string, mensagem: string) => problemas.push({ linha: 0, campo, codigo, mensagem });
 
-  const tipo: TipoEntrada | null = d.tipo === 'compra' || d.tipo === 'ajuste' ? d.tipo : null;
+  const tipo: TipoEntrada | null = d.tipo === 'compra' || d.tipo === 'ajuste' || d.tipo === 'cliente' ? d.tipo : null;
   if (!tipo) geral('tipo', 'TIPO_INVALIDO', 'Escolha de onde vêm os aparelhos.');
+
+  let cliente: EntradaPronta['cliente'] = null;
+  if (tipo === 'cliente') {
+    const id = d.clienteId ?? '';
+    if (!UUID.test(id)) geral('cliente', 'SEM_CLIENTE', 'Escolha ou cadastre quem está vendendo o aparelho.');
+    let cpf = '';
+    try {
+      cpf = lerCpf(d.clienteCpf ?? '');
+    } catch {
+      geral('clienteCpf', 'CPF_INVALIDO', (d.clienteCpf ?? '').trim() ? 'Confira o CPF: os números não batem.' : 'Informe o CPF de quem vende: ele vai no termo.');
+    }
+    if (d.contaDesvinculada !== 'sim') geral('contaDesvinculada', 'CONTA_VINCULADA', 'Confirme que o aparelho está desvinculado do iCloud ou da conta Google.');
+    const forma = d.formaCompra === 'pix' ? 'pix' : d.formaCompra === 'dinheiro' ? 'dinheiro' : null;
+    if (!forma) geral('formaCompra', 'COMPRA_FORMA', 'Escolha como a loja paga o cliente: dinheiro ou Pix.');
+    if (UUID.test(id) && cpf && forma) cliente = { id, cpf, forma };
+  }
 
   let fornecedor: EntradaPronta['fornecedor'] = null;
   if (tipo === 'compra') {
@@ -132,11 +158,11 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
   if (!dataValida(d.data)) geral('data', 'DATA_INVALIDA', 'Informe a data da entrada.');
   else if (d.data > hoje) geral('data', 'DATA_FUTURA', 'A data da entrada não pode ser depois de hoje.');
 
-  const moeda = d.moeda === 'USD' ? 'USD' : 'BRL';
+  const moeda = d.moeda === 'USD' && tipo !== 'cliente' ? 'USD' : 'BRL';
   const cotacao4 = moeda === 'USD' ? lerCotacao(d.cotacao) : null;
   if (moeda === 'USD' && cotacao4 === null) geral('cotacao', 'COTACAO_INVALIDA', 'Informe a cotação do dólar, como 5,4321.');
 
-  const custosExtras = lerDinheiro(d.custosExtras, 0, 'custosExtras', problemas, false) ?? 0;
+  const custosExtras = tipo === 'cliente' ? 0 : lerDinheiro(d.custosExtras, 0, 'custosExtras', problemas, false) ?? 0;
   const margemAlvo = d.margem.trim() ? lerMargem(d.margem) : null;
   if (d.margem.trim() && margemAlvo === null) geral('margem', 'MARGEM_INVALIDA', 'A margem vai de 0 a 90%, como 22 ou 22,5.');
 
@@ -195,6 +221,7 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
     entrada: {
       tipo, fornecedor, data: d.data, statusInicial, pagamento,
       observacao: d.observacao.trim().slice(0, 500) || null,
+      cliente, imprimirEtiquetas: d.etiquetas === 'sim',
       calculada,
     },
   };
@@ -222,6 +249,26 @@ export function paraRegistrarEntrada(e: EntradaPronta, lojaId: string, fornecedo
       custo: i.custo,
       custo_extra: i.custoExtra,
       preco: i.precoVenda,
+    })),
+  };
+}
+
+/** Corpo da função registrar_compra_cliente do banco (compra de aparelho usado de um cliente). */
+export function paraCompraCliente(e: EntradaPronta, lojaId: string, caixaId: string) {
+  if (!e.cliente) throw new Error('compra de cliente sem cliente');
+  return {
+    loja_id: lojaId,
+    caixa_id: caixaId,
+    cliente_id: e.cliente.id,
+    forma: e.cliente.forma,
+    conta_desvinculada: true,
+    data: e.data,
+    total: e.calculada.total,
+    status_inicial: e.statusInicial,
+    ...(e.observacao ? { observacao: e.observacao } : {}),
+    itens: e.calculada.itens.map((i) => ({
+      modelo_id: i.modeloId, imei1: i.imei1, imei2: i.imei2, serial: i.serial,
+      condicao: i.condicao, bateria: i.bateria, custo: i.custo, preco: i.precoVenda,
     })),
   };
 }

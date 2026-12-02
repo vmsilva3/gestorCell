@@ -49,3 +49,14 @@ export function termoDaTroca(d: { loja: string; cliente: string; documento: stri
     'Respondo civil e criminalmente pela origem do aparelho. Se ele for bloqueado ou reclamado por outra pessoa por causa anterior a esta troca, devolvo à loja o valor recebido.',
   ];
 }
+
+/** Termo da compra de um aparelho usado de um cliente, pela Entrada (fora de uma venda). */
+export function termoDaCompra(d: { loja: string; cliente: string; documento: string; aparelhos: readonly { aparelho: string; identificacao: string }[]; valor: Centavos; forma: 'dinheiro' | 'pix' }): string[] {
+  const lista = d.aparelhos.map((a) => `${a.aparelho} (${a.identificacao})`).join('; ');
+  const um = d.aparelhos.length === 1;
+  return [
+    `Eu, ${d.cliente}, CPF ${d.documento}, vendo à ${d.loja} ${um ? 'o aparelho' : 'os aparelhos'} ${lista}, pelo valor total de ${formatarReais(d.valor)}, recebido ${d.forma === 'pix' ? 'por Pix' : 'em dinheiro'}.`,
+    `Declaro que ${um ? 'o aparelho é meu, foi adquirido' : 'os aparelhos são meus, foram adquiridos'} de forma lícita, não ${um ? 'é produto' : 'são produto'} de roubo, furto ou fraude, não ${um ? 'tem' : 'têm'} restrição de operadora (bloqueio por IMEI) nem financiamento em aberto, e ${um ? 'está desvinculado' : 'estão desvinculados'} de qualquer conta (iCloud ou Google).`,
+    `Respondo civil e criminalmente pela origem ${um ? 'do aparelho' : 'dos aparelhos'}. Se ${um ? 'ele for bloqueado ou reclamado' : 'algum for bloqueado ou reclamado'} por outra pessoa por causa anterior a esta venda, devolvo à loja o valor recebido.`,
+  ];
+}
