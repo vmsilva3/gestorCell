@@ -510,6 +510,43 @@ fieldset.campo > legend + * { margin-top: 0; }
 .cartao-link:hover { outline: 1px solid var(--linha); }
 .cliente-crediario { border-top: 1px solid var(--linha); padding-top: 12px; margin-top: 12px; }
 .cliente-crediario .cabeca-linha { flex-wrap: wrap; gap: 8px; }
+/* Crediário (protótipo: Crediário) */
+.pagina-crediario .cabecalho-pagina p { font-size: 15px; max-width: 68ch; }
+.pagina-crediario a.botao-principal, .pagina-crediario a.botao-neutro { margin-top: 0; display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 10px; font-size: 15px; text-decoration: none; box-sizing: border-box; }
+.pagina-crediario a.botao-neutro { font-weight: 500; border-color: #d1d5db; }
+.cartoes-crediario { display: flex; flex-wrap: wrap; gap: 20px; }
+.cartoes-crediario .cartao-numero { flex: 1 1 180px; padding: 16px 18px; }
+.cartoes-crediario .cartao-numero strong { font-size: 26px; font-weight: 700; }
+.cartao-sub { font-size: 12px; color: #4b5563; }
+.colunas-crediario { align-items: stretch; }
+.crediario-lista { flex: 1 1 460px; }
+.crediario-ficha { flex: 2 1 620px; display: flex; flex-direction: column; gap: 14px; }
+.crediario-lista h2, .crediario-ficha h2 { font-weight: 600; margin: 0 0 14px; }
+.crediario-ficha h2 { margin: 0; }
+.crediario-ficha h3 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+.crediario-ficha h3 a { color: inherit; }
+.colunas-crediario .tabela th { font-size: 13px; font-weight: 600; color: #4b5563; border-bottom: 1px solid #dde3e1; }
+.colunas-crediario .tabela td { padding: 11px 8px; border-top: 0; border-bottom: 1px solid var(--vidro); }
+.colunas-crediario tr[aria-current='true'] td { background: #f4f7f6; }
+.link-cliente { color: var(--grafite); font-weight: 700; text-decoration: none; }
+.link-cliente:hover { text-decoration: underline; }
+.selo-cred { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; background: #f1f3f2; color: #3a4248; }
+.selo-cred-grave { background: #fbedea; color: #8e3423; }
+.selo-cred-leve { background: #fdf3dc; color: #7a5200; }
+.selo-cred-paga { background: #e3f1ec; color: #0b5a45; }
+.crediario-ficha .linha-acao { gap: 10px; align-items: center; }
+.receber-parcela { border-top: 1px solid var(--linha); padding-top: 14px; }
+.receber-parcela .linha-acao .botao-principal { margin-top: 0; }
+@media (max-width: 899px) {
+  .cartoes-crediario { gap: 10px; }
+  .cartoes-crediario .cartao-numero { flex: 1 1 calc(50% - 5px); padding: 12px; }
+  .cartoes-crediario .cartao-numero strong { font-size: 20px; }
+  .colunas-crediario .tabela td { border: 0; padding: 4px 0; }
+  .colunas-crediario .tabela td.celula-acao:empty, .colunas-crediario .tabela td.celula-acao:not(:has(a)) { display: none; }
+  .colunas-crediario .tabela td.celula-acao::before { content: none; }
+  .colunas-crediario .tabela td.celula-acao a { flex: 1; }
+  .crediario-ficha .linha-acao > a { flex: 1 1 200px; }
+}
 .dre .subtotal { border-top: 1px solid var(--linha); padding-top: 8px; font-weight: 600; }
 .dre .subtotal dt { color: var(--grafite); }
 

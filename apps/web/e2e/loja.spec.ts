@@ -858,14 +858,26 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
 
     await page.goto('/financeiro/crediario');
     await pronta(page);
-    const credito = page.getByRole('article', { name: 'Crediário de Maria Souza' });
-    await expect(credito.getByText('Parcela 1/2', { exact: true })).toBeVisible();
-    await expect(credito.getByRole('link', { name: 'Cobrar no WhatsApp' })).toHaveAttribute('href', /wa\.me/);
-    await credito.getByText('Receber parcela 1/2 de Maria Souza').click();
-    await credito.getByRole('button', { name: 'Registrar recebimento' }).first().click();
-    // quitada, a parcela sai da lista (o formulário vai junto); fica a 2/2
-    await expect(credito.getByText('Parcela 1/2', { exact: true })).toHaveCount(0);
-    await expect(credito.getByText('Parcela 2/2', { exact: true })).toBeVisible();
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Em aberto' })).toContainText('cliente');
+    await page.getByRole('region', { name: 'Clientes com crediário' }).getByRole('link', { name: 'Maria Souza' }).click();
+    const credito = page.getByRole('region', { name: 'Maria Souza', exact: true });
+    await expect(credito.getByRole('cell', { name: '1 de 2', exact: true })).toBeVisible();
+    await expect(credito.getByText('Limite do cliente')).toBeVisible();
+    await expect(credito.getByRole('link', { name: /^VD \d{6} · Película 3D$/ })).toBeVisible();
+    await expect(credito.getByRole('link', { name: 'Abrir WhatsApp para cobrar' })).toHaveAttribute('href', /wa\.me/);
+    await semRolagemLateral(page);
+    // baixa parcial: a parcela continua em aberto
+    await credito.getByRole('link', { name: 'Baixa parcial' }).click();
+    await credito.getByLabel('Valor recebido agora (R$)').fill('2,00');
+    await credito.getByRole('button', { name: 'Registrar recebimento' }).click();
+    await expect(credito.getByText('Pagamento parcial registrado.')).toBeVisible();
+    await expect(credito.getByRole('row', { name: /1 de 2.*de R\$ 9,95/ })).toBeVisible();
+    // receber o resto: quitada, a linha fica como paga e o botão passa para a 2 de 2
+    await credito.getByRole('link', { name: 'Receber parcela 1 de 2 de Maria Souza' }).click();
+    await credito.getByRole('button', { name: 'Registrar recebimento' }).click();
+    await expect(credito.getByText('Parcela quitada.')).toBeVisible();
+    await expect(credito.getByRole('row', { name: /1 de 2.*Paga/ })).toBeVisible();
+    await expect(credito.getByRole('link', { name: 'Receber parcela 2 de 2 de Maria Souza' })).toBeVisible();
     await semRolagemLateral(page);
   });
 

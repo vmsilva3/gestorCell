@@ -19,6 +19,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Crediário como no protótipo: cartões Em aberto, Em atraso e Recebido no mês;
+  tabela "Clientes com crediário" (em aberto, dias de atraso e próximo
+  vencimento) ao lado da ficha do cliente escolhido, com a venda, o limite, a
+  multa e os juros e todas as parcelas (pagas também), com o juro somado na
+  atrasada. Receber, Baixa parcial e Abrir WhatsApp para cobrar na ficha.
+  "Novo crediário" leva ao Vender. Fora do protótipo, com autorização do dono
+  do produto: limites por cliente, multa e juros e importar crediário
+  continuam abaixo; crediário importado aparece como "Sistema anterior";
+  atraso de até 7 dias em amarelo, acima disso em vermelho.
 - Início como no protótipo: data e saudação, botões Vender, Entrada de
   aparelhos, Nova OS e Calculadora, "Precisa de você hoje" (contas vencidas ou
   de hoje, crediário atrasado, OS prontas, aparelhos parados há mais de 30 dias

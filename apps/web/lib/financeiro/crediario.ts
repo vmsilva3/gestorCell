@@ -3,6 +3,7 @@ import { encargosAtraso, ErroDominio, lerBaixa, limiteDisponivel, type Centavos 
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 import { baixarConta, receberNoCaixa } from './dados.ts';
+import type { ParcelaFicha } from './crediario-regras.ts';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -35,6 +36,35 @@ export async function crediarioEmAberto(tx: Transacao): Promise<ClienteDevendo[]
     porCliente.set(clienteId, c);
   }
   return [...porCliente.values()].sort((a, b) => (a.parcelas[0]!.vencimento < b.parcelas[0]!.vencimento ? -1 : 1));
+}
+
+/** Recebido no mês (protótipo: "Recebido no mês"): pagamentos de parcelas do crediário com data no mês de hoje. */
+export async function recebidoNoMes(tx: Transacao, hoje: string): Promise<{ valor: Centavos; parcelas: number }> {
+  const [r] = await tx<{ valor: number; parcelas: number }[]>`
+    select coalesce(sum(b.valor), 0)::bigint::int as valor, count(distinct b.lancamento_id)::int as parcelas
+      from lancamento_baixa b join lancamento l on l.empresa_id = b.empresa_id and l.id = b.lancamento_id
+     where l.crediario and date_trunc('month', b.data) = date_trunc('month', ${hoje}::date)`;
+  return r ?? { valor: 0, parcelas: 0 };
+}
+
+export interface FichaCrediario { id: string; nome: string; whatsapp: string | null; limite: Centavos | null; parcelas: ParcelaFicha[] }
+
+/** Cliente escolhido na tela: todas as parcelas de crediário não canceladas (as pagas também), com a venda e os itens. */
+export async function fichaCrediario(tx: Transacao, clienteId: string): Promise<FichaCrediario | null> {
+  if (!UUID.test(clienteId)) return null;
+  const [c] = await tx<{ id: string; nome: string; whatsapp: string | null; limite: number | null }[]>`
+    select id, nome, whatsapp, limite_crediario::int as limite from pessoa where id = ${clienteId}`;
+  if (!c) return null;
+  const parcelas = await tx<ParcelaFicha[]>`
+    select l.id, l.descricao, l.parcela, l.parcelas, to_char(l.vencimento, 'YYYY-MM-DD') as vencimento, l.valor::int as valor,
+           l.valor_pago::int as "valorPago", to_char(l.pago_em, 'YYYY-MM-DD') as "pagoEm", l.grupo_id as "grupoId", l.origem,
+           v.id as "vendaId", v.numero::int as "vendaNumero",
+           (select string_agg(i.descricao, ', ' order by i.id) from venda_item i where i.empresa_id = v.empresa_id and i.venda_id = v.id) as itens
+      from lancamento l
+      left join venda v on l.origem = 'venda' and v.empresa_id = l.empresa_id and v.id = l.origem_id
+     where l.crediario and l.pessoa_id = ${clienteId} and l.cancelado_em is null
+     order by l.vencimento, l.parcela limit 300`;
+  return { ...c, parcelas: [...parcelas] };
 }
 
 export interface ClienteComLimite { id: string; nome: string; limite: Centavos; devendo: Centavos; disponivel: Centavos }
@@ -74,7 +104,7 @@ export async function definirLimite(tx: Transacao, clienteId: string, limite: Ce
  */
 export async function receberParcela(
   tx: Transacao, id: string, d: { valorTexto: string; data: string; destino: { caixa: 'dinheiro' | 'pix' } | { contaId: string }; cobrarEncargos: boolean }, q: { empresaId: string },
-): Promise<{ quitado: boolean; encargos: Centavos }> {
+): Promise<{ quitado: boolean; encargos: Centavos; clienteId: string | null }> {
   if (!UUID.test(id)) throw new ErroDominio('LANCAMENTO_NAO_ENCONTRADO', 'Parcela não encontrada.');
   const [l] = await tx<{ falta: number; vencimento: string; descricao: string; pessoaId: string | null; crediario: boolean }[]>`
     select (valor - valor_pago)::int as falta, to_char(vencimento, 'YYYY-MM-DD') as vencimento, descricao, pessoa_id as "pessoaId", crediario
@@ -95,5 +125,5 @@ export async function receberParcela(
     else await baixarConta(tx, j!.id, encargos, d.data, 'Atraso do crediário', d.destino.contaId);
   }
   const quitado = 'caixa' in d.destino ? await receberNoCaixa(tx, id, valor, d.destino.caixa, '') : await baixarConta(tx, id, valor, d.data, '', d.destino.contaId);
-  return { quitado, encargos };
+  return { quitado, encargos, clienteId: l.pessoaId };
 }
