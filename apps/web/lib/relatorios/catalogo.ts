@@ -1,5 +1,6 @@
 // Catálogo de Relatórios (protótipo, tela 21): cartões em grupos, cada um
-// abrindo um relatório que já existe. Cartão sem relatório pronto não entra.
+// abrindo um relatório que já existe. Cartão sem relatório pronto não entra,
+// e dois cartões do protótipo que abririam a mesma tela viram um só.
 import { pode, type Permissao } from '@gestorcell/core';
 
 export interface CartaoRelatorio { titulo: string; descricao: string; href: string; permissoes: readonly Permissao[] }
@@ -9,13 +10,11 @@ const REL: Permissao = 'relatorios.ver';
 
 export const CATALOGO: readonly GrupoRelatorios[] = [
   { titulo: 'Vendas', cartoes: [
-    { titulo: 'Vendas por período', descricao: 'Por vendedor, forma de pagamento e venda a venda', href: '/relatorios?tipo=vendas', permissoes: [REL] },
-    { titulo: 'Lucro por venda', descricao: 'Com taxa da maquininha e custo real', href: '/relatorios?tipo=vendas#t-lista-vendas', permissoes: [REL, 'dados.custo_lucro'] },
+    { titulo: 'Vendas por período', descricao: 'Por vendedor, forma de pagamento e venda a venda, com o lucro', href: '/relatorios?tipo=vendas', permissoes: [REL] },
     { titulo: 'Comissão dos vendedores', descricao: 'Por período, pronta para pagar', href: '/relatorios?tipo=comissao', permissoes: [REL] },
   ] },
   { titulo: 'Estoque', cartoes: [
-    { titulo: 'Estoque com margem', descricao: 'Custo, preço e margem por aparelho', href: '/relatorios?tipo=estoque', permissoes: [REL] },
-    { titulo: 'Aparelhos parados', descricao: 'Há mais de 60 e 90 dias, os mais antigos primeiro', href: '/relatorios?tipo=estoque', permissoes: [REL] },
+    { titulo: 'Estoque e aparelhos parados', descricao: 'Custo, preço e margem por aparelho, os parados há mais tempo primeiro', href: '/relatorios?tipo=estoque', permissoes: [REL] },
   ] },
   { titulo: 'Assistência', cartoes: [
     { titulo: 'OS por técnico', descricao: 'Entregues, faturado e lucro', href: '/relatorios?tipo=os', permissoes: [REL] },

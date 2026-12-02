@@ -7,6 +7,8 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Relatórios: os cartões que abriam a mesma tela viraram um só ("Vendas por
+  período", com o lucro, e "Estoque e aparelhos parados").
 - Exportar para o contador: a planilha passa a trazer as contas que já
   nasceram pagas (entrada de aparelhos paga na hora e contas pagas antes da
   baixa parcial existir), pela data do pagamento. Antes só saíam os
