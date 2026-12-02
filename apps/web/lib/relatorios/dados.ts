@@ -64,7 +64,7 @@ export async function relatorioOs(tx: Transacao, p: Periodo): Promise<TecnicoRel
            coalesce(sum(v.total) filter (where o.status = 'entregue' and (o.entregue_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date), 0)::bigint::int as faturado,
            coalesce(sum(v.custo + v.taxas) filter (where o.status = 'entregue' and (o.entregue_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date), 0)::bigint::int as custo,
            0 as lucro,
-           count(*) filter (where o.status not in ('entregue', 'sem_conserto'))::int as abertas
+           count(*) filter (where o.status not in ('entregue', 'sem_conserto', 'cancelada'))::int as abertas
       from os o left join usuario u on u.empresa_id = o.empresa_id and u.id = o.tecnico_id
       left join venda v on v.empresa_id = o.empresa_id and v.id = o.venda_id
      group by 1 order by 3 desc, 1`;
@@ -170,7 +170,7 @@ export async function lerPainelRelatorios(tx: Transacao, p: Periodo, permissoes:
     margens = margemPorTipo(linhas);
   }
   const [os] = pode(permissoes, 'os.ver') ? await tx<{ abertas: number; prontas: number }[]>`
-    select count(*) filter (where status not in ('entregue', 'sem_conserto'))::int as abertas, count(*) filter (where status = 'pronto')::int as prontas from os` : [];
+    select count(*) filter (where status not in ('entregue', 'sem_conserto', 'cancelada'))::int as abertas, count(*) filter (where status = 'pronto')::int as prontas from os` : [];
   const [estoque] = pode(permissoes, 'estoque.ver') ? await tx<{ aparelhos: number; parados: number }[]>`
     select count(*)::int as aparelhos,
            count(*) filter (where ${hoje}::date - (criado_em at time zone 'America/Sao_Paulo')::date >= ${DIAS_PARADO}::int)::int as parados

@@ -26,6 +26,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Cancelar OS: na ficha da OS, "Cancelar OS" com motivo obrigatório, para a
+  OS aberta por engano ou o cliente que desistiu. Pode em qualquer situação
+  antes de "Entregue"; com sinal guardado, pede para devolver o sinal antes.
+  A OS cancelada mantém o número e o histórico (motivo e auditoria), sai do
+  quadro, das abertas e dos relatórios, e não muda mais. Permissão nova
+  "Cancelar OS", só do perfil Dono por padrão (a loja pode dar a outro
+  perfil). Migração 0042: liga a permissão no perfil Dono das lojas que já
+  existem.
 - Relatórios como no protótipo: a tela abre num catálogo de cartões em quatro
   grupos (Vendas, Estoque, Assistência e Financeiro), com "Exportar para o
   contador". Cada cartão abre um relatório que já existe; cartão sem relatório

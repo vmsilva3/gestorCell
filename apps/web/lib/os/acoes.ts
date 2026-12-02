@@ -10,7 +10,7 @@ import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { buscarClientes, criarClienteRapido, type ClienteNaVenda } from '@/lib/vendas/dados.ts';
-import { abrirOs, anotarOs, aparelhoPorCodigo, atualizarOs, mudarStatusOs, senhaCifradaDaOs, tokenDaOs, type AparelhoConhecido } from './dados.ts';
+import { abrirOs, anotarOs, aparelhoPorCodigo, atualizarOs, cancelarOs, mudarStatusOs, senhaCifradaDaOs, tokenDaOs, type AparelhoConhecido } from './dados.ts';
 import { lerNovaOs } from './regras.ts';
 import { cifrarSenha, decifrarSenha } from './segredo.ts';
 
@@ -104,7 +104,7 @@ export async function mudarStatusOsAcao(_a: EstadoOs, form: FormData): Promise<E
   const s = await exigirPermissao('os.criar');
   const id = String(form.get('id') ?? '');
   const para = String(form.get('para') ?? '');
-  if (!(STATUS_OS as readonly string[]).includes(para)) return { erro: 'Escolha para onde mover.' };
+  if (!(STATUS_OS as readonly string[]).includes(para) || para === 'cancelada') return { erro: 'Escolha para onde mover.' };
   try {
     await comEmpresa(contexto(s), (tx) => mudarStatusOs(tx, id, para as StatusOs, String(form.get('nota') ?? '')));
   } catch (e) {
@@ -112,6 +112,20 @@ export async function mudarStatusOsAcao(_a: EstadoOs, form: FormData): Promise<E
   }
   revalidarOs(id);
   return { ok: 'Situação atualizada.' };
+}
+
+/** Cancelar a OS: só quem tem a permissão (o Dono, por padrão), com motivo. */
+export async function cancelarOsAcao(_a: EstadoOs, form: FormData): Promise<EstadoOs> {
+  const s = await exigirPermissao('os.cancelar');
+  const id = String(form.get('id') ?? '');
+  try {
+    await comEmpresa(contexto(s), (tx) => cancelarOs(tx, id, String(form.get('motivo') ?? '')));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidarOs(id);
+  // o bloco do formulário some com a OS cancelada: o aviso vai pelo endereço
+  redirect(`/assistencia/${id}?cancelada=1`);
 }
 
 export async function anotarOsAcao(_a: EstadoOs, form: FormData): Promise<EstadoOs> {

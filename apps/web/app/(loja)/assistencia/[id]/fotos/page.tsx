@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { pode } from '@gestorcell/core';
+import { osEncerrada, pode, type StatusOs } from '@gestorcell/core';
 import { Fotos } from '@/components/Fotos.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
@@ -28,7 +28,7 @@ export default async function FotosDaOs({ params }: { params: Promise<{ id: stri
         <h1>Fotos da OS {String(r.os.numero).padStart(6, '0')}</h1>
         <p className="discreto">{r.os.aparelho}. Tire as fotos: elas vão direto para a ficha.</p>
       </header>
-      <Fotos itemId={id} fotos={fotos} alvo="os" camera titulo={false} podeEditar={pode(s.permissoes, 'os.criar') && r.os.status !== 'entregue'} />
+      <Fotos itemId={id} fotos={fotos} alvo="os" camera titulo={false} podeEditar={pode(s.permissoes, 'os.criar') && !osEncerrada(r.os.status as StatusOs)} />
     </div>
   );
 }

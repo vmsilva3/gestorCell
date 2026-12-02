@@ -1,7 +1,7 @@
 import { ErroDominio } from './erros.ts';
 
 /** Status da OS no quadro (especificação 4.4). */
-export const STATUS_OS = ['orcamento', 'aguardando_aprovacao', 'aguardando_peca', 'em_reparo', 'pronto', 'entregue', 'sem_conserto'] as const;
+export const STATUS_OS = ['orcamento', 'aguardando_aprovacao', 'aguardando_peca', 'em_reparo', 'pronto', 'entregue', 'sem_conserto', 'cancelada'] as const;
 export type StatusOs = (typeof STATUS_OS)[number];
 export const ROTULO_STATUS_OS: Readonly<Record<StatusOs, string>> = {
   orcamento: 'Orçamento',
@@ -11,6 +11,7 @@ export const ROTULO_STATUS_OS: Readonly<Record<StatusOs, string>> = {
   pronto: 'Pronto',
   entregue: 'Entregue',
   sem_conserto: 'Sem conserto',
+  cancelada: 'Cancelada',
 };
 
 export const TIPOS_OS = ['nova', 'garantia'] as const;
@@ -82,10 +83,37 @@ export const TRANSICOES_OS: Readonly<Record<StatusOs, readonly StatusOs[]>> = {
   pronto: ['em_reparo'],
   entregue: [],
   sem_conserto: ['orcamento'],
+  // cancelada só pela função cancelar_os (com motivo), como entregue pela entrega
+  cancelada: [],
 };
 
 export function podeMudarOs(de: StatusOs, para: StatusOs): boolean {
   return TRANSICOES_OS[de].includes(para);
+}
+
+/** Situação que não muda mais: entregue (garantia abre OS nova) ou cancelada. */
+export function osEncerrada(status: StatusOs): boolean {
+  return status === 'entregue' || status === 'cancelada';
+}
+
+/**
+ * Pode cancelar a OS? Não entregue nem já cancelada, e sem sinal guardado
+ * (a loja devolve o sinal antes, para o caixa não ficar com dinheiro sem dono).
+ * Devolve o motivo do bloqueio, ou null quando pode.
+ */
+export function bloqueioDoCancelamento(status: StatusOs, temSinal: boolean): string | null {
+  if (status === 'entregue') return 'OS entregue não se cancela; abra um retorno em garantia.';
+  if (status === 'cancelada') return 'Esta OS já foi cancelada.';
+  if (temSinal) return 'Devolva o sinal ao cliente antes de cancelar a OS.';
+  return null;
+}
+
+/** Motivo do cancelamento: obrigatório, até 300 caracteres, sem espaços sobrando. */
+export function lerMotivoCancelamento(texto: string): string {
+  const motivo = texto.replace(/\s+/g, ' ').trim();
+  if (!motivo) throw new ErroDominio('MOTIVO_OBRIGATORIO', 'Diga por que a OS foi cancelada.');
+  if (motivo.length > 300) throw new ErroDominio('MOTIVO_LONGO', 'Use até 300 caracteres no motivo.');
+  return motivo;
 }
 
 /** Colunas do quadro: as abertas, na ordem do trabalho. */

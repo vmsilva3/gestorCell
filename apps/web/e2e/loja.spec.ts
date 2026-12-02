@@ -803,6 +803,36 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText(/Venda VD \d{6}/).first()).toBeVisible();
   });
 
+  await test.step('cancelar OS: só o dono, com motivo; sai das abertas e fica no histórico', async () => {
+    await page.goto('/assistencia/nova');
+    await pronta(page);
+    await page.getByLabel('Buscar cliente').fill('Maria');
+    await page.getByRole('button', { name: /Maria Souza/ }).click();
+    await page.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
+    await page.getByLabel('Aparelho', { exact: true }).fill('Galaxy A54 128 GB');
+    await page.getByLabel('Bateria', { exact: true }).check();
+    await page.getByRole('group', { name: 'Liga' }).getByLabel('Ok').check();
+    await page.getByRole('button', { name: 'Abrir OS' }).click();
+    await expect(page.getByText('OS 000002 aberta.', { exact: false })).toBeVisible();
+    await page.getByText('Cancelar OS 000002').click();
+    await page.getByRole('button', { name: 'Cancelar a OS' }).click();
+    expect(await page.getByLabel('Motivo do cancelamento').evaluate((e) => (e as HTMLInputElement).validity.valid)).toBe(false); // obrigatório
+    await page.getByLabel('Motivo do cancelamento').fill('Aberta em duplicidade');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Cancelar a OS' }).click();
+    await expect(page.getByText('OS 000002 cancelada. O motivo ficou no histórico.')).toBeVisible();
+    await expect(page.locator('.situacao-os-cancelada').first()).toHaveText('Cancelada');
+    await expect(page.getByRole('region', { name: 'Histórico' }).getByText('Cancelada · Aberta em duplicidade')).toBeVisible();
+    await expect(page.getByText('Cancelar OS 000002')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Andamento' })).toHaveCount(0);
+    await page.screenshot({ path: `telas/${info.project.name}/os-cancelada.png`, fullPage: true });
+    await page.goto('/assistencia?ver=lista');
+    await pronta(page);
+    await expect(page.getByRole('link', { name: 'OS 000002' })).toHaveCount(0);
+    await page.goto('/assistencia?status=cancelada');
+    await expect(page.getByRole('link', { name: 'OS 000002' })).toBeVisible();
+  });
+
   await test.step('financeiro: conta mensal, baixa parcial e cartões a receber', async () => {
     await page.goto('/financeiro');
     await pronta(page);
