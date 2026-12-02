@@ -47,7 +47,7 @@ export interface Passo {
 
 /** Telas que já existem, por passo. Preencha quando a tela ficar pronta. */
 export const TELAS_DOS_PASSOS: Partial<Record<ChavePasso, string>> = {
-  aparelhos: '/estoque/entrada', dados_loja: '/configuracoes', maquininha: '/configuracoes/maquininhas', clientes: '/clientes/importar',
+  aparelhos: '/estoque/entrada', dados_loja: '/configuracoes?aba=loja', maquininha: '/configuracoes/maquininhas', clientes: '/clientes/importar',
   equipe: '/configuracoes/equipe', venda: '/vender',
 };
 

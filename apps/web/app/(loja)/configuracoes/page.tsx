@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { formatarCnpj, pode, PERMISSOES, ROTULO_LISTA, TIPOS_LISTA, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
-import { NUMERACOES } from '@/lib/configuracoes/regras.ts';
+import { abasVisiveis, escolherAba, NUMERACOES, PERMISSOES_SENSIVEIS } from '@/lib/configuracoes/regras.ts';
+import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
+import { PainelMaquininhas } from './maquininhas/PainelMaquininhas.tsx';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerListas } from '@/lib/listas/dados.ts';
 import { ApagarExemplos, AvisoExemplos, CarregarExemplos } from '@/components/DadosExemplo.tsx';
@@ -25,138 +27,197 @@ import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
-export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string }> }) {
+export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx)] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx)] as const);
   const dispensados = passosPrimeiroAcesso(inicio).filter((p) => p.dispensado);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
-  const { exemplos: avisoExemplos } = await searchParams;
+  const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido } = await searchParams;
+  const aba = escolherAba(abaPedida, verPerfis);
   const todas = Object.keys(PERMISSOES) as Permissao[];
+  const sensiveis = new Set<Permissao>(PERMISSOES_SENSIVEIS);
+  const perfil = c.perfis.find((p) => p.id === perfilPedido) ?? c.perfis[0];
 
   return (
     <div className="pagina">
       <header className="cabecalho-pagina">
         <h1>Configurações</h1>
-        <p className="discreto">Dados da loja, numeração, listas e perfis de acesso.</p>
+        <p className="discreto">Tudo já vem pronto; mude só o que for diferente na sua loja.</p>
       </header>
 
-      <section className="painel" aria-labelledby="t-dados">
-        <h2 id="t-dados">Dados da loja</h2>
-        <p className="discreto">Aparecem no recibo e nos termos.</p>
-        <FormularioDadosLoja nome={c.empresa.nome} cnpj={c.empresa.cnpj ? formatarCnpj(c.empresa.cnpj) : ''} />
-      </section>
+      <nav className="abas-clientes" aria-label="Seções das configurações">
+        {abasVisiveis(verPerfis).map((a) => (
+          <Link key={a.chave} href={`/configuracoes?aba=${a.chave}`} className="aba-clientes" aria-current={a.chave === aba ? 'page' : undefined}>{a.rotulo}</Link>
+        ))}
+      </nav>
 
-      <section className="painel" aria-labelledby="t-numeracao">
-        <h2 id="t-numeracao">Numeração</h2>
-        <p className="discreto">Veio de outro sistema? Continue a sequência de onde parou.</p>
-        <div className="grade-numeracao">
-          {NUMERACOES.map((n) => (
-            <FormularioNumeracao key={n.chave} chave={n.chave} rotulo={n.rotulo} prefixo={n.prefixo} proximo={c.numeracao[n.chave]} />
-          ))}
-        </div>
-      </section>
+      {aba === 'permissoes' && verPerfis ? (
+        <>
+          <div className="colunas colunas-perfis">
+            <section className="painel lista-perfis" aria-labelledby="t-perfis">
+              <h2 id="t-perfis">Perfis</h2>
+              <ul>
+                {c.perfis.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/configuracoes?aba=permissoes&perfil=${p.id}`} className="perfil-opcao" aria-current={p.id === perfil?.id ? 'true' : undefined}>
+                      {p.nome} <span className="discreto">· {p.usuarios} {p.usuarios === 1 ? 'usuário' : 'usuários'}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/configuracoes/equipe" className="botao-neutro botao-pequeno">Gerenciar equipe</Link>
+            </section>
 
-      <section className="painel" aria-labelledby="t-listas">
-        <h2 id="t-listas">Listas</h2>
-        <p className="discreto">Opções que aparecem nas telas. Desativar esconde das telas novas e mantém o histórico.</p>
-        <div className="grade-listas">
-          {TIPOS_LISTA.map((t) => (
-            <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} />
-          ))}
-        </div>
-      </section>
+            {perfil ? (
+              <section className="painel perfil-detalhe" aria-labelledby="t-perfil-atual">
+                <h2 id="t-perfil-atual">Perfil: {perfil.nome}</h2>
+                <p className="discreto">O que este perfil pode fazer. O servidor confere a permissão em toda ação.</p>
+                <ul className="permissoes-perfil">
+                  {todas.filter((k) => !sensiveis.has(k)).map((k) => (
+                    <li key={k}><span>{PERMISSOES[k]}</span>{pode(perfil.permissoes, k) ? <span className="sim">Sim</span> : <span className="discreto">Não</span>}</li>
+                  ))}
+                </ul>
+                <h3>Permissões sensíveis</h3>
+                <ul className="permissoes-perfil">
+                  {todas.filter((k) => sensiveis.has(k)).map((k) => (
+                    <li key={k}><span>{PERMISSOES[k]}</span>{pode(perfil.permissoes, k) ? <span className="selo-permitido">Permitido</span> : <span className="selo-bloqueado">Bloqueado</span>}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
 
-      <section className="painel" aria-labelledby="t-garantia">
-        <h2 id="t-garantia">Garantia e desconto</h2>
-        <p className="discreto">Dias de garantia da loja por condição (contam do dia da venda) e o desconto que o vendedor pode dar sozinho.</p>
-        <ConfigVenda config={cfgVenda} garantiaReparo={garantiaReparo} />
-      </section>
-
-      <section className="painel" aria-labelledby="t-recibo-cfg">
-        <h2 id="t-recibo-cfg">Recibo e termo de garantia</h2>
-        <p className="discreto">O que sai no recibo impresso e no link que vai para o cliente.</p>
-        <ConfigRecibo config={cfgRecibo} />
-      </section>
-
-      <section className="painel" aria-labelledby="t-pix-cfg">
-        <h2 id="t-pix-cfg">Pix e sinal da assistência</h2>
-        <p className="discreto">Com sinal configurado, o link do orçamento mostra o valor do sinal e o Pix copia e cola para o cliente pagar.</p>
-        <ConfigPix config={cfgPix} />
-      </section>
-
-      <section className="painel" aria-labelledby="t-posvenda-cfg">
-        <h2 id="t-posvenda-cfg">Pós-venda</h2>
-        <p className="discreto">A mensagem de 15 dias pede ao cliente uma avaliação da loja no Google.</p>
-        <ConfigAvaliacao link={avaliacao} />
-      </section>
-
-      <section className="painel" aria-labelledby="t-maquininhas">
-        <h2 id="t-maquininhas">Maquininhas</h2>
-        <p className="discreto">Taxas do débito e de cada parcela, usadas na calculadora de cobrança e no PDV.</p>
-        <p><Link href="/configuracoes/maquininhas" className="botao-neutro botao-pequeno">Maquininhas e taxas</Link></p>
-      </section>
-
-      <section className="painel" aria-labelledby="t-exemplos">
-        <h2 id="t-exemplos">Dados de exemplo</h2>
-        <AvisoExemplos aviso={avisoExemplos} />
-        {exemplos.aparelhos + exemplos.produtos > 0 ? (
-          <>
-            <p className="discreto">
-              A loja tem {exemplos.aparelhos} {exemplos.aparelhos === 1 ? 'aparelho' : 'aparelhos'} e {exemplos.produtos} {exemplos.produtos === 1 ? 'acessório' : 'acessórios'} de exemplo.
-            </p>
-            <ApagarExemplos idPrefixo="config-exemplos" voltar="configuracoes" />
-          </>
-        ) : (
-          <>
-            <p className="discreto">Sem dados de exemplo. Para mostrar o sistema a alguém, carregue aparelhos e acessórios fictícios; depois apague tudo num clique.</p>
-            <CarregarExemplos />
-          </>
-        )}
-      </section>
-
-      {dispensados.length ? (
-        <section className="painel" aria-labelledby="t-dispensados">
-          <h2 id="t-dispensados">Passos dispensados</h2>
-          <details>
-            <summary className="link-acao">Mostrar passos dispensados ({dispensados.length})</summary>
-            <p className="discreto">Passos do "Começar a usar" que a loja marcou que não usa. Ao desfazer, o passo volta para o Início.</p>
-            <ul className="passos-dispensados">
-              {dispensados.map((p) => (
-                <li key={p.chave}><span>{p.titulo} <span className="discreto">· {p.dispensar}</span></span><DispensarPasso passo={p.chave} dispensar={false} texto="Desfazer" rotulo={`Desfazer: ${p.titulo}`} /></li>
-              ))}
-            </ul>
-          </details>
-        </section>
+          <section className="painel" aria-labelledby="t-perfis-todos">
+            <h2 id="t-perfis-todos">Perfis de acesso</h2>
+            <details>
+              <summary className="link-acao">Comparar todos os perfis</summary>
+              <div className="tabela-rolavel">
+                <table className="tabela tabela-perfis">
+                  <thead>
+                    <tr>
+                      <th scope="col">Permissão</th>
+                      {c.perfis.map((p) => <th key={p.id} scope="col" className="centro-tabela">{p.nome}<br /><span className="discreto numero">{p.usuarios} {p.usuarios === 1 ? 'pessoa' : 'pessoas'}</span></th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {todas.map((k) => (
+                      <tr key={k}>
+                        <th scope="row" className="rotulo-permissao">{PERMISSOES[k]}</th>
+                        {c.perfis.map((p) => (
+                          <td key={p.id} className="centro-tabela" data-rotulo={p.nome}>
+                            {pode(p.permissoes, k) ? <span className="sim">Sim</span> : <span className="discreto">Não</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+        </>
       ) : null}
 
-      {verPerfis ? (
-        <section className="painel" aria-labelledby="t-perfis">
-          <h2 id="t-perfis">Perfis de acesso</h2>
-          <p className="discreto">O que cada perfil pode fazer. O servidor confere a permissão em toda ação.</p>
-          <div className="tabela-rolavel">
-            <table className="tabela tabela-perfis">
-              <thead>
-                <tr>
-                  <th scope="col">Permissão</th>
-                  {c.perfis.map((p) => <th key={p.id} scope="col" className="centro-tabela">{p.nome}<br /><span className="discreto numero">{p.usuarios} {p.usuarios === 1 ? 'pessoa' : 'pessoas'}</span></th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {todas.map((k) => (
-                  <tr key={k}>
-                    <th scope="row" className="rotulo-permissao">{PERMISSOES[k]}</th>
-                    {c.perfis.map((p) => (
-                      <td key={p.id} className="centro-tabela" data-rotulo={p.nome}>
-                        {pode(p.permissoes, k) ? <span className="sim">Sim</span> : <span className="discreto">Não</span>}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p><Link href="/configuracoes/equipe" className="botao-neutro botao-pequeno">Gerenciar equipe</Link></p>
-        </section>
+      {aba === 'maquininhas' ? (
+        <>
+          <p className="discreto">As taxas entram no lucro de cada venda, na calculadora de cobrança e no PDV.</p>
+          <PainelMaquininhas lista={maquininhas} />
+        </>
+      ) : null}
+
+      {aba === 'garantia' ? (
+        <>
+          <section className="painel" aria-labelledby="t-garantia">
+            <h2 id="t-garantia">Garantia e desconto</h2>
+            <p className="discreto">Dias de garantia da loja por condição (contam do dia da venda) e o desconto que o vendedor pode dar sozinho.</p>
+            <ConfigVenda config={cfgVenda} garantiaReparo={garantiaReparo} />
+          </section>
+
+          <section className="painel" aria-labelledby="t-recibo-cfg">
+            <h2 id="t-recibo-cfg">Recibo e termo de garantia</h2>
+            <p className="discreto">O que sai no recibo impresso e no link que vai para o cliente.</p>
+            <ConfigRecibo config={cfgRecibo} />
+          </section>
+        </>
+      ) : null}
+
+      {aba === 'listas' ? (
+        <>
+          <section className="painel" aria-labelledby="t-numeracao">
+            <h2 id="t-numeracao">Numeração inicial</h2>
+            <div className="grade-numeracao">
+              {NUMERACOES.map((n) => (
+                <FormularioNumeracao key={n.chave} chave={n.chave} rotulo={n.rotulo} prefixo={n.prefixo} proximo={c.numeracao[n.chave]} />
+              ))}
+            </div>
+            <p className="aviso-info">Quem vem de outro sistema continua a mesma sequência. Registros antigos não mudam.</p>
+          </section>
+
+          <section className="painel" aria-labelledby="t-listas">
+            <h2 id="t-listas">Listas</h2>
+            <p className="discreto">Opções que aparecem nas telas. Desativar esconde das telas novas e mantém o histórico.</p>
+            <div className="grade-listas">
+              {TIPOS_LISTA.map((t) => (
+                <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} />
+              ))}
+            </div>
+          </section>
+
+          <section className="painel" aria-labelledby="t-exemplos">
+            <h2 id="t-exemplos">Dados de exemplo</h2>
+            <AvisoExemplos aviso={avisoExemplos} />
+            {exemplos.aparelhos + exemplos.produtos > 0 ? (
+              <>
+                <p className="discreto">
+                  A loja tem {exemplos.aparelhos} {exemplos.aparelhos === 1 ? 'aparelho' : 'aparelhos'} e {exemplos.produtos} {exemplos.produtos === 1 ? 'acessório' : 'acessórios'} de exemplo.
+                </p>
+                <ApagarExemplos idPrefixo="config-exemplos" voltar="configuracoes" />
+              </>
+            ) : (
+              <>
+                <p className="discreto">Sem dados de exemplo. Para mostrar o sistema a alguém, carregue aparelhos e acessórios fictícios; depois apague tudo num clique.</p>
+                <CarregarExemplos />
+              </>
+            )}
+          </section>
+        </>
+      ) : null}
+
+      {aba === 'loja' ? (
+        <>
+          <section className="painel" aria-labelledby="t-dados">
+            <h2 id="t-dados">Dados da loja</h2>
+            <p className="discreto">Aparecem no recibo e nos termos.</p>
+            <FormularioDadosLoja nome={c.empresa.nome} cnpj={c.empresa.cnpj ? formatarCnpj(c.empresa.cnpj) : ''} />
+          </section>
+
+          <section className="painel" aria-labelledby="t-pix-cfg">
+            <h2 id="t-pix-cfg">Pix e sinal da assistência</h2>
+            <p className="discreto">Com sinal configurado, o link do orçamento mostra o valor do sinal e o Pix copia e cola para o cliente pagar.</p>
+            <ConfigPix config={cfgPix} />
+          </section>
+
+          <section className="painel" aria-labelledby="t-posvenda-cfg">
+            <h2 id="t-posvenda-cfg">Pós-venda</h2>
+            <p className="discreto">A mensagem de 15 dias pede ao cliente uma avaliação da loja no Google.</p>
+            <ConfigAvaliacao link={avaliacao} />
+          </section>
+
+          {dispensados.length ? (
+            <section className="painel" aria-labelledby="t-dispensados">
+              <h2 id="t-dispensados">Passos dispensados</h2>
+              <details>
+                <summary className="link-acao">Mostrar passos dispensados ({dispensados.length})</summary>
+                <p className="discreto">Passos do "Começar a usar" que a loja marcou que não usa. Ao desfazer, o passo volta para o Início.</p>
+                <ul className="passos-dispensados">
+                  {dispensados.map((p) => (
+                    <li key={p.chave}><span>{p.titulo} <span className="discreto">· {p.dispensar}</span></span><DispensarPasso passo={p.chave} dispensar={false} texto="Desfazer" rotulo={`Desfazer: ${p.titulo}`} /></li>
+                  ))}
+                </ul>
+              </details>
+            </section>
+          ) : null}
+        </>
       ) : null}
     </div>
   );

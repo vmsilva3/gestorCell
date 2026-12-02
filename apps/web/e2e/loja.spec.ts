@@ -59,7 +59,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(titulo).not.toHaveText(antes!);
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/inicio-comecar.png`, fullPage: true });
-    await page.goto('/configuracoes');
+    await page.goto('/configuracoes?aba=loja');
     await pronta(page);
     await page.getByText('Mostrar passos dispensados (1)').click();
     await page.getByRole('button', { name: 'Desfazer: Sua equipe' }).click();
@@ -125,6 +125,16 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   await test.step('dados da loja com CNPJ alfanumérico', async () => {
     await page.goto('/configuracoes');
     await pronta(page);
+    // abas como no protótipo; a da loja guarda dados, Pix, pós-venda e passos dispensados
+    await expect(page.getByRole('link', { name: 'Usuários e permissões' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: 'Perfil: Dono' })).toBeVisible();
+    await page.getByRole('link', { name: 'Vendedor ·', exact: false }).click();
+    await expect(page.getByRole('heading', { name: 'Perfil: Vendedor' })).toBeVisible();
+    await expect(page.locator('.permissoes-perfil li').filter({ hasText: 'Ver custo e lucro' })).toContainText('Bloqueado');
+    await semRolagemLateral(page);
+    await page.getByRole('link', { name: 'Loja', exact: true }).click();
+    await expect(page).toHaveURL(/aba=loja/);
+    await pronta(page);
     await page.getByLabel('CNPJ').fill('12.ABC.345/01DE-35');
     await page.getByRole('button', { name: 'Salvar dados da loja' }).click();
     await expect(page.getByText('Dados da loja salvos.')).toBeVisible();
@@ -132,6 +142,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('lista editável: novo motivo de baixa', async () => {
+    await page.getByRole('link', { name: 'Listas e numeração' }).click();
+    await expect(page).toHaveURL(/aba=listas/);
+    await pronta(page);
     await page.getByLabel('Novo item em Motivos de baixa').fill('Garantia do fornecedor');
     await page.getByRole('button', { name: 'Adicionar' }).first().click();
     await expect(page.getByText('"Garantia do fornecedor" adicionado.')).toBeVisible();
@@ -359,14 +372,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('dados de exemplo pelas Configurações: carregar e apagar sem tocar no que é da loja', async () => {
-    await page.goto('/configuracoes');
+    await page.goto('/configuracoes?aba=listas');
     await pronta(page);
     await page.getByRole('button', { name: 'Carregar dados de exemplo' }).click();
     await expect(page.getByText('Dados de exemplo carregados. Veja no Estoque.')).toBeVisible();
     await page.goto('/estoque/produtos?busca=7891234567895');
     await page.getByRole('link', { name: 'Capinha iPhone 13', exact: true }).click();
     await expect(page.getByText('Saldo: 10')).toBeVisible();
-    await page.goto('/configuracoes');
+    await page.goto('/configuracoes?aba=listas');
     await pronta(page);
     await expect(page.getByText('A loja tem 4 aparelhos e 4 acessórios de exemplo.')).toBeVisible();
     await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
@@ -511,7 +524,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('recibo e termo de garantia: impressão e link para o cliente sem login', async () => {
-    await page.goto('/configuracoes');
+    await page.goto('/configuracoes?aba=garantia');
     await pronta(page);
     await page.getByLabel('Endereço no recibo').fill('Rua das Flores, 100, Centro');
     await page.getByRole('textbox', { name: 'Termo de garantia', exact: true }).fill('Garantia especial da Loja E2E.\n\nTraga o recibo.');
@@ -669,7 +682,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('orçamento: serviço da tabela e peça do estoque, enviar e o cliente aprova pelo link', async () => {
-    await page.goto('/configuracoes');
+    await page.goto('/configuracoes?aba=loja');
     await pronta(page);
     await page.getByLabel('Chave Pix da loja').fill('+55 11 98765-4321');
     await page.getByLabel('Cidade no Pix').fill('São Paulo');
@@ -1383,7 +1396,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes'], ['clientes-posvenda', '/clientes?ver=posvenda'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes'], ['clientes-posvenda', '/clientes?ver=posvenda'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['configuracoes-maquininhas', '/configuracoes?aba=maquininhas'], ['configuracoes-garantia', '/configuracoes?aba=garantia'], ['configuracoes-listas', '/configuracoes?aba=listas'], ['configuracoes-loja', '/configuracoes?aba=loja'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

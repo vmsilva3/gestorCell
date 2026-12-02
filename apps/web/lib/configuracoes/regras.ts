@@ -35,3 +35,31 @@ export function lerNumeracao(chave: unknown, texto: unknown): { chave: ChaveNume
   if (!/^\d{1,9}$/.test(t) || Number(t) < 1) return { erro: 'Informe um número inteiro a partir de 1.' };
   return { chave: c, inicio: Number(t) };
 }
+
+// Abas da tela de Configurações, na ordem do protótipo; "Loja" (dados, Pix,
+// pós-venda) não está no protótipo e foi pedida pelo dono do produto.
+export type AbaConfig = 'permissoes' | 'maquininhas' | 'garantia' | 'listas' | 'loja';
+export const ABAS_CONFIG: readonly { chave: AbaConfig; rotulo: string }[] = [
+  { chave: 'permissoes', rotulo: 'Usuários e permissões' },
+  { chave: 'maquininhas', rotulo: 'Maquininhas e taxas' },
+  { chave: 'garantia', rotulo: 'Termos de garantia' },
+  { chave: 'listas', rotulo: 'Listas e numeração' },
+  { chave: 'loja', rotulo: 'Loja' },
+];
+
+/** Abas que a pessoa vê: "Usuários e permissões" só com config.usuarios. */
+export function abasVisiveis(verPerfis: boolean): readonly { chave: AbaConfig; rotulo: string }[] {
+  return ABAS_CONFIG.filter((a) => verPerfis || a.chave !== 'permissoes');
+}
+
+/** Aba pedida na URL, se a pessoa pode vê-la; senão a primeira que ela vê. */
+export function escolherAba(pedida: unknown, verPerfis: boolean): AbaConfig {
+  const abas = abasVisiveis(verPerfis);
+  return abas.find((a) => a.chave === pedida)?.chave ?? abas[0]!.chave;
+}
+
+/** Permissões mostradas à parte, como "sensíveis", no perfil. */
+export const PERMISSOES_SENSIVEIS = [
+  'dados.custo_lucro', 'dados.faturamento', 'venda.desconto_acima_limite', 'venda.editar_preco', 'venda.cancelar',
+  'os.cancelar', 'dados.exportar', 'config.loja', 'config.usuarios', 'config.assinatura', 'dados.excluir_definitivo',
+] as const;

@@ -30,6 +30,20 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   "Entregue" e ganha a anotação no histórico. "Cancelar esta venda" some
   nessas vendas (antes mostrava o erro só depois de preencher). Migração 0043.
 
+### Alterado
+
+- Configurações como no protótipo: abas no topo (Usuários e permissões,
+  Maquininhas e taxas, Termos de garantia, Listas e numeração e Loja). Nada
+  saiu: cada parte que estava na página longa agora fica na sua aba
+  (`/configuracoes?aba=...`). Usuários e permissões mostra os perfis à
+  esquerda e o perfil escolhido à direita, com as permissões sensíveis
+  (Permitido ou Bloqueado) separadas; a tabela que compara todos os perfis
+  continua em "Comparar todos os perfis". As maquininhas aparecem dentro da
+  aba (a página `/configuracoes/maquininhas` continua). A aba Loja, pedida
+  pelo dono do produto, junta dados da loja, Pix e sinal, pós-venda e passos
+  dispensados. Ficaram de fora, por enquanto, as abas do protótipo que ainda
+  não têm função: Checklist de entrada e Margens-alvo.
+
 ### Corrigido
 
 - Menu do computador com os ícones de volta (Início, Vender, Estoque e os
