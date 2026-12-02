@@ -104,6 +104,33 @@ com autorização do dono do produto. Nesta ordem, uma parte por PR:
 - [ ] **Clientes, Estoque e Assistência**
 - [ ] **Demais telas**
 
+Plano combinado com o dono do produto (dez/2026): terminar 100% das telas e
+das funções do protótipo antes de abrir o beta. Uma parte por PR, nesta
+ordem (o número é o da tela no protótipo). Em cada PR: abrir a tela do
+protótipo, listar o que falta de função além do visual e fazer junto o que
+o dono aprovar; o que ele deixar para depois fica anotado aqui.
+
+- [ ] **A1 · Clientes** (20 e 25: lista, ficha, pós-venda e aniversariantes,
+  pós-venda no celular)
+- [ ] **A2 · Estoque e ficha do aparelho** (3 e 13)
+- [ ] **A3 · Inventário** (16 e 24: computador e celular)
+- [ ] **A4 · Entrada de aparelhos e importar planilha** (7 e 14)
+- [ ] **A5 · Etiquetas com QR Code** (15)
+- [ ] **A6 · Assistência: quadro e Nova OS em 3 passos** (4 e 17)
+- [ ] **A7 · Caixa** (18)
+- [ ] **A8 · Configurações** (8)
+- [ ] **A9 · Calculadora de cobrança** (12)
+- [ ] **A10 · Troca com termo e Vender no celular** (11 e 9)
+- [ ] **A11 · Primeiro acesso com dados de exemplo** (10)
+- [ ] **A12 · Estados e mensagens** (23: vazio, carregando, erro e sucesso em
+  todas as telas) — por último, porque passa por todas
+- [ ] **A13 · Revisão final**: as 25 fotos do CI (celular e computador) lado
+  a lado com o protótipo, e um teste de ponta a ponta do dia da loja
+  (abrir caixa, entrada, venda com troca, OS, crediário, fechar caixa)
+
+A tela 6 (cotação de fornecedores) fica de fora: o Robô de Listas é um
+produto à parte do dono do produto e a integração vem depois.
+
 ## Etapa 5 — Fiscal, cobrança e lançamento
 
 NFC-e/NF-e via API, assinatura e cobrança do plano, beta com lojas reais. O
@@ -115,6 +142,18 @@ fica para depois. Uma parte por PR:
 - [x] **5-1b · Comissão da equipe**: percentual por pessoa sobre vendas
   (total ou lucro) e sobre serviços da OS, gravado na venda e na entrega;
   relatório do período com planilha
+- [ ] **5-B · Beta (código)**, depois das telas, uma parte por PR (ver
+  `docs/beta.md`):
+  - [ ] B1 · Páginas públicas `/termos` e `/privacidade` (rascunho para
+    revisão jurídica; a loja é controladora dos dados dos clientes dela e o
+    sistema é operador, pela LGPD)
+  - [ ] B2 · Aceite obrigatório dos termos no "Criar conta", gravado com data
+    e versão; quem já tem conta aceita no próximo acesso; links no rodapé
+  - [ ] B3 · Canal de suporte no app (WhatsApp por variável de ambiente)
+  - [ ] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
+    financeiro) num arquivo só, pelo dono da conta
+  - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois
+    do SMTP próprio)
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de
