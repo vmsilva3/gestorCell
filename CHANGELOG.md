@@ -7,6 +7,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Teste do banco do orçamento vencido falhava entre 21h e meia-noite de
+  Brasília: a validade de "ontem" era calculada em UTC, e a regra confere no
+  fuso de Brasília. Só o teste mudou; a regra continua a mesma.
 - Orçamento de venda cuja venda foi cancelada aparece como cancelado na lista e
   no link do cliente (antes continuava "Vendido"). Migração 0040. Ajustes na
   página do cliente e nos botões da lista; some a barra de rolagem ao lado das
