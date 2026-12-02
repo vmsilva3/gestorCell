@@ -8,34 +8,40 @@ import { buscarClientesCrediarioAcao, configCrediarioAcao, definirLimiteAcao, re
 const reais = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 const Aviso = ({ e }: { e: EstadoConta }) => (e.erro ? <p className="erro" role="alert">{e.erro}</p> : e.ok ? <p className="aviso-ok" role="status">{e.ok}</p> : null);
 
-export function ReceberParcela({ id, rotulo, falta, encargos, hoje, contas, contaPadrao }: {
-  id: string; rotulo: string; falta: number; encargos: number; hoje: string; contas: { id: string; nome: string }[]; contaPadrao: string;
+export function ReceberParcela({ id, titulo, parcial, falta, encargos, hoje, contas, contaPadrao, voltar }: {
+  id: string; titulo: string; parcial: boolean; falta: number; encargos: number; hoje: string; contas: { id: string; nome: string }[]; contaPadrao: string; voltar: string;
 }) {
   const [estado, acao, enviando] = useActionState<EstadoConta, FormData>(receberParcelaAcao, {});
   const [direto, setDireto] = useState(false);
   return (
-    <details className="conta-acoes">
-      <summary>Receber<span className="visualmente-oculto"> {rotulo}</span></summary>
+    <section className="receber-parcela" id="receber" aria-labelledby="t-receber">
+      <h3 id="t-receber">{titulo}</h3>
       <Formulario action={acao} estado={estado} className="formulario-acao sem-borda">
         <input type="hidden" name="id" value={id} />
         <div className="grade-campos">
-          <div className="campo"><label htmlFor={`cred-valor-${id}`}>Valor da parcela recebido (R$)</label><input id={`cred-valor-${id}`} name="valor" inputMode="decimal" defaultValue={reais(falta)} /></div>
-          <div className="campo"><label htmlFor={`cred-destino-${id}`}>Recebido em</label>
-            <select id={`cred-destino-${id}`} name="destino" defaultValue="caixa:dinheiro" onChange={(e) => setDireto(e.target.value.startsWith('conta:'))}>
+          <div className="campo">
+            <label htmlFor="cred-valor">{parcial ? 'Valor recebido agora (R$)' : 'Valor da parcela recebido (R$)'}</label>
+            <input id="cred-valor" name="valor" inputMode="decimal" defaultValue={parcial ? '' : reais(falta)} placeholder={parcial ? `até ${reais(falta)}` : undefined} autoFocus={parcial} required={parcial} />
+          </div>
+          <div className="campo"><label htmlFor="cred-destino">Recebido em</label>
+            <select id="cred-destino" name="destino" defaultValue="caixa:dinheiro" onChange={(e) => setDireto(e.target.value.startsWith('conta:'))}>
               <option value="caixa:dinheiro">Caixa de hoje · dinheiro</option>
               <option value="caixa:pix">Caixa de hoje · Pix</option>
               {contas.map((c) => <option key={c.id} value={`conta:${c.id}`}>Direto na conta {c.nome}{c.id === contaPadrao ? ' (padrão)' : ''}</option>)}
             </select>
             <p className="ajuda">No balcão, entra no caixa aberto. Depósito ou Pix sem vir à loja: direto na conta.</p></div>
-          {direto ? <div className="campo"><label htmlFor={`cred-data-${id}`}>Data</label><input id={`cred-data-${id}`} name="data" type="date" max={hoje} defaultValue={hoje} /></div> : null}
+          {direto ? <div className="campo"><label htmlFor="cred-data">Data</label><input id="cred-data" name="data" type="date" max={hoje} defaultValue={hoje} /></div> : null}
         </div>
         {encargos > 0 ? (
           <label className="opcao"><input type="checkbox" name="encargos" value="sim" defaultChecked /> Cobrar multa e juros ({formatarReais(encargos)} sobre o total)</label>
         ) : null}
         <Aviso e={estado} />
-        <div className="linha-acao"><button type="submit" className="botao-principal botao-pequeno" disabled={enviando}>Registrar recebimento</button></div>
+        <div className="linha-acao">
+          <button type="submit" className="botao-principal botao-pequeno" disabled={enviando}>Registrar recebimento</button>
+          <a href={voltar} className="botao-neutro botao-pequeno">Cancelar</a>
+        </div>
       </Formulario>
-    </details>
+    </section>
   );
 }
 

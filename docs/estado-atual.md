@@ -134,6 +134,13 @@ restrição de IMEI não existem e não aparecem. A escolha de ocultar valores f
 num cookie do aparelho. "OS pronta" fica na lista até ser entregue, porque o
 sistema não registra se o cliente foi avisado.
 
+Crediário (`lib/financeiro/crediario-regras.ts`): o cliente escolhido vem
+por `?cliente=<id>` (sem ele, o primeiro da lista, que é o de vencimento mais
+antigo); Receber e Baixa parcial abrem o formulário abaixo da tabela por
+`?receber=<parcela>` (`&parcial=1`). Quitada a parcela, a ação redireciona com
+`?quitada=<encargos>`. Os endereços `/financeiro/crediario` e
+`/financeiro?tipo=pagar&busca=...` do Início continuam valendo.
+
 Busca geral (`lib/busca`, `components/BuscaGeral.tsx`, `/api/busca`): Ctrl K,
 campo do menu e do Início, F2 (Nova venda) e bipe de IMEI fora de campos (menos
 nas telas que já têm campo de bipar). Cada grupo só é consultado com a

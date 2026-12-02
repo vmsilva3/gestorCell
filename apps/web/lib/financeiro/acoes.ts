@@ -138,6 +138,7 @@ export async function definirLimiteAcao(_a: EstadoConta, f: FormData): Promise<E
 
 export async function receberParcelaAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
   const s = await exigirPermissao('financeiro.editar');
+  let quitada: { clienteId: string | null; encargos: number };
   try {
     const data = txt(f, 'data') || hojeNoFuso();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ErroDominio('BAIXA_DATA', 'Data inválida.');
@@ -147,10 +148,13 @@ export async function receberParcelaAcao(_a: EstadoConta, f: FormData): Promise<
     }, { empresaId: s.empresaId }));
     revalidatePath('/financeiro/crediario');
     revalidatePath('/financeiro');
-    return { ok: `${r.quitado ? 'Parcela quitada' : 'Pagamento parcial registrado'}${r.encargos ? ` (com ${formatarReais(r.encargos)} de multa e juros)` : ''}.` };
+    if (!r.quitado) return { ok: `Pagamento parcial registrado${r.encargos ? ` (com ${formatarReais(r.encargos)} de multa e juros)` : ''}.` };
+    quitada = { clienteId: r.clienteId, encargos: r.encargos };
   } catch (e) {
     return { erro: mensagem(e) };
   }
+  // quitada, a parcela sai do formulário: o aviso vai no endereço
+  redirect(`/financeiro/crediario?${new URLSearchParams({ ...(quitada.clienteId ? { cliente: quitada.clienteId } : {}), quitada: String(quitada.encargos) })}#ficha`);
 }
 
 export async function configCrediarioAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
