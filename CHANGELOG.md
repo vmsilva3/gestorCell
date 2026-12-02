@@ -7,6 +7,20 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Inventário como no protótipo. Computador: cartões (no sistema, bipados com
+  "há N min", faltando, divergências), campo grande para bipar (F2 volta para
+  ele), tabela da contagem com Modelo, IMEI, situação no sistema e o selo da
+  contagem (Encontrado, Não encontrado, Fora da loja, Bipado mas consta
+  vendido), "Pausar", "Concluir e ajustar", "Registrar baixa do que falta"
+  (abre o resultado com a baixa marcada) e "Exportar Excel" (também no
+  inventário concluído). Celular: barra de progresso, botão "Escanear próximo
+  IMEI" que lê o código de barras pela câmera (Android e iPhone), "Precisa de
+  atenção" com "Registrar baixa" (abre a ficha na baixa) ou "Abrir ficha", e
+  "Concluir inventário". Aparelho em conserto que não foi bipado agora fica
+  "Fora da loja" e não conta como faltando nem entra na baixa. Acessórios e
+  peças continuam sendo contados, numa parte abaixo. Biblioteca nova:
+  `@zxing/browser` (só carrega quando a câmera abre).
+
 - Estoque e ficha do aparelho como no protótipo. Estoque: cartões de
   disponíveis, valor em custo, valor de venda, markup médio e margem média;
   colunas de markup e margem; bateria em verde (90% ou mais) e laranja (abaixo
@@ -57,13 +71,6 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   não têm função: Checklist de entrada e Margens-alvo.
 
 ### Corrigido
-
-- Menu do computador com os ícones de volta (Início, Vender, Estoque e os
-  outros), como já era na barra do celular. No Financeiro, "Quanto sobrou"
-  saiu do texto solto embaixo da tabela e virou botão junto de "Exportar
-  para o contador", "Novo lançamento", "Fechar caixa" e "Crediário". No
-  Crediário, "Importar crediário" virou botão ao lado de "Novo crediário"
-  (antes ficava no fim da página).
 
 - Início, "Começar a usar": todo passo que falta ganha o botão "Fazer agora"
   (antes só o próximo da lista tinha). Com a maquininha e a equipe faltando

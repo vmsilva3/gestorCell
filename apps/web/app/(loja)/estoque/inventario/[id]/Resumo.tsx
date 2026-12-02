@@ -1,35 +1,43 @@
 import Link from 'next/link';
 import type { ResumoInventario } from '@/lib/inventario/regras.ts';
-import { tudoConfere } from '@/lib/inventario/regras.ts';
+import { legendaDivergencias, linhasContagem, precisaAtencao, totalDivergencias, tudoConfere } from '@/lib/inventario/regras.ts';
+import { ListaAtencao, TabelaContagem } from './Contagem.tsx';
 
 /** Resultado do inventário (em andamento ou já concluído). */
-export function Resumo({ r }: { r: ResumoInventario }) {
+export function Resumo({ r, podeBaixa = false }: { r: ResumoInventario; podeBaixa?: boolean }) {
+  const linhas = linhasContagem(r);
+  const atencao = linhas.filter(precisaAtencao);
+  const foraDaLoja = r.aparelhosForaDaLoja ?? [];
   return (
     <>
       {tudoConfere(r) ? <p className="aviso-ok" role="status">Tudo confere: nada faltando nem sobrando.</p> : null}
-      <section className="cartoes-resumo" aria-label="Números do inventário">
-        <div className="cartao-numero"><span className="discreto">Aparelhos conferidos</span><strong className="numero">{r.aparelhosConferidos} de {r.aparelhosEsperados}</strong></div>
-        <div className="cartao-numero"><span className="discreto">Aparelhos faltando</span><strong className="numero">{r.aparelhosFaltando.length}</strong></div>
-        <div className="cartao-numero"><span className="discreto">Fora do estoque ou não encontrados</span><strong className="numero">{r.aparelhosForaDoEstoque.length + r.naoEncontrados.length}</strong></div>
-        <div className="cartao-numero"><span className="discreto">Acessórios com diferença</span><strong className="numero">{r.produtos.filter((p) => p.diferenca !== 0).length}</strong></div>
+      <section className="cartoes-resumo cartoes-inventario" aria-label="Números do inventário">
+        <div className="cartao-numero"><span className="discreto">No sistema</span><strong className="numero">{r.aparelhosEsperados}</strong><span className="legenda-cartao">aparelhos na loja</span></div>
+        <div className="cartao-numero"><span className="discreto">Bipados</span><strong className="numero">{r.aparelhosConferidos}</strong><span className="legenda-cartao">de {r.aparelhosEsperados}</span></div>
+        <div className="cartao-numero"><span className="discreto">Faltando</span><strong className={r.aparelhosFaltando.length > 0 ? 'numero texto-alerta' : 'numero'}>{r.aparelhosFaltando.length}</strong><span className="legenda-cartao">precisa de baixa ou busca</span></div>
+        <div className="cartao-numero"><span className="discreto">Divergências</span><strong className="numero">{totalDivergencias(r)}</strong><span className="legenda-cartao">{legendaDivergencias(r)}</span></div>
       </section>
-      {r.aparelhosFaltando.length > 0 ? (
-        <section className="painel" aria-labelledby="t-faltando">
-          <h2 id="t-faltando">Aparelhos faltando</h2>
-          <p className="discreto">Estão no sistema e não foram bipados.</p>
+      {atencao.length > 0 ? (
+        <section className="painel" aria-labelledby="t-atencao-resultado">
+          <h2 id="t-atencao-resultado">Precisa de atenção</h2>
+          <p className="discreto">Faltando: está no sistema e não foi bipado. Divergência: foi bipado, mas o sistema não espera ele na loja.</p>
+          <ListaAtencao linhas={atencao} podeBaixa={podeBaixa} limite={Number.POSITIVE_INFINITY} />
+        </section>
+      ) : null}
+      {foraDaLoja.length > 0 ? (
+        <section className="painel" aria-labelledby="t-fora-loja">
+          <h2 id="t-fora-loja">Fora da loja</h2>
+          <p className="discreto">Em conserto e não bipados. Não contam como faltando.</p>
           <ul className="lista-escolha">
-            {r.aparelhosFaltando.map((a) => <li key={a.id} className="linha-leitura"><Link href={`/estoque/${a.id}`} className="forte">{a.nome}</Link><span className="numero discreto">{a.codigo ?? 'IMEI pendente'}</span></li>)}
+            {foraDaLoja.map((a) => <li key={a.id} className="linha-leitura"><Link href={`/estoque/${a.id}`} className="forte">{a.nome}</Link><span className="numero discreto">{a.codigo ?? 'IMEI pendente'}</span></li>)}
           </ul>
         </section>
       ) : null}
-      {r.aparelhosForaDoEstoque.length + r.naoEncontrados.length > 0 ? (
-        <section className="painel" aria-labelledby="t-sobrando">
-          <h2 id="t-sobrando">Sobrando</h2>
-          <ul className="lista-escolha">
-            {r.aparelhosForaDoEstoque.map((a) => <li key={a.id} className="linha-leitura"><Link href={`/estoque/${a.id}`} className="forte">{a.nome}</Link><span className="discreto">está como {a.status}</span></li>)}
-            {r.naoEncontrados.map((c) => <li key={c} className="linha-leitura"><span className="numero forte">{c}</span><span className="discreto">não encontrado no sistema</span></li>)}
-          </ul>
-        </section>
+      {linhas.length > 0 ? (
+        <details className="painel detalhes-contagem">
+          <summary>Todos os aparelhos da contagem ({linhas.length})</summary>
+          <TabelaContagem linhas={linhas} />
+        </details>
       ) : null}
       {r.produtos.length + r.produtosNaoContados.length > 0 ? (
         <section className="painel" aria-labelledby="t-acessorios">
