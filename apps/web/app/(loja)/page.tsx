@@ -1,44 +1,19 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
-import { dataPorExtenso, formatarReaisCurto, hojeNoFuso, horaNoFuso, nomeDoMes, mesAteAgora, pode, saudacao } from '@gestorcell/core';
+import { dataPorExtenso, hojeNoFuso, horaNoFuso, pode, saudacao } from '@gestorcell/core';
 import { AbrirBusca } from '@/components/AbrirBusca.tsx';
 import { AvisarOs } from '@/components/AvisarOs.tsx';
 import { AvisoOrcamentos } from '@/components/AvisoOrcamentos.tsx';
 import { ComecarAUsar } from '@/components/ComecarAUsar.tsx';
 import { ApagarExemplos, AvisoExemplos } from '@/components/DadosExemplo.tsx';
-import { PainelNumeros, type NumerosHoje, type NumerosMes } from '@/components/PainelNumeros.tsx';
+import { PainelNumeros } from '@/components/PainelNumeros.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
-import { formatarPercentual } from '@/lib/formato.ts';
-import { lerDadosInicio, lerPainel, lerPendencias, type PainelInicio } from '@/lib/inicio/dados.ts';
+import { lerDadosInicio, lerPainel, lerPendencias } from '@/lib/inicio/dados.ts';
+import { numerosHoje, numerosMes } from '@/lib/inicio/numeros.ts';
 import { passosPrimeiroAcesso } from '@/lib/inicio/passos.ts';
 import { linhasPendencias, vePendencias, type LinhaPendencia } from '@/lib/inicio/pendencias.ts';
 import { contarAceitos } from '@/lib/orcamentos/dados.ts';
-
-function numerosHoje(h: PainelInicio['hoje']): NumerosHoje | null {
-  if (h.qtd === null && h.dinheiro === undefined) return null;
-  return {
-    total: h.total === null ? null : formatarReaisCurto(h.total),
-    vendas: h.qtd === null ? null : String(h.qtd),
-    lucro: h.lucro === null ? null : formatarReaisCurto(h.lucro),
-    caixa: h.dinheiro === undefined ? null : h.dinheiro === null ? 'Fechado' : formatarReaisCurto(h.dinheiro),
-  };
-}
-
-function numerosMes(m: PainelInicio['mes'], hoje: string, verLucro: boolean): NumerosMes | null {
-  if (!m) return null;
-  const mes = nomeDoMes(hoje);
-  const anterior = nomeDoMes(mesAteAgora(hoje).anterior.de);
-  return {
-    titulo: `${mes.charAt(0).toUpperCase()}${mes.slice(1)} até agora`,
-    variacao: m.variacao === null ? null : m.variacao === 0 ? `igual a ${anterior}` : `${m.variacao > 0 ? '+' : ''}${m.variacao}% sobre ${anterior}`,
-    queda: (m.variacao ?? 0) < 0,
-    rotuloGrafico: `Vendas por dia de 1 a ${m.dias.length} de ${mes}; hoje em destaque`,
-    alturas: m.alturas,
-    faturamento: formatarReaisCurto(m.total),
-    margem: !verLucro ? null : m.margemBps === null ? '—' : formatarPercentual(m.margemBps),
-  };
-}
 
 function AcaoPendencia({ acao }: { acao: LinhaPendencia['acao'] }) {
   if (acao.tipo === 'avisar_os') return <AvisarOs id={acao.osId} texto={acao.texto} />;
@@ -55,7 +30,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   ] as const);
   const linhas = linhasPendencias(pendencias, s.permissoes, s.empresaNome);
   const daHoje = numerosHoje(painel.hoje);
-  const doMes = numerosMes(painel.mes, hoje, pode(s.permissoes, 'dados.custo_lucro'));
+  const doMes = numerosMes(painel.mes, hoje, pode(s.permissoes, 'dados.custo_lucro'), pode(s.permissoes, 'relatorios.ver') ? '/relatorios/painel' : undefined);
   const ocultar = (await cookies()).get('ocultar_valores')?.value === '1';
   const { exemplos: avisoExemplos } = await searchParams;
   const vende = pode(s.permissoes, 'venda.criar');

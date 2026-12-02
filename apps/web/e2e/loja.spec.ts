@@ -953,9 +953,15 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
-  await test.step('relatórios: vendas, estoque, assistência, crediário e planilha', async () => {
+  await test.step('relatórios: catálogo do protótipo, vendas, estoque, assistência, crediário e planilha', async () => {
     await page.goto('/relatorios');
     await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Relatórios', level: 1 })).toBeVisible();
+    for (const grupo of ['Vendas', 'Estoque', 'Assistência', 'Financeiro']) await expect(page.getByRole('heading', { name: grupo, level: 2, exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Exportar para o contador' })).toHaveAttribute('href', '/financeiro/contador');
+    await expect(page.getByRole('link', { name: /Fechamentos de caixa/ })).toHaveAttribute('href', '/caixa#t-hist-caixa');
+    await semRolagemLateral(page);
+    await page.getByRole('link', { name: /Vendas por período/ }).click();
     await expect(page.getByRole('heading', { name: 'Por vendedor' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Por vendedor' }).getByText('Dona E2E')).toBeVisible();
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Faturado' })).not.toContainText('R$ 0,00');
@@ -971,6 +977,39 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('navigation', { name: 'Tipo de relatório' }).getByRole('link', { name: 'Crediário' }).click();
     await expect(page.getByRole('cell', { name: /Maria Souza/ }).first()).toBeVisible();
     await semRolagemLateral(page);
+    await page.getByRole('link', { name: '‹ Relatórios' }).click();
+    await expect(page.getByRole('heading', { name: 'Relatórios', level: 1 })).toBeVisible();
+  });
+
+  await test.step('painel da loja: hoje, mês, agora, formas, vendedores, margem e ocultar valores', async () => {
+    await page.goto('/relatorios');
+    await page.getByRole('link', { name: 'Ver painel da loja' }).click();
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Painel da loja', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vendas de hoje' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /até agora$/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /OS abertas/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Crediário em aberto/ })).not.toContainText('R$ 0');
+    await expect(page.getByRole('list', { name: 'Total por vendedor' }).getByText('Dona E2E')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Total por forma de pagamento' }).getByRole('listitem').first()).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Lucro por tipo de item' }).getByText('Aparelhos')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/relatorios-painel.png`, fullPage: true });
+    // um botão para a tela toda, com o mesmo cookie do Início
+    await page.getByRole('main').getByRole('button', { name: 'Ocultar valores' }).click();
+    await expect(page.locator('.vendas-hoje-total')).toHaveText('R$ •••••');
+    await expect(page.getByRole('link', { name: /Crediário em aberto/ })).toContainText('R$ •••••');
+    await expect(page.getByRole('list', { name: 'Lucro por tipo de item' })).not.toContainText(/\d+,\d%/);
+    await page.goto('/');
+    await pronta(page);
+    await expect(page.locator('.vendas-hoje-total')).toHaveText('R$ •••••');
+    await page.getByRole('button', { name: 'Mostrar valores' }).click();
+    await page.getByRole('link', { name: 'Ver painel da loja' }).click();
+    await expect(page.getByRole('heading', { name: 'Painel da loja', level: 1 })).toBeVisible();
+    await expect(page.locator('.vendas-hoje-total')).not.toHaveText('R$ •••••');
+    // período inválido: avisa e mostra o mês
+    await page.goto('/relatorios/painel?de=2026-05-10&ate=2026-05-01');
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('A data inicial passa da final.');
   });
 
   await test.step('importar clientes de planilha colada; "Começar a usar" some com todos os passos feitos', async () => {
@@ -1267,7 +1306,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes&periodo=mes'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

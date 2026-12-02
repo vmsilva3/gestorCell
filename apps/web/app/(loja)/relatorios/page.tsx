@@ -4,8 +4,10 @@ import { ErroDominio, faixaParado, formatarPercentualBps, formatarReais, hojeNoF
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
+import { catalogoVisivel } from '@/lib/relatorios/catalogo.ts';
 import { relatorioComissao, relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
 import { BotaoImprimir } from '@/app/etiquetas/BotaoImprimir.tsx';
+import { Catalogo } from './Catalogo.tsx';
 
 export const metadata: Metadata = { title: 'Relatórios · GestorCell' };
 
@@ -17,6 +19,7 @@ const margem = (lucro: number, total: number) => (total ? formatarPercentual(Mat
 export default async function Relatorios({ searchParams }: { searchParams: Promise<{ tipo?: string; de?: string; ate?: string }> }) {
   const s = await exigirPermissaoTela('relatorios.ver');
   const q = await searchParams;
+  if (!q.tipo) return <Catalogo grupos={catalogoVisivel(s.permissoes)} contador={pode(s.permissoes, 'financeiro.ver')} />;
   const tipo: Tipo = (TIPOS.map((t) => t[0]) as string[]).includes(q.tipo ?? '') ? (q.tipo as Tipo) : 'vendas';
   const hoje = hojeNoFuso();
   let periodo: Periodo; let erroPeriodo = '';
@@ -32,7 +35,8 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const comPeriodo = tipo === 'vendas' || tipo === 'os' || tipo === 'comissao';
   const csv = `/relatorios/csv?${new URLSearchParams({ tipo, de: periodo.de, ate: periodo.ate })}`;
   return (
-    <div className="pagina">
+    <div className="pagina pagina-relatorios">
+      <Link href="/relatorios" className="voltar nao-imprimir">‹ Relatórios</Link>
       <header className="cabecalho-pagina cabecalho-com-acoes">
         <div>
           <h1>Relatórios</h1>

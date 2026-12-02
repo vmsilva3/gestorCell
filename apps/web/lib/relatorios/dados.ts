@@ -1,5 +1,5 @@
 // Relatórios essenciais, na transação do comEmpresa. Só leitura.
-import { baseDaVenda, comissaoDaVenda, percentualDe, resumirComissoes, type BaseComissao, type Centavos, type PessoaComissao, type Periodo } from '@gestorcell/core';
+import { baseDaVenda, comissaoDaVenda, margemPorTipo, percentualDe, pode, resumirComissoes, type BaseComissao, type Centavos, type MargemDoTipo, type PessoaComissao, type Periodo, type VendidoPorTipo } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 
 export interface VendaRel { id: string; numero: number; data: string; cliente: string | null; vendedor: string | null; total: Centavos; custo: Centavos; taxas: Centavos; lucro: Centavos }
@@ -116,4 +116,68 @@ export async function relatorioComissao(tx: Transacao, p: Periodo): Promise<Rela
     ...servicos.map((o) => ({ tipo: 'os' as const, id: o.id, numero: o.numero, data: o.data, pessoa: o.pessoa, base: o.servicos, bps: o.bps, comissao: percentualDe(o.servicos, o.bps) })),
   ];
   return { pessoas, linhas, total: pessoas.reduce((a, x) => a + x.total, 0) };
+}
+
+export interface PainelRelatorios {
+  /** null: a pessoa não vê faturamento. */
+  vendas: { qtd: number; total: Centavos; porForma: { forma: string; total: Centavos }[]; porVendedor: { nome: string; qtd: number; total: Centavos }[] } | null;
+  /** null: a pessoa não vê custo e lucro. */
+  margens: MargemDoTipo[] | null;
+  os: { abertas: number; prontas: number } | null;
+  estoque: { aparelhos: number; parados: number } | null;
+  crediario: { aberto: Centavos; vencido: Centavos } | null;
+}
+
+/** Dias para o aparelho contar como parado no painel (mesma faixa do relatório de estoque). */
+const DIAS_PARADO = 90;
+
+/**
+ * Painel da loja: só números que o sistema registra, cada bloco consultado
+ * só com a permissão de ver. Mesmas contas do relatório de vendas: venda
+ * concluída, devolução abatida.
+ */
+export async function lerPainelRelatorios(tx: Transacao, p: Periodo, permissoes: readonly string[], hoje: string): Promise<PainelRelatorios> {
+  const verTotal = pode(permissoes, 'dados.faturamento');
+  const verLucro = verTotal && pode(permissoes, 'dados.custo_lucro');
+  let vendas: PainelRelatorios['vendas'] = null;
+  if (verTotal) {
+    const porVendedor = await tx<{ nome: string; qtd: number; total: number }[]>`
+      select coalesce(u.nome, 'Sem vendedor') as nome, count(*)::int as qtd, sum(v.total - dv.valor)::bigint::int as total
+        from venda v left join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
+        cross join lateral (select coalesce(sum(d.valor), 0) as valor from devolucao d where d.empresa_id = v.empresa_id and d.venda_id = v.id) dv
+       where v.status = 'concluida' and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
+       group by 1 order by 3 desc, 1`;
+    const porForma = await tx<{ forma: string; total: number }[]>`
+      select pg.forma, sum(pg.valor)::bigint::int as total
+        from venda_pagamento pg join venda v on v.empresa_id = pg.empresa_id and v.id = pg.venda_id
+       where v.status = 'concluida' and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
+       group by pg.forma order by 2 desc, 1`;
+    vendas = {
+      qtd: porVendedor.reduce((a, x) => a + x.qtd, 0), total: porVendedor.reduce((a, x) => a + x.total, 0),
+      porForma: [...porForma], porVendedor: [...porVendedor],
+    };
+  }
+  let margens: MargemDoTipo[] | null = null;
+  if (verLucro) {
+    const linhas = await tx<VendidoPorTipo[]>`
+      select case when i.item_id is not null then 'aparelho' when i.produto_id is not null then 'produto' else 'servico' end as tipo,
+             sum(i.total - di.valor)::bigint::int as total, sum(i.custo_unitario * i.quantidade - di.custo)::bigint::int as custo
+        from venda_item i join venda v on v.empresa_id = i.empresa_id and v.id = i.venda_id
+        cross join lateral (select coalesce(sum(d.valor), 0) as valor, coalesce(sum(d.custo), 0) as custo
+                              from devolucao_item d where d.empresa_id = i.empresa_id and d.venda_item_id = i.id) di
+       where v.status = 'concluida' and (v.criado_em at time zone 'America/Sao_Paulo')::date between ${p.de}::date and ${p.ate}::date
+       group by 1`;
+    margens = margemPorTipo(linhas);
+  }
+  const [os] = pode(permissoes, 'os.ver') ? await tx<{ abertas: number; prontas: number }[]>`
+    select count(*) filter (where status not in ('entregue', 'sem_conserto'))::int as abertas, count(*) filter (where status = 'pronto')::int as prontas from os` : [];
+  const [estoque] = pode(permissoes, 'estoque.ver') ? await tx<{ aparelhos: number; parados: number }[]>`
+    select count(*)::int as aparelhos,
+           count(*) filter (where ${hoje}::date - (criado_em at time zone 'America/Sao_Paulo')::date >= ${DIAS_PARADO}::int)::int as parados
+      from item_serializado where status in ('disponivel', 'reservado', 'em_revisao', 'em_conserto')` : [];
+  const [crediario] = pode(permissoes, 'financeiro.ver') ? await tx<{ aberto: number; vencido: number }[]>`
+    select coalesce(sum(valor - valor_pago), 0)::bigint::int as aberto,
+           coalesce(sum(valor - valor_pago) filter (where vencimento < ${hoje}::date), 0)::bigint::int as vencido
+      from lancamento where crediario and pago_em is null and cancelado_em is null` : [];
+  return { vendas, margens, os: os ?? null, estoque: estoque ?? null, crediario: crediario ?? null };
 }

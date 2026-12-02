@@ -26,6 +26,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Relatórios como no protótipo: a tela abre num catálogo de cartões em quatro
+  grupos (Vendas, Estoque, Assistência e Financeiro), com "Exportar para o
+  contador". Cada cartão abre um relatório que já existe; cartão sem relatório
+  pronto não aparece, e quem não pode abrir a tela não vê o cartão. Os
+  relatórios ganham "‹ Relatórios" para voltar.
+- Painel da loja (`/relatorios/painel`, pelo botão em Relatórios e pelo link
+  "Ver painel da loja" no mês do Início): o bloco de hoje e o mês até agora do
+  Início, OS abertas e prontas, aparelhos na loja e parados há 90+ dias,
+  crediário em aberto e vencido, e, no período escolhido, formas de pagamento,
+  vendedores e margem por tipo (aparelhos, acessórios e peças, serviços; antes
+  das taxas). Cada bloco só com a permissão de ver; um botão "Ocultar valores"
+  para a tela toda, com o mesmo cookie do Início.
 - Vender como no protótipo: "Nova venda" com o campo de bipar grande (F2 põe o
   cursor nele), itens e troca num cartão só, com o IMEI na etiqueta amarela, e
   os botões Adicionar troca, Desconto, Calculadora e Guardar para depois. À
