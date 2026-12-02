@@ -1368,4 +1368,59 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '47. devolver valor da entrega da OS: reembolso no caixa, peça não volta ao estoque, nota na OS; cancelar continua recusado'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cli uuid;
+  v_os uuid;
+  v_peca uuid;
+  v_cx uuid;
+  v_r jsonb;
+  v_d jsonb;
+  v_venda uuid;
+  v_serv bigint;
+  v_item_peca bigint;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente reembolso OS', true) RETURNING id INTO v_cli;
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Bateria A54', 'peca', 6000) RETURNING id INTO v_peca;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_peca, 'entrada', 1, 2500);
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'Galaxy A54')
+  RETURNING id INTO v_os;
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, descricao, quantidade, preco_unitario)
+  VALUES (empresa_atual(), v_os, 'servico', 'Troca de bateria', 1, 5000);
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, produto_id, descricao, quantidade, preco_unitario)
+  VALUES (empresa_atual(), v_os, 'peca', v_peca, 'Bateria A54', 1, 6000);
+  PERFORM enviar_orcamento(v_os, 11000);
+  PERFORM decidir_orcamento(v_os, 'aprovado', 11000, null);
+  PERFORM mudar_status_os(v_os, 'pronto', null);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_r := entregar_os(v_os, jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 11000, 'desconto', 0, 'total', 11000,
+    'itens', jsonb_build_array(
+      jsonb_build_object('descricao', 'Troca de bateria', 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000),
+      jsonb_build_object('produto_id', v_peca, 'quantidade', 1, 'preco_unitario', 6000, 'desconto', 0, 'total', 6000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 11000))), null, 90);
+  v_venda := (v_r ->> 'venda_id')::uuid;
+  SELECT id INTO v_serv FROM venda_item WHERE venda_id = v_venda AND produto_id IS NULL;
+  SELECT id INTO v_item_peca FROM venda_item WHERE venda_id = v_venda AND produto_id = v_peca;
+  -- cancelar continua recusado, agora apontando para "Devolver valor"
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_venda(%L, 'teste')$q$, v_venda), 'Devolver valor');
+  -- devolve o serviço e a peça: o valor sai do caixa, a peça não volta ao estoque
+  v_d := devolver_itens(jsonb_build_object('venda_id', v_venda, 'motivo', 'Cliente desistiu', 'forma', 'pix',
+    'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_serv, 'quantidade', 1), jsonb_build_object('venda_item_id', v_item_peca, 'quantidade', 1))));
+  IF (v_d ->> 'valor')::bigint <> 11000 THEN RAISE EXCEPTION 'valor devolvido errado: %', v_d; END IF;
+  IF coalesce((SELECT quantidade FROM produto_saldo WHERE produto_id = v_peca), 0) <> 0 THEN RAISE EXCEPTION 'peça da OS voltou ao estoque'; END IF;
+  IF (SELECT custo FROM devolucao WHERE id = (v_d ->> 'devolucao_id')::uuid) <> 0 THEN RAISE EXCEPTION 'custo da peça saiu do gasto'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'estorno' AND forma = 'pix' AND valor = 11000) THEN RAISE EXCEPTION 'reembolso fora do caixa'; END IF;
+  IF (SELECT status FROM os WHERE id = v_os) <> 'entregue' THEN RAISE EXCEPTION 'OS saiu de entregue'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM os_historico WHERE os_id = v_os AND nota LIKE 'Valor devolvido ao cliente: R$ 110,00 em Pix · Cliente desistiu · VD %')
+    THEN RAISE EXCEPTION 'devolução fora do histórico da OS'; END IF;
+  -- nada mais a devolver
+  PERFORM teste_esperar_erro(format($q$SELECT devolver_itens(%L)$q$, jsonb_build_object('venda_id', v_venda, 'motivo', 'x', 'forma', 'pix',
+    'itens', jsonb_build_array(jsonb_build_object('venda_item_id', v_serv, 'quantidade', 1)))), 'DEVOLUCAO_ACIMA');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

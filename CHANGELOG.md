@@ -5,6 +5,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Devolver valor na venda que é a entrega de uma OS (serviço que não
+  resolveu ou cobrança errada, como prevê o CDC art. 20): na venda, "Devolver
+  valor ao cliente" escolhe o serviço e/ou a peça, e o reembolso sai do caixa
+  aberto em dinheiro ou Pix, sem passar do que foi pago. A peça usada no
+  reparo não volta ao estoque (o custo dela continua como gasto). A OS segue
+  "Entregue" e ganha a anotação no histórico. "Cancelar esta venda" some
+  nessas vendas (antes mostrava o erro só depois de preencher). Migração 0043.
+
 ### Corrigido
 
 - Relatórios: os cartões que abriam a mesma tela viraram um só ("Vendas por
