@@ -400,7 +400,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   return (
     <div className="pdv">
       <div className="pdv-principal">
-        <div className="campo-bipar">
+        <div className="bipar-venda">
           <span aria-hidden="true" className="icone-barras" />
           <label htmlFor="busca-pdv" className="visualmente-oculto">Buscar aparelho ou produto</label>
           <input id="busca-pdv" ref={campoBusca} value={busca} autoFocus autoComplete="off" enterKeyHint="search"
@@ -441,7 +441,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           )
         ) : null}
 
-        <section className="itens-venda" aria-labelledby="t-itens">
+        <section className="cartao-itens" aria-labelledby="t-itens">
           <h2 id="t-itens" className="visualmente-oculto">Itens da venda</h2>
           {linhas.length === 0 && trocas.length === 0 ? <p className="estado-vazio itens-vazio">Nenhum item ainda. Bipe o IMEI ou o código de barras.</p> : null}
           {linhas.length > 0 || trocas.length > 0 ? (
@@ -694,7 +694,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
 
       {trocaAberta ? (
         <TrocaPainel
-          troca={trocaAberta} mudar={setTrocaAberta} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
+          troca={trocaAberta} mudar={(t) => { setTrocaAberta(t); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
           loja={loja} cliente={cliente?.nome ?? null} cpf={cpf} mudarCpf={setCpf} erro={erroTroca}
           confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)}
         />
