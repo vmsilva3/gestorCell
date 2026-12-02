@@ -109,8 +109,10 @@ export default async function Financeiro({ searchParams }: {
                       <td data-rotulo="Categoria" className="discreto">{c.categoria ?? '—'}</td>
                       <td data-rotulo="Origem" className="discreto">{origemConta(c, aba)}</td>
                       <td data-rotulo="Valor" className="direita numero forte">
-                        {formatarReais(c.valor)}
-                        {c.valorPago > 0 && aberta ? <span className="falta-conta">falta {formatarReais(falta)}</span> : null}
+                        <span>
+                          {formatarReais(c.valor)}
+                          {c.valorPago > 0 && aberta ? <span className="falta-conta">falta {formatarReais(falta)}</span> : null}
+                        </span>
                       </td>
                       <td data-rotulo="Situação"><span className={`situacao situacao-conta-${sit}`}>{SITUACAO_CONTA[sit]}</span></td>
                       <td data-rotulo="" className="direita celula-acao">
