@@ -49,8 +49,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.vendas-hoje-total')).toHaveText('R$ 0');
     const titulo = page.getByRole('heading', { name: /^Começar a usar/ });
     const antes = await titulo.textContent();
+    // todo passo pendente tem o seu "Fazer agora", não só o próximo
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua maquininha' })).toHaveAttribute('href', '/configuracoes/maquininhas');
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toHaveAttribute('href', '/configuracoes/equipe');
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toBeVisible();
     await page.getByRole('button', { name: /^Trabalho sozinho/ }).click();
     await expect(page.getByRole('button', { name: 'Desfazer: Sua equipe' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toHaveCount(0);
     await expect(titulo).not.toHaveText(antes!);
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/inicio-comecar.png`, fullPage: true });
@@ -402,10 +407,15 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Parcela até').selectOption('3');
     await page.getByLabel('À vista', { exact: true }).fill('3,49');
     await page.getByLabel('2x', { exact: true }).fill('4,99');
+    // erro primeiro: depois de corrigir, "Parcela até" continua em 3x e as três taxas são gravadas
+    await page.getByRole('button', { name: 'Cadastrar maquininha' }).click();
+    await expect(page.getByText(/taxa de 3x/i)).toBeVisible();
+    await expect(page.getByLabel('Parcela até')).toHaveValue('3');
     await page.getByLabel('3x', { exact: true }).fill('5,49');
     await page.getByRole('button', { name: 'Cadastrar maquininha' }).click();
     await expect(page.getByText('"Azul" cadastrada.')).toBeVisible();
     await expect(page.getByRole('heading', { name: /Azul\s*Padrão/ })).toBeVisible();
+    await expect(page.getByText(/crédito à vista 3,49% · até 3x \(5,49%\)/)).toBeVisible();
     await semRolagemLateral(page);
 
     await page.goto('/');

@@ -2,15 +2,14 @@ import Link from 'next/link';
 import { pode, STATUS_OS } from '@gestorcell/core';
 import { DispensarPasso } from './DispensarPasso.tsx';
 import type { DadosInicio } from '@/lib/inicio/dados.ts';
-import { resumoPassos, type Passo } from '@/lib/inicio/passos.ts';
+import { fazerAgora, resumoPassos, type Passo } from '@/lib/inicio/passos.ts';
 
 /** "Começar a usar" e "O que já vem pronto" (protótipo: Primeiro acesso). Só enquanto falta passo. */
 export function ComecarAUsar({ passos, dados, permissoes }: { passos: Passo[]; dados: DadosInicio; permissoes: readonly string[] }) {
   const resumo = resumoPassos(passos);
   if (resumo.completo) return null;
-  const abre = (p: Passo) => p.href !== null && pode(permissoes, p.permissao);
   const podeDispensar = pode(permissoes, 'config.loja');
-  // o botão verde fica no próximo passo; os outros abrem pelo título
+  // o próximo passo ganha o marcador escuro; todo pendente que a pessoa pode abrir ganha "Fazer agora"
   const proximo = passos.find((p) => !p.feito && !p.dispensado);
   const faltam = resumo.total - resumo.feitos;
   return (
@@ -27,7 +26,7 @@ export function ComecarAUsar({ passos, dados, permissoes }: { passos: Passo[]; d
                   {p.feito ? '✓' : p.dispensado ? '–' : n + 1}
                 </span>
                 <span className="passo-textos">
-                  <strong>{!resolvido && abre(p) ? <Link href={p.href!}>{p.titulo}</Link> : p.titulo}</strong>
+                  <strong>{fazerAgora(p, permissoes) ? <Link href={p.href}>{p.titulo}</Link> : p.titulo}</strong>
                   <span className="discreto">{p.descricao}</span>
                 </span>
                 <span className="passo-acoes">
@@ -35,7 +34,7 @@ export function ComecarAUsar({ passos, dados, permissoes }: { passos: Passo[]; d
                   {p.dispensado ? <span className="discreto">{p.dispensar}</span> : null}
                   {p.dispensado && podeDispensar ? <DispensarPasso passo={p.chave} dispensar={false} texto="Desfazer" rotulo={`Desfazer: ${p.titulo}`} /> : null}
                   {!resolvido && p.dispensar && podeDispensar ? <DispensarPasso passo={p.chave} dispensar texto={p.dispensar} rotulo={`${p.dispensar} (${p.titulo})`} /> : null}
-                  {p === proximo && abre(p) ? <Link href={p.href!} className="botao-principal botao-pequeno">Fazer agora</Link> : null}
+                  {fazerAgora(p, permissoes) ? <Link href={p.href} className="botao-principal botao-pequeno" aria-label={`Fazer agora: ${p.titulo}`}>Fazer agora</Link> : null}
                 </span>
               </li>
             );

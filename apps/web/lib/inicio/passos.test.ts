@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ehDispensavel, passosPrimeiroAcesso, resumoPassos } from './passos.ts';
+import { ehDispensavel, fazerAgora, passosPrimeiroAcesso, resumoPassos } from './passos.ts';
 
 test('loja nova: só a conta está feita', () => {
   const p = passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1, maquininhas: 0, clientes: 0, vendas: 0, dispensados: [] });
@@ -32,4 +32,17 @@ test('passo dispensado conta como resolvido, menos os obrigatórios; feito de ve
   // conta e primeira venda não se dispensam
   assert.ok(!resumoPassos(passosPrimeiroAcesso({ ...loja, vendas: 0, dispensados: [...dispensados, 'venda', 'conta'] })).completo);
   assert.deepEqual(['equipe', 'venda', 'conta', 'toString', null].map(ehDispensavel), [true, false, false, false, false]);
+});
+
+test('"Fazer agora" em todo passo pendente que a pessoa pode abrir, não só no próximo', () => {
+  // loja real: maquininha e equipe faltando ao mesmo tempo, fora de ordem
+  const p = passosPrimeiroAcesso({ temCnpj: true, aparelhos: 3, usuariosAtivos: 1, maquininhas: 0, clientes: 5, vendas: 1, dispensados: [] });
+  const dono = ['config.loja', 'config.usuarios', 'estoque.entrada', 'clientes.editar', 'venda.criar'];
+  assert.deepEqual(p.filter((x) => fazerAgora(x, dono)).map((x) => [x.chave, x.href]), [['maquininha', '/configuracoes/maquininhas'], ['equipe', '/configuracoes/equipe']]);
+  // sem permissão de gerenciar a equipe, o passo da equipe fica sem botão
+  assert.deepEqual(p.filter((x) => fazerAgora(x, ['config.loja'])).map((x) => x.chave), ['maquininha']);
+  // dispensado ("Trabalho sozinho") ou sem tela pronta: sem botão
+  const equipe = passosPrimeiroAcesso({ temCnpj: true, aparelhos: 3, usuariosAtivos: 1, maquininhas: 0, clientes: 5, vendas: 1, dispensados: ['equipe'] }).find((x) => x.chave === 'equipe')!;
+  assert.equal(fazerAgora(equipe, dono), false);
+  assert.equal(fazerAgora({ ...p.find((x) => x.chave === 'equipe')!, href: null }, dono), false);
 });
