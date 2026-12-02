@@ -17,9 +17,11 @@ interface Props {
   opcoes: Pick<OpcoesFormulario, 'fornecedores' | 'modelos' | 'marcas'>;
   hoje: string;
   mapaPlanilha: MapaSalvo | null;
+  /** Veio pelo "Importar planilha" do Estoque: abre o importador. */
+  abrirImportar?: boolean;
 }
 
-export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
+export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false }: Props) {
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
   const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
     tipo: 'compra', fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
@@ -165,7 +167,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha }: Props) {
 
         <section className="painel" aria-labelledby="t-aparelhos">
           <h2 id="t-aparelhos">Aparelhos</h2>
-          <ImportarPlanilha modelos={modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados}
+          <ImportarPlanilha modelos={modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados} abertoInicial={abrirImportar}
             marcas={opcoes.marcas} onModeloNovo={(m) => setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]))} />
           <div className="campo">
             <label htmlFor="colados">Bipe, digite ou cole vários IMEIs</label>

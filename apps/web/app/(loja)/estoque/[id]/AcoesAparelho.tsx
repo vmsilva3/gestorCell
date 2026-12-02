@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from 'react';
 import { ROTULO_STATUS, type StatusItem } from '@gestorcell/core';
-import { alterarPrecoAcao, darBaixaAcao, informarImeiAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
+import { alterarPrecoAcao, darBaixaAcao, informarImeiAcao, marcadorAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
 import { Formulario } from '@/components/Formulario.tsx';
 
 function Retorno({ estado }: { estado: EstadoAcao }) {
@@ -48,32 +48,69 @@ export function AlterarPreco({ id, atual }: { id: string; atual: string }) {
   );
 }
 
+/** Baixa de estoque (aparelho que saiu sem venda), como no protótipo: motivo em pílulas e observação. */
 export function DarBaixa({ id, motivos }: { id: string; motivos: string[] }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(darBaixaAcao, {});
-  const [aberto, setAberto] = useState(false);
-  if (!aberto && !estado.erro) {
-    return <button type="button" className="botao-neutro botao-pequeno" onClick={() => setAberto(true)}>Dar baixa (saiu sem venda)</button>;
-  }
   return (
-    <Formulario action={acao} estado={estado} className="formulario-acao">
+    <Formulario action={acao} estado={estado} className="formulario-acao sem-borda form-baixa">
       <input type="hidden" name="id" value={id} />
       <fieldset className="campo">
         <legend>Motivo da baixa</legend>
-        {motivos.map((m) => (
-          <label key={m} className="opcao"><input type="radio" name="motivo" value={m} required /> {m}</label>
-        ))}
+        <div className="pilulas-escolha">
+          {motivos.map((m) => (
+            <label key={m} className="pilula pilula-radio"><input type="radio" name="motivo" value={m} required className="visualmente-oculto" />{m}</label>
+          ))}
+        </div>
       </fieldset>
       <div className="campo">
         <label htmlFor="observacao">Observação</label>
         <input id="observacao" name="observacao" maxLength={300} placeholder="Ex.: caiu na bancada, tela sem conserto" />
       </div>
-      <p className="ajuda">A baixa não pode ser desfeita: o aparelho sai do estoque e fica no histórico.</p>
+      <p className="ajuda">A baixa não pode ser desfeita: o aparelho sai do estoque e fica no histórico e no relatório de baixas.</p>
       <div className="linha-acao">
-        <button type="submit" className="botao-perigo botao-pequeno" disabled={enviando}>{enviando ? 'Registrando…' : 'Registrar baixa'}</button>
-        <button type="button" className="botao-neutro botao-pequeno" onClick={() => setAberto(false)}>Cancelar</button>
+        <button type="submit" className="botao-neutro" disabled={enviando}>{enviando ? 'Registrando…' : 'Registrar baixa'}</button>
       </div>
       <Retorno estado={estado} />
     </Formulario>
+  );
+}
+
+/** "Etiquetas da loja" do protótipo: marcadores livres do aparelho. */
+export function Marcadores({ id, marcadores, sugestoes, podeEditar }: { id: string; marcadores: string[]; sugestoes: string[]; podeEditar: boolean }) {
+  const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(marcadorAcao, {});
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div className="marcadores">
+      <ul className="pilulas-escolha" aria-label="Marcadores do aparelho">
+        {marcadores.map((m) => (
+          <li key={m} className="pilula pilula-marcador">
+            {m}
+            {podeEditar ? (
+              <Formulario action={acao} estado={estado} className="form-marcador">
+                <input type="hidden" name="id" value={id} />
+                <input type="hidden" name="op" value="tirar" />
+                <input type="hidden" name="marcador" value={m} />
+                <button type="submit" className="tirar-marcador" disabled={enviando} aria-label={`Tirar o marcador ${m}`}>×</button>
+              </Formulario>
+            ) : null}
+          </li>
+        ))}
+        {marcadores.length === 0 && !podeEditar ? <li className="discreto">Nenhum marcador.</li> : null}
+        {podeEditar && !aberto ? <li><button type="button" className="pilula" onClick={() => setAberto(true)}>+ Adicionar</button></li> : null}
+      </ul>
+      {podeEditar && aberto ? (
+        <Formulario action={acao} estado={estado} limparAoSalvar className="linha-acao form-novo-marcador">
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="op" value="incluir" />
+          <label htmlFor="novo-marcador" className="visualmente-oculto">Novo marcador</label>
+          <datalist id="marcadores-loja">{sugestoes.filter((x) => !marcadores.includes(x)).map((x) => <option key={x} value={x} />)}</datalist>
+          <input id="novo-marcador" name="marcador" list="marcadores-loja" maxLength={30} autoComplete="off" placeholder="Ex.: Bateria trocada" autoFocus />
+          <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Salvando…' : 'Incluir'}</button>
+          <button type="button" className="link-botao" onClick={() => setAberto(false)}>Fechar</button>
+        </Formulario>
+      ) : null}
+      {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
+    </div>
   );
 }
 

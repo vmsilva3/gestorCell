@@ -90,7 +90,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
   const [validade, setValidade] = useState(7);
   const [erro, setErro] = useState('');
-  const [aviso, setAviso] = useState(inicial?.indisponiveis ? `${inicial.indisponiveis} ${inicial.indisponiveis === 1 ? 'item guardado não está' : 'itens guardados não estão'} mais à venda e ${inicial.indisponiveis === 1 ? 'saiu' : 'saíram'} do carrinho.` : '');
+  const [aviso, setAviso] = useState(inicial?.indisponiveis && inicial.id ? `${inicial.indisponiveis} ${inicial.indisponiveis === 1 ? 'item guardado não está' : 'itens guardados não estão'} mais à venda e ${inicial.indisponiveis === 1 ? 'saiu' : 'saíram'} do carrinho.` : '');
   const [enviando, iniciar] = useTransition();
   const campoBusca = useRef<HTMLInputElement>(null);
 
@@ -296,7 +296,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
       observacao,
     };
     iniciar(async () => {
-      const r = await finalizarVendaAcao(carrinho, orcamentoId ? null : inicial?.id ?? null, orcamentoId);
+      const r = await finalizarVendaAcao(carrinho, orcamentoId ? null : inicial?.id || null, orcamentoId);
       if (r?.erro) setErro(r.erro);
     });
   }
@@ -310,7 +310,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
     if (!venda || acimaDoLimite) return;
     setErro('');
     iniciar(async () => {
-      const r = await salvarOrcamentoAcao(estadoDoPdv(), validade, inicial?.id ?? null);
+      const r = await salvarOrcamentoAcao(estadoDoPdv(), validade, inicial?.id || null);
       if (r?.erro) setErro(r.erro);
     });
   }

@@ -45,3 +45,23 @@ export function lerPrecoNovo(texto: unknown): Centavos | null {
   if (v < 0) throw new ErroDominio('PRECO_INVALIDO', 'O preço não pode ser negativo.');
   return v;
 }
+
+/** Marcadores do aparelho: até 10, de 1 a 30 letras, sem repetir (o banco confere de novo). */
+export const MAX_MARCADORES = 10;
+
+export function limparMarcador(texto: unknown): string {
+  const t = typeof texto === 'string' ? texto.replace(/\s+/g, ' ').trim() : '';
+  if (!t) throw new ErroDominio('MARCADOR_VAZIO', 'Escreva o marcador, como "Bateria trocada".');
+  if (t.length > 30) throw new ErroDominio('MARCADOR_LONGO', 'Use no máximo 30 letras no marcador.');
+  return t;
+}
+
+/** Acrescenta ou tira um marcador da lista atual. Repetido (sem diferenciar maiúsculas) não entra. */
+export function mudarMarcadores(atuais: readonly string[], op: 'incluir' | 'tirar', texto: unknown): string[] {
+  const m = limparMarcador(texto);
+  const igual = (x: string) => x.toLowerCase() === m.toLowerCase();
+  if (op === 'tirar') return atuais.filter((x) => !igual(x));
+  if (atuais.some(igual)) return [...atuais];
+  if (atuais.length >= MAX_MARCADORES) throw new ErroDominio('MARCADORES_DEMAIS', `Cada aparelho tem no máximo ${MAX_MARCADORES} marcadores. Tire um antes.`);
+  return [...atuais, m];
+}

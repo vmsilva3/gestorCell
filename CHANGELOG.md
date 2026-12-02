@@ -7,6 +7,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Estoque e ficha do aparelho como no protótipo. Estoque: cartões de
+  disponíveis, valor em custo, valor de venda, markup médio e margem média;
+  colunas de markup e margem; bateria em verde (90% ou mais) e laranja (abaixo
+  de 85%); botão "Importar planilha" que já abre o importador da entrada.
+  Ficha: selo "Em garantia" com a barra dos dias que faltam, resultado da venda
+  (custo, valor vendido, taxa da maquininha, lucro e margem) ou, antes de
+  vender, preço, custo, markup e margem; "Nova venda com este aparelho" e
+  "Abrir OS de garantia" já preenchidos (aparelho, IMEI e cliente da venda);
+  baixa com o motivo em botões. Marcadores livres da loja ("Bateria trocada",
+  "Vitrine"), que também entram na busca do estoque. "Nova venda" no resumo do
+  cliente agora leva o cliente para o PDV. Migração 0045.
+
 - Clientes como no protótipo: tabela com origem, compras, total gasto,
   situação do crediário e garantias ativas, e o resumo do cliente ao lado
   (cliente desde, compras, quem indicou, último aparelho, OS e aparelhos com

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { CHECKLIST_ENTRADA_OS, ROTULO_STATUS_OS, type ChaveChecklistOs, type EstadoChecklistOs } from '@gestorcell/core';
 import { abrirOsAcao, aparelhoPorCodigoAcao, buscarClientesOsAcao, criarClienteOsAcao } from '@/lib/os/acoes.ts';
-import type { AparelhoConhecido } from '@/lib/os/dados.ts';
+import type { AparelhoConhecido, InicioOsAparelho } from '@/lib/os/dados.ts';
 import type { ClienteNaVenda } from '@/lib/vendas/dados.ts';
 
 interface Props {
@@ -12,16 +12,18 @@ interface Props {
   origens: string[];
   tecnicos: { id: string; nome: string }[];
   hoje: string;
+  /** Veio da ficha do aparelho: cliente da última venda e IMEI ou série. */
+  inicial?: InicioOsAparelho | null;
 }
 
-export function NovaOs({ modelos, defeitos, origens, tecnicos, hoje }: Props) {
-  const [cliente, setCliente] = useState<ClienteNaVenda | null>(null);
+export function NovaOs({ modelos, defeitos, origens, tecnicos, hoje, inicial = null }: Props) {
+  const [cliente, setCliente] = useState<ClienteNaVenda | null>(inicial?.cliente ?? null);
   const [buscaCliente, setBuscaCliente] = useState('');
   const [clientes, setClientes] = useState<ClienteNaVenda[] | null>(null);
   const [novoCliente, setNovoCliente] = useState<{ nome: string; whatsapp: string; origem: string } | null>(null);
-  const [codigo, setCodigo] = useState('');
+  const [codigo, setCodigo] = useState(inicial?.codigo ?? '');
   const [conhecido, setConhecido] = useState<AparelhoConhecido | null>(null);
-  const [aparelho, setAparelho] = useState('');
+  const [aparelho, setAparelho] = useState(inicial?.aparelho ?? '');
   const [tipo, setTipo] = useState<'nova' | 'garantia'>('nova');
   const [origemNumero, setOrigemNumero] = useState('');
   const [marcados, setMarcados] = useState<string[]>([]);
