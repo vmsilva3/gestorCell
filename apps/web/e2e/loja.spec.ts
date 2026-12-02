@@ -870,7 +870,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Em aberto' })).toContainText('cliente');
     await page.getByRole('region', { name: 'Clientes com crediário' }).getByRole('link', { name: 'Maria Souza' }).click();
     const credito = page.getByRole('region', { name: 'Maria Souza', exact: true });
-    await expect(credito.getByRole('cell', { name: '1 de 2', exact: true })).toBeVisible();
+    // no celular e no tablet, o rótulo da coluna (CSS) entra no nome da célula
+    await expect(credito.getByRole('cell', { name: /^(Parcela )?1 de 2$/ })).toBeVisible();
     await expect(credito.getByText('Limite do cliente')).toBeVisible();
     await expect(credito.getByRole('link', { name: /^VD \d{6} · Película 3D$/ })).toBeVisible();
     await expect(credito.getByRole('link', { name: 'Abrir WhatsApp para cobrar' })).toHaveAttribute('href', /wa\.me/);
