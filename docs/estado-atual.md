@@ -159,6 +159,16 @@ antigas do PDV continuam valendo em outras telas (OS, crediário, entrada): o
 visual novo fica todo sob `.pagina-vender`. Sem atalhos F5 a F12 (o navegador
 usa F5 e F12), sem "Enviar no WhatsApp" ao finalizar (fica no recibo).
 
+Relatórios (`lib/relatorios/catalogo.ts`): sem `?tipo=`, a tela é o catálogo
+do protótipo; com `?tipo=vendas|estoque|os|crediario|comissao`, os relatórios
+de antes. Cartões do protótipo sem relatório (origem dos clientes, trocas,
+baixas, defeitos, retornos em garantia, fluxo de 30/60/90 dias) ficam de fora
+até o dono pedir. Painel da loja (`/relatorios/painel`, `lerPainelRelatorios`;
+cálculos `larguraDasBarras` e `margemPorTipo` no core): reaproveita o bloco do
+Início (`lib/inicio/numeros.ts`, `PainelNumeros`), e dentro do
+`ProvedorOcultar` um botão só esconde todos os valores. CSS sob
+`.pagina-relatorios` e `.pagina-painel`.
+
 Busca geral (`lib/busca`, `components/BuscaGeral.tsx`, `/api/busca`): Ctrl K,
 campo do menu e do Início, F2 (Nova venda) e bipe de IMEI fora de campos (menos
 nas telas que já têm campo de bipar). Cada grupo só é consultado com a

@@ -1,26 +1,31 @@
 'use client';
 
-import { useState } from 'react';
-
-/** Lembra a escolha neste aparelho; o servidor (Início) lê e já desenha oculto (sem piscar o valor). */
-const COOKIE_OCULTAR = 'ocultar_valores';
+import Link from 'next/link';
+import { useContext, useState } from 'react';
+import { ContextoOcultar, lembrarOcultar } from './OcultarValores.tsx';
 
 export interface NumerosHoje { total: string | null; vendas: string | null; lucro: string | null; caixa: string | null }
 export interface NumerosMes {
   titulo: string; variacao: string | null; queda: boolean; rotuloGrafico: string; alturas: number[]; faturamento: string;
   /** null: a pessoa não vê custo e lucro. */
   margem: string | null;
+  /** Link para o painel da loja (Início, para quem vê Relatórios). */
+  painel?: string | undefined;
 }
 
-/** "Vendas de hoje" e o mês até agora, com Ocultar valores (protótipo: Início). */
+/**
+ * "Vendas de hoje" e o mês até agora, com Ocultar valores (protótipo: Início).
+ * Dentro de um ProvedorOcultar (painel da loja), segue o botão da tela.
+ */
 export function PainelNumeros({ hoje, mes, ocultoInicial }: { hoje: NumerosHoje | null; mes: NumerosMes | null; ocultoInicial: boolean }) {
-  const [oculto, setOculto] = useState(ocultoInicial);
+  const tela = useContext(ContextoOcultar);
+  const [local, setLocal] = useState(ocultoInicial);
+  const oculto = tela ? tela.oculto : local;
   function alternar() {
-    const novo = !oculto;
-    setOculto(novo);
-    document.cookie = `${COOKIE_OCULTAR}=${novo ? '1' : '0'}; path=/; max-age=31536000; samesite=lax`;
+    setLocal(!local);
+    lembrarOcultar(!local);
   }
-  const temValor = hoje !== null && (hoje.total !== null || hoje.lucro !== null || hoje.caixa !== null);
+  const temValor = !tela && hoje !== null && (hoje.total !== null || hoje.lucro !== null || hoje.caixa !== null);
   return (
     <>
       {hoje ? (
@@ -50,6 +55,7 @@ export function PainelNumeros({ hoje, mes, ocultoInicial }: { hoje: NumerosHoje 
             <div><dt>Faturamento</dt><dd>{oculto ? 'R$ •••••' : mes.faturamento}</dd></div>
             {mes.margem !== null ? <div><dt>Margem média</dt><dd>{oculto ? '•••' : mes.margem}</dd></div> : null}
           </dl>
+          {mes.painel ? <Link href={mes.painel} className="link-painel">Ver painel da loja</Link> : null}
         </section>
       ) : null}
     </>

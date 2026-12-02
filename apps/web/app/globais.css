@@ -1038,3 +1038,62 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
   .painel-troca-topo h2 { font-size: 22px; }
   .painel-troca-rodape .botao-principal, .painel-troca-rodape .botao-neutro { flex: 1 1 auto; }
 }
+
+/* Relatórios (protótipo: Relatórios) e painel da loja. Tudo escopado pela página. */
+.link-painel { align-self: flex-start; font-size: 14px; font-weight: 600; color: #0b5a45; text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.link-painel:hover { text-decoration: underline; }
+.pagina-relatorios, .pagina-painel { font-variant-numeric: tabular-nums; }
+.pagina-relatorios .cabecalho-pagina h1, .pagina-painel .cabecalho-pagina h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.01em; }
+.pagina-relatorios .cabecalho-pagina > div:first-child, .pagina-painel .cabecalho-pagina > div:first-child { display: flex; flex-direction: column; gap: 6px; }
+.pagina-relatorios .cabecalho-pagina p, .pagina-painel .cabecalho-pagina p { margin: 0; font-size: 15px; color: #4b5563; max-width: 68ch; }
+.pagina-relatorios .cabecalho-relatorios { align-items: flex-end; }
+.pagina-relatorios .acoes-cabecalho, .pagina-painel .acoes-cabecalho { gap: 10px; }
+.pagina-relatorios .acoes-cabecalho > a, .pagina-painel .acoes-cabecalho > button { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 16px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; color: var(--grafite); font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.pagina-relatorios .acoes-cabecalho > a:hover, .pagina-painel .acoes-cabecalho > button:hover { background: #f7f9f8; }
+.pagina-relatorios .grupo-relatorios { display: flex; flex-direction: column; gap: 10px; }
+.pagina-relatorios .grupo-relatorios h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.pagina-relatorios .cartoes-relatorios { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.pagina-relatorios .cartoes-relatorios li { flex: 1 1 260px; min-width: 0; display: flex; }
+.pagina-relatorios .cartoes-relatorios a { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 12px; background: #fff; color: var(--grafite); text-decoration: none; overflow-wrap: anywhere; }
+.pagina-relatorios .cartoes-relatorios a:hover { outline: 1px solid #d1d5db; }
+.pagina-relatorios .titulo-cartao { font-weight: 600; font-size: 15px; }
+.pagina-relatorios .descricao-cartao { font-size: 13px; color: #4b5563; }
+.pagina-relatorios > .voltar, .pagina-painel > .voltar { margin-bottom: -12px; align-self: flex-start; }
+/* painel: mesmos blocos do Início, lado a lado no computador */
+.pagina-painel .painel-topo { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; align-items: stretch; }
+.pagina-painel .titulo-secao { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
+.pagina-painel .numeros-rapidos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pagina-painel .numeros-rapidos a { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px; border: 1px solid #dde3e1; background: #fff; color: var(--grafite); text-decoration: none; }
+.pagina-painel .numeros-rapidos a:hover { border-color: #c4ccc9; }
+.pagina-painel .numeros-rapidos span { font-size: 13px; color: #4b5563; }
+.pagina-painel .numeros-rapidos strong { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.pagina-painel .topo-periodo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 16px; margin-bottom: 14px; }
+.pagina-painel .topo-periodo .titulo-secao { margin: 0; }
+.pagina-painel .filtro-painel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.pagina-painel .filtro-painel .campo input { width: auto; min-width: 150px; }
+.pagina-painel .filtro-painel .campo label { font-size: 13px; font-weight: 500; color: #4b5563; }
+.pagina-painel .filtro-painel button { min-height: 44px; padding: 10px 16px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.pagina-painel .graficos-painel { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start; }
+.pagina-painel .grafico-painel { min-width: 0; background: #fff; border-radius: 14px; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; }
+.pagina-painel .grafico-painel h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.pagina-painel .grafico-painel > .discreto { margin: -6px 0 0; font-size: 13px; color: #4b5563; }
+.pagina-painel .barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.pagina-painel .barra-textos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 14px; margin-bottom: 6px; }
+.pagina-painel .barra-textos strong { font-weight: 700; overflow-wrap: anywhere; }
+.pagina-painel .barra-detalhe { font-weight: 500; color: #4b5563; }
+.pagina-painel .barra-trilho { height: 10px; border-radius: 999px; background: #eef1f0; overflow: hidden; }
+.pagina-painel .barra-cheia { height: 100%; border-radius: 999px; background: var(--verde); }
+.pagina-painel .estado-vazio { padding: 0 0 8px; }
+@media (max-width: 899px) {
+  .pagina-relatorios .cabecalho-pagina h1, .pagina-painel .cabecalho-pagina h1 { font-size: 24px; }
+  .pagina-relatorios .acoes-cabecalho, .pagina-painel .acoes-cabecalho { width: 100%; }
+  .pagina-relatorios .acoes-cabecalho > a { flex: 1 1 calc(50% - 5px); justify-content: center; text-align: center; }
+  .pagina-painel .painel-topo, .pagina-painel .graficos-painel { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .pagina-painel .numeros-rapidos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pagina-painel .numeros-rapidos strong { font-size: 19px; }
+  .pagina-painel .grafico-painel { padding: 18px 16px; }
+  .pagina-painel .filtro-painel { width: 100%; }
+  .pagina-painel .filtro-painel .campo { flex: 1 1 140px; }
+  .pagina-painel .filtro-painel .campo input { width: 100%; min-width: 0; }
+  .pagina-painel .filtro-painel button { flex: 1 1 100%; }
+}

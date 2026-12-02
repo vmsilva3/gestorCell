@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { faixaParado, gerarCsv, lerPeriodo } from './relatorios.ts';
+import { faixaParado, gerarCsv, larguraDasBarras, lerPeriodo, margemPorTipo } from './relatorios.ts';
 import { ErroDominio } from './erros.ts';
 
 test('período: padrão é o mês de hoje; invertido e longo recusados', () => {
@@ -26,4 +26,26 @@ test('aparelho parado: 60 dias atenção, 90 parado', () => {
   assert.equal(faixaParado(10), 'normal');
   assert.equal(faixaParado(60), 'atencao');
   assert.equal(faixaParado(120), 'parado');
+});
+
+test('barras do painel: % da maior, fio de 2% para valor pequeno, zero sem barra', () => {
+  assert.deepEqual(larguraDasBarras([50000, 25000, 100, 0]), [100, 50, 2, 0]);
+  assert.deepEqual(larguraDasBarras([0, 0]), [0, 0]);
+  assert.deepEqual(larguraDasBarras([]), []);
+  assert.deepEqual(larguraDasBarras([-500, 1000]), [0, 100]);
+});
+
+test('margem por tipo: soma as linhas, ordem fixa, tipo sem venda fica de fora', () => {
+  const r = margemPorTipo([
+    { tipo: 'servico', total: 20000, custo: 5000 },
+    { tipo: 'aparelho', total: 300000, custo: 250000 },
+    { tipo: 'aparelho', total: 100000, custo: 90000 },
+    { tipo: 'produto', total: 0, custo: 0 },
+  ]);
+  assert.deepEqual(r, [
+    { tipo: 'aparelho', rotulo: 'Aparelhos', total: 400000, lucro: 60000, margemBps: 1500 },
+    { tipo: 'servico', rotulo: 'Serviços', total: 20000, lucro: 15000, margemBps: 7500 },
+  ]);
+  assert.deepEqual(margemPorTipo([]), []);
+  assert.throws(() => margemPorTipo([{ tipo: 'produto', total: 10.5, custo: 0 }]));
 });

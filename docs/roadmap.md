@@ -100,7 +100,8 @@ com autorização do dono do produto. Nesta ordem, uma parte por PR:
 - [x] **Busca geral** (Ctrl K e no Início)
 - [x] **Crediário e Financeiro**
 - [x] **Vender**
-- [ ] **Clientes, Estoque, Assistência e Relatórios**
+- [x] **Relatórios** (catálogo do protótipo e painel da loja)
+- [ ] **Clientes, Estoque e Assistência**
 - [ ] **Demais telas**
 
 ## Etapa 5 — Fiscal, cobrança e lançamento
