@@ -175,7 +175,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   await test.step('estoque com markup e margem; marcador na ficha e na busca', async () => {
     await page.goto('/estoque');
     await expect(page.getByText('Markup médio')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Markup' })).toBeAttached();
+    await expect(page.locator('th', { hasText: 'Markup' })).toBeAttached(); // no celular o cabeçalho da tabela fica escondido
     await expect(page.getByRole('link', { name: 'Importar planilha' })).toHaveAttribute('href', '/estoque/entrada?importar=1');
     await page.screenshot({ path: `telas/${info.project.name}/estoque-lista.png`, fullPage: true });
     await page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' }).click();
