@@ -460,6 +460,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await busca.press('Enter');
     await expect(page.getByLabel('Quantidade de Capinha iPhone 13', { exact: true })).toHaveValue('1');
     await page.getByLabel('Quantidade de Capinha iPhone 13', { exact: true }).fill('2');
+    await page.getByRole('button', { name: 'Desconto', exact: true }).click();
     await page.getByLabel('Desconto', { exact: true }).fill('100,00');
 
     await page.getByRole('button', { name: 'Cadastrar cliente novo' }).click();
@@ -469,15 +470,23 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Salvar cliente' }).click();
     await expect(page.getByText('Maria Souza')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
+    // protótipo: um botão por forma; "Dividir" abre as linhas para combinar formas
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 2.999,80');
+    await page.getByRole('button', { name: 'Dividir', exact: true }).click();
     await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('2.999,80');
     await page.getByLabel('Valor do pagamento 1 (R$)').fill('1.000,00');
     await page.getByRole('button', { name: 'Adicionar outra forma' }).click();
     await page.getByLabel('Forma do pagamento 2').selectOption('credito');
     await expect(page.getByLabel('Valor do pagamento 2 (R$)')).toHaveValue('1.999,80');
     await page.getByLabel('Parcelas do pagamento 2').selectOption('3');
-    await expect(page.locator('.linhas-resumo')).toContainText('Lucro');
+    const lucro = page.locator('.lucro-venda');
+    // o Início já escolheu "Mostrar valores" (o mesmo cookie): abre mostrando
+    await expect(lucro).toContainText(/Lucro desta venda: R\$ [\d.]+,\d{2} · /);
+    await lucro.getByRole('button', { name: 'Ocultar' }).click();
+    await expect(lucro).toContainText('Lucro desta venda: R$ •••••');
     await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-carrinho.png`, fullPage: true });
+    await lucro.getByRole('button', { name: 'Mostrar' }).click();
     await page.getByRole('button', { name: /^Finalizar venda/ }).click();
 
     await expect(page.getByText(/Venda VD 000001 finalizada/)).toBeVisible();
@@ -536,28 +545,36 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Adicionar iPhone 13 128 GB Estelar' }).click();
     await page.getByLabel('Preço de iPhone 13 128 GB Estelar (R$)').fill('3.500,00');
 
-    await page.getByRole('button', { name: 'Adicionar aparelho na troca' }).click();
-    await page.getByLabel('Modelo do aparelho da troca').fill('iPhone 11 64 GB Preto');
+    await page.getByRole('button', { name: 'Adicionar troca', exact: true }).click();
+    const painel = page.getByRole('dialog', { name: 'Aparelho na troca' });
+    await expect(painel).toBeVisible();
+    await painel.getByLabel('Modelo', { exact: true }).fill('iPhone 11 64 GB Preto');
     await page.getByLabel('IMEI ou número de série').fill(imeiTroca);
     await page.getByLabel('Condição', { exact: true }).selectOption('usado');
-    await page.getByLabel('Saúde da bateria (%)').fill('82');
+    await page.getByLabel('Bateria (%)').fill('82');
     await page.getByLabel('Valor da troca (R$)').fill('1.200,00');
     // sem a conta desvinculada a loja não aceita
-    await page.getByRole('button', { name: 'Usar na venda' }).click();
+    await painel.getByRole('button', { name: 'Confirmar troca de R$ 1.200,00' }).click();
     await expect(page.getByText('Sem a conta (iCloud ou Google) desvinculada', { exact: false })).toBeVisible();
     for (const item of ['iCloud ou conta Google desvinculada (obrigatório)', 'Liga e funciona normalmente', 'Face ID ou digital funcionando',
       'Câmeras frontal e traseira', 'Alto-falante e microfone', 'Botões e conector de carga', 'Sinal de operadora e Wi-Fi']) {
-      await page.getByLabel(item).check();
+      await painel.getByRole('button', { name: item }).click();
+      await expect(painel.getByRole('button', { name: item })).toHaveAttribute('aria-pressed', 'true');
     }
-    await page.getByRole('button', { name: 'Usar na venda' }).click();
+    await painel.getByLabel('CPF do cliente (vai no termo da troca)').fill('529.982.247-25');
+    await expect(painel.locator('.termo-troca')).toContainText('CPF 529.982.247-25');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-troca.png`, fullPage: true });
+    await painel.getByRole('button', { name: /^Confirmar troca/ }).click();
+    await expect(painel).toBeHidden();
     await expect(page.getByRole('button', { name: 'Remover troca iPhone 11 64 GB Preto' })).toBeVisible();
     await expect(page.getByText('Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.')).toBeVisible();
 
     await page.getByLabel('Buscar cliente (opcional)').fill('Maria');
     await page.getByRole('button', { name: /Maria Souza/ }).click();
-    await page.getByLabel('CPF do cliente (vai no termo da troca)').fill('529.982.247-25');
-    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
-    await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('2.300,00');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Troca: iPhone 11 64 GB Preto' })).toContainText(/Checklist 7\/8 · usado · bateria 82%/);
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 2.300,00');
+    await page.getByRole('button', { name: 'Pix', exact: true }).click();
     await semRolagemLateral(page);
     await page.getByRole('button', { name: /^Finalizar venda/ }).click();
 
@@ -583,8 +600,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: /^Retomar Sem cliente/ }).click();
     await expect(page.getByLabel('Quantidade de Película 3D', { exact: true })).toHaveValue('1');
     await pronta(page);
-    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
-    await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('19,90');
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 19,90');
+    await page.getByRole('button', { name: 'Pix', exact: true }).click();
     await page.getByRole('button', { name: /^Finalizar venda/ }).click();
     await expect(page.getByRole('heading', { name: 'Venda VD 000003' })).toBeVisible();
 
@@ -857,8 +874,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
     await page.getByLabel('Buscar cliente (opcional)').fill('Maria');
     await page.getByRole('button', { name: /Maria Souza/ }).click();
-    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
-    await page.getByLabel('Forma do pagamento 1').selectOption('crediario');
+    await page.getByRole('button', { name: 'Crediário', exact: true }).click();
     await page.getByLabel('Parcelas do crediário').selectOption('2');
     await expect(page.getByLabel('Primeiro vencimento')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
     await semRolagemLateral(page);
@@ -1216,8 +1232,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Vendendo pelo orçamento OV 000001.')).toBeVisible();
     await pronta(page);
     await expect(page.getByLabel('Preço de Galaxy S23 256 GB Preto (R$)')).toHaveValue('2.500,00');
-    await page.getByRole('button', { name: 'Adicionar pagamento' }).click();
-    await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('2.500,00');
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 2.500,00');
+    await page.getByRole('button', { name: 'Pix', exact: true }).click();
     await page.getByRole('button', { name: /^Finalizar venda/ }).click();
     await expect(page.getByRole('heading', { name: /^Venda VD \d+/ })).toBeVisible();
     await page.goto('/vendas/orcamentos');

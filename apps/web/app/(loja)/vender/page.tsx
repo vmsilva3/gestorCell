@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { pode } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { caixaAbertoId } from '@/lib/caixa/dados.ts';
@@ -23,6 +24,8 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
   const s = await exigirPermissaoTela('venda.criar');
   const { espera, guardada, orcamento, orcado } = await searchParams;
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
+  // protótipo: o lucro abre escondido; quem escolheu "Mostrar" (aqui ou no Início) vê aberto
+  const lucroOculto = (await cookies()).get('ocultar_valores')?.value !== '0';
   const dados = await comEmpresa(contexto(s), async (tx) => ({
     caixa: await caixaAbertoId(tx),
     maquininhas: await listarMaquininhas(tx, true),
@@ -35,13 +38,13 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
     aceitos: pode(s.permissoes, 'venda.ver') ? await contarAceitos(tx) : 0,
   }));
   return (
-    <div className="pagina pagina-larga">
-      <header className="cabecalho-pagina cabecalho-com-acoes">
-        <div>
-          <h1>Vender</h1>
-          <p className="discreto">Bipe, escolha como o cliente paga e finalize.</p>
-        </div>
-        {pode(s.permissoes, 'venda.ver') ? <Link href="/vendas" className="botao-neutro botao-pequeno">Vendas de hoje</Link> : null}
+    <div className="pagina pagina-larga pagina-vender">
+      <header className="cabecalho-vender">
+        <h1>Nova venda</h1>
+        <span className="discreto">
+          {dados.caixa ? `Caixa aberto · ${s.usuarioNome}` : 'Caixa fechado'}
+          {pode(s.permissoes, 'venda.ver') ? <> · <Link href="/vendas">Vendas de hoje</Link></> : null}
+        </span>
       </header>
       {guardada ? <p className="aviso-ok" role="status">Venda guardada. Retome quando o cliente voltar.</p> : null}
       {orcado && /^\d{1,9}$/.test(orcado) ? <p className="aviso-ok" role="status">Orçamento {numeroOv(Number(orcado))} salvo.</p> : null}
@@ -86,6 +89,8 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           origens={dados.origens}
           modelos={dados.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
           descontoMaximoBps={dados.config.descontoMaximoBps}
+          loja={s.empresaNome}
+          lucroOculto={lucroOculto}
           pode={{
             editarPreco: pode(s.permissoes, 'venda.editar_preco'),
             descontoAcima: pode(s.permissoes, 'venda.desconto_acima_limite'),

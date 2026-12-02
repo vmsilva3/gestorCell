@@ -1,0 +1,68 @@
+import { CHECKLIST_TROCA, formatarImei, formatarReais, type Centavos, type Checklist } from '@gestorcell/core';
+import { formatarPercentual } from '../formato.ts';
+
+/** Textos da tela Vender (protótipo: PDV e Aparelho na troca). Nada aqui calcula a venda: isso é o `calcularVenda` do core. */
+
+export type FormaDoPdv = 'pix' | 'credito' | 'debito' | 'dinheiro' | 'crediario' | 'dividir';
+
+/** "IMEI 3548… · seminovo · bateria 89%" vira a etiqueta amarela (IMEI ou série) e o resto em texto. */
+export function separarDetalhe(detalhe: string): { identificacao: string | null; resto: string } {
+  const partes = detalhe.split(' · ');
+  const primeira = partes[0] ?? '';
+  const imei = /^IMEI (\d{15})$/.exec(primeira);
+  const serie = /^Série (.+)$/.exec(primeira);
+  if (imei) return { identificacao: formatarImei(imei[1]!), resto: partes.slice(1).join(' · ') };
+  if (serie) return { identificacao: serie[1]!, resto: partes.slice(1).join(' · ') };
+  return { identificacao: null, resto: detalhe };
+}
+
+/** IMEI digitado na troca: 15 dígitos ganham os espaços da etiqueta; série fica como veio. */
+export function identificacaoDaTroca(texto: string): string {
+  const t = texto.trim();
+  const digitos = t.replace(/[\s.-]/g, '');
+  return /^\d{15}$/.test(digitos) ? formatarImei(digitos) : t;
+}
+
+/** Linha embaixo do "Total a cobrar": itens, troca e desconto (só o que existe). */
+export function resumoDoTotal(v: { subtotal: Centavos; troca: Centavos; desconto: Centavos }): string {
+  const partes = [`Itens ${formatarReais(v.subtotal)}`];
+  if (v.troca > 0) partes.push(`troca − ${formatarReais(v.troca)}`);
+  if (v.desconto > 0) partes.push(`desconto − ${formatarReais(v.desconto)}`);
+  return partes.join(' · ');
+}
+
+/** "Checklist 7/8": quantos itens da avaliação estão ok. */
+export function contarChecklist(c: Checklist): string {
+  return `Checklist ${CHECKLIST_TROCA.filter((i) => c[i.chave]).length}/${CHECKLIST_TROCA.length}`;
+}
+
+/**
+ * Nota embaixo dos botões de pagamento. A taxa só aparece para quem vê custo e lucro
+ * (a mesma regra da linha "Taxas" de antes).
+ */
+export function notaDaForma(f: {
+  forma: FormaDoPdv | null;
+  verTaxa: boolean;
+  temCliente: boolean;
+  taxa?: Centavos;
+  taxaBps?: number;
+  parcelas?: number;
+  maquininha?: string;
+}): string {
+  const naMaquininha = f.maquininha ? ` na maquininha ${f.maquininha}` : '';
+  const taxa = f.verTaxa && f.taxa !== undefined && f.taxaBps !== undefined
+    ? `taxa da maquininha ${formatarReais(f.taxa)} (${formatarPercentual(f.taxaBps)}), já descontada do lucro`
+    : null;
+  switch (f.forma) {
+    case null: return 'Escolha como o cliente paga.';
+    case 'pix': return 'Confira o Pix recebido no app do banco antes de finalizar.';
+    case 'dinheiro': return 'Informe o valor recebido para calcular o troco.';
+    case 'crediario': return f.temCliente ? 'Fica no nome do cliente, em parcelas mensais.' : 'Escolha o cliente: o crediário fica no nome dele.';
+    case 'dividir': return 'Combine formas: por exemplo, uma parte no Pix e o resto no cartão.';
+    case 'debito': return taxa ? `Débito: ${taxa}.` : `Débito${naMaquininha}.`;
+    case 'credito': {
+      const vezes = !f.parcelas || f.parcelas <= 1 ? 'à vista' : `em ${f.parcelas}x`;
+      return taxa ? `Crédito ${vezes}: ${taxa}.` : `Crédito ${vezes}${naMaquininha}.`;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 01/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 02/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -148,6 +148,16 @@ Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|cr
 `/financeiro/contador?de=&ate=` (padrão: o mês até hoje), pelas baixas
 (`lancamento_baixa`) e, para a conta que já nasce paga (entrada paga na hora),
 pelo `pago_em`: essa conta não tem baixa.
+
+Vender (`app/(loja)/vender`, textos em `lib/vendas/pdv-regras.ts`): um botão
+por forma cobra o total naquela forma (o valor acompanha o total; no dinheiro,
+"Recebido" calcula o troco); "Dividir" mostra as linhas de antes. Sem forma
+escolhida, não finaliza. A troca abre num `<dialog>` (`TrocaPainel.tsx`) e o
+CPF do termo é pedido lá. O lucro abre escondido, salvo se o cookie
+`ocultar_valores` for `0` (quem escolheu Mostrar aqui ou no Início). As classes
+antigas do PDV continuam valendo em outras telas (OS, crediário, entrada): o
+visual novo fica todo sob `.pagina-vender`. Sem atalhos F5 a F12 (o navegador
+usa F5 e F12), sem "Enviar no WhatsApp" ao finalizar (fica no recibo).
 
 Busca geral (`lib/busca`, `components/BuscaGeral.tsx`, `/api/busca`): Ctrl K,
 campo do menu e do Início, F2 (Nova venda) e bipe de IMEI fora de campos (menos

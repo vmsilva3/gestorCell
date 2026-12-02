@@ -26,6 +26,19 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Vender como no protótipo: "Nova venda" com o campo de bipar grande (F2 põe o
+  cursor nele), itens e troca num cartão só, com o IMEI na etiqueta amarela, e
+  os botões Adicionar troca, Desconto, Calculadora e Guardar para depois. À
+  direita, "Total a cobrar" em destaque e um botão por forma de pagamento
+  (Pix, Crédito, Débito, Dinheiro, Crediário): o botão cobra o total naquela
+  forma, e "Dividir" abre as linhas para combinar formas, como antes. A nota
+  embaixo mostra a taxa da maquininha em R$ e % (só para quem vê lucro). Lucro
+  da venda escondido, com Mostrar/Ocultar (lembra a escolha, como no Início).
+  A troca abre num painel ao lado, "Aparelho na troca", com checklist em
+  botões, valor e a prévia do termo de responsabilidade (o mesmo do recibo).
+  No celular, barra fixa com o Total e "Cobrar". O que é gravado na venda não
+  mudou. NFC-e, consulta de restrição do IMEI, fotos e assinatura na troca não
+  existem e não aparecem.
 - Financeiro como no protótipo: Exportar para o contador (planilha com cada
   pagamento e recebimento do mês, CNPJ só de empresa), Novo lançamento, Fechar
   caixa e Crediário no topo; cartões Saldo em caixa e bancos (abre Contas e

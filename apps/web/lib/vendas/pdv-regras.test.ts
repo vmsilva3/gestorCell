@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CHECKLIST_TROCA, type Checklist } from '@gestorcell/core';
+import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe } from './pdv-regras.ts';
+
+test('separarDetalhe: IMEI vira etiqueta formatada e o resto fica em texto', () => {
+  assert.deepEqual(separarDetalhe('IMEI 490154203237518 · seminovo · bateria 89%'), { identificacao: '49 015420 323751 8', resto: 'seminovo · bateria 89%' });
+  assert.deepEqual(separarDetalhe('Série F2LXK · usado'), { identificacao: 'F2LXK', resto: 'usado' });
+  assert.deepEqual(separarDetalhe('IMEI pendente · novo'), { identificacao: null, resto: 'IMEI pendente · novo' });
+  assert.deepEqual(separarDetalhe('Código 7891234567895'), { identificacao: null, resto: 'Código 7891234567895' });
+});
+
+test('identificacaoDaTroca: 15 dígitos ganham espaços; série fica igual', () => {
+  assert.equal(identificacaoDaTroca(' 490154203237518 '), '49 015420 323751 8');
+  assert.equal(identificacaoDaTroca('49 015420 323751 8'), '49 015420 323751 8');
+  assert.equal(identificacaoDaTroca('F2LXK'), 'F2LXK');
+});
+
+test('resumoDoTotal: só mostra troca e desconto quando existem', () => {
+  assert.equal(resumoDoTotal({ subtotal: 562980, troca: 150000, desconto: 2980 }), 'Itens R$ 5.629,80 · troca − R$ 1.500,00 · desconto − R$ 29,80');
+  assert.equal(resumoDoTotal({ subtotal: 1990, troca: 0, desconto: 0 }), 'Itens R$ 19,90');
+});
+
+test('contarChecklist: conta os itens ok', () => {
+  const tudo = Object.fromEntries(CHECKLIST_TROCA.map((i) => [i.chave, true])) as Checklist;
+  assert.equal(contarChecklist(tudo), `Checklist ${CHECKLIST_TROCA.length}/${CHECKLIST_TROCA.length}`);
+  assert.equal(contarChecklist({ ...tudo, tela: false }), `Checklist ${CHECKLIST_TROCA.length - 1}/${CHECKLIST_TROCA.length}`);
+});
+
+test('notaDaForma: taxa só para quem vê lucro; crediário pede o cliente', () => {
+  const base = { verTaxa: true, temCliente: true };
+  assert.equal(notaDaForma({ ...base, forma: null }), 'Escolha como o cliente paga.');
+  assert.equal(notaDaForma({ ...base, forma: 'credito', parcelas: 3, taxa: 8400, taxaBps: 420 }), 'Crédito em 3x: taxa da maquininha R$ 84,00 (4,2%), já descontada do lucro.');
+  assert.equal(notaDaForma({ ...base, verTaxa: false, forma: 'credito', parcelas: 1, taxa: 8400, taxaBps: 420, maquininha: 'Loja' }), 'Crédito à vista na maquininha Loja.');
+  assert.equal(notaDaForma({ ...base, forma: 'debito', taxa: 4510, taxaBps: 110 }), 'Débito: taxa da maquininha R$ 45,10 (1,1%), já descontada do lucro.');
+  assert.equal(notaDaForma({ ...base, verTaxa: false, forma: 'debito' }), 'Débito.');
+  assert.equal(notaDaForma({ ...base, temCliente: false, forma: 'crediario' }), 'Escolha o cliente: o crediário fica no nome dele.');
+  assert.match(notaDaForma({ ...base, forma: 'dividir' }), /^Combine formas/);
+});
