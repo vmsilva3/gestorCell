@@ -1012,7 +1012,7 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
   .pagina-vender .cabecalho-vender { margin-bottom: 12px; }
   .pagina-vender .cabecalho-vender h1 { font-size: 24px; }
   .pagina-vender .cabecalho-vender .discreto { font-size: 13px; }
-  .pagina-vender .pdv { gap: 16px; }
+  .pagina-vender .pdv { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pagina-vender .pdv-principal { gap: 12px; }
   .cartao-itens { background: transparent; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .cartao-itens .itens-vazio { background: var(--superficie); border-radius: 14px; padding: 16px; }
