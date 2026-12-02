@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
   calcularVenda, CHECKLIST_TROCA, ErroDominio, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
@@ -10,7 +11,9 @@ import { salvarOrcamentoAcao } from '@/lib/orcamentos/acoes.ts';
 import { informarImeiAcao } from '@/lib/aparelho/acoes.ts';
 import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
 import type { ClienteNaVenda, ItemParaVenda } from '@/lib/vendas/dados.ts';
+import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
+import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
 
 interface Maq { id: string; nome: string; debitoBps: number; creditoBps: number[]; padrao: boolean }
 
@@ -21,6 +24,10 @@ interface Props {
   origens: string[];
   descontoMaximoBps: number;
   pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean };
+  /** Nome da loja, para a prévia do termo da troca. */
+  loja: string;
+  /** Lucro escondido ao abrir (cookie "ocultar_valores", o mesmo do Início). */
+  lucroOculto: boolean;
   /** Venda em espera ou orçamento sendo retomado. */
   inicial?: EsperaRetomada | null;
   /** "Virar venda": o orçamento que fica ligado à venda. */
@@ -31,20 +38,13 @@ interface Linha extends ItemParaVenda { chave: string; quantidade: number; preco
 type FormaPdv = FormaPagamento | 'crediario';
 interface Pagamento { forma: FormaPdv; valorTexto: string; maquininhaId: string; parcelas: number; vencimento?: string }
 const ROTULO_PDV: Record<FormaPdv, string> = { ...ROTULO_FORMA, crediario: 'Crediário' };
+const ROTULO_BOTAO: Record<FormaDoPdv, string> = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro', crediario: 'Crediário', dividir: 'Dividir' };
 const daquiA30Dias = () => new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
-interface Troca {
-  modeloTexto: string;
-  imei: string;
-  condicao: 'seminovo' | 'usado';
-  bateria: string;
-  valorTexto: string;
-  checklist: Record<ChaveChecklist, boolean>;
-  observacao: string;
-}
 const trocaVazia = (): Troca => ({
   modeloTexto: '', imei: '', condicao: 'usado', bateria: '', valorTexto: '', observacao: '',
   checklist: Object.fromEntries(CHECKLIST_TROCA.map((i) => [i.chave, false])) as Record<ChaveChecklist, boolean>,
 });
+const COOKIE_OCULTAR = 'ocultar_valores';
 
 const reais = (c: number | null) => (c === null ? '' : formatarReais(c).replace('R$ ', ''));
 function centavos(t: string): number | null {
@@ -57,7 +57,11 @@ function trocaValida(t: unknown): t is Troca {
   return typeof x?.modeloTexto === 'string' && typeof x.imei === 'string' && typeof x.valorTexto === 'string' && typeof x.checklist === 'object';
 }
 
-export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, inicial, orcamentoId = null }: Props) {
+function EtiquetaImei({ texto }: { texto: string }) {
+  return <span className="etiqueta-imei"><span aria-hidden="true" className="barras-imei" />{texto}</span>;
+}
+
+export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null }: Props) {
   const padrao = maquininhas.find((m) => m.padrao)?.id ?? maquininhas[0]?.id ?? '';
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ItemParaVenda[] | null>(null);
@@ -68,15 +72,21 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
   }));
   const [descTipo, setDescTipo] = useState<'valor' | 'percentual'>(inicial?.estado.descTipo ?? 'valor');
   const [descTexto, setDescTexto] = useState(inicial?.estado.descTexto ?? '');
+  const [descAberto, setDescAberto] = useState(Boolean(inicial?.estado.descTexto));
   const [cliente, setCliente] = useState<ClienteNaVenda | null>(inicial?.estado.cliente ?? null);
   const [buscaCliente, setBuscaCliente] = useState('');
   const [clientes, setClientes] = useState<ClienteNaVenda[] | null>(null);
   const [novoCliente, setNovoCliente] = useState<{ nome: string; whatsapp: string; origem: string } | null>(null);
+  // Pagamento: um botão (uma forma com o total) ou "Dividir" (várias linhas, como antes).
+  const [modo, setModo] = useState<'unico' | 'dividir' | null>(null);
+  const [unico, setUnico] = useState<Pagamento | null>(null);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [observacao, setObservacao] = useState(inicial?.estado.observacao ?? '');
   const [trocas, setTrocas] = useState<Troca[]>(() => (inicial?.estado.trocas ?? []).filter(trocaValida));
   const [trocaAberta, setTrocaAberta] = useState<Troca | null>(null);
+  const [erroTroca, setErroTroca] = useState('');
   const [cpf, setCpf] = useState('');
+  const [oculto, setOculto] = useState(lucroOculto);
   const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
   const [validade, setValidade] = useState(7);
   const [erro, setErro] = useState('');
@@ -100,6 +110,17 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
     const h = setTimeout(() => { void buscarClientesAcao(t).then((r) => { if (vale) setClientes(r); }); }, 250);
     return () => { vale = false; clearTimeout(h); };
   }, [buscaCliente]);
+
+  // F2 já no Vender: põe o cursor no campo de bipar (em outra tela, a busca geral abre o Vender).
+  useEffect(() => {
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== 'F2' || document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      campoBusca.current?.focus();
+    }
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
 
   // Aparelho com IMEI pendente: pede o IMEI (bipado ou digitado) antes de pôr na venda.
   const [pedirImei, setPedirImei] = useState<ItemParaVenda | null>(null);
@@ -164,11 +185,30 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
     } catch (e) { if (e instanceof ErroDominio) return null; throw e; }
   }, [descTipo, descTexto]);
 
+  const valorTroca = trocas.reduce((a, t) => a + (centavos(t.valorTexto) ?? 0), 0);
+  const itensCalc = useMemo(() => linhas.map((l) => ({ chave: l.chave, quantidade: l.quantidade, precoUnitario: centavos(l.precoTexto) ?? -1, custoUnitario: l.custo ?? 0 })), [linhas]);
+  const pagsTroca = useMemo((): PagamentoInformado[] => trocas.map((t) => ({ forma: 'troca', valor: centavos(t.valorTexto) ?? 0 })), [trocas]);
+
+  // Total da venda (sem as formas de pagamento): base do "Total a cobrar" e do botão que cobra o total numa forma só.
+  const base = useMemo(() => {
+    if (itensCalc.length === 0 || itensCalc.some((i) => i.precoUnitario < 0)) return null;
+    try { return calcularVenda({ itens: itensCalc, desconto, pagamentos: pagsTroca }); } catch (e) { if (e instanceof ErroDominio) return null; throw e; }
+  }, [itensCalc, desconto, pagsTroca]);
+  const aCobrar = base === null ? 0 : Math.max(0, base.total - valorTroca);
+
+  const pagamentosEfetivos: Pagamento[] = useMemo(() => {
+    if (modo === 'dividir') return pagamentos;
+    if (modo === 'unico' && unico) {
+      const recebido = unico.forma === 'dinheiro' ? centavos(unico.valorTexto) : null;
+      return [{ ...unico, valorTexto: recebido ? unico.valorTexto : reais(aCobrar) }];
+    }
+    return [];
+  }, [modo, unico, pagamentos, aCobrar]);
+
   const calc = useMemo(() => {
-    const itens = linhas.map((l) => ({ chave: l.chave, quantidade: l.quantidade, precoUnitario: centavos(l.precoTexto) ?? -1, custoUnitario: l.custo ?? 0 }));
-    if (itens.length === 0 || itens.some((i) => i.precoUnitario < 0)) return { problema: itens.length ? 'Confira o preço dos itens.' : '' };
-    const pags: PagamentoInformado[] = trocas.map((t) => ({ forma: 'troca', valor: centavos(t.valorTexto) ?? 0 }));
-    for (const p of pagamentos) {
+    if (itensCalc.length === 0 || itensCalc.some((i) => i.precoUnitario < 0)) return { problema: itensCalc.length ? 'Confira o preço dos itens.' : '' };
+    const pags: PagamentoInformado[] = [...pagsTroca];
+    for (const p of pagamentosEfetivos) {
       const v = centavos(p.valorTexto);
       if (v === null || v <= 0) continue;
       const pg: PagamentoInformado = { forma: p.forma, valor: v };
@@ -184,25 +224,43 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
       pags.push(pg);
     }
     try {
-      return { venda: calcularVenda({ itens, desconto, pagamentos: pags }) };
+      return { venda: calcularVenda({ itens: itensCalc, desconto, pagamentos: pags }), pags };
     } catch (e) {
       if (e instanceof ErroDominio) return { problema: e.message };
       throw e;
     }
-  }, [linhas, desconto, pagamentos, maquininhas, trocas]);
+  }, [itensCalc, desconto, pagamentosEfetivos, maquininhas, pagsTroca]);
 
   const venda = 'venda' in calc ? calc.venda : null;
   const acimaDoLimite = venda ? venda.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
-  const faltaCliente = (trocas.length > 0 || pagamentos.some((p) => p.forma === 'crediario')) && !cliente;
+  const faltaCliente = (trocas.length > 0 || pagamentosEfetivos.some((p) => p.forma === 'crediario')) && !cliente;
   const imeiPendente = linhas.some((l) => l.pendente);
   const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite && !faltaCliente && !imeiPendente;
 
+  const escolhida: FormaDoPdv | null = modo === 'dividir' ? 'dividir' : modo === 'unico' && unico ? unico.forma as FormaDoPdv : null;
+  const botoes: FormaDoPdv[] = (['pix', 'credito', 'debito', 'dinheiro', 'crediario', 'dividir'] as const)
+    .filter((f) => maquininhas.length > 0 || (f !== 'debito' && f !== 'credito'));
+
+  function escolherForma(f: FormaDoPdv) {
+    setErro('');
+    if (f === 'dividir') {
+      if (modo !== 'dividir') {
+        setPagamentos(pagamentosEfetivos.length > 0 ? pagamentosEfetivos
+          : [{ forma: 'pix', valorTexto: aCobrar > 0 ? reais(aCobrar) : '', maquininhaId: padrao, parcelas: 1 }]);
+        setModo('dividir');
+      }
+      return;
+    }
+    setUnico({ forma: f, valorTexto: '', maquininhaId: unico?.maquininhaId ?? padrao, parcelas: 1, ...(f === 'crediario' ? { vencimento: daquiA30Dias() } : {}) });
+    setModo('unico');
+  }
+
   function adicionarPagamento() {
-    const restante = venda ? venda.total - trocas.reduce((a, t) => a + (centavos(t.valorTexto) ?? 0), 0)
-      - pagamentos.reduce((a, p) => a + (centavos(p.valorTexto) ?? 0), 0) : 0;
+    const restante = aCobrar - pagamentos.reduce((a, p) => a + (centavos(p.valorTexto) ?? 0), 0);
     setPagamentos((ps) => [...ps, { forma: 'pix', valorTexto: restante > 0 ? reais(restante) : '', maquininhaId: padrao, parcelas: 1 }]);
   }
   const mudaPagamento = (i: number, p: Partial<Pagamento>) => setPagamentos((ps) => ps.map((x, n) => (n === i ? { ...x, ...p } : x)));
+  const mudaUnico = (p: Partial<Pagamento>) => setUnico((u) => (u ? { ...u, ...p } : u));
 
   async function cadastrarCliente() {
     if (!novoCliente) return;
@@ -218,7 +276,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
     const carrinho = {
       linhas: linhas.map((l) => ({ tipo: l.tipo, id: l.id, quantidade: l.quantidade, preco: centavos(l.precoTexto) })),
       desconto,
-      pagamentos: pagamentos.filter((p) => (centavos(p.valorTexto) ?? 0) > 0).map((p) => ({
+      pagamentos: pagamentosEfetivos.filter((p) => (centavos(p.valorTexto) ?? 0) > 0).map((p) => ({
         forma: p.forma, valor: centavos(p.valorTexto),
         ...(p.forma === 'debito' || p.forma === 'credito' ? { maquininhaId: p.maquininhaId } : {}),
         ...(p.forma === 'credito' || p.forma === 'crediario' ? { parcelas: p.parcelas } : {}),
@@ -270,180 +328,213 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
 
   function confirmarTroca() {
     if (!trocaAberta) return;
-    setErro('');
-    if (!modeloPorRotulo.get(trocaAberta.modeloTexto.trim().toLowerCase())) { setErro('Escolha o modelo do aparelho da troca na lista do catálogo.'); return; }
-    if (!trocaAberta.imei.trim()) { setErro('Informe o IMEI (ou o número de série) do aparelho da troca.'); return; }
-    if (!((centavos(trocaAberta.valorTexto) ?? 0) > 0)) { setErro('Informe quanto a loja paga pelo aparelho da troca.'); return; }
-    if (!trocaAberta.checklist.conta) { setErro('Sem a conta (iCloud ou Google) desvinculada a loja não aceita o aparelho.'); return; }
+    setErroTroca('');
+    if (!modeloPorRotulo.get(trocaAberta.modeloTexto.trim().toLowerCase())) { setErroTroca('Escolha o modelo do aparelho da troca na lista do catálogo.'); return; }
+    if (!trocaAberta.imei.trim()) { setErroTroca('Informe o IMEI (ou o número de série) do aparelho da troca.'); return; }
+    if (!((centavos(trocaAberta.valorTexto) ?? 0) > 0)) { setErroTroca('Informe quanto a loja paga pelo aparelho da troca.'); return; }
+    if (!trocaAberta.checklist.conta) { setErroTroca('Sem a conta (iCloud ou Google) desvinculada a loja não aceita o aparelho.'); return; }
     setTrocas((ts) => [...ts, trocaAberta]);
     setTrocaAberta(null);
   }
 
+  function alternarLucro() {
+    const novo = !oculto;
+    setOculto(novo);
+    document.cookie = `${COOKIE_OCULTAR}=${novo ? '1' : '0'}; path=/; max-age=31536000; samesite=lax`;
+  }
+
+  // Campos que cada forma pede além do valor (maquininha, parcelas, vencimento do crediário).
+  function camposDaForma(p: Pagamento, i: number, muda: (x: Partial<Pagamento>) => void) {
+    const m = maqDe(p.maquininhaId);
+    const v = centavos(p.valorTexto);
+    return (
+      <>
+        {(p.forma === 'debito' || p.forma === 'credito') && maquininhas.length > 1 ? (
+          <div className="campo">
+            <label htmlFor={`maq-${i}`}>Maquininha do pagamento {i + 1}</label>
+            <select id={`maq-${i}`} value={p.maquininhaId} onChange={(e) => muda({ maquininhaId: e.target.value, parcelas: 1 })}>
+              {maquininhas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+            </select>
+          </div>
+        ) : null}
+        {p.forma === 'credito' && m ? (
+          <div className="campo">
+            <label htmlFor={`parcelas-${i}`}>Parcelas do pagamento {i + 1}</label>
+            <select id={`parcelas-${i}`} value={p.parcelas} onChange={(e) => muda({ parcelas: Number(e.target.value) })}>
+              {m.creditoBps.map((_, n) => <option key={n} value={n + 1}>{n === 0 ? 'À vista' : `${n + 1}x`}{v && n > 0 ? ` de ${formatarReais(Math.floor(v / (n + 1)))}` : ''}</option>)}
+            </select>
+          </div>
+        ) : null}
+        {p.forma === 'crediario' ? (
+          <>
+            <div className="campo">
+              <label htmlFor={`parcelas-${i}`}>Parcelas do crediário</label>
+              <select id={`parcelas-${i}`} value={p.parcelas} onChange={(e) => muda({ parcelas: Number(e.target.value) })}>
+                {Array.from({ length: 12 }, (_, n) => <option key={n} value={n + 1}>{n + 1}x{v ? ` de ${formatarReais(Math.floor(v / (n + 1)))}` : ''}</option>)}
+              </select>
+            </div>
+            <div className="campo">
+              <label htmlFor={`venc-${i}`}>Primeiro vencimento</label>
+              <input id={`venc-${i}`} type="date" value={p.vencimento ?? ''} onChange={(e) => muda({ vencimento: e.target.value })} />
+            </div>
+          </>
+        ) : null}
+      </>
+    );
+  }
+
+  // Nota embaixo dos botões: com uma forma só, a taxa é a da venda inteira.
+  const efetivo = modo === 'unico' ? pagamentosEfetivos[0] : undefined;
+  const maqEfetiva = efetivo ? maqDe(efetivo.maquininhaId) : undefined;
+  let taxaBps: number | undefined;
+  if (efetivo && maqEfetiva && (efetivo.forma === 'debito' || efetivo.forma === 'credito')) {
+    try { taxaBps = taxaDaForma({ debitoBps: maqEfetiva.debitoBps, creditoBps: maqEfetiva.creditoBps }, efetivo.forma, efetivo.forma === 'credito' ? efetivo.parcelas : 1); } catch { taxaBps = undefined; }
+  }
+  const nota = notaDaForma({
+    forma: escolhida, verTaxa: pode.verLucro, temCliente: cliente !== null,
+    ...(venda && taxaBps !== undefined ? { taxa: venda.taxas, taxaBps } : {}),
+    ...(efetivo ? { parcelas: efetivo.parcelas } : {}),
+    ...(maqEfetiva && maquininhas.length > 1 ? { maquininha: maqEfetiva.nome } : {}),
+  });
+
   return (
     <div className="pdv">
       <div className="pdv-principal">
-        <section className="painel" aria-labelledby="t-itens">
-          <h2 id="t-itens">Itens</h2>
-          <div className="campo">
-            <label htmlFor="busca-pdv">Buscar aparelho ou produto</label>
-            <input id="busca-pdv" ref={campoBusca} value={busca} autoFocus autoComplete="off" enterKeyHint="search"
-              placeholder="Bipe ou digite IMEI, código ou nome" className="campo-grande"
-              onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void buscarEnter(); } }} />
-          </div>
-          <p className="ajuda" role="status" aria-live="polite">{aviso}</p>
-          {pedirImei ? (
-            <div className="aviso pedir-imei" role="group" aria-label="Informar o IMEI">
-              <p className="forte">{pedirImei.descricao}: IMEI pendente</p>
-              <div className="campo">
-                <label htmlFor="imei-pendente">IMEI do aparelho (ou número de série)</label>
-                <input id="imei-pendente" value={imeiTexto} autoFocus inputMode="text" autoComplete="off" className="numero"
-                  onChange={(e) => setImeiTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmarImei(); } }}
-                  placeholder="Bipe a caixa ou digite *#06# no aparelho" />
-              </div>
-              {erroImei ? <p className="erro" role="alert">{erroImei}</p> : null}
-              <div className="linha-acao">
-                <button type="button" className="botao-principal botao-pequeno" disabled={salvandoImei || !imeiTexto.trim()} onClick={confirmarImei}>{salvandoImei ? 'Salvando…' : linhas.some((l) => l.id === pedirImei.id) ? 'Salvar IMEI' : 'Salvar IMEI e adicionar'}</button>
-                <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setPedirImei(null); setAviso(''); }}>Cancelar</button>
-              </div>
-            </div>
-          ) : null}
-          {resultados !== null ? (
-            resultados.length === 0 ? <p className="estado-vazio">Nada à venda com esse texto.</p> : (
-              <ul className="resultados-pdv">
-                {resultados.map((r) => (
-                  <li key={`${r.tipo}:${r.id}`}>
-                    <button type="button" className="resultado-pdv" onClick={() => adicionar(r)} aria-label={`Adicionar ${r.descricao}`}>
-                      <span className="forte">{r.descricao}</span>
-                      <span className="discreto">{r.detalhe}{r.tipo === 'produto' ? ` · ${r.saldo} em estoque` : ''}{r.status === 'reservado' ? ' · reservado' : ''}</span>
-                      <span className="numero">{r.preco === null ? 'sem preço' : formatarReais(r.preco)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : null}
-
-          {linhas.length === 0 ? <p className="estado-vazio">Nenhum item ainda. Bipe o IMEI ou o código de barras.</p> : (
-            <ul className="carrinho">
-              {linhas.map((l) => (
-                <li key={l.chave} className="linha-carrinho">
-                  <div className="linha-carrinho-nome">
-                    <span className="forte">{l.descricao}</span>
-                    <span className="discreto">{l.detalhe}</span>
-                    {l.pendente ? (
-                      <button type="button" className="link-botao" aria-label={`Informar IMEI de ${l.descricao}`}
-                        onClick={() => { setPedirImei(l); setImeiTexto(''); setErroImei(''); }}>Informar IMEI</button>
-                    ) : null}
-                  </div>
-                  {l.tipo === 'produto' ? (
-                    <div className="campo campo-qtd-pdv">
-                      <label htmlFor={`qtd-${l.chave}`}>Qtd.</label>
-                      <input id={`qtd-${l.chave}`} inputMode="numeric" value={l.quantidade} aria-label={`Quantidade de ${l.descricao}`}
-                        onChange={(e) => {
-                          const n = Number(e.target.value.replace(/\D/g, '')) || 1;
-                          setLinhas((ls) => ls.map((x) => (x.chave === l.chave ? { ...x, quantidade: Math.min(n, x.saldo ?? 99999) } : x)));
-                        }} />
-                    </div>
-                  ) : null}
-                  <div className="campo campo-preco-pdv">
-                    <label htmlFor={`preco-${l.chave}`}>Preço (R$)</label>
-                    <input id={`preco-${l.chave}`} inputMode="decimal" className="numero" value={l.precoTexto} readOnly={!pode.editarPreco}
-                      aria-label={`Preço de ${l.descricao} (R$)`}
-                      onChange={(e) => setLinhas((ls) => ls.map((x) => (x.chave === l.chave ? { ...x, precoTexto: e.target.value } : x)))} />
-                  </div>
-                  <button type="button" className="link-botao" aria-label={`Remover ${l.descricao}`}
-                    onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>Remover</button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="painel" aria-labelledby="t-troca">
-          <h2 id="t-troca">Troca</h2>
-          {trocas.length > 0 ? (
-            <ul className="carrinho">
-              {trocas.map((t, i) => (
-                <li key={i} className="linha-carrinho">
-                  <div className="linha-carrinho-nome">
-                    <span className="forte">{t.modeloTexto}</span>
-                    <span className="discreto">{t.imei} · {t.condicao}{t.bateria ? ` · bateria ${t.bateria}%` : ''}</span>
-                  </div>
-                  <span className="numero forte">−{formatarReais(centavos(t.valorTexto) ?? 0)}</span>
-                  <button type="button" className="link-botao" aria-label={`Remover troca ${t.modeloTexto}`} onClick={() => setTrocas((ts) => ts.filter((_, n) => n !== i))}>Remover</button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {trocaAberta ? (
-            <div className="formulario-troca">
-              <datalist id="modelos-troca">{modelos.map((m) => <option key={m.id} value={m.rotulo} />)}</datalist>
-              <div className="grade-campos">
-                <div className="campo">
-                  <label htmlFor="troca-modelo">Modelo do aparelho da troca</label>
-                  <input id="troca-modelo" list="modelos-troca" autoComplete="off" value={trocaAberta.modeloTexto} placeholder="iPhone 11 64 GB Preto"
-                    onChange={(e) => setTrocaAberta({ ...trocaAberta, modeloTexto: e.target.value })} />
-                </div>
-                <div className="campo">
-                  <label htmlFor="troca-imei">IMEI ou número de série</label>
-                  <input id="troca-imei" autoComplete="off" value={trocaAberta.imei} onChange={(e) => setTrocaAberta({ ...trocaAberta, imei: e.target.value })} />
-                </div>
-                <div className="campo">
-                  <label htmlFor="troca-condicao">Condição</label>
-                  <select id="troca-condicao" value={trocaAberta.condicao} onChange={(e) => setTrocaAberta({ ...trocaAberta, condicao: e.target.value as Troca['condicao'] })}>
-                    <option value="seminovo">Seminovo</option>
-                    <option value="usado">Usado</option>
-                  </select>
-                </div>
-                <div className="campo">
-                  <label htmlFor="troca-bateria">Saúde da bateria (%)</label>
-                  <input id="troca-bateria" inputMode="numeric" value={trocaAberta.bateria} onChange={(e) => setTrocaAberta({ ...trocaAberta, bateria: e.target.value })} />
-                </div>
-                <div className="campo">
-                  <label htmlFor="troca-valor">Valor da troca (R$)</label>
-                  <input id="troca-valor" inputMode="decimal" className="numero" value={trocaAberta.valorTexto} onChange={(e) => setTrocaAberta({ ...trocaAberta, valorTexto: e.target.value })} />
-                </div>
-              </div>
-              <fieldset className="campo">
-                <legend>Checklist (marque o que está ok)</legend>
-                <div className="checklist-troca">
-                  {CHECKLIST_TROCA.map((i) => (
-                    <label key={i.chave} className="opcao">
-                      <input type="checkbox" checked={trocaAberta.checklist[i.chave]}
-                        onChange={(e) => setTrocaAberta({ ...trocaAberta, checklist: { ...trocaAberta.checklist, [i.chave]: e.target.checked } })} />
-                      {i.rotulo}{i.obrigatorio ? ' (obrigatório)' : ''}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="campo">
-                <label htmlFor="troca-obs">Observação da avaliação</label>
-                <input id="troca-obs" maxLength={300} value={trocaAberta.observacao} onChange={(e) => setTrocaAberta({ ...trocaAberta, observacao: e.target.value })} placeholder="Riscos na lateral, sem caixa…" />
-              </div>
-              <div className="linha-acao">
-                <button type="button" className="botao-neutro botao-pequeno" onClick={confirmarTroca}>Usar na venda</button>
-                <button type="button" className="link-botao" onClick={() => setTrocaAberta(null)}>Cancelar</button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" className="botao-neutro botao-pequeno" onClick={() => setTrocaAberta(trocaVazia())} disabled={linhas.length === 0}>
-              Adicionar aparelho na troca
-            </button>
-          )}
-          {trocas.length > 0 ? (
+        <div className="bipar-venda">
+          <span aria-hidden="true" className="icone-barras" />
+          <label htmlFor="busca-pdv" className="visualmente-oculto">Buscar aparelho ou produto</label>
+          <input id="busca-pdv" ref={campoBusca} value={busca} autoFocus autoComplete="off" enterKeyHint="search"
+            placeholder="Bipe o IMEI ou digite o modelo"
+            onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void buscarEnter(); } }} />
+          <kbd className="tecla-atalho">F2</kbd>
+        </div>
+        {aviso ? <p className="ajuda" role="status" aria-live="polite">{aviso}</p> : <p className="visualmente-oculto" role="status" aria-live="polite" />}
+        {pedirImei ? (
+          <div className="aviso pedir-imei" role="group" aria-label="Informar o IMEI">
+            <p className="forte">{pedirImei.descricao}: IMEI pendente</p>
             <div className="campo">
-              <label htmlFor="cpf-cliente">CPF do cliente (vai no termo da troca)</label>
-              <input id="cpf-cliente" inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
-              <p className="ajuda">O aparelho entra no estoque como Em revisão. Fotos: na ficha dele, depois da venda.</p>
+              <label htmlFor="imei-pendente">IMEI do aparelho (ou número de série)</label>
+              <input id="imei-pendente" value={imeiTexto} autoFocus inputMode="text" autoComplete="off" className="numero"
+                onChange={(e) => setImeiTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmarImei(); } }}
+                placeholder="Bipe a caixa ou digite *#06# no aparelho" />
+            </div>
+            {erroImei ? <p className="erro" role="alert">{erroImei}</p> : null}
+            <div className="linha-acao">
+              <button type="button" className="botao-principal botao-pequeno" disabled={salvandoImei || !imeiTexto.trim()} onClick={confirmarImei}>{salvandoImei ? 'Salvando…' : linhas.some((l) => l.id === pedirImei.id) ? 'Salvar IMEI' : 'Salvar IMEI e adicionar'}</button>
+              <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setPedirImei(null); setAviso(''); }}>Cancelar</button>
+            </div>
+          </div>
+        ) : null}
+        {resultados !== null ? (
+          resultados.length === 0 ? <p className="estado-vazio">Nada à venda com esse texto.</p> : (
+            <ul className="resultados-pdv">
+              {resultados.map((r) => (
+                <li key={`${r.tipo}:${r.id}`}>
+                  <button type="button" className="resultado-pdv" onClick={() => adicionar(r)} aria-label={`Adicionar ${r.descricao}`}>
+                    <span className="forte">{r.descricao}</span>
+                    <span className="discreto">{r.detalhe}{r.tipo === 'produto' ? ` · ${r.saldo} em estoque` : ''}{r.status === 'reservado' ? ' · reservado' : ''}</span>
+                    <span className="numero">{r.preco === null ? 'sem preço' : formatarReais(r.preco)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : null}
+
+        <section className="cartao-itens" aria-labelledby="t-itens">
+          <h2 id="t-itens" className="visualmente-oculto">Itens da venda</h2>
+          {linhas.length === 0 && trocas.length === 0 ? <p className="estado-vazio itens-vazio">Nenhum item ainda. Bipe o IMEI ou o código de barras.</p> : null}
+          {linhas.length > 0 || trocas.length > 0 ? (
+            <ul className="carrinho">
+              {linhas.map((l) => {
+                const { identificacao, resto } = l.tipo === 'aparelho' ? separarDetalhe(l.detalhe) : { identificacao: null, resto: l.detalhe };
+                return (
+                  <li key={l.chave} className={l.tipo === 'aparelho' ? 'linha-carrinho linha-aparelho' : 'linha-carrinho'}>
+                    <div className="linha-carrinho-nome">
+                      <span className="nome-item">{l.descricao}</span>
+                      <span className="detalhe-item">
+                        {identificacao ? <EtiquetaImei texto={identificacao} /> : null}
+                        <span className="discreto">{resto}</span>
+                        {l.pendente ? (
+                          <button type="button" className="link-botao" aria-label={`Informar IMEI de ${l.descricao}`}
+                            onClick={() => { setPedirImei(l); setImeiTexto(''); setErroImei(''); }}>Informar IMEI</button>
+                        ) : null}
+                      </span>
+                    </div>
+                    <div className="linha-carrinho-valores">
+                      {l.tipo === 'produto' ? (
+                        <div className="campo campo-qtd-pdv">
+                          <label htmlFor={`qtd-${l.chave}`}>Qtd.</label>
+                          <input id={`qtd-${l.chave}`} inputMode="numeric" value={l.quantidade} aria-label={`Quantidade de ${l.descricao}`}
+                            onChange={(e) => {
+                              const n = Number(e.target.value.replace(/\D/g, '')) || 1;
+                              setLinhas((ls) => ls.map((x) => (x.chave === l.chave ? { ...x, quantidade: Math.min(n, x.saldo ?? 99999) } : x)));
+                            }} />
+                        </div>
+                      ) : null}
+                      <div className="campo campo-preco-pdv">
+                        <label htmlFor={`preco-${l.chave}`}>Preço (R$)</label>
+                        <input id={`preco-${l.chave}`} inputMode="decimal" className="numero" value={l.precoTexto} readOnly={!pode.editarPreco}
+                          aria-label={`Preço de ${l.descricao} (R$)`}
+                          onChange={(e) => setLinhas((ls) => ls.map((x) => (x.chave === l.chave ? { ...x, precoTexto: e.target.value } : x)))} />
+                      </div>
+                      <button type="button" className="link-botao" aria-label={`Remover ${l.descricao}`}
+                        onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>Remover</button>
+                    </div>
+                  </li>
+                );
+              })}
+              {trocas.map((t, i) => (
+                <li key={`troca-${i}`} className="linha-carrinho linha-troca">
+                  <div className="linha-carrinho-nome">
+                    <span className="nome-item">Troca: {t.modeloTexto}</span>
+                    <span className="detalhe-item">
+                      <EtiquetaImei texto={identificacaoDaTroca(t.imei)} />
+                      <span className="discreto">{contarChecklist(t.checklist)} · {t.condicao}{t.bateria ? ` · bateria ${t.bateria.replace('%', '')}%` : ''}</span>
+                    </span>
+                  </div>
+                  <div className="linha-carrinho-valores">
+                    <span className="numero valor-troca">− {formatarReais(centavos(t.valorTexto) ?? 0)}</span>
+                    <button type="button" className="link-botao" aria-label={`Remover troca ${t.modeloTexto}`} onClick={() => setTrocas((ts) => ts.filter((_, n) => n !== i))}>Remover</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {descAberto ? (
+            <div className="desconto-pdv">
+              <div className="linha-desconto">
+                <div role="radiogroup" aria-label="Tipo de desconto" className="filtros-situacao">
+                  <button type="button" role="radio" aria-checked={descTipo === 'valor'} className="pilula" onClick={() => setDescTipo('valor')}>R$</button>
+                  <button type="button" role="radio" aria-checked={descTipo === 'percentual'} className="pilula" onClick={() => setDescTipo('percentual')}>%</button>
+                </div>
+                <label htmlFor="desconto" className="visualmente-oculto">Desconto</label>
+                <input id="desconto" inputMode="decimal" className="numero" value={descTexto} onChange={(e) => setDescTexto(e.target.value)} placeholder="0" autoFocus={!descTexto} />
+              </div>
+              <p className={acimaDoLimite ? 'erro' : 'ajuda'}>
+                {acimaDoLimite ? `Passa do limite de ${formatarPercentual(descontoMaximoBps)}. Peça a quem pode liberar.` : `Limite do seu perfil: ${pode.descontoAcima ? 'sem limite' : formatarPercentual(descontoMaximoBps)}.`}
+              </p>
             </div>
           ) : null}
+
+          <div className="acoes-venda">
+            <button type="button" className="botao-venda" onClick={() => { setErroTroca(''); setTrocaAberta(trocaVazia()); }} disabled={linhas.length === 0}>Adicionar troca</button>
+            <button type="button" className="botao-venda so-celular" onClick={() => document.getElementById(cliente ? 't-cliente' : 'busca-cliente')?.focus()}>Cliente</button>
+            <button type="button" className="botao-venda" aria-expanded={descAberto} onClick={() => setDescAberto((a) => !a)}>Desconto</button>
+            <Link href="/calculadora" className="botao-venda">Calculadora</Link>
+            {orcamentoId ? null : (
+              <button type="button" className="botao-venda" disabled={linhas.length === 0 || enviando} onClick={guardar}>Guardar para depois</button>
+            )}
+          </div>
         </section>
 
-        <section className="painel" aria-labelledby="t-cliente">
-          <h2 id="t-cliente">Cliente</h2>
+        <section className="cliente-venda" aria-labelledby="t-cliente">
+          <h2 id="t-cliente" tabIndex={-1} className="rotulo-cliente">Cliente</h2>
           {cliente ? (
-            <p className="linha-acao">
+            <p className="cliente-escolhido">
               <span className="forte">{cliente.nome}</span>
+              {cliente.whatsapp ? <span className="discreto">{cliente.whatsapp}</span> : null}
               <button type="button" className="link-botao" onClick={() => setCliente(null)}>Trocar</button>
             </p>
           ) : novoCliente ? (
@@ -470,11 +561,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
             </div>
           ) : (
             <>
-              <div className="campo">
-                <label htmlFor="busca-cliente">Buscar cliente (opcional)</label>
-                <input id="busca-cliente" value={buscaCliente} autoComplete="off" placeholder="Nome ou WhatsApp" onChange={(e) => setBuscaCliente(e.target.value)} />
-                <p className="ajuda">Sem cliente, a venda sai para "Consumidor".</p>
-              </div>
+              <label htmlFor="busca-cliente" className="visualmente-oculto">Buscar cliente (opcional)</label>
+              <input id="busca-cliente" className="campo-cliente" value={buscaCliente} autoComplete="off" placeholder="Nome ou WhatsApp (opcional)" onChange={(e) => setBuscaCliente(e.target.value)} />
               {clientes && clientes.length > 0 ? (
                 <ul className="resultados-pdv">
                   {clientes.map((c) => (
@@ -484,116 +572,101 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
                   ))}
                 </ul>
               ) : null}
-              <button type="button" className="botao-neutro botao-pequeno"
-                onClick={() => setNovoCliente({ nome: /\d/.test(buscaCliente) ? '' : buscaCliente, whatsapp: /\d/.test(buscaCliente) ? buscaCliente : '', origem: '' })}>
-                Cadastrar cliente novo
-              </button>
+              <p className="ajuda cliente-ajuda">
+                Sem cliente, a venda sai para &quot;Consumidor&quot;.{' '}
+                <button type="button" className="link-botao"
+                  onClick={() => setNovoCliente({ nome: /\d/.test(buscaCliente) ? '' : buscaCliente, whatsapp: /\d/.test(buscaCliente) ? buscaCliente : '', origem: '' })}>
+                  Cadastrar cliente novo
+                </button>
+              </p>
             </>
           )}
         </section>
+
+        <div className="barra-cobrar">
+          <div>
+            <span className="discreto">Total</span>
+            <strong className="numero">{base === null ? '—' : formatarReais(aCobrar)}</strong>
+          </div>
+          <button type="button" className="botao-principal" onClick={() => document.getElementById('t-pagamento')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Cobrar</button>
+        </div>
       </div>
 
-      <aside className="painel pdv-resumo" aria-labelledby="t-pagamento">
-        <h2 id="t-pagamento">Pagamento</h2>
-        <fieldset className="campo">
-          <legend>Desconto</legend>
-          <div className="linha-desconto">
-            <div role="radiogroup" aria-label="Tipo de desconto" className="filtros-situacao">
-              <button type="button" role="radio" aria-checked={descTipo === 'valor'} className="pilula" onClick={() => setDescTipo('valor')}>R$</button>
-              <button type="button" role="radio" aria-checked={descTipo === 'percentual'} className="pilula" onClick={() => setDescTipo('percentual')}>%</button>
-            </div>
-            <label htmlFor="desconto" className="visualmente-oculto">Desconto</label>
-            <input id="desconto" inputMode="decimal" className="numero" value={descTexto} onChange={(e) => setDescTexto(e.target.value)} placeholder="0" />
+      <aside className="pdv-resumo" aria-labelledby="t-pagamento">
+        <div className="total-cobrar">
+          <h2 id="t-pagamento">Total a cobrar</h2>
+          <strong className="numero">{base === null ? '—' : formatarReais(aCobrar)}</strong>
+          {base ? <span className="discreto">{resumoDoTotal({ subtotal: base.subtotal, troca: valorTroca, desconto: base.desconto })}</span> : null}
+        </div>
+
+        <div role="group" aria-label="Forma de pagamento" className="formas-pdv">
+          {botoes.map((f) => (
+            <button key={f} type="button" aria-pressed={escolhida === f} className="forma-pdv" disabled={linhas.length === 0} onClick={() => escolherForma(f)}>
+              {ROTULO_BOTAO[f]}
+            </button>
+          ))}
+        </div>
+        <p className="nota-forma">{nota}</p>
+
+        {modo === 'unico' && unico ? (
+          <div className="campos-forma">
+            {unico.forma === 'dinheiro' ? (
+              <div className="campo">
+                <label htmlFor="valor-pg-0">Recebido em dinheiro (R$)</label>
+                <input id="valor-pg-0" inputMode="decimal" className="numero" value={unico.valorTexto} placeholder={reais(aCobrar)} onChange={(e) => mudaUnico({ valorTexto: e.target.value })} />
+              </div>
+            ) : null}
+            {camposDaForma(pagamentosEfetivos[0] ?? unico, 0, mudaUnico)}
           </div>
-          <p className={acimaDoLimite ? 'erro' : 'ajuda'}>
-            {acimaDoLimite ? `Passa do limite de ${formatarPercentual(descontoMaximoBps)}. Peça a quem pode liberar.` : `Limite do seu perfil: ${pode.descontoAcima ? 'sem limite' : formatarPercentual(descontoMaximoBps)}.`}
-          </p>
-        </fieldset>
+        ) : null}
 
-        <ol className="pagamentos-pdv">
-          {pagamentos.map((p, i) => {
-            const m = maqDe(p.maquininhaId);
-            return (
-              <li key={i} className="pagamento-pdv">
-                <div className="campo">
-                  <label htmlFor={`forma-${i}`}>Forma do pagamento {i + 1}</label>
-                  <select id={`forma-${i}`} value={p.forma} onChange={(e) => mudaPagamento(i, { forma: e.target.value as FormaPdv, parcelas: 1, ...(e.target.value === 'crediario' ? { vencimento: daquiA30Dias() } : {}) })}>
-                    {(['pix', 'dinheiro', 'debito', 'credito', 'crediario'] as const)
-                      .filter((f) => maquininhas.length > 0 || (f !== 'debito' && f !== 'credito'))
-                      .map((f) => <option key={f} value={f}>{ROTULO_PDV[f]}</option>)}
-                  </select>
-                </div>
-                <div className="campo">
-                  <label htmlFor={`valor-pg-${i}`}>{p.forma === 'dinheiro' ? `Recebido em dinheiro ${i + 1} (R$)` : `Valor do pagamento ${i + 1} (R$)`}</label>
-                  <input id={`valor-pg-${i}`} inputMode="decimal" className="numero" value={p.valorTexto} onChange={(e) => mudaPagamento(i, { valorTexto: e.target.value })} />
-                </div>
-                {p.forma === 'debito' || p.forma === 'credito' ? (
-                  <>
-                    {maquininhas.length > 1 ? (
-                      <div className="campo">
-                        <label htmlFor={`maq-${i}`}>Maquininha do pagamento {i + 1}</label>
-                        <select id={`maq-${i}`} value={p.maquininhaId} onChange={(e) => mudaPagamento(i, { maquininhaId: e.target.value, parcelas: 1 })}>
-                          {maquininhas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
-                        </select>
-                      </div>
-                    ) : null}
-                    {p.forma === 'credito' && m ? (
-                      <div className="campo">
-                        <label htmlFor={`parcelas-${i}`}>Parcelas do pagamento {i + 1}</label>
-                        <select id={`parcelas-${i}`} value={p.parcelas} onChange={(e) => mudaPagamento(i, { parcelas: Number(e.target.value) })}>
-                          {m.creditoBps.map((_, n) => {
-                            const v = centavos(p.valorTexto);
-                            return <option key={n} value={n + 1}>{n === 0 ? 'À vista' : `${n + 1}x`}{v && n > 0 ? ` de ${formatarReais(Math.floor(v / (n + 1)))}` : ''}</option>;
-                          })}
-                        </select>
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
-                {p.forma === 'crediario' ? (
-                  <>
-                    <div className="campo">
-                      <label htmlFor={`parcelas-${i}`}>Parcelas do crediário</label>
-                      <select id={`parcelas-${i}`} value={p.parcelas} onChange={(e) => mudaPagamento(i, { parcelas: Number(e.target.value) })}>
-                        {Array.from({ length: 12 }, (_, n) => {
-                          const v = centavos(p.valorTexto);
-                          return <option key={n} value={n + 1}>{n + 1}x{v ? ` de ${formatarReais(Math.floor(v / (n + 1)))}` : ''}</option>;
-                        })}
-                      </select>
-                    </div>
-                    <div className="campo">
-                      <label htmlFor={`venc-${i}`}>Primeiro vencimento</label>
-                      <input id={`venc-${i}`} type="date" value={p.vencimento ?? ''} onChange={(e) => mudaPagamento(i, { vencimento: e.target.value })} />
-                    </div>
-                    {!cliente ? <p className="ajuda texto-alerta">Escolha o cliente: o crediário fica no nome dele.</p> : null}
-                  </>
-                ) : null}
-                <button type="button" className="link-botao" aria-label={`Remover pagamento ${i + 1}`} onClick={() => setPagamentos((ps) => ps.filter((_, n) => n !== i))}>Remover</button>
-              </li>
-            );
-          })}
-        </ol>
-        <button type="button" className="botao-neutro botao-pequeno" onClick={adicionarPagamento} disabled={linhas.length === 0}>
-          {pagamentos.length === 0 ? 'Adicionar pagamento' : 'Adicionar outra forma'}
-        </button>
+        {modo === 'dividir' ? (
+          <>
+            <ol className="pagamentos-pdv">
+              {pagamentos.map((p, i) => (
+                <li key={i} className="pagamento-pdv">
+                  <div className="campo">
+                    <label htmlFor={`forma-${i}`}>Forma do pagamento {i + 1}</label>
+                    <select id={`forma-${i}`} value={p.forma} onChange={(e) => mudaPagamento(i, { forma: e.target.value as FormaPdv, parcelas: 1, ...(e.target.value === 'crediario' ? { vencimento: daquiA30Dias() } : {}) })}>
+                      {(['pix', 'dinheiro', 'debito', 'credito', 'crediario'] as const)
+                        .filter((f) => maquininhas.length > 0 || (f !== 'debito' && f !== 'credito'))
+                        .map((f) => <option key={f} value={f}>{ROTULO_PDV[f]}</option>)}
+                    </select>
+                  </div>
+                  <div className="campo">
+                    <label htmlFor={`valor-pg-${i}`}>{p.forma === 'dinheiro' ? `Recebido em dinheiro ${i + 1} (R$)` : `Valor do pagamento ${i + 1} (R$)`}</label>
+                    <input id={`valor-pg-${i}`} inputMode="decimal" className="numero" value={p.valorTexto} onChange={(e) => mudaPagamento(i, { valorTexto: e.target.value })} />
+                  </div>
+                  {camposDaForma(p, i, (x) => mudaPagamento(i, x))}
+                  <button type="button" className="link-botao" aria-label={`Remover pagamento ${i + 1}`} onClick={() => setPagamentos((ps) => ps.filter((_, n) => n !== i))}>Remover</button>
+                </li>
+              ))}
+            </ol>
+            <button type="button" className="botao-neutro botao-pequeno" onClick={adicionarPagamento}>
+              {pagamentos.length === 0 ? 'Adicionar forma' : 'Adicionar outra forma'}
+            </button>
+          </>
+        ) : null}
 
-        <dl className="linhas-resumo numero">
-          <div><dt>Subtotal</dt><dd>{venda ? formatarReais(venda.subtotal) : '—'}</dd></div>
-          {venda && venda.desconto > 0 ? <div><dt>Desconto</dt><dd>−{formatarReais(venda.desconto)}</dd></div> : null}
-          {trocas.length > 0 ? <div><dt>Troca</dt><dd>−{formatarReais(trocas.reduce((a, t) => a + (centavos(t.valorTexto) ?? 0), 0))}</dd></div> : null}
-          <div className="total"><dt>Total</dt><dd>{venda ? formatarReais(venda.total) : '—'}</dd></div>
-          {venda && venda.restante > 0 ? <div><dt>Falta pagar</dt><dd className="texto-alerta">{formatarReais(venda.restante)}</dd></div> : null}
-          {venda && venda.troco > 0 ? <div><dt>Troco</dt><dd className="forte">{formatarReais(venda.troco)}</dd></div> : null}
-          {pode.verLucro && venda ? (
-            <>
-              <div><dt>Taxas</dt><dd>{formatarReais(venda.taxas)}</dd></div>
-              <div><dt>Lucro</dt><dd className={venda.lucro < 0 ? 'texto-alerta forte' : 'forte'}>{formatarReais(venda.lucro)} · {formatarPercentual(venda.margemBps)}</dd></div>
-            </>
-          ) : null}
-        </dl>
+        {venda && ((venda.restante > 0 && escolhida !== null) || venda.troco > 0) ? (
+          <dl className="linhas-resumo numero">
+            {venda.restante > 0 && escolhida !== null ? <div><dt>Falta pagar</dt><dd className="texto-alerta">{formatarReais(venda.restante)}</dd></div> : null}
+            {venda.troco > 0 ? <div><dt>Troco</dt><dd className="forte">{formatarReais(venda.troco)}</dd></div> : null}
+          </dl>
+        ) : null}
+
+        {pode.verLucro && venda ? (
+          <div className="lucro-venda">
+            <span>
+              Lucro desta venda: <strong className={venda.lucro < 0 && !oculto ? 'numero texto-alerta' : 'numero'}>{oculto ? 'R$ •••••' : `${formatarReais(venda.lucro)} · ${formatarPercentual(venda.margemBps)}`}</strong>
+              {!oculto && venda.taxas > 0 ? <span className="discreto taxas-venda">Taxas da maquininha: {formatarReais(venda.taxas)}</span> : null}
+            </span>
+            <button type="button" aria-pressed={!oculto} onClick={alternarLucro}>{oculto ? 'Mostrar' : 'Ocultar'}</button>
+          </div>
+        ) : null}
+
         {'problema' in calc && calc.problema ? <p className="ajuda">{calc.problema}</p> : null}
-        {faltaCliente ? <p className="erro">Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.</p> : null}
-
+        {faltaCliente ? <p className="erro">{trocas.length > 0 ? 'Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.' : 'Escolha o cliente: o crediário fica no nome dele.'}</p> : null}
         {imeiPendente ? <p className="erro">Há aparelho com IMEI pendente: informe o IMEI para vender.</p> : null}
 
         <div className="campo">
@@ -601,28 +674,31 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, in
           <input id="obs-venda" maxLength={500} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
         </div>
         {erro ? <p className="erro" role="alert">{erro}</p> : null}
-        <button type="button" className="botao-principal" disabled={!pronta || enviando} onClick={finalizar}>
-          {enviando ? 'Finalizando…' : venda ? `Finalizar venda · ${formatarReais(venda.total)}` : 'Finalizar venda'}
+        <button type="button" className="botao-principal botao-finalizar" disabled={!pronta || enviando} onClick={finalizar}>
+          {enviando ? 'Finalizando…' : 'Finalizar venda'}
         </button>
         {orcamentoId ? null : (
-          <>
-            <div className="salvar-orcamento">
-              <div className="campo">
-                <label htmlFor="validade-orcamento">Validade do orçamento</label>
-                <select id="validade-orcamento" value={validade} onChange={(e) => setValidade(Number(e.target.value))}>
-                  {VALIDADES_ORCAMENTO.map((d) => <option key={d} value={d}>{d} dias</option>)}
-                </select>
-              </div>
-              <button type="button" className="botao-neutro botao-pequeno" disabled={!venda || acimaDoLimite || enviando} onClick={salvarOrcamento}>
-                Salvar como orçamento
-              </button>
+          <div className="salvar-orcamento">
+            <div className="campo">
+              <label htmlFor="validade-orcamento">Validade do orçamento</label>
+              <select id="validade-orcamento" value={validade} onChange={(e) => setValidade(Number(e.target.value))}>
+                {VALIDADES_ORCAMENTO.map((d) => <option key={d} value={d}>{d} dias</option>)}
+              </select>
             </div>
-            <button type="button" className="botao-neutro botao-pequeno" disabled={linhas.length === 0 || enviando} onClick={guardar}>
-              Guardar para depois
+            <button type="button" className="botao-neutro botao-pequeno" disabled={!venda || acimaDoLimite || enviando} onClick={salvarOrcamento}>
+              Salvar como orçamento
             </button>
-          </>
+          </div>
         )}
       </aside>
+
+      {trocaAberta ? (
+        <TrocaPainel
+          troca={trocaAberta} mudar={(t) => { setTrocaAberta(t); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
+          loja={loja} cliente={cliente?.nome ?? null} cpf={cpf} mudarCpf={setCpf} erro={erroTroca}
+          confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -99,7 +99,7 @@ com autorização do dono do produto. Nesta ordem, uma parte por PR:
 - [x] **Menu do computador** (ordem, visual e aviso do caixa)
 - [x] **Busca geral** (Ctrl K e no Início)
 - [x] **Crediário e Financeiro**
-- [ ] **Vender**
+- [x] **Vender**
 - [ ] **Clientes, Estoque, Assistência e Relatórios**
 - [ ] **Demais telas**
 

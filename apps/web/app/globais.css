@@ -910,3 +910,131 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
   .busca-geral { width: min(680px, calc(100vw - 221px - 64px)); margin: 96px auto auto calc(221px + max(32px, (100vw - 221px - 680px) / 2)); }
   .busca-geral::backdrop { left: 221px; width: auto; right: 0; }
 }
+/* Vender (protótipo: PDV, Aparelho na troca e Vender no celular) */
+.pagina-vender .cabecalho-vender { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 20px; }
+.pagina-vender .cabecalho-vender h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.01em; }
+.pagina-vender .cabecalho-vender .discreto { font-size: 14px; color: #4b5563; }
+.pagina-vender .pdv { grid-template-columns: minmax(0, 3fr) minmax(340px, 2fr); gap: 24px; }
+.pagina-vender .pdv-principal { gap: 20px; align-content: start; }
+.pagina-vender .pdv-principal > .ajuda, .pagina-vender .pdv-principal > .estado-vazio { margin: -8px 0 0; padding: 0; }
+.bipar-venda { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 60px; border: 2px solid var(--grafite); border-radius: 12px; background: var(--superficie); }
+.bipar-venda:focus-within { outline: 3px solid var(--verde); outline-offset: 2px; }
+.bipar-venda input { border: none; outline: none; font: inherit; font-size: 18px; flex: 1; min-width: 0; height: 100%; background: transparent; color: var(--grafite); padding: 0; }
+.icone-barras { flex: none; width: 22px; height: 18px; background: repeating-linear-gradient(90deg, var(--grafite) 0 2px, transparent 2px 4px, var(--grafite) 4px 5px, transparent 5px 7px); }
+.tecla-atalho { font: inherit; font-size: 12px; color: #4b5563; border: 1px solid #dde3e1; border-radius: 4px; padding: 2px 6px; }
+.barras-imei { width: 14px; height: 12px; background: repeating-linear-gradient(90deg, #4a3b00 0 1px, transparent 1px 3px); }
+.pagina-vender .etiqueta-imei { font-size: 12px; }
+.cartao-itens { background: var(--superficie); border-radius: 14px; padding: 8px 0; }
+.cartao-itens .itens-vazio { padding: 18px 24px; margin: 0; }
+.pagina-vender .carrinho { gap: 0; }
+.pagina-vender .linha-carrinho { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; padding: 14px 24px; border-bottom: none; border-top: 1px solid var(--vidro); }
+.pagina-vender .linha-carrinho:first-child { border-top: none; }
+.pagina-vender .linha-aparelho { padding: 18px 24px; }
+.pagina-vender .linha-troca { padding: 18px 24px; background: #f7f9f8; }
+.pagina-vender .linha-carrinho-nome { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.nome-item { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.linha-aparelho .nome-item { font-size: 17px; font-weight: 700; }
+.linha-troca .nome-item { font-weight: 700; }
+.detalhe-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.detalhe-item .discreto { color: #4b5563; overflow-wrap: anywhere; }
+.detalhe-item .link-botao { font-size: 13px; }
+.linha-carrinho-valores { display: flex; align-items: flex-end; gap: 12px; margin-left: auto; }
+.pagina-vender .campo-qtd-pdv, .pagina-vender .campo-preco-pdv { gap: 2px; }
+.pagina-vender .campo-qtd-pdv label, .pagina-vender .campo-preco-pdv label { font-size: 12px; color: #4b5563; font-weight: 500; }
+.pagina-vender .campo-preco-pdv input { width: 130px; text-align: right; font-size: 17px; font-weight: 700; }
+.pagina-vender .campo-preco-pdv input[readonly] { border-color: transparent; background: transparent; padding-right: 0; }
+.pagina-vender .linha-carrinho-valores .link-botao { min-height: 44px; font-size: 13px; }
+.valor-troca { font-size: 15px; font-weight: 700; white-space: nowrap; align-self: center; }
+.desconto-pdv { border: none; margin: 0; padding: 14px 24px; border-top: 1px solid var(--vidro); display: grid; gap: 6px; }
+.desconto-pdv .linha-desconto input { height: 44px; max-width: 220px; padding: 0 12px; border: 1px solid var(--linha); border-radius: 8px; font: inherit; font-size: 16px; background: var(--superficie); }
+.desconto-pdv .pilula { min-width: 44px; justify-content: center; }
+.acoes-venda { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--vidro); }
+.botao-venda { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid #dde3e1; background: var(--superficie); color: var(--grafite); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.botao-venda:hover { background: var(--vidro); }
+.botao-venda:disabled { opacity: 0.55; cursor: not-allowed; }
+.so-celular { display: none; }
+.cliente-venda { display: flex; flex-direction: column; gap: 6px; }
+.rotulo-cliente { margin: 0; font-size: 14px; font-weight: 600; }
+.rotulo-cliente:focus { outline: none; }
+.campo-cliente { padding: 12px 14px; height: 48px; border: 1px solid #dde3e1; border-radius: 10px; font: inherit; font-size: 15px; background: var(--superficie); }
+.cliente-escolhido { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 12px 14px; border: 1px solid #dde3e1; border-radius: 10px; background: var(--superficie); font-size: 15px; }
+.cliente-escolhido .link-botao { margin-left: auto; }
+.cliente-ajuda .link-botao { font-size: 13px; }
+.cliente-venda .grade-campos { background: var(--superficie); border-radius: 14px; padding: 16px; }
+.barra-cobrar { display: none; }
+.pagina-vender .pdv-resumo { position: static; background: var(--superficie); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.pagina-vender .pdv-resumo > * { margin-top: 0; }
+.total-cobrar { display: flex; flex-direction: column; gap: 4px; }
+.total-cobrar h2 { margin: 0; font-size: 15px; font-weight: 600; color: #4b5563; }
+.total-cobrar strong { font-size: 48px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; overflow-wrap: anywhere; }
+.total-cobrar .discreto { font-size: 13px; color: #4b5563; }
+.formas-pdv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.forma-pdv { display: flex; align-items: center; padding: 0 14px; height: 56px; border-radius: 10px; border: 1px solid #dde3e1; background: var(--superficie); color: var(--grafite); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.forma-pdv:hover { border-color: var(--grafite); }
+.forma-pdv[aria-pressed='true'] { border: 2px solid var(--grafite); background: var(--grafite); color: #fff; }
+.forma-pdv:disabled { opacity: 0.55; cursor: not-allowed; }
+.nota-forma { margin: -8px 0 0; font-size: 13px; color: #3a4248; }
+.campos-forma { display: grid; gap: 12px; }
+.pagina-vender .pagamento-pdv > * + * { margin-top: 0; }
+.lucro-venda { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--vidro); font-size: 14px; }
+.lucro-venda .taxas-venda { display: block; font-size: 12px; margin-top: 2px; }
+.lucro-venda button { flex: none; min-height: 32px; padding: 6px 10px; border-radius: 6px; border: 1px solid #c9d2cf; background: var(--superficie); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.botao-finalizar { margin-top: 0; height: 60px; border-radius: 12px; font-size: 17px; font-weight: 700; }
+.pagina-vender .salvar-orcamento { border-top: 1px solid var(--vidro); padding-top: 16px; }
+/* Aparelho na troca: painel na lateral, sem sair da venda */
+.painel-troca { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(780px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; border: none; padding: 28px 28px 0; background: var(--superficie); color: var(--grafite); box-shadow: -16px 0 40px rgba(30, 35, 40, 0.14); overflow-y: auto; }
+.painel-troca[open] { display: flex; flex-direction: column; gap: 20px; }
+.painel-troca::backdrop { background: rgba(30, 35, 40, 0.35); }
+.painel-troca-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.painel-troca-topo h2 { margin: 0 0 4px; font-size: 26px; font-weight: 700; }
+.painel-troca-topo p { margin: 0; font-size: 15px; color: #4b5563; }
+.fechar-painel { flex: none; min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid #d1d5db; background: var(--superficie); color: var(--grafite); font: inherit; font-size: 20px; cursor: pointer; }
+.secao-troca { display: flex; flex-direction: column; gap: 14px; }
+.secao-troca h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.secao-troca .campo label, .secao-troca .rotulo-campo { font-size: 13px; font-weight: 600; }
+.secao-troca .campo .ajuda { font-size: 12px; color: #4b5563; }
+.campos-troca { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+.pilulas-troca { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilula-troca { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 7px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: var(--superficie); color: #3a4248; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.pilula-troca[aria-pressed='true'] { border-color: var(--verde); background: #e3f1ec; color: #0b5a45; }
+.total-troca { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid #dde3e1; padding-top: 12px; }
+.total-troca span { font-size: 15px; font-weight: 600; }
+.total-troca strong { font-size: 32px; font-weight: 700; }
+.nota-troca { margin: 0; padding: 12px 14px; border-radius: 10px; background: #e3f1ec; color: #0b5a45; font-size: 14px; }
+.termo-troca { border: 1px solid #dde3e1; border-radius: 10px; padding: 16px 18px; font-size: 14px; line-height: 1.6; color: #3a4248; max-width: 72ch; }
+.termo-troca p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.termo-troca p:last-child { margin: 0; }
+.termo-troca .forte { color: var(--grafite); }
+.painel-troca-rodape { position: sticky; bottom: 0; margin-top: auto; padding: 16px 0 20px; border-top: 1px solid #dde3e1; background: var(--superficie); display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center; }
+.painel-troca-rodape .erro { flex-basis: 100%; margin: 0; }
+.painel-troca-rodape .botao-principal, .painel-troca-rodape .botao-neutro { margin-top: 0; border-radius: 10px; }
+@media (max-width: 899px) {
+  .pagina-vender .cabecalho-vender { margin-bottom: 12px; }
+  .pagina-vender .cabecalho-vender h1 { font-size: 24px; }
+  .pagina-vender .cabecalho-vender .discreto { font-size: 13px; }
+  .pagina-vender .pdv { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pagina-vender .pdv-principal { gap: 12px; }
+  .cartao-itens { background: transparent; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .cartao-itens .itens-vazio { background: var(--superficie); border-radius: 14px; padding: 16px; }
+  .pagina-vender .carrinho { gap: 12px; }
+  .pagina-vender .linha-carrinho, .pagina-vender .linha-aparelho { background: var(--superficie); border-radius: 14px; border-top: none; padding: 16px; }
+  .pagina-vender .linha-troca { background: #f7f9f8; border: 1px solid #dde3e1; }
+  .pagina-vender .linha-carrinho-nome { flex-basis: 100%; }
+  .linha-aparelho .nome-item { font-size: 16px; }
+  .linha-carrinho-valores { width: 100%; justify-content: space-between; }
+  .desconto-pdv { background: var(--superficie); border-radius: 14px; border-top: none; padding: 16px; }
+  .acoes-venda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: none; padding: 0; }
+  .botao-venda { height: 48px; border-radius: 10px; }
+  .so-celular { display: inline-flex; }
+  .barra-cobrar { display: flex; align-items: center; gap: 12px; position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 4; margin: 0 -16px; padding: 14px 16px; background: var(--superficie); border-top: 1px solid #dde3e1; }
+  .barra-cobrar > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .barra-cobrar .discreto { font-size: 12px; }
+  .barra-cobrar strong { font-size: 24px; font-weight: 700; }
+  .barra-cobrar .botao-principal { margin-top: 0; height: 52px; padding: 0 22px; border-radius: 12px; font-size: 16px; font-weight: 700; }
+  .pagina-vender .pdv-resumo { padding: 20px 16px; }
+  .total-cobrar h2 { scroll-margin-top: 72px; }
+  .total-cobrar strong { font-size: 40px; }
+  .painel-troca { width: 100vw; padding: 20px 16px 0; box-shadow: none; }
+  .painel-troca-topo h2 { font-size: 22px; }
+  .painel-troca-rodape .botao-principal, .painel-troca-rodape .botao-neutro { flex: 1 1 auto; }
+}
