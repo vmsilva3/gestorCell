@@ -1062,7 +1062,7 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 /* painel: mesmos blocos do Início, lado a lado no computador */
 .pagina-painel .painel-topo { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; align-items: stretch; }
 .pagina-painel .titulo-secao { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
-.pagina-painel .numeros-rapidos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.pagina-painel .numeros-rapidos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .pagina-painel .numeros-rapidos a { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px; border: 1px solid #dde3e1; background: #fff; color: var(--grafite); text-decoration: none; }
 .pagina-painel .numeros-rapidos a:hover { border-color: #c4ccc9; }
 .pagina-painel .numeros-rapidos span { font-size: 13px; color: #4b5563; }
