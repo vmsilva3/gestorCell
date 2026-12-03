@@ -66,19 +66,21 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       {dados.ver === 'todos' ? (
         <div className="colunas colunas-clientes">
           <section className="painel clientes-lista" aria-labelledby="t-todos-clientes">
-            <h2 id="t-todos-clientes">{busca ? plural(dados.total, 'cliente encontrado', 'clientes encontrados') : plural(dados.total, 'cliente', 'clientes')}</h2>
-            <form className="busca-estoque" action="/clientes">
-              <label htmlFor="busca-clientes" className="visualmente-oculto">Buscar cliente</label>
-              <input id="busca-clientes" name="busca" defaultValue={busca} placeholder="Nome, WhatsApp ou CPF" />
-              <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
-            </form>
+            <div className="topo-lista-clientes">
+              <h2 id="t-todos-clientes">{busca ? plural(dados.total, 'cliente encontrado', 'clientes encontrados') : plural(dados.total, 'cliente', 'clientes')}</h2>
+              <form className="busca-estoque" action="/clientes">
+                <label htmlFor="busca-clientes" className="visualmente-oculto">Buscar cliente por nome, WhatsApp ou CPF</label>
+                <input id="busca-clientes" name="busca" defaultValue={busca} placeholder="Nome" />
+                <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
+              </form>
+            </div>
             {dados.lista.length === 0 ? <p className="estado-vazio">{busca ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda. Eles entram pela venda, pela OS ou pelo botão Novo cliente.'}</p> : (
               <div className="tabela-rolavel">
-                <table className="tabela tabela-clientes">
+                <table className="tabela tabela-clientes tabela-lista-clientes">
                   <thead>
                     <tr>
-                      <th scope="col">Cliente</th><th scope="col">WhatsApp</th><th scope="col">Origem</th><th scope="col" className="direita">Compras</th>
-                      <th scope="col" className="direita">Total gasto</th><th scope="col">Crediário</th><th scope="col" className="direita">Garantias ativas</th>
+                      <th scope="col">Cliente e WhatsApp</th><th scope="col">Origem</th><th scope="col" className="direita">Compras</th>
+                      <th scope="col" className="direita">Total gasto</th><th scope="col">Crediário</th><th scope="col" className="direita" title="Garantias ativas">Garantias</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -86,13 +88,20 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                       const cred = situacaoCrediarioCliente(c, formatarReais);
                       return (
                         <tr key={c.id} aria-current={c.id === dados.ficha?.id ? 'true' : undefined}>
-                          <td data-rotulo="Cliente"><Link href={`${urlTodos({ cliente: c.id })}#resumo`} className="link-cliente">{c.nome}</Link></td>
-                          <td data-rotulo="WhatsApp" className="numero">{c.whatsapp ? formatarWhatsapp(c.whatsapp) : '—'}</td>
-                          <td data-rotulo="Origem"><Origem origem={c.origem} /></td>
-                          <td data-rotulo="Compras" className="direita numero">{c.compras}</td>
-                          <td data-rotulo="Total gasto" className="direita numero">{formatarReais(c.totalGasto)}</td>
-                          <td data-rotulo="Crediário">{cred ? cred.atraso ? <span className="selo-cred selo-cred-grave">{cred.texto}</span> : cred.texto : '—'}</td>
-                          <td data-rotulo="Garantias ativas" className="direita numero">{c.garantias}</td>
+                          <td data-rotulo="Cliente" className="celula-cliente">
+                            <Link href={`${urlTodos({ cliente: c.id })}#resumo`} className="link-cliente">{c.nome}</Link>
+                            <span className="zap-cliente numero">{c.whatsapp ? formatarWhatsapp(c.whatsapp) : 'sem WhatsApp'}</span>
+                            <span className="numeros-celular numero">
+                              {plural(c.compras, 'compra', 'compras')} · {formatarReais(c.totalGasto)} · {plural(c.garantias, 'garantia ativa', 'garantias ativas')}
+                            </span>
+                          </td>
+                          <td data-rotulo="Origem" className={c.origem ? undefined : 'celula-vazia'}><Origem origem={c.origem} /></td>
+                          <td data-rotulo="Compras" className="direita numero so-computador">{c.compras}</td>
+                          <td data-rotulo="Total gasto" className="direita numero so-computador">{formatarReais(c.totalGasto)}</td>
+                          <td data-rotulo="Crediário" className={cred ? undefined : 'celula-vazia'}>
+                            {cred ? <span className={cred.atraso ? 'selo-cred selo-cred-grave' : 'cred-texto'}>{cred.texto}</span> : '—'}
+                          </td>
+                          <td data-rotulo="Garantias ativas" className="direita numero so-computador">{c.garantias}</td>
                         </tr>
                       );
                     })}

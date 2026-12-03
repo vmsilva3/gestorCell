@@ -1053,6 +1053,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await semRolagemLateral(page);
     await expect(page.getByRole('heading', { name: /^\d+ clientes?$/ })).toBeVisible();
+    // a busca tem a altura de um campo comum (antes esticava até ~390px)
+    expect((await page.getByLabel('Buscar cliente por nome, WhatsApp ou CPF').boundingBox())!.height).toBeLessThan(60);
     await page.getByRole('link', { name: 'Maria Souza' }).first().click();
     const resumo = page.getByRole('region', { name: 'Maria Souza' });
     await expect(resumo.getByText('Cliente desde')).toBeVisible();
