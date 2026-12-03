@@ -7,6 +7,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Entrada de aparelhos como no protótipo: os aparelhos ficam numa tabela
+  (modelo, IMEI, condição, bateria, custo, frete rateado e preço de venda, com
+  o sugerido já mostrado), com "Sem IMEI? Nº de série" na própria linha e × para
+  tirar. Pagamento ao fornecedor em dois botões, "Pago agora" e "A prazo" (com
+  o vencimento, que aparece no resumo). "Imprimir etiquetas ao salvar" abre as
+  etiquetas da entrada assim que ela é salva. Importar planilha em dois passos:
+  "1. Colunas" (cada coluna da planilha, um exemplo e para onde vai) e "2.
+  Conferência" (cada linha com ok, IMEI pendente, Revisar ou IMEI repetido, e o
+  aviso de quantas precisam de atenção). O que é gravado não mudou. Compra de
+  cliente (usado), restrição do IMEI e anexar a nota do fornecedor não existem
+  ainda e não aparecem.
+
 - Perfis de acesso editáveis (Configurações, Usuários e permissões):
   "+ Novo perfil" e "Editar permissões", com as permissões normais e as
   sensíveis em grupos. Sem escalar privilégio: ninguém dá permissão que não

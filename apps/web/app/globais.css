@@ -1288,3 +1288,46 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 .opcao-permissao input { width: 20px; height: 20px; flex: none; }
 .opcao-permissao.sem-poder { cursor: not-allowed; }
 .formulario-perfil { display: flex; flex-direction: column; gap: 16px; }
+
+/* Entrada de aparelhos como no protótipo: aparelhos numa tabela, pagamento em botões, importador em 2 passos */
+.tabela-entrada { min-width: 820px; }
+.tabela-entrada th { font-size: 13px; padding: 8px 4px; }
+.tabela-entrada td { padding: 8px 4px; vertical-align: top; }
+.tabela-entrada input, .tabela-entrada select { min-height: 40px; width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 14px; color: inherit; background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; }
+.tabela-entrada input[aria-invalid='true'] { border-color: var(--alerta); }
+.tabela-entrada .cel-num { width: 20px; padding-top: 18px; }
+.tabela-entrada .cel-modelo { min-width: 200px; }
+.tabela-entrada .cel-imei { width: 160px; }
+.tabela-entrada .cel-curta { width: 64px; }
+.tabela-entrada .cel-valor { width: 108px; }
+.tabela-entrada .cel-valor input { text-align: right; }
+.tabela-entrada td.direita { padding-top: 18px; white-space: nowrap; }
+.tabela-entrada .ajuda, .tabela-entrada .erro { margin: 4px 0 0; font-size: 12px; }
+.tabela-entrada .campo-serial { margin-top: 6px; }
+.tabela-entrada .link-serial { font-size: 12px; margin-top: 6px; min-height: 24px; }
+.cel-remover { width: 40px; }
+.botao-remover { width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--discreto); font-size: 22px; line-height: 1; cursor: pointer; }
+.botao-remover:hover { background: #fbeae6; color: var(--alerta); }
+.rotulo-campo { font-weight: 600; font-size: 14px; }
+.botoes-pagamento-entrada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.botoes-pagamento-entrada .pilula { justify-content: center; border-radius: 8px; }
+.select-coluna { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--linha); background: #f1f3f2; color: #3a4248; font: inherit; font-size: 13px; font-weight: 600; }
+.select-coluna-usada { background: #e3f1ec; border-color: #cfe5dc; color: var(--verde-escuro); }
+.selo-conferencia { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.selo-conferencia-ok { background: #e3f1ec; color: #0b5a45; }
+.selo-conferencia-pendente { background: #fffbea; color: #6b5300; }
+.selo-conferencia-revisar { background: #fdf3dc; color: #7a5200; }
+.selo-conferencia-repetido { background: #fbedea; color: #8e3423; }
+.selo-conferencia-fora { background: #f1f3f2; color: #3a4248; }
+.aviso-atencao { margin: 0; padding: 12px 14px; border-radius: 10px; background: #fdf3dc; color: #7a5200; font-size: 14px; }
+@media (max-width: 899px) {
+  .tabela-entrada { min-width: 0; }
+  .tabela-entrada tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 0; }
+  .tabela-entrada td, .tabela-entrada td.direita { display: grid; gap: 4px; width: auto; padding: 0; text-align: left; }
+  .tabela-entrada td::before { color: var(--grafite); font-weight: 600; font-size: 14px; }
+  .tabela-entrada input, .tabela-entrada select { font-size: 16px; min-height: 44px; }
+  .tabela-entrada td.cel-num { order: -2; display: flex; align-items: center; gap: 6px; color: var(--grafite); font-weight: 600; font-size: 16px; }
+  .tabela-entrada td.cel-num::before { content: 'Aparelho'; font-size: 16px; }
+  .tabela-entrada td.cel-remover { order: -1; justify-items: end; }
+  .tabela-entrada td.cel-modelo, .tabela-entrada td.cel-imei { grid-column: 1 / -1; }
+}

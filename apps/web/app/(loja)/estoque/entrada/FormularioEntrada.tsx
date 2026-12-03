@@ -11,6 +11,9 @@ import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
 
+/** 2026-12-05 → 05/12 */
+const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
 const linhaVazia = (imei = ''): LinhaFormulario => ({ modeloId: '', imei, serial: '', condicao: 'seminovo', bateria: '', custo: '', preco: '' });
 
 interface Props {
@@ -33,6 +36,9 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
   // catálogo + modelos da loja; o cadastrado agora entra na lista na hora
   const [modelos, setModelos] = useState(opcoes.modelos);
   const [cadastrando, setCadastrando] = useState<number | null>(null);
+  // linhas em que a pessoa pediu o campo do nº de série (aparelho sem IMEI)
+  const [comSerial, setComSerial] = useState<Set<number>>(new Set());
+  const [imprimirEtiquetas, setImprimirEtiquetas] = useState(false);
 
   // Rótulo do catálogo ↔ id (a lista de sugestões mostra o nome, o banco quer o id)
   const rotulos = useMemo(() => {
@@ -102,6 +108,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
 
   function removerLinha(i: number) {
     setItens((xs) => (xs.length === 1 ? [linhaVazia()] : xs.filter((_, n) => n !== i)));
+    setComSerial((s) => new Set([...s].filter((n) => n !== i).map((n) => (n > i ? n - 1 : n))));
     setTextoModelo((xs) => (xs.length === 1 ? [''] : xs.filter((_, n) => n !== i)));
   }
 
@@ -179,86 +186,103 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
             <p className="ajuda">Cada IMEI vira uma linha com o modelo e a condição da última linha.</p>
           </div>
           <datalist id="lista-modelos">{modelos.map((m) => <option key={m.id} value={rotulos.porId.get(m.id)} />)}</datalist>
-          <ol className="linhas-entrada">
-            {itens.map((l, i) => {
-              const n = i + 1;
-              const calc = calculada?.itens[i];
-              const erroId = problema(n, 'imei1', 'serial');
-              const erroModelo = problema(n, 'modeloId');
-              const erroCusto = problema(n, 'custo');
-              const erroPreco = problema(n, 'precoVenda');
-              const erroBateria = problema(n, 'bateria');
-              return (
-                <li key={i} className="linha-entrada">
-                  <div className="cabeca-linha">
-                    <strong>Aparelho {n}</strong>
-                    <button type="button" className="link-botao" onClick={() => removerLinha(i)} aria-label={`Remover aparelho ${n}`}>Remover</button>
-                  </div>
-                  <div className="grade-linha">
-                    <div className="campo campo-largo">
-                      <label htmlFor={`modelo-${i}`}>Modelo (catálogo)</label>
-                      <input id={`modelo-${i}`} list="lista-modelos" autoComplete="off" value={textoModelo[i] ?? ''}
-                        onChange={(e) => escolherModelo(i, e.target.value)} aria-invalid={erroModelo ? true : undefined}
-                        placeholder="Comece a digitar: iPhone 13…" />
-                      {erroModelo ? <p className="erro">{erroModelo.mensagem}</p> : (textoModelo[i] && !l.modeloId ? (
-                        <p className="ajuda">Escolha um modelo da lista ou <button type="button" className="link-botao link-acao" onClick={() => setCadastrando(i)}>cadastre “{textoModelo[i]}” como modelo novo</button>.</p>
-                      ) : null)}
-                      {cadastrando === i ? (
-                        <CadastrarModelo texto={textoModelo[i] ?? ''} marcas={opcoes.marcas} aoCancelar={() => setCadastrando(null)}
-                          aoCadastrar={(m) => {
-                            setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]));
-                            const r = nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor });
-                            setTextoModelo((xs) => { const c = [...xs]; c[i] = r; return c; });
-                            mudaLinha(i, 'modeloId', m.id);
-                            setCadastrando(null);
-                          }} />
-                      ) : null}
-                    </div>
-                    <div className="campo">
-                      <label htmlFor={`imei-${i}`}>IMEI</label>
-                      <input id={`imei-${i}`} inputMode="numeric" autoComplete="off" value={l.imei} onChange={(e) => mudaLinha(i, 'imei', e.target.value)}
-                        aria-invalid={erroId ? true : undefined} className="numero" />
-                      {erroId ? <p className="erro">{erroId.mensagem}</p> : null}
-                    </div>
-                    <div className="campo">
-                      <label htmlFor={`serial-${i}`}>Nº de série (sem IMEI)</label>
-                      <input id={`serial-${i}`} autoComplete="off" value={l.serial} onChange={(e) => mudaLinha(i, 'serial', e.target.value)} />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor={`condicao-${i}`}>Condição</label>
-                      <select id={`condicao-${i}`} value={l.condicao} onChange={(e) => mudaLinha(i, 'condicao', e.target.value)}>
-                        <option value="lacrado">Lacrado</option>
-                        <option value="seminovo">Seminovo</option>
-                        <option value="usado">Usado</option>
-                      </select>
-                    </div>
-                    <div className="campo">
-                      <label htmlFor={`bateria-${i}`}>Bateria (%)</label>
-                      <input id={`bateria-${i}`} inputMode="numeric" value={l.bateria} onChange={(e) => mudaLinha(i, 'bateria', e.target.value)}
-                        aria-invalid={erroBateria ? true : undefined} />
-                      {erroBateria ? <p className="erro">{erroBateria.mensagem}</p> : null}
-                    </div>
-                    <div className="campo">
-                      <label htmlFor={`custo-${i}`}>Custo ({moedaCusto})</label>
-                      <input id={`custo-${i}`} inputMode="decimal" value={l.custo} onChange={(e) => mudaLinha(i, 'custo', e.target.value)}
-                        aria-invalid={erroCusto ? true : undefined} className="numero" />
-                      {erroCusto ? <p className="erro">{erroCusto.mensagem}</p> : null}
-                    </div>
-                    <div className="campo">
-                      <label htmlFor={`preco-${i}`}>Preço de venda (R$)</label>
-                      <input id={`preco-${i}`} inputMode="decimal" value={l.preco} onChange={(e) => mudaLinha(i, 'preco', e.target.value)}
-                        placeholder={calc?.precoVenda && !l.preco ? formatarReais(calc.precoVenda).replace('R$ ', '') : ''}
-                        aria-describedby={`preco-ajuda-${i}`} aria-invalid={erroPreco ? true : undefined} className="numero" />
-                      <p id={`preco-ajuda-${i}`} className="ajuda numero">
-                        {calc ? `Custo total ${formatarReais(calc.custoTotal)}${!l.preco && calc.precoVenda ? ` · sugerido ${formatarReais(calc.precoVenda)}` : ''}` : 'Vazio usa o preço sugerido.'}
-                      </p>
-                      {erroPreco ? <p className="erro">{erroPreco.mensagem}</p> : null}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="tabela-rolavel">
+            <table className="tabela tabela-entrada">
+              <thead>
+                <tr>
+                  <th scope="col"><span className="visualmente-oculto">Aparelho</span></th>
+                  <th scope="col">Modelo (catálogo)</th>
+                  <th scope="col">IMEI</th>
+                  <th scope="col">Condição</th>
+                  <th scope="col">Bateria</th>
+                  <th scope="col" className="direita">Custo</th>
+                  <th scope="col" className="direita">Frete rateado</th>
+                  <th scope="col" className="direita">Preço de venda</th>
+                  <th scope="col"><span className="visualmente-oculto">Remover</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {itens.map((l, i) => {
+                  const n = i + 1;
+                  const calc = calculada?.itens[i];
+                  const erroId = problema(n, 'imei1', 'serial');
+                  const erroModelo = problema(n, 'modeloId');
+                  const erroCusto = problema(n, 'custo');
+                  const erroPreco = problema(n, 'precoVenda');
+                  const erroBateria = problema(n, 'bateria');
+                  const verSerial = comSerial.has(i) || Boolean(l.serial);
+                  return (
+                    <tr key={i}>
+                      <td data-rotulo="Aparelho" className="numero discreto cel-num">{n}</td>
+                      <td data-rotulo="Modelo (catálogo)" className="cel-modelo">
+                        <input id={`modelo-${i}`} list="lista-modelos" autoComplete="off" value={textoModelo[i] ?? ''}
+                          aria-label={`Modelo (catálogo) do aparelho ${n}`}
+                          onChange={(e) => escolherModelo(i, e.target.value)} aria-invalid={erroModelo ? true : undefined}
+                          placeholder="Comece a digitar: iPhone 13…" />
+                        {erroModelo ? <p className="erro">{erroModelo.mensagem}</p> : (textoModelo[i] && !l.modeloId ? (
+                          <p className="ajuda">Escolha um modelo da lista ou <button type="button" className="link-botao link-acao" onClick={() => setCadastrando(i)}>cadastre “{textoModelo[i]}” como modelo novo</button>.</p>
+                        ) : null)}
+                        {cadastrando === i ? (
+                          <CadastrarModelo texto={textoModelo[i] ?? ''} marcas={opcoes.marcas} aoCancelar={() => setCadastrando(null)}
+                            aoCadastrar={(m) => {
+                              setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]));
+                              const r = nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor });
+                              setTextoModelo((xs) => { const c = [...xs]; c[i] = r; return c; });
+                              mudaLinha(i, 'modeloId', m.id);
+                              setCadastrando(null);
+                            }} />
+                        ) : null}
+                      </td>
+                      <td data-rotulo="IMEI" className="cel-imei">
+                        <input id={`imei-${i}`} inputMode="numeric" autoComplete="off" value={l.imei} onChange={(e) => mudaLinha(i, 'imei', e.target.value)}
+                          aria-label={`IMEI do aparelho ${n}`} aria-invalid={erroId ? true : undefined} className="numero" />
+                        {verSerial ? (
+                          <input id={`serial-${i}`} autoComplete="off" value={l.serial} onChange={(e) => mudaLinha(i, 'serial', e.target.value)}
+                            aria-label={`Nº de série do aparelho ${n} (sem IMEI)`} placeholder="Nº de série" className="campo-serial" />
+                        ) : (
+                          <button type="button" className="link-botao link-acao link-serial" onClick={() => setComSerial((s) => new Set(s).add(i))}>
+                            Sem IMEI? Nº de série
+                          </button>
+                        )}
+                        {erroId ? <p className="erro">{erroId.mensagem}</p> : null}
+                      </td>
+                      <td data-rotulo="Condição">
+                        <select id={`condicao-${i}`} aria-label={`Condição do aparelho ${n}`} value={l.condicao} onChange={(e) => mudaLinha(i, 'condicao', e.target.value)}>
+                          <option value="lacrado">Lacrado</option>
+                          <option value="seminovo">Seminovo</option>
+                          <option value="usado">Usado</option>
+                        </select>
+                      </td>
+                      <td data-rotulo="Bateria (%)" className="cel-curta">
+                        <input id={`bateria-${i}`} inputMode="numeric" value={l.bateria} onChange={(e) => mudaLinha(i, 'bateria', e.target.value)}
+                          aria-label={`Bateria (%) do aparelho ${n}`} placeholder="%" aria-invalid={erroBateria ? true : undefined} />
+                        {erroBateria ? <p className="erro">{erroBateria.mensagem}</p> : null}
+                      </td>
+                      <td data-rotulo={`Custo (${moedaCusto})`} className="cel-valor">
+                        <input id={`custo-${i}`} inputMode="decimal" value={l.custo} onChange={(e) => mudaLinha(i, 'custo', e.target.value)}
+                          aria-label={`Custo (${moedaCusto}) do aparelho ${n}`} aria-invalid={erroCusto ? true : undefined} className="numero" />
+                        {erroCusto ? <p className="erro">{erroCusto.mensagem}</p> : null}
+                      </td>
+                      <td data-rotulo="Frete rateado" className="direita numero discreto">{calc ? formatarReais(calc.custoExtra) : '—'}</td>
+                      <td data-rotulo="Preço de venda (R$)" className="cel-valor">
+                        <input id={`preco-${i}`} inputMode="decimal" value={l.preco} onChange={(e) => mudaLinha(i, 'preco', e.target.value)}
+                          placeholder={calc?.precoVenda && !l.preco ? formatarReais(calc.precoVenda).replace('R$ ', '') : ''}
+                          aria-label={`Preço de venda (R$) do aparelho ${n}`} aria-describedby={`preco-ajuda-${i}`} aria-invalid={erroPreco ? true : undefined} className="numero preco-entrada" />
+                        <p id={`preco-ajuda-${i}`} className="ajuda numero">{!l.preco && calc?.precoVenda ? 'sugerido' : ''}</p>
+                        {erroPreco ? <p className="erro">{erroPreco.mensagem}</p> : null}
+                      </td>
+                      <td className="cel-remover">
+                        <button type="button" className="botao-remover" onClick={() => removerLinha(i)} aria-label={`Remover aparelho ${n}`} title="Remover">×</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="ajuda">
+            Preço sugerido = custo + frete rateado com a margem de {d.margem || '—'}%. Deixe o preço vazio para usar o sugerido, ou digite outro em cada linha.
+          </p>
           <label className="opcao">
             <input type="checkbox" checked={d.imeiPendente === 'sim'} onChange={(e) => muda('imeiPendente', e.target.checked ? 'sim' : '')} />
             Aceitar aparelho sem IMEI: fica com "IMEI pendente" no estoque e o sistema pede o IMEI na hora de vender
@@ -287,20 +311,32 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
         </fieldset>
 
         {d.tipo === 'compra' ? (
-          <fieldset className="campo">
-            <legend>Pagamento ao fornecedor</legend>
-            <label className="opcao"><input type="radio" name="_pg" checked={d.pagamento === 'agora'} onChange={() => muda('pagamento', 'agora')} /> Pago na data da entrada</label>
-            <label className="opcao"><input type="radio" name="_pg" checked={d.pagamento === 'prazo'} onChange={() => muda('pagamento', 'prazo')} /> A prazo</label>
+          <div className="campo">
+            <span className="rotulo-campo">Pagamento ao fornecedor</span>
+            <div role="radiogroup" aria-label="Como pagar" className="botoes-pagamento-entrada">
+              {([['agora', 'Pago agora'], ['prazo', 'A prazo']] as const).map(([v, r]) => (
+                <button key={v} type="button" role="radio" aria-checked={d.pagamento === v} className="pilula"
+                  onClick={() => muda('pagamento', v)}>{r}</button>
+              ))}
+            </div>
             {d.pagamento === 'prazo' ? (
               <>
                 <label htmlFor="vencimento">Vencimento</label>
                 <input id="vencimento" type="date" value={d.vencimento} min={d.data} onChange={(e) => muda('vencimento', e.target.value)}
-                  aria-invalid={geral('vencimento') ? true : undefined} />
+                  aria-invalid={geral('vencimento') ? true : undefined} aria-describedby="pagamento-ajuda" />
                 {geral('vencimento') ? <p className="erro">{geral('vencimento')}</p> : null}
               </>
             ) : null}
-          </fieldset>
+            <p id="pagamento-ajuda" className="ajuda">
+              {d.pagamento === 'prazo' ? 'Entra em Contas a pagar, para pagar no vencimento.' : 'Fica lançado como pago na data da entrada.'}
+            </p>
+          </div>
         ) : null}
+
+        <label className="opcao">
+          <input type="checkbox" name="etiquetas" value="1" checked={imprimirEtiquetas} onChange={(e) => setImprimirEtiquetas(e.target.checked)} />
+          Imprimir etiquetas ao salvar
+        </label>
 
         <div className="campo">
           <label htmlFor="observacao">Observação</label>
@@ -315,7 +351,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
         <button type="submit" className="botao-principal" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar entrada'}</button>
         <p className="ajuda centro">
           {d.tipo === 'compra'
-            ? `Cria ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque e ${d.pagamento === 'prazo' ? 'a conta a pagar' : 'o pagamento ao fornecedor'}.`
+            ? `Cria ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque e ${d.pagamento === 'prazo' ? `a conta a pagar${d.vencimento ? ` em ${dataCurta(d.vencimento)}` : ''}` : 'o pagamento ao fornecedor'}.`
             : `Cria ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque, sem conta a pagar.`}
         </p>
         <Link href="/estoque" className="centro">Cancelar</Link>

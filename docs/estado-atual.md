@@ -131,8 +131,9 @@ v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações)
 
 Plano combinado com o dono do produto (dez/2026): terminar 100% das telas e
 funções do protótipo (A1 a A13 em `docs/roadmap.md`, começando por
-**A1 · Clientes**, **A2 · Estoque e ficha do aparelho** e **A3 · Inventário**,
-feitas; próxima: **A4 · Entrada de aparelhos e importar planilha**),
+**A1 · Clientes**, **A2 · Estoque e ficha do aparelho**, **A3 · Inventário** e
+**A4 · Entrada de aparelhos** (só o visual), feitas; próxima: **A4b · Compra de
+cliente (usado)**, se o dono confirmar, ou **A5 · Etiquetas com QR Code**),
 depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 
@@ -170,6 +171,17 @@ Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|cr
 `/financeiro/contador?de=&ate=` (padrão: o mês até hoje), pelas baixas
 (`lancamento_baixa`) e, para a conta que já nasce paga (entrada paga na hora),
 pelo `pago_em`: essa conta não tem baixa.
+
+Entrada (`app/(loja)/estoque/entrada`): aparelhos numa tabela (`.tabela-entrada`;
+no celular cada linha vira um cartão); os campos têm `aria-label` "… do aparelho N"
+e mantêm os ids `modelo-N`, `imei-N`, `custo-N`. "Sem IMEI? Nº de série" abre o
+campo da série na célula do IMEI. "Imprimir etiquetas ao salvar" (campo
+`etiquetas` fora do JSON) faz a ação redirecionar para `/etiquetas?entrada=N`.
+Importador: "1. Colunas" mostra coluna → campo (`campoDaColuna`,
+`mandarColunaPara`: cada campo vem de uma coluna só) e "2. Conferência" usa
+`lib/entrada/conferencia.ts`. A compra de cliente (usado) ficou para a próxima
+parte; o rascunho antigo está no ramo `feat/entrada-prototipo` (sem PR; a
+migração dele é 0046 e precisa virar o próximo número livre).
 
 Vender (`app/(loja)/vender`, textos em `lib/vendas/pdv-regras.ts`): um botão
 por forma cobra o total naquela forma (o valor acompanha o total; no dinheiro,

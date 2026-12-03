@@ -133,7 +133,18 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   aparelho e "Concluir inventário". Por decisão do dono: acessórios
   continuam, numa parte abaixo; aparelho em conserto não bipado fica "Fora
   da loja" e não conta como faltando. Sem migração.
-- [ ] **A4 · Entrada de aparelhos e importar planilha** (7 e 14)
+- [x] **A4 · Entrada de aparelhos e importar planilha** (7 e 14): aparelhos
+  numa tabela (modelo, IMEI, condição, bateria, custo, frete rateado, preço),
+  pagamento em botões (Pago agora, A prazo com vencimento), "Imprimir
+  etiquetas ao salvar"; importador em "1. Colunas" (coluna da planilha,
+  exemplo, vai para) e "2. Conferência" (ok, IMEI pendente, Revisar, IMEI
+  repetido). Fica para a próxima parte, por decisão do dono: **compra de
+  cliente (usado)** com termo (há um rascunho no ramo
+  `feat/entrada-prototipo`, sem PR, cuja migração precisa de outro número).
+  Fora: restrição do IMEI (não há consulta), margem-alvo por categoria (aba
+  Margens-alvo adiada) e anexar nota do fornecedor (parte separada). Sem
+  migração.
+- [ ] **A4b · Compra de cliente (usado)** com termo e pagamento pelo caixa
 - [ ] **A5 · Etiquetas com QR Code** (15)
 - [ ] **A6 · Assistência: quadro e Nova OS em 3 passos** (4 e 17)
 - [ ] **A7 · Caixa** (18)

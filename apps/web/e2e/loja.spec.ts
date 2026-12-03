@@ -90,18 +90,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Fornecedor').fill('Fornecedor E2E');
     await page.getByLabel('Frete e outros custos (R$)').fill('20,00');
     await page.getByLabel('Modelo (catálogo)').fill('iPhone 13 128 GB Estelar');
-    await page.getByLabel('IMEI', { exact: true }).fill(imei);
+    await page.getByLabel('IMEI do aparelho 1').fill(imei);
     await page.getByLabel('Bateria (%)').fill('90');
     await page.getByLabel('Custo (R$)').fill('2.000,00');
     await expect(page.getByText('R$ 2.020,00').first()).toBeVisible(); // total da prévia
-    await page.getByRole('button', { name: 'Salvar entrada' }).click();
-    await expect(page).toHaveURL(/\/estoque\?entrada=1$/);
-    await expect(page.getByText('Entrada EN 000001 salva')).toBeVisible();
+    // frete rateado na linha do aparelho, como no protótipo
+    await expect(page.getByRole('cell', { name: 'R$ 20,00' })).toBeVisible();
+    await page.getByLabel('Imprimir etiquetas ao salvar').check();
     await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
   });
 
-  await test.step('etiquetas da entrada com código de barras do IMEI', async () => {
-    await page.getByRole('link', { name: 'Imprimir etiquetas desta entrada' }).click();
+  await test.step('etiquetas da entrada com código de barras do IMEI (abertas ao salvar)', async () => {
+    await expect(page).toHaveURL(/\/etiquetas\?entrada=1$/);
     await expect(page.locator('.etq')).toHaveCount(1);
     await expect(page.locator('.etq')).toContainText('iPhone 13 128 GB Estelar');
     await expect(page.locator('.etq-barras svg')).toHaveCount(1);
@@ -350,11 +351,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       name: 'fornecedor.csv', mimeType: 'text/csv',
       buffer: Buffer.from(`Lista de novembro;;;\nAparelho;GB;Cor;IMEI;Valor\niPhone 13;128;Estelar;${a};2.100,00\niPhone 13;128;Midnight;${b};2.200,00\nTotal;;;;4.300,00\n`),
     });
-    await expect(page.getByLabel('Coluna da planilha: IMEI')).toHaveValue('3');
-    await expect(page.getByLabel('Coluna da planilha: Custo')).toHaveValue('4');
+    await expect(page.getByRole('heading', { name: '1. Colunas' })).toBeVisible();
+    await expect(page.getByLabel('O que é a coluna “IMEI”')).toHaveValue('imei');
+    await expect(page.getByLabel('O que é a coluna “Valor”')).toHaveValue('custo');
     await expect(page.getByText('Sem IMEI e sem modelo reconhecido, ficam de fora: linha 5.')).toBeVisible();
+    // conferência: o modelo fora do catálogo fica em "Revisar" até ser escolhido
+    await expect(page.getByRole('heading', { name: '2. Conferência' })).toBeVisible();
+    const conferencia = page.locator('.tabela-conferencia');
+    await expect(conferencia.getByText('Revisar')).toHaveCount(1);
+    await expect(page.getByText('1 linha precisa de atenção', { exact: false })).toBeVisible();
     await page.getByLabel('“iPhone 13 128 GB Midnight” (1 aparelho)').fill('iPhone 13 128 GB Meia-noite');
     await expect(page.getByText('2 aparelhos prontos para a entrada.')).toBeVisible();
+    await expect(conferencia.getByText('ok', { exact: true })).toHaveCount(2);
+    await expect(conferencia.getByText('Revisar')).toHaveCount(0);
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Adicionar 2 aparelhos à entrada' }).click();
     await expect(page.locator('#modelo-0')).toHaveValue('iPhone 13 128 GB Estelar');
@@ -1288,6 +1297,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Modelo (catálogo)').fill('iPhone 13 128 GB Estelar');
     await page.getByLabel('Custo (R$)').fill('1.500,00');
     await page.getByLabel(/Aceitar aparelho sem IMEI/).check();
+    // a prazo: pede o vencimento e diz quando a conta vence
+    await page.getByRole('radio', { name: 'A prazo' }).click();
+    await page.getByLabel('Vencimento').fill('2099-12-05');
+    await expect(page.getByText('a conta a pagar em 05/12')).toBeVisible();
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
     await page.getByRole('row').filter({ hasText: 'IMEI pendente' }).getByRole('link').first().click();
@@ -1315,7 +1328,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await cadastro.getByLabel('Cor (opcional)').fill('Preto');
     await cadastro.getByRole('button', { name: 'Cadastrar modelo' }).click();
     await expect(page.getByLabel('Modelo (catálogo)')).toHaveValue('Galaxy S23 256 GB Preto');
-    await page.getByLabel('IMEI', { exact: true }).fill(imeiGalaxy);
+    await page.getByLabel('IMEI do aparelho 1').fill(imeiGalaxy);
     await page.getByLabel('Custo (R$)').fill('1.800,00');
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
