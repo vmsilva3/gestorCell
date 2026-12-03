@@ -1,15 +1,17 @@
-// Regras do cadastro de produtos (acessórios e peças). Puras.
+// Regras do cadastro de produtos (acessórios, peças e outros produtos). Puras.
 import { CATEGORIAS_PRODUTO, ErroDominio, lerCodigoBarras, lerReais, type CategoriaProduto } from '@gestorcell/core';
 
 export interface DadosProduto {
   nome: string;
   categoria: CategoriaProduto;
+  /** Categoria da própria loja ("Fones e caixas de som"), opcional. */
+  grupo?: string | null;
   codigoBarras: string | null;
   preco: number | null;
   estoqueMinimo: number;
 }
 
-export type ErrosProduto = Partial<Record<'nome' | 'categoria' | 'codigoBarras' | 'preco' | 'estoqueMinimo', string>>;
+export type ErrosProduto = Partial<Record<'nome' | 'categoria' | 'grupo' | 'codigoBarras' | 'preco' | 'estoqueMinimo', string>>;
 
 function erroDe(fn: () => unknown): string | null {
   try {
@@ -21,7 +23,7 @@ function erroDe(fn: () => unknown): string | null {
   }
 }
 
-export function validarProduto(e: { nome: unknown; categoria: unknown; codigoBarras: unknown; preco: unknown; estoqueMinimo: unknown }): {
+export function validarProduto(e: { nome: unknown; categoria: unknown; grupo?: unknown; codigoBarras: unknown; preco: unknown; estoqueMinimo: unknown }): {
   dados: DadosProduto; erros: ErrosProduto;
 } {
   const erros: ErrosProduto = {};
@@ -29,6 +31,9 @@ export function validarProduto(e: { nome: unknown; categoria: unknown; codigoBar
   if (!nome) erros.nome = 'Informe o nome do produto.';
   else if (nome.length > 120) erros.nome = 'Use no máximo 120 caracteres.';
   const categoria = (CATEGORIAS_PRODUTO as readonly string[]).includes(String(e.categoria)) ? (e.categoria as CategoriaProduto) : 'acessorio';
+  const grupoTexto = typeof e.grupo === 'string' ? e.grupo.replace(/\s+/g, ' ').trim() : '';
+  if (grupoTexto.length > 40) erros.grupo = 'A categoria tem no máximo 40 letras.';
+  const grupo = grupoTexto && grupoTexto.length <= 40 ? grupoTexto : null;
 
   let codigoBarras: string | null = null;
   const erroCodigo = erroDe(() => { codigoBarras = lerCodigoBarras(e.codigoBarras); });
@@ -48,5 +53,5 @@ export function validarProduto(e: { nome: unknown; categoria: unknown; codigoBar
     if (/^\d{1,5}$/.test(minTexto)) estoqueMinimo = Number(minTexto);
     else erros.estoqueMinimo = 'Informe um número inteiro de 0 a 99.999.';
   }
-  return { dados: { nome, categoria, codigoBarras, preco, estoqueMinimo }, erros };
+  return { dados: { nome, categoria, grupo, codigoBarras, preco, estoqueMinimo }, erros };
 }

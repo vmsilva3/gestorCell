@@ -7,6 +7,17 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Vender qualquer produto, não só celular: o tipo novo "Outro produto"
+  (caixa de som, patinete, games…) ao lado de Acessório e Peça, e a
+  "Categoria" da própria loja, com a lista "Categorias de produto" em
+  Configurações › Listas (padrão: Capas e películas, Carregadores e cabos,
+  Fones e caixas de som, Informática, Games, Mobilidade elétrica). A aba
+  "Acessórios e peças" virou "Produtos", com filtro por tipo e busca também
+  pela categoria; botão "Novo produto" no Estoque; no Vender, quando a busca
+  não acha nada, um atalho abre o cadastro com o nome já digitado. Produto
+  com número de série e garantia (bicicleta elétrica, console) entra como
+  aparelho "Outro com nº de série". Migração 0047 (só acrescenta: tipo
+  "outro", coluna `grupo` opcional e a lista nova em todas as lojas).
 - Entrada de aparelhos como no protótipo: os aparelhos ficam numa tabela
   (modelo, IMEI, condição, bateria, custo, frete rateado e preço de venda, com
   o sugerido já mostrado), com "Sem IMEI? Nº de série" na própria linha e × para

@@ -91,6 +91,7 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
         <div className="acoes-cabecalho">
           {podeEntrada ? <Link href="/estoque/entrada?importar=1" className="botao-neutro">Importar planilha</Link> : null}
           <Link href="/estoque/etiquetas" className="botao-neutro">Imprimir etiquetas</Link>
+          {podeEntrada ? <Link href="/estoque/produtos/novo" className="botao-neutro">Novo produto</Link> : null}
           {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal">Entrada de aparelhos</Link> : null}
         </div>
       </header>

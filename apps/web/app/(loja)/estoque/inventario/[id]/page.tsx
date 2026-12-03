@@ -93,7 +93,7 @@ export default async function InventarioAtual({ params }: { params: Promise<{ id
       </section>
       {contados.length > 0 ? (
         <section className="painel" aria-labelledby="t-acessorios-contados">
-          <h2 id="t-acessorios-contados">Acessórios e peças</h2>
+          <h2 id="t-acessorios-contados">Produtos (acessórios, peças e outros)</h2>
           <p className="discreto">Bipe o código de barras e informe a quantidade. O ajuste do saldo é feito ao concluir.</p>
           <div className="tabela-rolavel">
             <table className="tabela">

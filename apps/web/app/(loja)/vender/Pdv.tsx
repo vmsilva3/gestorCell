@@ -23,7 +23,7 @@ interface Props {
   modelos: { id: string; rotulo: string }[];
   origens: string[];
   descontoMaximoBps: number;
-  pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean };
+  pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean; cadastrarProduto?: boolean };
   /** Nome da loja, para a prévia do termo da troca. */
   loja: string;
   /** Lucro escondido ao abrir (cookie "ocultar_valores", o mesmo do Início). */
@@ -426,7 +426,21 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           </div>
         ) : null}
         {resultados !== null ? (
-          resultados.length === 0 ? <p className="estado-vazio">Nada à venda com esse texto.</p> : (
+          resultados.length === 0 ? (
+            <p className="estado-vazio">
+              Nada à venda com esse texto.
+              {pode.cadastrarProduto ? (
+                <>
+                  {' '}
+                  {/* abre em outra aba para não perder a venda; depois é só buscar de novo */}
+                  <a href={`/estoque/produtos/novo${busca.trim() ? `?nome=${encodeURIComponent(busca.trim().slice(0, 120))}` : ''}`} target="_blank" rel="noopener" className="link-acao">
+                    Cadastrar {busca.trim() ? `“${busca.trim().slice(0, 40)}”` : 'um produto novo'} como produto
+                  </a>
+                  {' '}(abre em outra aba; depois busque de novo aqui).
+                </>
+              ) : null}
+            </p>
+          ) : (
             <ul className="resultados-pdv">
               {resultados.map((r) => (
                 <li key={`${r.tipo}:${r.id}`}>

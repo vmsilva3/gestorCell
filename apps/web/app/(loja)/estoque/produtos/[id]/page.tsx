@@ -6,7 +6,7 @@ import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
-import { lerProduto } from '@/lib/produtos/dados.ts';
+import { categoriasDaLoja, lerProduto } from '@/lib/produtos/dados.ts';
 import { FormularioAjusteProduto, FormularioBaixaProduto, FormularioEditarProduto, FormularioEntradaProduto } from '../Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Produto · GestorCell' };
@@ -21,16 +21,17 @@ export default async function Produto({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const podeBaixa = pode(s.permissoes, 'estoque.baixa');
-  const [p, motivos] = await comEmpresa(contexto(s), async (tx) =>
-    [await lerProduto(tx, id, verCusto), podeBaixa ? await opcoesAtivas(tx, 'motivo_baixa') : []] as const);
+  const podeEditar = pode(s.permissoes, 'estoque.editar');
+  const [p, motivos, categorias] = await comEmpresa(contexto(s), async (tx) =>
+    [await lerProduto(tx, id, verCusto), podeBaixa ? await opcoesAtivas(tx, 'motivo_baixa') : [], podeEditar ? await categoriasDaLoja(tx) : []] as const);
   if (!p) notFound();
   const sit = situacaoSaldo(p.saldo, p.estoqueMinimo);
-  const podeEditar = pode(s.permissoes, 'estoque.editar');
 
   const conteudo = (
     <>
       <section className="painel faixa-aparelho" aria-label="Resumo do produto">
         <span className="situacao">{ROTULO_CATEGORIA[p.categoria]}</span>
+        {p.grupo ? <span className="situacao">{p.grupo}</span> : null}
         {p.codigoBarras ? <span className="numero discreto">Código {p.codigoBarras}</span> : null}
         <span className="forte numero">Saldo: {p.saldo}</span>
         {sit === 'zerado' ? <span className="situacao situacao-baixado">Zerado</span> : null}
@@ -75,9 +76,9 @@ export default async function Produto({ params }: { params: Promise<{ id: string
         <section className="painel" aria-labelledby="t-editar">
           <h2 id="t-editar">Dados do produto</h2>
           <FormularioEditarProduto id={p.id} inicial={{
-            nome: p.nome, categoria: p.categoria, codigoBarras: p.codigoBarras ?? '',
+            nome: p.nome, categoria: p.categoria, grupo: p.grupo ?? '', codigoBarras: p.codigoBarras ?? '',
             preco: p.preco === null ? '' : formatarReais(p.preco).replace('R$ ', ''), estoqueMinimo: String(p.estoqueMinimo), ativo: p.ativo,
-          }} />
+          }} categorias={categorias} />
         </section>
       ) : null}
     </>
@@ -86,7 +87,7 @@ export default async function Produto({ params }: { params: Promise<{ id: string
   return (
     <div className="pagina">
       <header className="cabecalho-pagina">
-        <Link href="/estoque/produtos" className="voltar">‹ Acessórios e peças</Link>
+        <Link href="/estoque/produtos" className="voltar">‹ Produtos</Link>
         <h1>{p.nome}</h1>
         <p><Link href={`/etiquetas?p_${p.id}=${Math.max(p.saldo, 1)}`} className="botao-neutro botao-pequeno">Imprimir etiquetas ({Math.max(p.saldo, 1)})</Link></p>
       </header>

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { custoMedioPonderado, ErroDominio } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { criarProduto, editarProduto, lerProduto, listarProdutos, movimentar } from './dados.ts';
+import { categoriasDaLoja, criarProduto, editarProduto, lerProduto, listarProdutos, movimentar } from './dados.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -82,4 +82,27 @@ test('código repetido recusado; editar e desativar; outra empresa não moviment
   assert.equal(comInativos.find((p) => p.id === capinha)?.preco, 5990);
   await assert.rejects(acesso.comEmpresa(outra, (tx) => movimentar(tx, capinha, { tipo: 'entrada', quantidade: 1, custoUnitario: 1, motivo: null },
     { empresaId: outra.empresaId, usuarioId: outra.usuarioId })), (e: unknown) => e instanceof ErroDominio && e.codigo === 'PRODUTO_NAO_ENCONTRADO');
+});
+
+test('outro produto com categoria da loja: busca pela categoria, filtro por tipo e sugestões', async () => {
+  const caixa = await acesso.comEmpresa(ctx, (tx) => criarProduto(tx,
+    { nome: 'Caixa de som JBL Go 3', categoria: 'outro', grupo: 'Fones e caixas de som', codigoBarras: null, preco: 29900, estoqueMinimo: 1 },
+    { quantidade: 2, custo: 18000 }, q()));
+  await acesso.comEmpresa(ctx, (tx) => criarProduto(tx,
+    { nome: 'Patinete elétrico X1', categoria: 'outro', grupo: 'Mobilidade urbana', codigoBarras: null, preco: 199900, estoqueMinimo: 0 }, null, q()));
+  const p = await acesso.comEmpresa(ctx, (tx) => lerProduto(tx, caixa, false));
+  assert.equal(p?.categoria, 'outro');
+  assert.equal(p?.grupo, 'Fones e caixas de som');
+  const pelaCategoria = await acesso.comEmpresa(ctx, (tx) => listarProdutos(tx, { ...todos, busca: 'caixas de som' }, false));
+  assert.deepEqual(pelaCategoria.map((x) => x.nome), ['Caixa de som JBL Go 3']);
+  const outros = await acesso.comEmpresa(ctx, (tx) => listarProdutos(tx, { ...todos, categoria: 'outro' }, false));
+  assert.deepEqual(outros.map((x) => x.nome).sort(), ['Caixa de som JBL Go 3', 'Patinete elétrico X1']);
+  // sugestões: a lista padrão da loja primeiro, depois as que a loja já usou (sem repetir)
+  const sugestoes = await acesso.comEmpresa(ctx, (tx) => categoriasDaLoja(tx));
+  assert.equal(sugestoes[0], 'Capas e películas');
+  assert.ok(sugestoes.includes('Mobilidade urbana'));
+  assert.equal(sugestoes.filter((x) => x === 'Fones e caixas de som').length, 1);
+  // outra empresa não vê a categoria usada aqui
+  const daOutra = await acesso.comEmpresa(outra, (tx) => categoriasDaLoja(tx));
+  assert.ok(!daOutra.includes('Mobilidade urbana'));
 });

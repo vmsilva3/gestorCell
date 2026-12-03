@@ -41,7 +41,7 @@ export function Resumo({ r, podeBaixa = false }: { r: ResumoInventario; podeBaix
       ) : null}
       {r.produtos.length + r.produtosNaoContados.length > 0 ? (
         <section className="painel" aria-labelledby="t-acessorios">
-          <h2 id="t-acessorios">Acessórios e peças</h2>
+          <h2 id="t-acessorios">Produtos (acessórios, peças e outros)</h2>
           <div className="tabela-rolavel">
             <table className="tabela">
               <thead><tr><th scope="col">Produto</th><th scope="col" className="direita">No sistema</th><th scope="col" className="direita">Contado</th><th scope="col" className="direita">Diferença</th></tr></thead>

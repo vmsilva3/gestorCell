@@ -27,7 +27,7 @@ function tratar(e: unknown): EstadoProduto {
 
 function lerDadosProduto(form: FormData) {
   return validarProduto({
-    nome: form.get('nome'), categoria: form.get('categoria'), codigoBarras: form.get('codigoBarras'),
+    nome: form.get('nome'), categoria: form.get('categoria'), grupo: form.get('grupo'), codigoBarras: form.get('codigoBarras'),
     preco: form.get('preco'), estoqueMinimo: form.get('estoqueMinimo'),
   });
 }

@@ -4,7 +4,7 @@ import { ErroDominio } from '@gestorcell/core';
 export const CATEGORIAS_MODELO = ['celular', 'tablet', 'notebook', 'relogio', 'outro'] as const;
 export type CategoriaModelo = (typeof CATEGORIAS_MODELO)[number];
 export const ROTULO_CATEGORIA_MODELO: Readonly<Record<CategoriaModelo, string>> = {
-  celular: 'Celular', tablet: 'Tablet', notebook: 'Notebook', relogio: 'Relógio', outro: 'Outro (fone, console…)',
+  celular: 'Celular', tablet: 'Tablet', notebook: 'Notebook', relogio: 'Relógio', outro: 'Outro com nº de série (fone, console, bicicleta elétrica…)',
 };
 
 export interface DadosModelo { marca: string; categoria: CategoriaModelo; nome: string; capacidadeGb: number | null; cor: string | null }

@@ -11,6 +11,7 @@ export interface ProdutoNaLista {
   id: string;
   nome: string;
   categoria: CategoriaProduto;
+  grupo: string | null;
   codigoBarras: string | null;
   preco: number | null;
   /** Só com permissão de ver custo. */
@@ -39,12 +40,12 @@ export async function listarProdutos(tx: Transacao, f: FiltrosProduto, verCusto:
   const padrao = `%${escaparLike(busca)}%`;
   const codigo = busca.replace(/\s/g, '').toUpperCase();
   const linhas = await tx<(Omit<ProdutoNaLista, 'custoMedio'> & { custoMedio: number })[]>`
-    select p.id, p.nome, p.categoria, p.codigo_barras as "codigoBarras", p.preco, p.custo_medio as "custoMedio",
+    select p.id, p.nome, p.categoria, p.grupo, p.codigo_barras as "codigoBarras", p.preco, p.custo_medio as "custoMedio",
            p.estoque_minimo as "estoqueMinimo", coalesce(sum(s.quantidade), 0)::int as saldo, p.ativo, p.exemplo
       from produto p left join produto_saldo s on s.empresa_id = p.empresa_id and s.produto_id = p.id
      where (${f.inativos} or p.ativo)
        and (${f.categoria} = 'todas' or p.categoria = ${f.categoria})
-       and (${busca} = '' or p.nome ilike ${padrao} or p.codigo_barras = ${codigo})
+       and (${busca} = '' or p.nome ilike ${padrao} or p.grupo ilike ${padrao} or p.codigo_barras = ${codigo})
      group by p.id
     having (not ${f.soAbaixoDoMinimo}) or coalesce(sum(s.quantidade), 0) < greatest(p.estoque_minimo, 1)
      order by p.ativo desc, lower(p.nome)
@@ -64,7 +65,7 @@ export interface MovimentoProduto {
 export async function lerProduto(tx: Transacao, id: string, verCusto: boolean): Promise<(ProdutoNaLista & { movimentos: MovimentoProduto[] }) | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [p] = await tx<(Omit<ProdutoNaLista, 'custoMedio'> & { custoMedio: number })[]>`
-    select p.id, p.nome, p.categoria, p.codigo_barras as "codigoBarras", p.preco, p.custo_medio as "custoMedio",
+    select p.id, p.nome, p.categoria, p.grupo, p.codigo_barras as "codigoBarras", p.preco, p.custo_medio as "custoMedio",
            p.estoque_minimo as "estoqueMinimo", p.ativo, p.exemplo,
            (select coalesce(sum(quantidade), 0)::int from produto_saldo s where s.produto_id = p.id) as saldo
       from produto p where p.id = ${id}`;
@@ -99,8 +100,8 @@ export async function criarProduto(
 ): Promise<string> {
   await codigoLivre(tx, d.codigoBarras, null);
   const [p] = await tx<{ id: string }[]>`
-    insert into produto (empresa_id, nome, categoria, codigo_barras, preco, estoque_minimo)
-    values (${q.empresaId}, ${d.nome}, ${d.categoria}, ${d.codigoBarras}, ${d.preco}, ${d.estoqueMinimo}) returning id`;
+    insert into produto (empresa_id, nome, categoria, grupo, codigo_barras, preco, estoque_minimo)
+    values (${q.empresaId}, ${d.nome}, ${d.categoria}, ${d.grupo ?? null}, ${d.codigoBarras}, ${d.preco}, ${d.estoqueMinimo}) returning id`;
   if (!p) throw new Error('produto não foi gravado');
   await auditar(tx, q, 'criar', p.id, { nome: d.nome });
   if (inicial) await movimentar(tx, p.id, { tipo: 'entrada', quantidade: inicial.quantidade, custoUnitario: inicial.custo, motivo: null }, q);
@@ -111,7 +112,7 @@ export async function editarProduto(tx: Transacao, id: string, d: DadosProduto &
   const [antes] = await tx<{ nome: string }[]>`select nome from produto where id = ${id} for update`;
   if (!antes) throw new ErroDominio('PRODUTO_NAO_ENCONTRADO', 'Produto não encontrado.');
   await codigoLivre(tx, d.codigoBarras, id);
-  await tx`update produto set nome = ${d.nome}, categoria = ${d.categoria}, codigo_barras = ${d.codigoBarras},
+  await tx`update produto set nome = ${d.nome}, categoria = ${d.categoria}, grupo = ${d.grupo ?? null}, codigo_barras = ${d.codigoBarras},
              preco = ${d.preco}, estoque_minimo = ${d.estoqueMinimo}, ativo = ${d.ativo} where id = ${id}`;
   await auditar(tx, q, 'editar', id, { antes: antes.nome, depois: d });
 }
@@ -145,4 +146,16 @@ export async function movimentar(tx: Transacao, id: string, m: NovoMovimento, q:
            values (${q.empresaId}, ${loja}, ${id}, ${m.tipo}, ${delta}, ${m.tipo === 'entrada' ? m.custoUnitario : null},
                    ${m.motivo})`;
   return delta;
+}
+
+/** Sugestões de categoria: a lista de Configurações e as que a loja já usou em algum produto. */
+export async function categoriasDaLoja(tx: Transacao): Promise<string[]> {
+  const linhas = await tx<{ nome: string }[]>`
+    select nome from (
+      select nome, 0 as fonte, ordem from lista_opcao where tipo = 'categoria_produto' and ativo
+      union all
+      select distinct grupo, 1, 0 from produto where grupo is not null
+    ) c order by fonte, ordem, lower(nome)`;
+  const vistos = new Set<string>();
+  return linhas.map((l) => l.nome).filter((n) => (vistos.has(n.toLowerCase()) ? false : (vistos.add(n.toLowerCase()), true)));
 }

@@ -1516,4 +1516,20 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '51. produto de qualquer tipo: outro produto, categoria da loja de até 40 letras; lista de categorias padrão'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+BEGIN
+  IF (SELECT array_agg(nome ORDER BY ordem) FROM lista_opcao WHERE tipo = 'categoria_produto') <> ARRAY['Capas e películas', 'Carregadores e cabos', 'Fones e caixas de som', 'Informática', 'Games', 'Mobilidade elétrica'] THEN
+    RAISE EXCEPTION 'empresa nova deveria nascer com as categorias de produto padrão';
+  END IF;
+  INSERT INTO produto (empresa_id, nome, categoria, grupo) VALUES (empresa_atual(), 'Caixa de som', 'outro', 'Fones e caixas de som');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO produto (empresa_id, nome, categoria, grupo) VALUES (empresa_atual(), 'X', 'outro', %L)$q$, repeat('x', 41)), 'produto_grupo_valido');
+  PERFORM teste_esperar_erro($q$INSERT INTO produto (empresa_id, nome, categoria, grupo) VALUES (empresa_atual(), 'X', 'outro', ' Som')$q$, 'produto_grupo_valido');
+  PERFORM teste_esperar_erro($q$INSERT INTO produto (empresa_id, nome, categoria) VALUES (empresa_atual(), 'X', 'servico')$q$, 'produto_categoria_check');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (empresa_atual(), 'categoria_produto', %L)$q$, repeat('x', 41)), 'lista_categoria_produto_curta');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

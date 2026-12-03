@@ -13,18 +13,28 @@ function Retorno({ estado }: { estado: EstadoProduto }) {
   return null;
 }
 
-interface Inicial { nome: string; categoria: string; codigoBarras: string; preco: string; estoqueMinimo: string; ativo?: boolean }
+interface Inicial { nome: string; categoria: string; grupo: string; codigoBarras: string; preco: string; estoqueMinimo: string; ativo?: boolean }
 
-function CamposProduto({ e, inicial }: { e: EstadoProduto['erros']; inicial: Inicial }) {
+function CamposProduto({ e, inicial, categorias }: { e: EstadoProduto['erros']; inicial: Inicial; categorias: string[] }) {
   return (
     <div className="grade-campos">
       <Campo nome="nome" rotulo="Nome" defaultValue={inicial.nome} maxLength={120} required autoComplete="off" erro={e?.nome} />
       <div className="campo">
-        <label htmlFor="categoria-produto">Categoria</label>
-        <select id="categoria-produto" name="categoria" defaultValue={inicial.categoria}>
+        <label htmlFor="categoria-produto">Tipo</label>
+        <select id="categoria-produto" name="categoria" defaultValue={inicial.categoria} aria-describedby="categoria-produto-ajuda">
           <option value="acessorio">Acessório</option>
-          <option value="peca">Peça</option>
+          <option value="peca">Peça (usada na assistência)</option>
+          <option value="outro">Outro produto</option>
         </select>
+        <p id="categoria-produto-ajuda" className="ajuda">Outro produto: caixa de som, bicicleta elétrica, o que a loja vender. Com número de série, cadastre na entrada de aparelhos.</p>
+      </div>
+      <div className="campo">
+        <label htmlFor="grupo-produto">Categoria (opcional)</label>
+        <input id="grupo-produto" name="grupo" list="lista-categorias-produto" defaultValue={inicial.grupo} maxLength={40} autoComplete="off"
+          aria-describedby="grupo-produto-ajuda" aria-invalid={e?.grupo ? true : undefined} />
+        <datalist id="lista-categorias-produto">{categorias.map((c) => <option key={c} value={c} />)}</datalist>
+        <p id="grupo-produto-ajuda" className="ajuda">Escolha da lista ou digite uma nova. A lista fica em Configurações › Listas.</p>
+        {e?.grupo ? <p className="erro">{e.grupo}</p> : null}
       </div>
       <Campo nome="codigoBarras" rotulo="Código de barras" defaultValue={inicial.codigoBarras} maxLength={32} autoComplete="off"
         ajuda="Bipe o código da embalagem ou crie um seu." erro={e?.codigoBarras} />
@@ -35,12 +45,12 @@ function CamposProduto({ e, inicial }: { e: EstadoProduto['erros']; inicial: Ini
   );
 }
 
-export function FormularioNovoProduto() {
+export function FormularioNovoProduto({ categorias, nome = '' }: { categorias: string[]; nome?: string }) {
   const [estado, acao, enviando] = useActionState<EstadoProduto, FormData>(criarProdutoAcao, {});
   const e = estado.erros;
   return (
     <Formulario action={acao} estado={estado} className="formulario-acao sem-borda" noValidate>
-      <CamposProduto e={e} inicial={{ nome: '', categoria: 'acessorio', codigoBarras: '', preco: '', estoqueMinimo: '' }} />
+      <CamposProduto e={e} categorias={categorias} inicial={{ nome, categoria: 'acessorio', grupo: '', codigoBarras: '', preco: '', estoqueMinimo: '' }} />
       <h3 className="subtitulo">Quantidade inicial (opcional)</h3>
       <div className="grade-campos">
         <Campo nome="quantidade" rotulo="Quantidade" inputMode="numeric" erro={e?.quantidade} />
@@ -55,12 +65,12 @@ export function FormularioNovoProduto() {
   );
 }
 
-export function FormularioEditarProduto({ id, inicial }: { id: string; inicial: Inicial }) {
+export function FormularioEditarProduto({ id, inicial, categorias }: { id: string; inicial: Inicial; categorias: string[] }) {
   const [estado, acao, enviando] = useActionState<EstadoProduto, FormData>(editarProdutoAcao, {});
   return (
     <Formulario action={acao} estado={estado} className="formulario-acao" noValidate>
       <input type="hidden" name="id" value={id} />
-      <CamposProduto e={estado.erros} inicial={inicial} />
+      <CamposProduto e={estado.erros} inicial={inicial} categorias={categorias} />
       <label className="opcao"><input type="checkbox" name="ativo" value="nao" defaultChecked={inicial.ativo === false} /> Inativo (some das listas e da venda)</label>
       <Retorno estado={estado} />
       <div className="linha-acao">
