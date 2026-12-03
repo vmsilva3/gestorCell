@@ -136,8 +136,9 @@ funções do protótipo (A1 a A13 em `docs/roadmap.md`, começando por
 produto** (tipo "Outro produto" e categorias da loja, migração 0047) e
 **A4b · Compra de cliente (usado)** (termo, checklist da troca, pagamento
 pelo caixa e desfazer com limite, migração 0048) e **A5 · Etiquetas com QR
-Code** (modelos da loja, prévia, QR, logo, migração 0049), feitas; próxima:
-**A6 · Assistência: quadro e Nova OS em 3 passos**),
+Code** (modelos da loja, prévia, QR, logo, migração 0049) e **A6 ·
+Assistência: quadro e Nova OS em 3 passos** (sem migração), feitas; próxima:
+**A7 · Caixa**),
 depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 

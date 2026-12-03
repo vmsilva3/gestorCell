@@ -7,6 +7,25 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Assistência como no protótipo (telas 4 e 17). O quadro tem os números do
+  topo (Abertas, Aguardando aprovação, Entregas hoje e, para quem vê
+  faturamento, Faturado em serviços no mês), 4 colunas (Recebido, Orçamento,
+  Em reparo e Pronto; "Aguardando peça" fica em Em reparo com selo) e cartões
+  com o defeito e o prazo colorido ("Aguardando cliente há 2 dias", "Entrega
+  hoje", "Atrasada desde 29/11", "Pronto · avisar cliente"). Tocar num cartão
+  abre o painel ao lado: defeito, resumo do checklist, peças, mão de obra e
+  total do orçamento, situação do link de aprovação, QR para fotos, garantia
+  e senha guardada, "Enviar no WhatsApp" e a próxima etapa (avança direto
+  "Peça chegou" e "Avançar para Pronto"; orçamento e entrega abrem a ficha no
+  lugar certo). Filtros por situação e a lista continuam. A Nova OS virou 3
+  passos (Aparelho e defeito, Checklist de entrada, Orçamento): defeitos e
+  riscos do reparo em pílulas (com texto livre), checklist em pílulas de 3
+  estados (cada toque: Ok, Problema, Não testado; entraram Botões e Carcaça
+  sem amassado), "Deixou junto" em pílulas, rascunho salvo no navegador (sem
+  a senha) e o passo Orçamento opcional: com itens, a OS já nasce com o
+  orçamento enviado para o cliente aprovar, tudo numa transação só; sem
+  itens, "Criar OS e orçar depois". Sem migração.
+
 - Etiquetas com QR Code (Estoque › Imprimir etiquetas), como na tela do
   protótipo: modelos da loja com o que sai na etiqueta (modelo, condição,
   bateria, preço, preço parcelado, código de barras do IMEI, QR Code que abre

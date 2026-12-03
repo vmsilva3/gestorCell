@@ -1439,3 +1439,75 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
   .tabela-entrada tbody tr.linha-checklist { display: block; padding-top: 0; }
   .tabela-entrada .linha-checklist td { display: block; padding: 0; }
 }
+
+/* Assistência: quadro em 4 colunas com painel da OS (protótipo, tela 4) */
+.cartoes-assistencia { margin-bottom: 4px; }
+.quadro-assistencia { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.quadro-assistencia > .quadro-os { flex: 3 1 560px; min-width: 0; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(170px, 1fr)); grid-auto-columns: unset; }
+.quadro-assistencia .coluna-quadro { background: #e6eae8; }
+.quadro-assistencia .cartoes-os { gap: 10px; }
+a.cartao-os { gap: 6px; padding: 12px; background: var(--superficie); border-radius: 10px; color: var(--grafite); text-decoration: none; font-size: 13px; }
+a.cartao-os:hover { border-color: var(--verde); }
+a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px; }
+.defeito-cartao { color: #3a4248; font-size: 12px; }
+.prazo-os { font-size: 12px; font-weight: 600; color: var(--discreto); }
+.prazo-atencao { color: #a15c07; }
+.prazo-alerta { color: var(--alerta); }
+.prazo-ok { color: var(--verde-escuro); }
+.selos-cartao .selo-exemplo { margin-left: 0; margin-right: 4px; }
+.painel-os { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 16px; }
+.painel-os h2 { margin: 0; font-size: 18px; }
+.topo-painel-os, .bloco-painel-os, .link-painel-os { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.topo-painel-os > span:first-child { font-size: 12px; }
+.bloco-painel-os > span:last-child { color: #3a4248; }
+.valores-painel-os { margin: 0; padding-top: 12px; border-top: 1px solid var(--linha); display: grid; gap: 8px; font-size: 13px; }
+.valores-painel-os div { display: flex; justify-content: space-between; gap: 12px; }
+.valores-painel-os dt { color: var(--discreto); }
+.valores-painel-os dd { margin: 0; }
+.valores-painel-os .total-painel-os { font-size: 16px; font-weight: 700; }
+.valores-painel-os .total-painel-os dt { color: var(--grafite); }
+.link-painel-os { padding: 12px; border-radius: 10px; background: #e3f1ec; }
+.link-painel-os .forte { color: var(--verde-escuro); }
+.fotos-painel-os { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 10px; background: #f6f8f7; font-size: 12px; }
+.qr-painel-os { flex: 0 0 72px; width: 72px; }
+.qr-painel-os svg { width: 100%; height: auto; display: block; }
+.selos-painel-os { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.selos-painel-os li { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: #eef0ef; }
+.selos-painel-os:empty { display: none; }
+.acoes-painel-os { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.acoes-painel-os > :is(button, a), .acoes-painel-os .avancar-os { flex: 1 1 140px; margin-top: 0; justify-content: center; text-align: center; }
+.acoes-painel-os .avancar-os button { width: 100%; margin-top: 0; }
+.acoes-painel-os .ajuda { flex-basis: 100%; margin: 0; }
+.painel-os .mover-os { margin-top: 0; }
+.link-ficha-os { font-size: 14px; font-weight: 600; }
+@media (max-width: 899px) {
+  .quadro-assistencia > .quadro-os { flex-basis: 100%; grid-template-columns: repeat(4, minmax(220px, 1fr)); }
+  .fotos-painel-os .qr-painel-os { display: none; }
+}
+
+/* Nova OS em 3 passos (protótipo, tela 17) */
+.passos-nova-os { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.passos-os { display: flex; flex-wrap: wrap; gap: 8px; }
+.passo-os { min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--linha); background: var(--superficie); color: var(--discreto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.passo-os[aria-current='step'] { background: var(--grafite); color: #fff; border-color: var(--grafite); }
+.passo-os[data-feito='sim'] { background: #e3f1ec; color: var(--verde-escuro); }
+.passo-os[aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
+.rascunho-os { font-size: 13px; }
+.grupo-pilulas { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
+.grupo-pilulas legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 8px; }
+.grupo-pilulas .ajuda { margin: 0; }
+.pilulas-marcar { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilulas-marcar .pilula { min-height: 40px; font-size: 13px; }
+.pilula-checklist { gap: 6px; }
+.pilula-checklist .marca-checklist { display: inline-flex; width: 18px; height: 18px; border-radius: 999px; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; border: 1px solid var(--linha); color: var(--discreto); }
+.pilula-checklist[data-estado='ok'] { border-color: var(--verde); background: #e3f1ec; color: var(--verde-escuro); }
+.pilula-checklist[data-estado='ok'] .marca-checklist { background: var(--verde); border-color: var(--verde); color: #fff; }
+.pilula-checklist[data-estado='problema'] { border-color: var(--alerta); background: #fbece8; color: #8a2f1d; }
+.pilula-checklist[data-estado='problema'] .marca-checklist { background: var(--alerta); border-color: var(--alerta); color: #fff; }
+.campo-curto { max-width: 260px; }
+.acoes-passo-os { justify-content: flex-end; flex-wrap: wrap; }
+.acoes-passo-os :is(.botao-principal, .botao-neutro) { margin-top: 0; }
+@media (max-width: 899px) {
+  .acoes-passo-os :is(.botao-principal, .botao-neutro) { flex: 1 1 100%; }
+  .passo-os { flex: 1 1 auto; padding: 10px 12px; }
+}

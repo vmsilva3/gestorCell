@@ -1,6 +1,7 @@
 // Nova OS: o que vem do formulário vira o registro. Puro (a cifra da senha
 // fica com a ação, no servidor).
-import { ErroDominio, exigirImei, lerChecklistOs, lerPadrao, normalizarSerial, type ChecklistOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
+import { ErroDominio, exigirImei, lerChecklistOs, lerItemOrcamento, lerPadrao, montarRiscoOs, normalizarSerial, type ChecklistOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
+import type { ItemNovo } from './orcamento.ts';
 
 export interface NovaOs {
   tipo: TipoOs;
@@ -19,7 +20,12 @@ export interface NovaOs {
   risco: string | null;
   previsao: string | null;
   tecnicoId: string | null;
+  /** Passo 3 (opcional): itens do orçamento; com itens, a OS já nasce enviada para aprovação. */
+  orcamento: ItemNovo[];
 }
+
+/** Até quantos itens o orçamento entra junto com a OS (o resto, na ficha). */
+export const MAX_ITENS_NOVA_OS = 20;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -66,8 +72,28 @@ export function lerNovaOs(bruto: unknown, defeitosValidos: readonly string[], ho
     checklist: lerChecklistOs(o.checklist),
     senha: { tipo: tipoSenha, valor: valorSenha },
     acessorios: texto(o.acessorios, 300) || null,
-    risco: textoLongo(o.risco, 500) || null,
+    // pílulas de risco e texto livre viram um texto só (o que o comprovante mostra)
+    risco: montarRiscoOs(Array.isArray(o.riscos) ? o.riscos.filter((r): r is string => typeof r === 'string') : [], textoLongo(o.risco, 500)),
     previsao,
     tecnicoId: typeof o.tecnicoId === 'string' && UUID.test(o.tecnicoId) ? o.tecnicoId : null,
+    orcamento: lerItensNovaOs(o.orcamento),
   };
+}
+
+/** Itens do passo Orçamento: preço e quantidade conferidos no core; nome vem do cadastro na gravação. */
+export function lerItensNovaOs(bruto: unknown): ItemNovo[] {
+  const lista = Array.isArray(bruto) ? bruto : [];
+  if (lista.length > MAX_ITENS_NOVA_OS) {
+    throw new ErroDominio('ORCAMENTO_GRANDE', `Até ${MAX_ITENS_NOVA_OS} itens ao abrir a OS. Inclua o resto depois, na ficha.`);
+  }
+  return lista.map((b) => {
+    const i = (typeof b === 'object' && b !== null ? b : {}) as Record<string, unknown>;
+    const item = lerItemOrcamento({ tipo: String(i.tipo ?? ''), quantidade: String(i.quantidade ?? ''), preco: String(i.preco ?? '') });
+    if (item.tipo === 'peca') {
+      if (typeof i.produtoId !== 'string' || !UUID.test(i.produtoId)) throw new ErroDominio('PRODUTO_NAO_ENCONTRADO', 'Escolha a peça na busca.');
+      return { tipo: 'peca', produtoId: i.produtoId, item };
+    }
+    const servicoId = typeof i.servicoId === 'string' && UUID.test(i.servicoId) ? i.servicoId : null;
+    return { tipo: 'servico', servicoId, descricao: servicoId ? '' : texto(i.descricao, 120), item };
+  });
 }

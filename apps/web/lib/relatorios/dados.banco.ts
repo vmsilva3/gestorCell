@@ -47,7 +47,7 @@ before(async () => {
     const os = await abrirOs(tx, {
       tipo: 'nova', osOrigemNumero: null, clienteId: cli!.id, itemId: null, modeloId: null, aparelho: 'iPhone 11', imei: null, serial: null,
       defeitos: ['Bateria'], relato: null, checklist: lerChecklistOs({ liga: 'ok' }), senha: { tipo: 'nenhuma', valor: null },
-      acessorios: null, risco: null, previsao: null, tecnicoId: null,
+      acessorios: null, risco: null, previsao: null, tecnicoId: null, orcamento: [],
     }, null, q());
     await mudarStatusOs(tx, os.id, 'em_reparo', '');
     await mudarStatusOs(tx, os.id, 'pronto', '');

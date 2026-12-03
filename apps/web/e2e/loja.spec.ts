@@ -828,25 +828,42 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
   });
 
-  await test.step('assistência: abrir OS com checklist e senha cifrada, comprovante e link do cliente', async () => {
+  await test.step('assistência: nova OS em 3 passos com checklist em pílulas e senha cifrada, comprovante e link do cliente', async () => {
     await page.goto('/assistencia');
     await expect(page.getByText('Nenhuma OS aqui.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Resumo da assistência' }).getByText('Faturado em serviços (mês)')).toBeVisible();
     await page.getByRole('link', { name: 'Nova OS' }).click();
     await pronta(page);
+    await expect(page.getByRole('button', { name: '1. Aparelho e defeito' })).toHaveAttribute('aria-current', 'step');
+    // passo 1 sem cliente não segue
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await expect(page.getByText('Escolha ou cadastre o cliente.')).toBeVisible();
     await page.getByLabel('Buscar cliente').fill('Maria');
     await page.getByRole('button', { name: /Maria Souza/ }).click();
     await page.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
-    await page.getByLabel('Aparelho', { exact: true }).fill('iPhone 11 64 GB Preto');
-    await page.getByLabel('Tela quebrada').check();
-    await page.getByRole('group', { name: 'Liga' }).getByLabel('Ok').check();
-    await page.getByRole('group', { name: 'Tela sem trincas' }).getByLabel('Problema').check();
+    await page.getByLabel('Aparelho *').fill('iPhone 11 64 GB Preto');
+    await page.locator('.pilula-marcar', { hasText: 'Tela quebrada' }).click();
     await page.getByLabel('Senha do aparelho').selectOption('padrao');
     await page.getByLabel('Desenho (pontos 1 a 9)').fill('1-4-7-8-9');
-    await page.getByLabel(/Risco do reparo/).fill('Na troca de tela o Face ID pode parar.');
+    await page.locator('.pilula-marcar', { hasText: 'Pode perder Face ID' }).click();
+    await page.getByLabel('Outro risco (texto livre)').fill('Na troca de tela o Face ID pode parar.');
     await semRolagemLateral(page);
-    await page.getByRole('button', { name: 'Abrir OS' }).click();
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await expect(page.getByRole('button', { name: '1. Aparelho e defeito · feito' })).toBeVisible();
+    // checklist: cada toque gira Não testado → Ok → Problema
+    await page.getByRole('button', { name: 'Liga: Não testado' }).click();
+    await expect(page.getByRole('button', { name: 'Liga: Ok' })).toBeVisible();
+    await page.getByRole('button', { name: 'Tela sem trincas: Não testado' }).click();
+    await page.getByRole('button', { name: 'Tela sem trincas: Ok' }).click();
+    await expect(page.getByRole('button', { name: 'Tela sem trincas: Problema' })).toBeVisible();
+    await page.locator('.pilula-marcar', { hasText: 'Chip' }).click();
+    await expect(page.getByText(/Rascunho salvo às \d{2}:\d{2}/)).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/assistencia-nova-checklist.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Criar OS e orçar depois' }).click();
 
     await expect(page.getByText('OS 000001 aberta.', { exact: false })).toBeVisible();
+    await expect(page.getByText(/Chip/).first()).toBeVisible();
     await page.getByRole('button', { name: 'Ver senha' }).click();
     await expect(page.getByLabel('Senha do aparelho')).toHaveText('1-4-7-8-9');
     await semRolagemLateral(page);
@@ -890,8 +907,17 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByLabel('Preço de Troca de tela (R$)')).toHaveValue('250,00');
     await semRolagemLateral(page);
 
+    // quadro: a OS em Recebido, o painel ao lado e o caminho para o orçamento
     await page.goto('/assistencia');
-    await page.getByRole('link', { name: 'OS 000001' }).first().click();
+    await pronta(page);
+    await expect(page.getByRole('region', { name: 'Recebido' }).getByRole('link', { name: /OS 000001/ })).toBeVisible();
+    await page.getByRole('region', { name: 'Recebido' }).getByRole('link', { name: /OS 000001/ }).click();
+    const painelOs = page.getByRole('complementary', { name: 'iPhone 11 64 GB Preto' });
+    await expect(painelOs.getByText('Liga: ok · Tela sem trincas: problema')).toBeVisible();
+    await expect(painelOs.getByText('A definir').first()).toBeVisible();
+    await expect(painelOs.getByText('Senha guardada com segurança')).toBeVisible();
+    await semRolagemLateral(page);
+    await painelOs.getByRole('link', { name: 'Fazer orçamento' }).click();
     await pronta(page);
     const orcamento = page.getByRole('region', { name: 'Orçamento' });
     await expect(orcamento.getByText('Em montagem')).toBeVisible();
@@ -942,20 +968,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Sinal recebido: R$ 87,00 (Pix)')).toBeVisible();
   });
 
-  await test.step('quadro da assistência: mover no quadro, mudar situação com nota, anotar, técnico e previsão', async () => {
+  await test.step('quadro da assistência: 4 colunas, painel da OS, avançar etapa, mudar situação com nota, anotar, técnico e previsão', async () => {
     await page.goto('/assistencia');
     await pronta(page);
-    await expect(page.getByRole('region', { name: 'Em reparo' }).getByRole('link', { name: 'OS 000001' })).toBeVisible();
+    const emReparo = page.getByRole('region', { name: 'Em reparo' });
+    await expect(emReparo.getByRole('link', { name: /OS 000001/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Resumo da assistência' }).getByText('Abertas')).toBeVisible();
     await semRolagemLateral(page);
+    // aguardando peça fica na coluna Em reparo, com selo; o painel traz "Peça chegou"
     await page.getByLabel('Mover OS 000001 para').selectOption('aguardando_peca');
     await page.getByRole('button', { name: 'Mover OS 000001' }).click();
-    await expect(page.getByRole('region', { name: 'Aguardando peça' }).getByRole('link', { name: 'OS 000001' })).toBeVisible();
+    await expect(emReparo.locator('.selo-exemplo', { hasText: 'Aguardando peça' })).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/assistencia-quadro-painel.png`, fullPage: true });
+    await page.getByRole('button', { name: /^Peça chegou: voltar ao reparo/ }).click();
+    await expect(emReparo.locator('.selo-exemplo', { hasText: 'Aguardando peça' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Avançar para Pronto/ })).toBeVisible();
 
-    await page.getByRole('link', { name: 'OS 000001' }).click();
+    await page.getByRole('link', { name: 'Abrir a ficha da OS 000001' }).click();
     await pronta(page);
-    await page.getByLabel('Mudar situação para').selectOption('em_reparo');
-    await page.getByLabel('Nota (opcional, vai para o histórico)').fill('Peça chegou');
-    await page.getByRole('button', { name: 'Mudar situação' }).click();
     await expect(page.getByText('Aguardando peça → Em reparo')).toBeVisible();
     await page.getByLabel('Mudar situação para').selectOption('pronto');
     await page.getByLabel('Nota (opcional, vai para o histórico)').fill('Testado e aprovado');
@@ -1040,16 +1070,36 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('cancelar OS: só o dono, com motivo; sai das abertas e fica no histórico', async () => {
+    // nova OS com o passo Orçamento: rascunho guardado no navegador e orçamento já enviado ao criar
     await page.goto('/assistencia/nova');
     await pronta(page);
     await page.getByLabel('Buscar cliente').fill('Maria');
     await page.getByRole('button', { name: /Maria Souza/ }).click();
     await page.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
-    await page.getByLabel('Aparelho', { exact: true }).fill('Galaxy A54 128 GB');
-    await page.getByLabel('Bateria', { exact: true }).check();
-    await page.getByRole('group', { name: 'Liga' }).getByLabel('Ok').check();
-    await page.getByRole('button', { name: 'Abrir OS' }).click();
+    await page.getByLabel('Aparelho *').fill('Galaxy A54 128 GB');
+    await page.locator('.pilula-marcar', { hasText: /^Bateria$/ }).click();
+    await expect(page.getByText(/Rascunho salvo às/)).toBeVisible();
+    await page.reload();
+    await pronta(page);
+    await expect(page.getByLabel('Aparelho *')).toHaveValue('Galaxy A54 128 GB');
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await page.getByRole('button', { name: 'Liga: Não testado' }).click();
+    await page.getByRole('button', { name: 'Continuar para o orçamento' }).click();
+    const incluir = page.getByRole('group', { name: 'Incluir no orçamento' });
+    await incluir.getByLabel('Serviço', { exact: true }).selectOption({ label: 'Troca de tela' });
+    await expect(incluir.getByLabel('Preço (R$)')).toHaveValue('250,00');
+    await incluir.getByRole('button', { name: 'Incluir no orçamento' }).click();
+    await incluir.getByLabel('Serviço', { exact: true }).selectOption('avulso');
+    await incluir.getByLabel('Descrição do serviço').fill('Limpeza interna');
+    await incluir.getByLabel('Preço (R$)').fill('30');
+    await incluir.getByRole('button', { name: 'Incluir no orçamento' }).click();
+    await expect(page.getByText('R$ 280,00')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/assistencia-nova-orcamento.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Criar OS e enviar orçamento' }).click();
     await expect(page.getByText('OS 000002 aberta.', { exact: false })).toBeVisible();
+    await expect(page.locator('.situacao-os-aguardando_aprovacao').first()).toHaveText('Aguardando aprovação');
+    await expect(page.getByRole('region', { name: 'Orçamento' }).getByText('R$ 280,00').first()).toBeVisible();
     await page.getByText('Cancelar OS 000002').click();
     await page.getByRole('button', { name: 'Cancelar a OS' }).click();
     expect(await page.getByLabel('Motivo do cancelamento').evaluate((e) => (e as HTMLInputElement).validity.valid)).toBe(false); // obrigatório

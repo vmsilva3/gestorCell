@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { ErroDominio, lerMotivoCancelamento, type ChecklistOs, type StatusOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
 import type { EntregaPublica, Transacao } from '../db/acesso.ts';
 import { lojaPrincipal } from '../produtos/dados.ts';
+import { enviarOrcamento, incluirItem } from './orcamento.ts';
 import type { NovaOs } from './regras.ts';
 
 export interface Quem { empresaId: string; usuarioId: string }
@@ -88,17 +89,61 @@ export async function abrirOs(tx: Transacao, os: NovaOs, senhaCifrada: string | 
   return r;
 }
 
-export interface OsNaLista { id: string; numero: number; status: StatusOs; tipo: TipoOs; cliente: string; aparelho: string; quando: string; previsao: string | null; tecnico: string | null }
+/**
+ * Nova OS em 3 passos, numa transação só: abre e, se o passo Orçamento veio
+ * preenchido, inclui os itens e envia (a OS já fica aguardando aprovação).
+ */
+export async function abrirOsComOrcamento(tx: Transacao, os: NovaOs, senhaCifrada: string | null, q: Quem): Promise<{ id: string; numero: number }> {
+  const aberta = await abrirOs(tx, os, senhaCifrada, q);
+  for (const item of os.orcamento) await incluirItem(tx, aberta.id, item, q);
+  if (os.orcamento.length > 0) await enviarOrcamento(tx, aberta.id);
+  return aberta;
+}
+
+export interface OsNaLista {
+  id: string; numero: number; status: StatusOs; tipo: TipoOs; cliente: string; aparelho: string; quando: string; previsao: string | null; tecnico: string | null;
+  /** Para o cartão do quadro: previsão e dia da última mudança de situação em AAAA-MM-DD, e o defeito em uma linha. */
+  previsaoIso: string | null; desde: string; defeito: string;
+}
 
 export async function listarOs(tx: Transacao, status: StatusOs | 'abertas' | 'todas'): Promise<OsNaLista[]> {
   const linhas = await tx<OsNaLista[]>`
     select o.id, o.numero::int as numero, o.status, o.tipo, c.nome as cliente, o.aparelho,
-           to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando, to_char(o.previsao, 'DD/MM') as previsao, u.nome as tecnico
+           to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando, to_char(o.previsao, 'DD/MM') as previsao, u.nome as tecnico,
+           to_char(o.previsao, 'YYYY-MM-DD') as "previsaoIso",
+           to_char(coalesce((select max(h.criado_em) from os_historico h where h.empresa_id = o.empresa_id and h.os_id = o.id and h.status_para is not null), o.criado_em)
+                   at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as desde,
+           coalesce(nullif(array_to_string(o.defeitos, ', '), ''), left(o.relato, 80), '') as defeito
       from os o join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
       left join usuario u on u.empresa_id = o.empresa_id and u.id = o.tecnico_id
      where ${status} = 'todas' or (${status} = 'abertas' and o.status not in ('entregue', 'sem_conserto', 'cancelada')) or o.status = ${status}
      order by o.criado_em desc limit 200`;
   return [...linhas];
+}
+
+/** Números do topo do quadro. `faturado` só para quem vê faturamento (null para os outros). */
+export interface ResumoAssistencia { abertas: number; aguardandoAprovacao: number; entregasHoje: number; faturadoMes: number | null }
+
+export async function resumoAssistencia(tx: Transacao, hoje: string, verFaturamento: boolean): Promise<ResumoAssistencia> {
+  const [r] = await tx<{ abertas: number; aguardando: number; hoje: number }[]>`
+    select count(*) filter (where status not in ('entregue', 'sem_conserto', 'cancelada'))::int as abertas,
+           count(*) filter (where status = 'aguardando_aprovacao')::int as aguardando,
+           count(*) filter (where status not in ('entregue', 'sem_conserto', 'cancelada') and previsao = ${hoje}::date)::int as hoje
+      from os`;
+  let faturadoMes: number | null = null;
+  if (verFaturamento) {
+    // serviços cobrados na entrega das OS deste mês (linhas sem aparelho nem produto), sem as vendas canceladas
+    const [f] = await tx<{ total: number }[]>`
+      select coalesce(sum(vi.total), 0)::bigint::int as total
+        from os o
+        join venda v on v.empresa_id = o.empresa_id and v.id = o.venda_id
+        join venda_item vi on vi.empresa_id = v.empresa_id and vi.venda_id = v.id
+       where v.status = 'concluida' and vi.item_id is null and vi.produto_id is null
+         and v.criado_em >= (date_trunc('month', ${hoje}::date)::timestamp at time zone 'America/Sao_Paulo')
+         and v.criado_em < ((date_trunc('month', ${hoje}::date) + interval '1 month')::timestamp at time zone 'America/Sao_Paulo')`;
+    faturadoMes = f?.total ?? 0;
+  }
+  return { abertas: r?.abertas ?? 0, aguardandoAprovacao: r?.aguardando ?? 0, entregasHoje: r?.hoje ?? 0, faturadoMes };
 }
 
 export interface OsNaTela {
