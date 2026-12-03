@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarCnpj, pode, PERMISSOES, ROTULO_LISTA, TIPOS_LISTA, type Permissao } from '@gestorcell/core';
+import { formatarCnpj, maximoNomeItem, pode, PERMISSOES, ROTULO_LISTA, TIPOS_LISTA, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
 import { abasVisiveis, escolherAba, NUMERACOES, PERMISSOES_SENSIVEIS } from '@/lib/configuracoes/regras.ts';
@@ -169,23 +169,27 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         <>
           <section className="painel" aria-labelledby="t-numeracao">
             <h2 id="t-numeracao">Numeração inicial</h2>
-            <div className="grade-numeracao">
-              {NUMERACOES.map((n) => (
-                <FormularioNumeracao key={n.chave} chave={n.chave} rotulo={n.rotulo} prefixo={n.prefixo} proximo={c.numeracao[n.chave]} />
-              ))}
+            <div className="tabela-rolavel">
+              <table className="tabela tabela-numeracao">
+                <thead>
+                  <tr><th scope="col">Documento</th><th scope="col">Próximo número</th><th scope="col">Começar a partir de</th></tr>
+                </thead>
+                <tbody>
+                  {NUMERACOES.map((n) => (
+                    <FormularioNumeracao key={n.chave} chave={n.chave} rotulo={n.rotulo} prefixo={n.prefixo} proximo={c.numeracao[n.chave]} />
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <p className="aviso-info">Quem vem de outro sistema continua a mesma sequência. Registros antigos não mudam.</p>
+            <p className="aviso-info">Quem vem de outro sistema continua a mesma sequência. O número só pode aumentar; registros antigos não mudam.</p>
           </section>
 
-          <section className="painel" aria-labelledby="t-listas">
-            <h2 id="t-listas">Listas</h2>
-            <p className="discreto">Opções que aparecem nas telas. Desativar esconde das telas novas e mantém o histórico.</p>
-            <div className="grade-listas">
-              {TIPOS_LISTA.map((t) => (
-                <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} />
-              ))}
-            </div>
-          </section>
+          <p className="discreto">Listas: opções que aparecem nas telas. Desativar esconde das telas novas e mantém o histórico.</p>
+          <div className="grade-listas">
+            {TIPOS_LISTA.map((t) => (
+              <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} maximo={maximoNomeItem(t)} />
+            ))}
+          </div>
 
           <section className="painel" aria-labelledby="t-exemplos">
             <h2 id="t-exemplos">Dados de exemplo</h2>

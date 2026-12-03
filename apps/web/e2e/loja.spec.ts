@@ -161,10 +161,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: 'Listas e numeração' }).click();
     await expect(page).toHaveURL(/aba=listas/);
     await pronta(page);
+    // listas em pílulas como no protótipo, com a lista nova de etiquetas de aparelho
+    const motivos = page.locator('.lista-editavel').filter({ has: page.getByRole('heading', { name: 'Motivos de baixa' }) });
+    await expect(page.locator('.lista-editavel').filter({ has: page.getByRole('heading', { name: 'Etiquetas de aparelho' }) })).toContainText('Vitrine');
+    await page.getByRole('button', { name: 'Adicionar em Motivos de baixa' }).click();
     await page.getByLabel('Novo item em Motivos de baixa').fill('Garantia do fornecedor');
-    await page.getByRole('button', { name: 'Adicionar' }).first().click();
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
     await expect(page.getByText('"Garantia do fornecedor" adicionado.')).toBeVisible();
-    await expect(page.locator('.lista-editavel').first().getByText('Garantia do fornecedor', { exact: true })).toBeVisible();
+    await expect(motivos.getByText('Garantia do fornecedor', { exact: true })).toBeVisible();
+    await motivos.getByRole('button', { name: 'Desativar Garantia do fornecedor' }).click();
+    await motivos.getByText('Desativados (1)').click();
+    await motivos.getByRole('button', { name: 'Reativar Garantia do fornecedor' }).click();
+    await expect(motivos.getByRole('button', { name: 'Desativar Garantia do fornecedor' })).toBeVisible();
+    await semRolagemLateral(page);
   });
 
   await test.step('convidar a vendedora', async () => {

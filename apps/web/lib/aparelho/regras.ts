@@ -65,3 +65,15 @@ export function mudarMarcadores(atuais: readonly string[], op: 'incluir' | 'tira
   if (atuais.length >= MAX_MARCADORES) throw new ErroDominio('MARCADORES_DEMAIS', `Cada aparelho tem no máximo ${MAX_MARCADORES} marcadores. Tire um antes.`);
   return [...atuais, m];
 }
+
+/** Sugestões do "+ Adicionar" marcador: primeiro as etiquetas da lista da loja
+ * (Configurações), depois as já usadas em aparelhos, sem repetir (maiúscula não conta). */
+export function juntarSugestoes(daLista: readonly string[], usadas: readonly string[]): string[] {
+  const vistas = new Set<string>();
+  const r: string[] = [];
+  for (const m of [...daLista, ...usadas]) {
+    const k = m.toLocaleLowerCase('pt-BR');
+    if (!vistas.has(k)) { vistas.add(k); r.push(m); }
+  }
+  return r;
+}

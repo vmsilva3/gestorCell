@@ -237,7 +237,6 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 
 /* Configurações */
 .sem-borda { border-top: 0; padding-top: 0; }
-.grade-numeracao { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
 .linha-numeracao { display: flex; flex-direction: column; gap: 6px; }
 .tabela-perfis th, .tabela-perfis td { font-size: 14px; }
 .centro-tabela { text-align: center !important; }
@@ -262,11 +261,21 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 @media (max-width: 899px) { .acoes-membro { align-items: stretch; width: 100%; } }
 
 /* Listas editáveis */
-.grade-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-top: 12px; }
-.lista-editavel h3 { font-size: 16px; margin: 0 0 4px; }
-.itens-lista { list-style: none; margin: 8px 0 12px; padding: 0; }
-.item-lista { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--vidro); }
-.item-lista.inativo span { color: var(--discreto); }
+.grade-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+.lista-editavel { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.lista-editavel h2, .lista-editavel p { margin: 0; }
+.lista-editavel .pilulas-escolha { list-style: none; }
+.pilula-inativa { color: var(--discreto); border-style: dashed; }
+.pilula-adicionar { min-height: 32px; font-size: 13px; }
+.desativados-lista summary { min-height: 44px; display: flex; align-items: center; }
+.tabela-numeracao tbody th { text-align: left; font-weight: 600; padding: 12px 8px; border-top: 1px solid var(--vidro); }
+.tabela-numeracao input { width: 120px; }
+@media (max-width: 899px) {
+  .tabela-numeracao tbody th { display: block; padding: 12px 0 4px; }
+  .tabela-numeracao td[data-rotulo='Começar a partir de'] { display: block; text-align: left; }
+  .tabela-numeracao td[data-rotulo='Começar a partir de']::before { display: block; margin-bottom: 6px; }
+  .pilula-adicionar { min-height: 44px; }
+}
 .link-neutro { color: var(--discreto); }
 
 /* Acessórios e peças */

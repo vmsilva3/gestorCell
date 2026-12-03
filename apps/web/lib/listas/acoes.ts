@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { ErroDominio, ehTipoLista, limparNomeItem } from '@gestorcell/core';
+import { ErroDominio, ehTipoLista, limparNomeItem, maximoNomeItem } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { adicionarItem, definirAtivoItem } from './dados.ts';
@@ -20,15 +20,16 @@ function tratar(e: unknown): EstadoLista {
 export async function adicionarItemAcao(_a: EstadoLista, form: FormData): Promise<EstadoLista> {
   const s = await exigirPermissao('config.loja');
   const tipo = form.get('tipo');
-  const nome = limparNomeItem(form.get('nome'));
   if (!ehTipoLista(tipo)) return { erro: 'Lista desconhecida.' };
-  if (!nome) return { erro: 'Digite um nome de 1 a 60 caracteres.' };
+  const nome = limparNomeItem(form.get('nome'), maximoNomeItem(tipo));
+  if (!nome) return { erro: `Digite um nome de 1 a ${maximoNomeItem(tipo)} caracteres.` };
   try {
     await comEmpresa(contexto(s), (tx) => adicionarItem(tx, tipo, nome, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
   } catch (e) {
     return tratar(e);
   }
   revalidatePath('/configuracoes');
+  if (tipo === 'marcador') revalidatePath('/estoque/[id]', 'page');
   return { ok: `"${nome}" adicionado.` };
 }
 
