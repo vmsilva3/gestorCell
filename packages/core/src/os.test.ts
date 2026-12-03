@@ -54,3 +54,66 @@ test('cancelar OS: antes de entregar, sem sinal guardado, com motivo', async () 
   assert.throws(() => lerMotivoCancelamento('x'.repeat(301)));
   assert.deepEqual([osEncerrada('entregue'), osEncerrada('cancelada'), osEncerrada('pronto')], [true, true, false]);
 });
+
+test('quadro em 4 colunas: aguardando peça fica em Em reparo; encerradas e sem conserto fora', async () => {
+  const { colunaDaOs, COLUNAS_QUADRO, STATUS_OS } = await import('./os.ts');
+  assert.deepEqual(COLUNAS_QUADRO.map((c) => c.titulo), ['Recebido', 'Orçamento', 'Em reparo', 'Pronto']);
+  assert.equal(colunaDaOs('orcamento'), 'recebido');
+  assert.equal(colunaDaOs('aguardando_aprovacao'), 'orcamento');
+  assert.equal(colunaDaOs('aguardando_peca'), 'reparo');
+  assert.equal(colunaDaOs('em_reparo'), 'reparo');
+  assert.equal(colunaDaOs('pronto'), 'pronto');
+  for (const s of ['entregue', 'sem_conserto', 'cancelada'] as const) assert.equal(colunaDaOs(s), null);
+  // cada situação em no máximo uma coluna
+  for (const s of STATUS_OS) assert.ok(COLUNAS_QUADRO.filter((c) => (c.status as readonly string[]).includes(s)).length <= 1);
+});
+
+test('prazo no cartão do quadro: aprovação parada, peça, entrega hoje e atrasada', async () => {
+  const { prazoDaOs } = await import('./os.ts');
+  const hoje = '2026-12-03';
+  assert.deepEqual(prazoDaOs({ status: 'aguardando_aprovacao', previsao: null, desde: hoje }, hoje), { texto: 'Aguardando cliente desde hoje', tom: 'neutro' });
+  assert.deepEqual(prazoDaOs({ status: 'aguardando_aprovacao', previsao: null, desde: '2026-12-02' }, hoje), { texto: 'Aguardando cliente há 1 dia', tom: 'atencao' });
+  assert.deepEqual(prazoDaOs({ status: 'aguardando_aprovacao', previsao: null, desde: '2026-11-30' }, hoje), { texto: 'Aguardando cliente há 3 dias', tom: 'alerta' });
+  assert.equal(prazoDaOs({ status: 'aguardando_peca', previsao: null, desde: '2026-11-28' }, hoje).texto, 'Aguardando peça há 5 dias');
+  assert.deepEqual(prazoDaOs({ status: 'em_reparo', previsao: hoje, desde: hoje }, hoje), { texto: 'Entrega hoje', tom: 'ok' });
+  assert.equal(prazoDaOs({ status: 'em_reparo', previsao: '2026-12-04', desde: hoje }, hoje).texto, 'Entrega amanhã');
+  assert.equal(prazoDaOs({ status: 'orcamento', previsao: '2027-01-10', desde: hoje }, hoje).texto, 'Entrega 10/01');
+  assert.deepEqual(prazoDaOs({ status: 'em_reparo', previsao: '2026-11-29', desde: hoje }, hoje), { texto: 'Atrasada desde 29/11', tom: 'alerta' });
+  assert.equal(prazoDaOs({ status: 'orcamento', previsao: null, desde: hoje }, hoje).texto, 'Fazer o orçamento');
+  assert.deepEqual(prazoDaOs({ status: 'pronto', previsao: null, desde: hoje }, hoje), { texto: 'Pronto · avisar cliente', tom: 'ok' });
+  assert.equal(prazoDaOs({ status: 'pronto', previsao: null, desde: '2026-11-20' }, hoje).tom, 'alerta');
+});
+
+test('etapa seguinte no painel: só avança direto peça chegou e reparo pronto', async () => {
+  const { etapaSeguinteOs, podeMudarOs } = await import('./os.ts');
+  assert.deepEqual(etapaSeguinteOs('em_reparo'), { tipo: 'mover', para: 'pronto', rotulo: 'Avançar para Pronto' });
+  assert.equal(etapaSeguinteOs('aguardando_peca')?.tipo, 'mover');
+  assert.equal(etapaSeguinteOs('orcamento')?.tipo, 'ficha');
+  assert.equal(etapaSeguinteOs('pronto')?.rotulo, 'Entregar ao cliente');
+  assert.equal(etapaSeguinteOs('entregue'), null);
+  for (const s of ['aguardando_peca', 'em_reparo'] as const) {
+    const e = etapaSeguinteOs(s);
+    assert.ok(e?.tipo === 'mover' && podeMudarOs(s, e.para));
+  }
+});
+
+test('checklist em pílulas: toque gira entre os 3 estados; resumo só do testado', async () => {
+  const { proximoEstadoChecklist, resumoChecklistOs } = await import('./os.ts');
+  assert.equal(proximoEstadoChecklist('nao_testado'), 'ok');
+  assert.equal(proximoEstadoChecklist('ok'), 'problema');
+  assert.equal(proximoEstadoChecklist('problema'), 'nao_testado');
+  const c = lerChecklistOs({ liga: 'ok', carcaca: 'problema', botoes: 'ok' });
+  assert.equal(resumoChecklistOs(c), 'Liga: ok · Botões: ok · Carcaça sem amassado: problema');
+  assert.equal(resumoChecklistOs(lerChecklistOs({})), 'Nada testado na entrada.');
+});
+
+test('risco do reparo: pílulas e texto livre viram o texto do comprovante', async () => {
+  const { montarRiscoOs } = await import('./os.ts');
+  assert.equal(montarRiscoOs([], ''), null);
+  assert.equal(montarRiscoOs(['Pode perder True Tone'], ''), 'Pode perder True Tone.');
+  assert.equal(montarRiscoOs(['Oxidação: pode piorar', 'Pode perder Face ID'], 'Placa já foi mexida'), 'Pode perder Face ID. Oxidação: pode piorar. Placa já foi mexida.');
+  // "Sem risco" não combina com os outros; pílula desconhecida some
+  assert.equal(montarRiscoOs(['Sem risco', 'Aparelho já aberto antes', 'Inventada'], ''), 'Aparelho já aberto antes.');
+  assert.equal(montarRiscoOs(['Sem risco'], ''), 'Sem risco.');
+  assert.ok(montarRiscoOs([], 'x'.repeat(800))!.length <= 500);
+});

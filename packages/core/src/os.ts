@@ -28,6 +28,8 @@ export const CHECKLIST_ENTRADA_OS = [
   { chave: 'biometria', rotulo: 'Face ID ou digital' },
   { chave: 'sinal', rotulo: 'Sinal e Wi-Fi' },
   { chave: 'molhado', rotulo: 'Sem sinal de líquido' },
+  { chave: 'botoes', rotulo: 'Botões' },
+  { chave: 'carcaca', rotulo: 'Carcaça sem amassado' },
 ] as const;
 export type ChaveChecklistOs = (typeof CHECKLIST_ENTRADA_OS)[number]['chave'];
 /** ok, com problema ou não deu para testar (aparelho que não liga). */
@@ -40,6 +42,37 @@ export function lerChecklistOs(bruto: unknown): ChecklistOs {
     const v = o[i.chave];
     return [i.chave, v === 'ok' || v === 'problema' ? v : 'nao_testado'];
   })) as ChecklistOs;
+}
+
+/** Toque na pílula do checklist: Não testado → Ok → Problema → Não testado. */
+export function proximoEstadoChecklist(e: EstadoChecklistOs): EstadoChecklistOs {
+  return e === 'nao_testado' ? 'ok' : e === 'ok' ? 'problema' : 'nao_testado';
+}
+
+/** Resumo do checklist em uma linha (painel do quadro): só o que foi testado. */
+export function resumoChecklistOs(c: ChecklistOs): string {
+  const partes = CHECKLIST_ENTRADA_OS.filter((i) => c[i.chave] !== 'nao_testado')
+    .map((i) => `${i.rotulo}: ${c[i.chave] === 'ok' ? 'ok' : 'problema'}`);
+  return partes.length ? partes.join(' · ') : 'Nada testado na entrada.';
+}
+
+/** Riscos mais comuns, em pílulas; "Sem risco" não combina com os outros. */
+export const RISCOS_OS = ['Sem risco', 'Pode perder Face ID', 'Pode perder True Tone', 'Aparelho já aberto antes', 'Oxidação: pode piorar'] as const;
+export const SEM_RISCO_OS = 'Sem risco';
+
+/**
+ * Junta as pílulas marcadas e o texto livre no risco que vai para o
+ * comprovante (até 500 caracteres). Nada marcado nem escrito: null (o
+ * comprovante usa o texto padrão).
+ */
+export function montarRiscoOs(marcados: readonly string[], texto: string): string | null {
+  let pilulas = RISCOS_OS.filter((r) => marcados.includes(r)) as string[];
+  if (pilulas.length > 1) pilulas = pilulas.filter((r) => r !== SEM_RISCO_OS);
+  const livre = texto.replace(/\s+/g, ' ').trim();
+  const partes = [...pilulas, ...(livre ? [livre] : [])];
+  if (partes.length === 0) return null;
+  const junto = partes.join('. ').replace(/\.\./g, '.');
+  return (/[.!?]$/.test(junto) ? junto : `${junto}.`).slice(0, 500);
 }
 
 export const TIPOS_SENHA = ['nenhuma', 'senha', 'padrao'] as const;
@@ -116,5 +149,81 @@ export function lerMotivoCancelamento(texto: string): string {
   return motivo;
 }
 
-/** Colunas do quadro: as abertas, na ordem do trabalho. */
-export const COLUNAS_QUADRO: readonly StatusOs[] = ['orcamento', 'aguardando_aprovacao', 'aguardando_peca', 'em_reparo', 'pronto', 'sem_conserto'];
+/**
+ * Colunas do quadro (protótipo, tela 4): quatro etapas que juntam as
+ * situações abertas. "Aguardando peça" fica em Em reparo, com selo.
+ */
+export const COLUNAS_QUADRO = [
+  { chave: 'recebido', titulo: 'Recebido', status: ['orcamento'] },
+  { chave: 'orcamento', titulo: 'Orçamento', status: ['aguardando_aprovacao'] },
+  { chave: 'reparo', titulo: 'Em reparo', status: ['em_reparo', 'aguardando_peca'] },
+  { chave: 'pronto', titulo: 'Pronto', status: ['pronto'] },
+] as const satisfies readonly { chave: string; titulo: string; status: readonly StatusOs[] }[];
+export type ColunaQuadro = (typeof COLUNAS_QUADRO)[number]['chave'];
+
+/** Coluna da OS no quadro; null para as que não ficam nele (entregue, sem conserto, cancelada). */
+export function colunaDaOs(status: StatusOs): ColunaQuadro | null {
+  return COLUNAS_QUADRO.find((c) => (c.status as readonly StatusOs[]).includes(status))?.chave ?? null;
+}
+
+function diasEntreDatas(de: string, ate: string): number {
+  const d = (x: string) => Date.UTC(Number(x.slice(0, 4)), Number(x.slice(5, 7)) - 1, Number(x.slice(8, 10)));
+  return Math.round((d(ate) - d(de)) / 86_400_000);
+}
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const dias = (n: number) => (n === 1 ? '1 dia' : `${n} dias`);
+
+export type TomPrazoOs = 'neutro' | 'atencao' | 'alerta' | 'ok';
+
+/**
+ * O que o cartão do quadro diz sobre o tempo: quanto o cliente demora para
+ * aprovar, há quanto a peça não chega, se a entrega é hoje ou atrasou.
+ * `desde`: dia da última mudança de situação; datas em AAAA-MM-DD.
+ */
+export function prazoDaOs(o: { status: StatusOs; previsao: string | null; desde: string }, hoje: string): { texto: string; tom: TomPrazoOs } {
+  const parado = Math.max(0, diasEntreDatas(o.desde, hoje));
+  switch (o.status) {
+    case 'aguardando_aprovacao':
+      return parado === 0 ? { texto: 'Aguardando cliente desde hoje', tom: 'neutro' }
+        : { texto: `Aguardando cliente há ${dias(parado)}`, tom: parado >= 2 ? 'alerta' : 'atencao' };
+    case 'aguardando_peca':
+      return { texto: parado === 0 ? 'Aguardando peça' : `Aguardando peça há ${dias(parado)}`, tom: 'atencao' };
+    case 'pronto':
+      return parado === 0 ? { texto: 'Pronto · avisar cliente', tom: 'ok' }
+        : { texto: `Pronto há ${dias(parado)} · cliente não retirou`, tom: parado >= 7 ? 'alerta' : 'atencao' };
+    case 'sem_conserto':
+      return { texto: 'Sem conserto · devolver ao cliente', tom: 'atencao' };
+    case 'orcamento':
+    case 'em_reparo': {
+      if (!o.previsao) return { texto: o.status === 'orcamento' ? 'Fazer o orçamento' : 'Sem previsão de entrega', tom: 'neutro' };
+      const falta = diasEntreDatas(hoje, o.previsao);
+      if (falta < 0) return { texto: `Atrasada desde ${ddmm(o.previsao)}`, tom: 'alerta' };
+      if (falta === 0) return { texto: 'Entrega hoje', tom: 'ok' };
+      if (falta === 1) return { texto: 'Entrega amanhã', tom: 'neutro' };
+      return { texto: `Entrega ${ddmm(o.previsao)}`, tom: 'neutro' };
+    }
+    default:
+      return { texto: ROTULO_STATUS_OS[o.status], tom: 'neutro' };
+  }
+}
+
+/**
+ * Botão principal do painel do quadro. Só avança direto o que não pede
+ * mais nada (peça chegou, reparo pronto); o resto abre a ficha no lugar
+ * certo (orçamento, entrega).
+ */
+export type EtapaSeguinteOs =
+  | { tipo: 'mover'; para: StatusOs; rotulo: string }
+  | { tipo: 'ficha'; ancora: string; rotulo: string };
+
+export function etapaSeguinteOs(status: StatusOs): EtapaSeguinteOs | null {
+  switch (status) {
+    case 'orcamento': return { tipo: 'ficha', ancora: 't-orcamento-os', rotulo: 'Fazer orçamento' };
+    case 'aguardando_aprovacao': return { tipo: 'ficha', ancora: 't-orcamento-os', rotulo: 'Ver orçamento' };
+    case 'aguardando_peca': return { tipo: 'mover', para: 'em_reparo', rotulo: 'Peça chegou: voltar ao reparo' };
+    case 'em_reparo': return { tipo: 'mover', para: 'pronto', rotulo: 'Avançar para Pronto' };
+    case 'pronto': return { tipo: 'ficha', ancora: 't-entregar-os', rotulo: 'Entregar ao cliente' };
+    case 'sem_conserto': return { tipo: 'ficha', ancora: 't-entregar-os', rotulo: 'Devolver ao cliente' };
+    default: return null;
+  }
+}

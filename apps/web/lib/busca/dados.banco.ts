@@ -48,7 +48,7 @@ before(async () => {
     await abrirOs(tx, {
       tipo: 'nova', osOrigemNumero: null, clienteId: cliente.id, itemId: null, modeloId: null, aparelho: 'iPhone 13', imei: null, serial: null,
       defeitos: ['Bateria'], relato: null, checklist: lerChecklistOs({ liga: 'ok' }), senha: { tipo: 'nenhuma', valor: null },
-      acessorios: null, risco: null, previsao: null, tecnicoId: null,
+      acessorios: null, risco: null, previsao: null, tecnicoId: null, orcamento: [],
     }, null, q());
   });
 });

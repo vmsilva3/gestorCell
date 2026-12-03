@@ -6,7 +6,8 @@ import { ErroDominio, lerChecklistOs } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { criarClienteRapido } from '../vendas/dados.ts';
-import { abrirOs, aparelhoPorCodigo, atualizarOs, cancelarOs, listarOs, lerOs, senhaCifradaDaOs, tecnicosDaLoja, tokenDaOs } from './dados.ts';
+import { abrirOs, abrirOsComOrcamento, aparelhoPorCodigo, atualizarOs, cancelarOs, listarOs, lerOs, resumoAssistencia, senhaCifradaDaOs, tecnicosDaLoja, tokenDaOs } from './dados.ts';
+import { lerOrcamento } from './orcamento.ts';
 import type { NovaOs } from './regras.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -23,7 +24,7 @@ const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
 const nova = (o: Partial<NovaOs>): NovaOs => ({
   tipo: 'nova', osOrigemNumero: null, clienteId: cliente, itemId: null, modeloId: null, aparelho: 'iPhone 11 64 GB Preto',
   imei: '356938035643809', serial: null, defeitos: ['Tela quebrada'], relato: null, checklist: lerChecklistOs({ liga: 'ok' }),
-  senha: { tipo: 'nenhuma', valor: null }, acessorios: null, risco: null, previsao: null, tecnicoId: null, ...o,
+  senha: { tipo: 'nenhuma', valor: null }, acessorios: null, risco: null, previsao: null, tecnicoId: null, orcamento: [], ...o,
 });
 
 before(async () => {
@@ -105,4 +106,42 @@ test('cancelar OS: motivo obrigatório, sai das abertas, fica no histórico e n�
     (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_CANCELADA');
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => cancelarOs(tx, a.id, 'de novo')),
     (e: unknown) => e instanceof ErroDominio && e.codigo === 'OS_CANCELADA');
+});
+
+test('nova OS com o passo Orçamento: itens e envio na mesma transação; quadro e números do topo', async () => {
+  const antes = await acesso.comEmpresa(ctx, (tx) => resumoAssistencia(tx, '2030-01-15', true));
+  const a = await acesso.comEmpresa(ctx, (tx) => abrirOsComOrcamento(tx, nova({
+    previsao: '2030-01-15',
+    orcamento: [
+      { tipo: 'servico', servicoId: null, descricao: 'Troca de bateria', item: { tipo: 'servico', quantidade: 1, precoUnitario: 12000 } },
+      { tipo: 'servico', servicoId: null, descricao: 'Limpeza', item: { tipo: 'servico', quantidade: 2, precoUnitario: 1500 } },
+    ],
+  }), null, q()));
+  const os = await acesso.comEmpresa(ctx, (tx) => lerOs(tx, a.id));
+  assert.equal(os!.status, 'aguardando_aprovacao');
+  const orc = await acesso.comEmpresa(ctx, (tx) => lerOrcamento(tx, a.id));
+  assert.equal(orc!.total, 15000);
+  assert.equal(orc!.totalEnviado, 15000);
+  assert.equal(orc!.situacao, 'enviado');
+
+  const lista = await acesso.comEmpresa(ctx, (tx) => listarOs(tx, 'abertas'));
+  const card = lista.find((o) => o.id === a.id)!;
+  assert.equal(card.previsaoIso, '2030-01-15');
+  assert.match(card.desde, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(card.defeito, 'Tela quebrada');
+
+  const depois = await acesso.comEmpresa(ctx, (tx) => resumoAssistencia(tx, '2030-01-15', true));
+  assert.equal(depois.abertas, antes.abertas + 1);
+  assert.equal(depois.aguardandoAprovacao, antes.aguardandoAprovacao + 1);
+  assert.equal(depois.entregasHoje, antes.entregasHoje + 1);
+  assert.equal(depois.faturadoMes, 0);
+  assert.equal((await acesso.comEmpresa(ctx, (tx) => resumoAssistencia(tx, '2030-01-15', false))).faturadoMes, null);
+  assert.equal((await acesso.comEmpresa(outra, (tx) => resumoAssistencia(tx, '2030-01-15', true))).abertas, 0);
+
+  // item inválido desfaz tudo: nem a OS fica
+  const total = (await acesso.comEmpresa(ctx, (tx) => listarOs(tx, 'todas'))).length;
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => abrirOsComOrcamento(tx, nova({
+    orcamento: [{ tipo: 'peca', produtoId: randomUUID(), item: { tipo: 'peca', quantidade: 1, precoUnitario: 100 } }],
+  }), null, q())), (e: unknown) => e instanceof ErroDominio && e.codigo === 'PRODUTO_NAO_ENCONTRADO');
+  assert.equal((await acesso.comEmpresa(ctx, (tx) => listarOs(tx, 'todas'))).length, total);
 });

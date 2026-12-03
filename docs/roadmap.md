@@ -169,7 +169,13 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   existia; preço parcelado com a taxa da maquininha padrão; logo agora e
   **custo codificado** (modelo Interna) fica para depois. Sem lista de
   impressoras testadas até o dono testar uma.
-- [ ] **A6 · Assistência: quadro e Nova OS em 3 passos** (4 e 17)
+- [x] **A6 · Assistência: quadro e Nova OS em 3 passos** (4 e 17). Feito
+  (sem migração): números do topo, 4 colunas, cartões com prazo, painel da OS
+  com próxima etapa; Nova OS em 3 passos com rascunho. Decidido com o dono
+  (03/12): 4 colunas juntando as situações (Aguardando peça em Em reparo,
+  com selo); passo Orçamento opcional (com itens a OS nasce enviada); checklist
+  em pílulas de 3 estados. **"Quem faz"** (própria loja ou terceirizado) fica
+  para depois. Previsão segue só com a data (sem hora).
 - [ ] **A7 · Caixa** (18)
 - [ ] **A8 · Configurações** (8)
 - [ ] **A9 · Calculadora de cobrança** (12)

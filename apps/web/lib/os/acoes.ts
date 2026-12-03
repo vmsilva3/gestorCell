@@ -10,7 +10,7 @@ import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { buscarClientes, criarClienteRapido, type ClienteNaVenda } from '@/lib/vendas/dados.ts';
-import { abrirOs, anotarOs, aparelhoPorCodigo, atualizarOs, cancelarOs, mudarStatusOs, senhaCifradaDaOs, tokenDaOs, type AparelhoConhecido } from './dados.ts';
+import { abrirOsComOrcamento, anotarOs, aparelhoPorCodigo, atualizarOs, cancelarOs, mudarStatusOs, senhaCifradaDaOs, tokenDaOs, type AparelhoConhecido } from './dados.ts';
 import { lerNovaOs } from './regras.ts';
 import { cifrarSenha, decifrarSenha } from './segredo.ts';
 
@@ -50,11 +50,12 @@ export async function abrirOsAcao(bruto: unknown): Promise<{ erro: string }> {
     id = await comEmpresa(contexto(s), async (tx) => {
       const os = lerNovaOs(bruto, await opcoesAtivas(tx, 'defeito'), hojeNoFuso());
       const cifrada = os.senha.valor ? cifrarSenha(os.senha.valor) : null;
-      return (await abrirOs(tx, os, cifrada, { empresaId: s.empresaId, usuarioId: s.usuarioId })).id;
+      return (await abrirOsComOrcamento(tx, os, cifrada, { empresaId: s.empresaId, usuarioId: s.usuarioId })).id;
     });
   } catch (e) {
     return { erro: mensagem(e) };
   }
+  revalidatePath('/assistencia');
   redirect(`/assistencia/${id}?nova=1`);
 }
 
