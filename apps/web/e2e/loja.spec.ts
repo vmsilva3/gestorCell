@@ -117,7 +117,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Etiquetas', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Modelo: Vitrine' })).toBeVisible();
     const modelos = page.locator('.tabela-modelos-etiqueta');
-    await expect(modelos.getByRole('row')).toHaveCount(4); // cabeçalho + Vitrine, Interna, Acessórios
+    await expect(modelos.locator('tbody tr')).toHaveCount(3); // Vitrine, Interna e Acessórios
     await expect(modelos.getByRole('row', { name: /Vitrine/ })).toContainText('Padrão');
     // a prévia acompanha o que se marca, antes de salvar
     const previa = page.locator('.moldura-previa');
