@@ -1333,4 +1333,5 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
   .tabela-entrada td.cel-num::before { content: 'Aparelho'; font-size: 16px; }
   .tabela-entrada td.cel-remover { order: -1; justify-items: end; }
   .tabela-entrada td.cel-modelo, .tabela-entrada td.cel-imei { grid-column: 1 / -1; }
+  .tabela-entrada td.cel-imei, .tabela-entrada td.cel-valor, .tabela-entrada td.cel-curta, .tabela-entrada td.cel-num, .tabela-entrada td.cel-remover { width: auto; }
 }
