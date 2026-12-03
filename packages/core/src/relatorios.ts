@@ -58,7 +58,7 @@ export function larguraDasBarras(valores: readonly number[]): number[] {
 }
 
 export type TipoDeItem = 'aparelho' | 'produto' | 'servico';
-export const ROTULO_TIPO_DE_ITEM: Record<TipoDeItem, string> = { aparelho: 'Aparelhos', produto: 'Acessórios e peças', servico: 'Serviços' };
+export const ROTULO_TIPO_DE_ITEM: Record<TipoDeItem, string> = { aparelho: 'Aparelhos', produto: 'Produtos', servico: 'Serviços' };
 
 /** Linha de venda vendida no período, já sem o que foi devolvido. */
 export interface VendidoPorTipo { tipo: TipoDeItem; total: Centavos; custo: Centavos }

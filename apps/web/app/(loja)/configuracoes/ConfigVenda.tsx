@@ -31,7 +31,7 @@ export function ConfigVenda({ config, garantiaReparo }: { config: Config; garant
         <div className="campo">
           <label htmlFor="garantiaProduto">Garantia de peças (dias)</label>
           <input id="garantiaProduto" name="garantiaProduto" inputMode="numeric" defaultValue={config.garantiaDias.produto} />
-          <p className="ajuda">Acessórios e peças. Zero: sai sem garantia.</p>
+          <p className="ajuda">Acessórios, peças e outros produtos. Zero: sai sem garantia.</p>
         </div>
         <div className="campo">
           <label htmlFor="garantiaReparo">Garantia do reparo (dias)</label>

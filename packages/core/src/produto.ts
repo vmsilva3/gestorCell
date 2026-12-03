@@ -1,10 +1,15 @@
 import { type Centavos, garantirCentavos } from './dinheiro.ts';
 import { ErroDominio } from './erros.ts';
 
-/** Acessórios e peças, controlados por quantidade (sem IMEI). */
-export const CATEGORIAS_PRODUTO = ['acessorio', 'peca'] as const;
+/**
+ * Produtos controlados por quantidade (sem IMEI): acessórios, peças da
+ * assistência e qualquer outro produto que a loja venda (caixa de som,
+ * bicicleta sem número de série…). A categoria da própria loja fica à parte
+ * (produto.grupo, sugerida pela lista "Categorias de produto").
+ */
+export const CATEGORIAS_PRODUTO = ['acessorio', 'peca', 'outro'] as const;
 export type CategoriaProduto = (typeof CATEGORIAS_PRODUTO)[number];
-export const ROTULO_CATEGORIA: Readonly<Record<CategoriaProduto, string>> = { acessorio: 'Acessório', peca: 'Peça' };
+export const ROTULO_CATEGORIA: Readonly<Record<CategoriaProduto, string>> = { acessorio: 'Acessório', peca: 'Peça', outro: 'Outro produto' };
 
 export const TIPOS_MOVIMENTO_PRODUTO = ['entrada', 'ajuste', 'baixa', 'venda'] as const;
 export type TipoMovimentoProduto = (typeof TIPOS_MOVIMENTO_PRODUTO)[number];

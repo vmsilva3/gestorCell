@@ -132,8 +132,10 @@ v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações)
 Plano combinado com o dono do produto (dez/2026): terminar 100% das telas e
 funções do protótipo (A1 a A13 em `docs/roadmap.md`, começando por
 **A1 · Clientes**, **A2 · Estoque e ficha do aparelho**, **A3 · Inventário** e
-**A4 · Entrada de aparelhos** (só o visual), feitas; próxima: **A4b · Compra de
-cliente (usado)**, se o dono confirmar, ou **A5 · Etiquetas com QR Code**),
+**A4 · Entrada de aparelhos** (só o visual) e **A4c · Vender qualquer
+produto** (tipo "Outro produto" e categorias da loja, migração 0047), feitas;
+próxima: **A4b · Compra de cliente (usado)**, obrigatória até o beta, e depois
+**A5 · Etiquetas com QR Code**),
 depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 

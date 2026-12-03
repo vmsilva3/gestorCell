@@ -13,7 +13,7 @@ export default async function Importar() {
   return (
     <div className="pagina">
       <header className="cabecalho-pagina">
-        <Link href="/estoque/produtos" className="voltar">‹ Acessórios e peças</Link>
+        <Link href="/estoque/produtos" className="voltar">‹ Produtos</Link>
         <h1>Importar acessórios e peças</h1>
         <p className="discreto">Da planilha do sistema antigo ou do fornecedor. Produto novo é cadastrado; o que já existe (mesmo código de barras ou, sem código, mesmo nome) recebe a quantidade como entrada.</p>
       </header>

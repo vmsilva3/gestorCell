@@ -251,7 +251,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
 
   await test.step('acessório por quantidade: cadastro, baixa, contagem e alerta de mínimo', async () => {
     await page.goto('/estoque/produtos');
-    await expect(page.getByText('Nenhum acessório ou peça ainda. Cadastre o primeiro.')).toBeVisible();
+    await expect(page.getByText('Nenhum produto ainda. Cadastre o primeiro', { exact: false })).toBeVisible();
     await page.getByRole('link', { name: 'Novo produto' }).click();
     await pronta(page);
     await page.getByLabel('Nome').fill('Capinha iPhone 13');
@@ -293,6 +293,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/estoque/produtos?busca=7891234567895');
     await expect(page.getByRole('link', { name: 'Capinha iPhone 13' })).toBeVisible();
     await semRolagemLateral(page);
+  });
+
+  await test.step('outro produto: caixa de som com categoria da lista da loja', async () => {
+    await page.goto('/estoque');
+    await page.getByRole('link', { name: 'Novo produto' }).first().click();
+    await pronta(page);
+    await page.getByLabel('Nome').fill('Caixa de som JBL Go 3');
+    await page.getByLabel('Tipo', { exact: true }).selectOption('outro');
+    await page.getByLabel('Categoria (opcional)').fill('Fones e caixas de som');
+    await page.getByLabel('Preço de venda (R$)').fill('249,00');
+    await page.getByRole('button', { name: 'Cadastrar produto' }).click();
+    await expect(page.getByRole('heading', { name: 'Caixa de som JBL Go 3' })).toBeVisible();
+    await page.goto('/estoque/produtos?categoria=outro');
+    await expect(page.getByRole('link', { name: 'Caixa de som JBL Go 3' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Capinha iPhone 13' })).toHaveCount(0);
+    await expect(page.getByRole('row', { name: /Caixa de som JBL Go 3/ })).toContainText('Fones e caixas de som');
+    await page.goto('/configuracoes?aba=listas');
+    await expect(page.locator('.lista-editavel').filter({ has: page.getByRole('heading', { name: 'Categorias de produto' }) })).toContainText('Mobilidade elétrica');
   });
 
   await test.step('inventário: bipar, desfazer, conferir o resultado e ajustar o saldo', async () => {

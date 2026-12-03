@@ -69,7 +69,7 @@ test('painel do dono: vendas, margem por tipo, OS, estoque e crediário', async 
   });
   assert.deepEqual(p.margens, [
     { tipo: 'aparelho', rotulo: 'Aparelhos', total: 300000, lucro: 80000, margemBps: 2667 },
-    { tipo: 'produto', rotulo: 'Acessórios e peças', total: 10000, lucro: 8000, margemBps: 8000 },
+    { tipo: 'produto', rotulo: 'Produtos', total: 10000, lucro: 8000, margemBps: 8000 },
   ]);
   assert.deepEqual(p.os, { abertas: 1, prontas: 1 });
   assert.deepEqual(p.estoque, { aparelhos: 1, parados: 0 });

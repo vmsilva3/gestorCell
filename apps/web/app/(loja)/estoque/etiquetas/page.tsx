@@ -48,8 +48,8 @@ export default async function EscolherEtiquetas() {
           )}
         </section>
         <section className="painel" aria-labelledby="t-produtos">
-          <h2 id="t-produtos">Acessórios e peças</h2>
-          {produtos.length === 0 ? <p className="estado-vazio">Nenhum acessório ou peça ativo.</p> : (
+          <h2 id="t-produtos">Produtos</h2>
+          {produtos.length === 0 ? <p className="estado-vazio">Nenhum produto ativo.</p> : (
             <ul className="lista-escolha">
               {produtos.map((p) => (
                 <li key={p.id} className="linha-produto-etiqueta">

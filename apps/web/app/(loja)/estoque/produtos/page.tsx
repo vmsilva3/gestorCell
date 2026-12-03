@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarReais, pode, ROTULO_CATEGORIA, situacaoSaldo, type CategoriaProduto } from '@gestorcell/core';
+import { CATEGORIAS_PRODUTO, formatarReais, pode, ROTULO_CATEGORIA, situacaoSaldo, type CategoriaProduto } from '@gestorcell/core';
 import { AbasEstoque } from '@/components/AbasEstoque.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { listarProdutos } from '@/lib/produtos/dados.ts';
 
-export const metadata: Metadata = { title: 'Acessórios e peças · GestorCell' };
+export const metadata: Metadata = { title: 'Produtos · GestorCell' };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -15,7 +15,7 @@ const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?
 export default async function Produtos({ searchParams }: { searchParams: Params }) {
   const s = await exigirPermissaoTela('estoque.ver');
   const p = await searchParams;
-  const categoria: CategoriaProduto | 'todas' = um(p.categoria) === 'peca' || um(p.categoria) === 'acessorio' ? (um(p.categoria) as CategoriaProduto) : 'todas';
+  const categoria: CategoriaProduto | 'todas' = (CATEGORIAS_PRODUTO as readonly string[]).includes(um(p.categoria)) ? (um(p.categoria) as CategoriaProduto) : 'todas';
   const busca = um(p.busca).slice(0, 80);
   const filtros = { categoria, busca, soAbaixoDoMinimo: um(p.abaixo) === '1', inativos: um(p.inativos) === '1' };
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
@@ -28,20 +28,21 @@ export default async function Produtos({ searchParams }: { searchParams: Params 
       <form role="search" action="/estoque/produtos" className="barra-filtros filtros-produtos">
         <div className="busca-estoque">
           <label htmlFor="busca" className="visualmente-oculto">Buscar produto</label>
-          <input id="busca" name="busca" type="search" defaultValue={busca} placeholder="Nome ou código de barras" autoComplete="off" />
+          <input id="busca" name="busca" type="search" defaultValue={busca} placeholder="Nome, categoria ou código" autoComplete="off" />
         </div>
-        <label className="visualmente-oculto" htmlFor="categoria">Categoria</label>
+        <label className="visualmente-oculto" htmlFor="categoria">Tipo</label>
         <select id="categoria" name="categoria" defaultValue={categoria}>
-          <option value="todas">Todas as categorias</option>
+          <option value="todas">Todos os tipos</option>
           <option value="acessorio">Acessórios</option>
           <option value="peca">Peças</option>
+          <option value="outro">Outros produtos</option>
         </select>
         <label className="opcao"><input type="checkbox" name="abaixo" value="1" defaultChecked={filtros.soAbaixoDoMinimo} /> Só abaixo do mínimo</label>
         <label className="opcao"><input type="checkbox" name="inativos" value="1" defaultChecked={filtros.inativos} /> Mostrar inativos</label>
         <button type="submit" className="botao-neutro botao-pequeno">Filtrar</button>
       </form>
       {produtos.length === 0 ? (
-        <p className="estado-vazio">{temFiltro ? 'Nenhum produto com esses filtros.' : 'Nenhum acessório ou peça ainda. Cadastre o primeiro.'}</p>
+        <p className="estado-vazio">{temFiltro ? 'Nenhum produto com esses filtros.' : 'Nenhum produto ainda. Cadastre o primeiro: acessório, peça ou o que a loja vender.'}</p>
       ) : (
         <div className="tabela-rolavel">
           <table className="tabela">
@@ -59,7 +60,7 @@ export default async function Produtos({ searchParams }: { searchParams: Params 
                   <tr key={x.id}>
                     <td data-rotulo="Produto" className="forte"><Link href={`/estoque/produtos/${x.id}`} className="link-aparelho">{x.nome}</Link>{x.ativo ? '' : ' (inativo)'}{x.exemplo ? <span className="selo-exemplo">Exemplo</span> : null}</td>
                     <td data-rotulo="Código" className="numero discreto">{x.codigoBarras ?? '—'}</td>
-                    <td data-rotulo="Categoria">{ROTULO_CATEGORIA[x.categoria]}</td>
+                    <td data-rotulo="Categoria">{x.grupo ?? ROTULO_CATEGORIA[x.categoria]}{x.grupo ? <span className="discreto"> · {ROTULO_CATEGORIA[x.categoria]}</span> : null}</td>
                     <td data-rotulo="Saldo" className="direita numero">
                       <span className={sit === 'ok' ? 'forte' : 'forte texto-alerta'}>{x.saldo}</span>
                       {sit === 'zerado' ? <span className="situacao situacao-baixado selo-saldo">Zerado</span> : null}
@@ -83,7 +84,7 @@ export default async function Produtos({ searchParams }: { searchParams: Params 
       <header className="cabecalho-pagina cabecalho-com-acoes">
         <div>
           <h1>Estoque</h1>
-          <p className="discreto">Acessórios e peças por quantidade, com saldo e estoque mínimo.</p>
+          <p className="discreto">Acessórios, peças e outros produtos por quantidade, com saldo e estoque mínimo.</p>
         </div>
         {pode(s.permissoes, 'estoque.entrada') ? (
           <div className="acoes-cabecalho">

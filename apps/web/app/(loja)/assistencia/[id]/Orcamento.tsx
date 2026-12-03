@@ -151,7 +151,7 @@ function AdicionarItem({ osId, servicos }: { osId: string; servicos: Servico[] }
           ) : (
             <>
               <input id="item-busca-peca" value={busca} autoComplete="off" placeholder="Nome ou código" onChange={(e) => setBusca(e.target.value)} />
-              {pecas && pecas.length === 0 ? <p className="ajuda">Nada encontrado. Cadastre a peça em Estoque › Acessórios e peças.</p> : null}
+              {pecas && pecas.length === 0 ? <p className="ajuda">Nada encontrado. Cadastre a peça em Estoque › Produtos.</p> : null}
               {pecas && pecas.length > 0 ? (
                 <ul className="resultados-pdv">
                   {pecas.map((p) => (
