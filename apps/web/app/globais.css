@@ -1443,7 +1443,7 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 /* Assistência: quadro em 4 colunas com painel da OS (protótipo, tela 4) */
 .cartoes-assistencia { margin-bottom: 4px; }
 .quadro-assistencia { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.quadro-assistencia > .quadro-os { flex: 3 1 560px; min-width: 0; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(170px, 1fr)); grid-auto-columns: unset; }
+.quadro-assistencia > .quadro-os { flex: 3 1 560px; min-width: 0; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(140px, 1fr)); grid-auto-columns: unset; align-items: start; }
 .quadro-assistencia .coluna-quadro { background: #e6eae8; }
 .quadro-assistencia .cartoes-os { gap: 10px; }
 a.cartao-os { gap: 6px; padding: 12px; background: var(--superficie); border-radius: 10px; color: var(--grafite); text-decoration: none; font-size: 13px; }
@@ -1481,7 +1481,9 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
 .painel-os .mover-os { margin-top: 0; }
 .link-ficha-os { font-size: 14px; font-weight: 600; }
 @media (max-width: 899px) {
-  .quadro-assistencia > .quadro-os { flex-basis: 100%; grid-template-columns: repeat(4, minmax(220px, 1fr)); }
+  /* no celular as colunas ficam uma embaixo da outra, sem rolar de lado */
+  .quadro-assistencia > .quadro-os { flex-basis: 100%; grid-template-columns: 1fr; overflow: visible; padding-bottom: 0; }
+  .quadro-assistencia .coluna-quadro:not(:has(.cartoes-os li)) .titulo-coluna { margin: 0; }
   .fotos-painel-os .qr-painel-os { display: none; }
 }
 
