@@ -115,6 +115,9 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
               </tbody>
             </table>
           </div>
+          {f.entrada?.tipo === 'cliente' && pode(s.permissoes, 'estoque.entrada') ? (
+            <p><Link href={`/termo-compra/${f.entrada.id}`} className="link-acao">Ver termo de compra (EN {String(f.entrada.numero).padStart(6, '0')})</Link></p>
+          ) : null}
         </section>
 
         <section className="painel ficha-resultado" aria-labelledby="t-valores">

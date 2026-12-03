@@ -37,3 +37,10 @@ test('sangria não passa do dinheiro do caixa', () => {
   assert.throws(() => conferirSangria(30001, 30000), (e: unknown) => e instanceof ErroDominio && e.codigo === 'SANGRIA_MAIOR_QUE_CAIXA');
   assert.throws(() => conferirSangria(0, 30000), ErroDominio);
 });
+
+test('compra de aparelho usado sai do caixa (dinheiro ou Pix); a compra desfeita devolve', () => {
+  assert.deepEqual(esperadoDoCaixa([...MOV, { tipo: 'compra', forma: 'dinheiro', valor: 10000 }, { tipo: 'compra', forma: 'pix', valor: 100000 }]),
+    { dinheiro: 20000, pix: 100000, debito: 0, credito: 399000 });
+  assert.deepEqual(esperadoDoCaixa([...MOV, { tipo: 'compra', forma: 'pix', valor: 100000 }, { tipo: 'compra_desfeita', forma: 'pix', valor: 100000 }]),
+    esperadoDoCaixa(MOV));
+});

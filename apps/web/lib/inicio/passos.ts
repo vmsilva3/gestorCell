@@ -47,7 +47,7 @@ export interface Passo {
 
 /** Telas que já existem, por passo. Preencha quando a tela ficar pronta. */
 export const TELAS_DOS_PASSOS: Partial<Record<ChavePasso, string>> = {
-  aparelhos: '/estoque/entrada', dados_loja: '/configuracoes?aba=loja', maquininha: '/configuracoes/maquininhas', clientes: '/clientes/importar',
+  aparelhos: '/estoque/entrada?tipo=ajuste', dados_loja: '/configuracoes?aba=loja', maquininha: '/configuracoes/maquininhas', clientes: '/clientes/importar',
   equipe: '/configuracoes/equipe', venda: '/vender',
 };
 
@@ -61,7 +61,7 @@ export function passosPrimeiroAcesso(s: SituacaoLoja, telas = TELAS_DOS_PASSOS):
   return [
     { ...passo('conta', 'Conta da loja', 'Conta criada e você como dono.', true, 'config.loja'), href: null },
     passo('dados_loja', 'Dados da loja', 'Nome e CNPJ para recibos e termos.', s.temCnpj, 'config.loja'),
-    passo('aparelhos', 'Seus aparelhos', 'Faça a primeira entrada de aparelhos (dá para trazer de planilha).', s.aparelhos > 0, 'estoque.entrada'),
+    passo('aparelhos', 'Seus aparelhos', 'Cadastre os aparelhos que já tem na loja (dá para trazer de planilha).', s.aparelhos > 0, 'estoque.entrada'),
     passo('maquininha', 'Sua maquininha', 'Taxas do débito e de cada parcela, para cobrar certo no cartão.', s.maquininhas > 0, 'config.loja'),
     passo('clientes', 'Seus clientes', 'Traga os clientes do sistema antigo ou da agenda por planilha.', s.clientes > 0, 'clientes.editar'),
     passo('equipe', 'Sua equipe', 'Cadastre vendedores e técnicos com o perfil certo.', s.usuariosAtivos > 1, 'config.usuarios'),

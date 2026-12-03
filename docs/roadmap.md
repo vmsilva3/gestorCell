@@ -144,10 +144,14 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   Fora: restrição do IMEI (não há consulta), margem-alvo por categoria (aba
   Margens-alvo adiada) e anexar nota do fornecedor (parte separada). Sem
   migração.
-- [ ] **A4b · Compra de cliente (usado)** com termo e pagamento pelo caixa.
-  Pedido do dono (03/12): obrigatório até o beta. Antes de programar,
-  decidir com ele onde fica a migração do estoque inicial ("Estoque que já
-  tenho" hoje é o caminho para a loja nova cadastrar o que já tem).
+- [x] **A4b · Compra de cliente (usado)** com termo e pagamento pelo caixa.
+  Pedido do dono (03/12): obrigatório até o beta. Feito (migração 0048):
+  botões "Compra de fornecedor" e "Compra de cliente (usado)"; "Cadastrar
+  estoque que já tenho" virou link menor, também no primeiro acesso.
+  Decidido com o dono: só CPF (foto do documento fica para depois), o mesmo
+  checklist da troca em cada aparelho, dinheiro ou Pix pelo caixa aberto e
+  "Desfazer compra" só com o mesmo caixa aberto e os aparelhos parados no
+  estoque.
 - [x] **A4c · Vender qualquer produto, não só celular** (pedido do dono em
   03/12, obrigatório até o beta): lojas de celular vendem também caixa de
   som, bicicleta elétrica etc. Hoje já existe "Novo produto" (Estoque ›

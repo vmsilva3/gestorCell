@@ -2,8 +2,8 @@
 // uma EntradaInformada do core, com cada problema apontado no campo certo.
 // O cálculo (rateio, dólar, preço sugerido, IMEIs) é do core: calcularEntrada.
 import {
-  CONDICOES, EntradaInvalida, calcularEntrada, lerReais, ErroDominio,
-  type Condicao, type EntradaCalculada, type ItemEntradaInformado, type ProblemaLinha,
+  CHECKLIST_TROCA, CONDICOES, EntradaInvalida, calcularEntrada, lerChecklist, lerCpf, lerReais, ErroDominio,
+  type Checklist, type Condicao, type FormaCompra, type EntradaCalculada, type ItemEntradaInformado, type ProblemaLinha,
 } from '@gestorcell/core';
 
 export interface LinhaFormulario {
@@ -14,6 +14,8 @@ export interface LinhaFormulario {
   bateria: string;
   custo: string;
   preco: string;
+  /** Só na compra de cliente: checklist da avaliação (mesmo da troca). */
+  checklist?: Partial<Record<string, boolean>>;
 }
 
 export interface DadosFormulario {
@@ -31,10 +33,14 @@ export interface DadosFormulario {
   observacao: string;
   /** 'sim': aceita aparelho sem IMEI nem série (IMEI pendente, informado na venda). */
   imeiPendente?: string;
+  /** Compra de cliente: quem vende, o CPF (vai no termo) e como a loja paga (dinheiro ou Pix, pelo caixa). */
+  clienteId?: string;
+  clienteCpf?: string;
+  formaCompra?: string;
   itens: LinhaFormulario[];
 }
 
-export type TipoEntrada = 'compra' | 'ajuste';
+export type TipoEntrada = 'compra' | 'ajuste' | 'cliente';
 
 export interface EntradaPronta {
   tipo: TipoEntrada;
@@ -43,10 +49,13 @@ export interface EntradaPronta {
   statusInicial: 'disponivel' | 'em_revisao';
   pagamento: { vencimento: string; pagoEm: string | null } | null;
   observacao: string | null;
+  /** Só na compra de cliente; checklists na ordem dos itens. */
+  cliente: { id: string; cpf: string; forma: FormaCompra; checklists: Checklist[] } | null;
   calculada: EntradaCalculada;
 }
 
-export type Resultado = { ok: true; entrada: EntradaPronta } | { ok: false; problemas: ProblemaLinha[] };
+/** Quando falta algo, `calculada` ainda traz a conta (se os aparelhos deram), para o resumo da tela. */
+export type Resultado = { ok: true; entrada: EntradaPronta } | { ok: false; problemas: ProblemaLinha[]; calculada?: EntradaCalculada };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -118,8 +127,32 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
   const problemas: ProblemaLinha[] = [];
   const geral = (campo: string, codigo: string, mensagem: string) => problemas.push({ linha: 0, campo, codigo, mensagem });
 
-  const tipo: TipoEntrada | null = d.tipo === 'compra' || d.tipo === 'ajuste' ? d.tipo : null;
+  const tipo: TipoEntrada | null = d.tipo === 'compra' || d.tipo === 'ajuste' || d.tipo === 'cliente' ? d.tipo : null;
   if (!tipo) geral('tipo', 'TIPO_INVALIDO', 'Escolha de onde vêm os aparelhos.');
+  const doCliente = tipo === 'cliente';
+
+  let cliente: EntradaPronta['cliente'] = null;
+  if (doCliente) {
+    const id = d.clienteId ?? '';
+    if (!UUID.test(id)) geral('cliente', 'SEM_CLIENTE', 'Escolha ou cadastre quem está vendendo o aparelho.');
+    let cpf = '';
+    try {
+      cpf = lerCpf(d.clienteCpf ?? '');
+    } catch {
+      geral('clienteCpf', 'CPF_INVALIDO', (d.clienteCpf ?? '').trim() ? 'Confira o CPF: os números não batem.' : 'Informe o CPF de quem vende: ele vai no termo.');
+    }
+    const forma = d.formaCompra === 'pix' || d.formaCompra === 'dinheiro' ? d.formaCompra : null;
+    if (!forma) geral('formaCompra', 'COMPRA_FORMA', 'Escolha como a loja paga o cliente: dinheiro ou Pix.');
+    const checklists = d.itens.map((l) => lerChecklist(l.checklist ?? {}));
+    checklists.forEach((c, i) => {
+      for (const item of CHECKLIST_TROCA) {
+        if (item.obrigatorio && !c[item.chave]) {
+          problemas.push({ linha: i + 1, campo: 'checklist', codigo: 'COMPRA_BLOQUEADA', mensagem: `Sem "${item.rotulo}" a loja não compra o aparelho.` });
+        }
+      }
+    });
+    if (UUID.test(id) && cpf && forma) cliente = { id, cpf, forma, checklists };
+  }
 
   let fornecedor: EntradaPronta['fornecedor'] = null;
   if (tipo === 'compra') {
@@ -129,14 +162,16 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
     else geral('fornecedor', 'SEM_FORNECEDOR', 'Escolha o fornecedor ou digite o nome de um novo.');
   }
 
+  // compra de cliente: o dinheiro sai do caixa hoje, então a entrada é de hoje
+  if (doCliente) d = { ...d, data: hoje };
   if (!dataValida(d.data)) geral('data', 'DATA_INVALIDA', 'Informe a data da entrada.');
   else if (d.data > hoje) geral('data', 'DATA_FUTURA', 'A data da entrada não pode ser depois de hoje.');
 
-  const moeda = d.moeda === 'USD' ? 'USD' : 'BRL';
+  const moeda = d.moeda === 'USD' && !doCliente ? 'USD' : 'BRL';
   const cotacao4 = moeda === 'USD' ? lerCotacao(d.cotacao) : null;
   if (moeda === 'USD' && cotacao4 === null) geral('cotacao', 'COTACAO_INVALIDA', 'Informe a cotação do dólar, como 5,4321.');
 
-  const custosExtras = lerDinheiro(d.custosExtras, 0, 'custosExtras', problemas, false) ?? 0;
+  const custosExtras = doCliente ? 0 : lerDinheiro(d.custosExtras, 0, 'custosExtras', problemas, false) ?? 0;
   const margemAlvo = d.margem.trim() ? lerMargem(d.margem) : null;
   if (d.margem.trim() && margemAlvo === null) geral('margem', 'MARGEM_INVALIDA', 'A margem vai de 0 a 90%, como 22 ou 22,5.');
 
@@ -189,12 +224,13 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
     }
   }
 
-  if (problemas.length > 0 || !calculada || !tipo) return { ok: false, problemas };
+  if (problemas.length > 0 || !calculada || !tipo) return { ok: false, problemas, ...(calculada ? { calculada } : {}) };
   return {
     ok: true,
     entrada: {
       tipo, fornecedor, data: d.data, statusInicial, pagamento,
       observacao: d.observacao.trim().slice(0, 500) || null,
+      cliente,
       calculada,
     },
   };
@@ -222,6 +258,26 @@ export function paraRegistrarEntrada(e: EntradaPronta, lojaId: string, fornecedo
       custo: i.custo,
       custo_extra: i.custoExtra,
       preco: i.precoVenda,
+    })),
+  };
+}
+
+/** Corpo da função registrar_compra_cliente do banco (compra de aparelho usado de um cliente). */
+export function paraCompraCliente(e: EntradaPronta, lojaId: string) {
+  if (!e.cliente) throw new Error('compra de cliente sem cliente');
+  const { checklists } = e.cliente;
+  return {
+    loja_id: lojaId,
+    cliente_id: e.cliente.id,
+    cpf: e.cliente.cpf,
+    forma: e.cliente.forma,
+    data: e.data,
+    total: e.calculada.total,
+    status_inicial: e.statusInicial,
+    ...(e.observacao ? { observacao: e.observacao } : {}),
+    itens: e.calculada.itens.map((i, n) => ({
+      modelo_id: i.modeloId, imei1: i.imei1, imei2: i.imei2, serial: i.serial,
+      condicao: i.condicao, bateria: i.bateria, custo: i.custo, preco: i.precoVenda, checklist: checklists[n],
     })),
   };
 }

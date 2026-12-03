@@ -1532,4 +1532,79 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '52. compra de cliente: CPF, conta desvinculada e caixa aberto; entrada do cliente, saída do caixa e desfazer com limite'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_cli uuid;
+  v_outro uuid;
+  v_cx uuid;
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_ok jsonb := '{"conta":true,"liga":true,"tela":false}';
+  v_p jsonb;
+  v_r jsonb;
+  v_r2 jsonb;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Vendedor do usado', true) RETURNING id INTO v_cli;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, documento) VALUES (empresa_atual(), 'Outro cliente', true, '11144477735') RETURNING id INTO v_outro;
+  v_p := jsonb_build_object('loja_id', v_loja, 'cliente_id', v_cli, 'cpf', '52998224725', 'forma', 'dinheiro',
+    'data', current_date, 'total', 150000,
+    'itens', jsonb_build_array(jsonb_build_object('modelo_id', 'iphone-15-128-preto', 'serial', 'COMPRA52A', 'condicao', 'usado',
+      'custo', 150000, 'preco', 199000, 'checklist', v_ok)));
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p), 'CAIXA_FECHADO');
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), v_cx, 'abertura', 'dinheiro', 200000);
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || '{"forma":"credito"}'), 'COMPRA_FORMA');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || '{"cpf":"123"}'), 'COMPRA_SEM_CPF');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || '{"cpf":"11144477735"}'), 'CPF_DE_OUTRO_CLIENTE');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p || '{"total":100}'), 'TOTAL_NAO_CONFERE');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', jsonb_set(v_p, '{itens,0,checklist}', '{"conta":false}')), 'COMPRA_BLOQUEADA');
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', v_p #- '{itens,0,checklist}'), 'COMPRA_BLOQUEADA');
+  v_r := registrar_compra_cliente(v_p);
+  IF NOT EXISTS (SELECT 1 FROM entrada WHERE id = (v_r ->> 'entrada_id')::uuid AND tipo = 'cliente' AND cliente_id = v_cli AND total = 150000) THEN
+    RAISE EXCEPTION 'entrada do cliente errada'; END IF;
+  IF (SELECT documento FROM pessoa WHERE id = v_cli) <> '52998224725' THEN RAISE EXCEPTION 'o CPF deveria ficar no cadastro do cliente'; END IF;
+  IF (SELECT status FROM item_serializado WHERE serial = 'COMPRA52A') <> 'em_revisao' THEN RAISE EXCEPTION 'aparelho comprado deveria entrar em revisão'; END IF;
+  IF (SELECT checklist ->> 'tela' FROM compra_cliente_item c JOIN item_serializado i ON i.id = c.item_id WHERE i.serial = 'COMPRA52A') <> 'false' THEN
+    RAISE EXCEPTION 'checklist da avaliação não ficou guardado'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'compra' AND forma = 'dinheiro' AND valor = 150000 AND origem_id = (v_r ->> 'entrada_id')::uuid) THEN
+    RAISE EXCEPTION 'pagamento ao cliente fora do caixa'; END IF;
+  IF EXISTS (SELECT 1 FROM lancamento WHERE origem_id = (v_r ->> 'entrada_id')::uuid) THEN RAISE EXCEPTION 'compra de cliente não gera conta a pagar'; END IF;
+  -- cadastro com outro CPF: o banco não troca o CPF sozinho
+  PERFORM teste_esperar_erro(format('SELECT registrar_compra_cliente(%L)', jsonb_set(v_p || '{"cpf":"11144477735"}', '{itens,0,serial}', '"COMPRA52B"')), 'CPF_DIFERENTE');
+  -- direto na tabela: sem cliente, checklist sem a conta ou forma fora de dinheiro/Pix, o banco recusa
+  PERFORM teste_esperar_erro(format($q$INSERT INTO entrada (empresa_id, loja_id, numero, tipo, data, total) VALUES (empresa_atual(), %L, 999052, 'cliente', current_date, 1)$q$, v_loja), 'entrada_cliente_completa');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO compra_cliente_item (empresa_id, entrada_id, item_id, checklist) SELECT empresa_atual(), %L, id, '{"conta":false}' FROM item_serializado WHERE serial = 'COMPRA52A'$q$, v_r ->> 'entrada_id'), 'compra_cliente_item_conta_desvinculada');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), %L, 'compra', 'debito', 100)$q$, v_cx), 'caixa_movimento_compra_forma');
+  PERFORM teste_esperar_erro($q$UPDATE compra_desfeita SET motivo = 'x'$q$, 'permission denied');
+
+  -- desfazer: motivo obrigatório; aparelho em conserto impede; depois volta o dinheiro e baixa o aparelho, uma vez só
+  PERFORM teste_esperar_erro(format('SELECT desfazer_compra_cliente(%L, %L)', v_r ->> 'entrada_id', ' '), 'MOTIVO_OBRIGATORIO');
+  UPDATE item_serializado SET status = 'em_conserto' WHERE serial = 'COMPRA52A';
+  PERFORM teste_esperar_erro(format('SELECT desfazer_compra_cliente(%L, %L)', v_r ->> 'entrada_id', 'desistiu'), 'COMPRA_COM_APARELHO_MOVIDO');
+  UPDATE item_serializado SET status = 'disponivel' WHERE serial = 'COMPRA52A';
+  v_r2 := desfazer_compra_cliente((v_r ->> 'entrada_id')::uuid, 'cliente desistiu');
+  IF (v_r2 ->> 'itens')::int <> 1 OR (v_r2 ->> 'valor')::bigint <> 150000 THEN RAISE EXCEPTION 'resultado do desfazer errado: %', v_r2; END IF;
+  IF (SELECT status FROM item_serializado WHERE serial = 'COMPRA52A') <> 'baixado' THEN RAISE EXCEPTION 'aparelho da compra desfeita deveria ser baixado'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM caixa_movimento WHERE caixa_id = v_cx AND tipo = 'compra_desfeita' AND forma = 'dinheiro' AND valor = 150000) THEN
+    RAISE EXCEPTION 'dinheiro da compra desfeita não voltou ao caixa'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM compra_desfeita WHERE entrada_id = (v_r ->> 'entrada_id')::uuid AND motivo = 'cliente desistiu') THEN
+    RAISE EXCEPTION 'compra desfeita sem registro'; END IF;
+  PERFORM teste_esperar_erro(format('SELECT desfazer_compra_cliente(%L, %L)', v_r ->> 'entrada_id', 'de novo'), 'COMPRA_JA_DESFEITA');
+  PERFORM teste_esperar_erro(format('SELECT desfazer_compra_cliente(%L, %L)', gen_random_uuid(), 'x'), 'COMPRA_NAO_ENCONTRADA');
+
+  -- outra compra (Pix): com o caixa fechado não se desfaz mais
+  v_r := registrar_compra_cliente(jsonb_set(v_p || '{"forma":"pix"}', '{itens,0,serial}', '"COMPRA52C"'));
+  UPDATE caixa SET status = 'fechado', fechado_em = now(), esperado = '{}', contado = '{}', diferenca = 0 WHERE id = v_cx;
+  PERFORM teste_esperar_erro(format('SELECT desfazer_compra_cliente(%L, %L)', v_r ->> 'entrada_id', 'tarde'), 'CAIXA_JA_FECHADO');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM entrada WHERE tipo = 'cliente') OR EXISTS (SELECT 1 FROM compra_cliente_item) OR EXISTS (SELECT 1 FROM compra_desfeita) THEN
+    RAISE EXCEPTION 'compra de cliente vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

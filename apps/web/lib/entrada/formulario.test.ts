@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { digitoLuhn } from '@gestorcell/core';
 import {
-  lerCotacao, lerMargem, montarEntrada, paraRegistrarEntrada, separarImeis,
+  lerCotacao, lerMargem, montarEntrada, paraCompraCliente, paraRegistrarEntrada, separarImeis,
   type DadosFormulario, type LinhaFormulario,
 } from './formulario.ts';
 
@@ -104,4 +104,31 @@ test('junta os problemas de todas as linhas, cada um no campo certo', () => {
 test('sem aparelhos não salva', () => {
   const r = montarEntrada(dados({ itens: [] }), HOJE);
   assert.ok(!r.ok && r.problemas.some((p) => p.codigo === 'ENTRADA_VAZIA'));
+});
+
+test('compra de cliente: pede quem vende, CPF válido, forma e a conta desvinculada em cada aparelho', () => {
+  const CLI = '1c7f5c1e-9a1d-4c2b-8f3e-1a2b3c4d5e6f';
+  const base = dados({ tipo: 'cliente', fornecedorId: '', custosExtras: '35,00', moeda: 'USD', cotacao: '5', data: '2026-01-01', clienteId: CLI, clienteCpf: '529.982.247-25', formaCompra: 'dinheiro',
+    itens: [linha({ checklist: { conta: true, tela: false } }), linha({ imei: B, custo: '1.000,00', checklist: { conta: false } })] });
+  const r = montarEntrada(base, HOJE);
+  assert.equal(r.ok, false);
+  if (r.ok) return;
+  assert.deepEqual(r.problemas.map((p) => `${p.linha}:${p.campo}:${p.codigo}`), ['2:checklist:COMPRA_BLOQUEADA']);
+
+  const ok = montarEntrada({ ...base, itens: [base.itens[0]!, { ...base.itens[1]!, checklist: { conta: true } }] }, HOJE);
+  assert.ok(ok.ok);
+  if (!ok.ok) return;
+  // sem dólar nem frete; a data é a de hoje (o dinheiro sai do caixa agora)
+  assert.equal(ok.entrada.calculada.total, 365000);
+  assert.equal(ok.entrada.data, HOJE);
+  const corpo = paraCompraCliente(ok.entrada, 'loja');
+  assert.equal(corpo.cpf, '52998224725');
+  assert.equal(corpo.forma, 'dinheiro');
+  assert.equal(corpo.itens[0]?.checklist?.tela, false);
+  assert.equal(corpo.itens[1]?.checklist?.conta, true);
+
+  const sem = montarEntrada({ ...base, clienteId: '', clienteCpf: '123', formaCompra: 'credito' }, HOJE);
+  assert.equal(sem.ok, false);
+  if (sem.ok) return;
+  assert.deepEqual(sem.problemas.filter((p) => p.linha === 0).map((p) => p.codigo), ['SEM_CLIENTE', 'CPF_INVALIDO', 'COMPRA_FORMA']);
 });
