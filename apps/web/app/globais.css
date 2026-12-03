@@ -264,6 +264,7 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .grade-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
 .lista-editavel { display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .lista-editavel h2, .lista-editavel p { margin: 0; }
+.lista-editavel .pilulas-escolha { list-style: none; }
 .pilula-inativa { color: var(--discreto); border-style: dashed; }
 .pilula-adicionar { min-height: 32px; font-size: 13px; }
 .desativados-lista summary { min-height: 44px; display: flex; align-items: center; }
