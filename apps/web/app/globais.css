@@ -638,7 +638,7 @@ fieldset.campo > legend + * { margin-top: 0; }
 .aparelhos-cliente { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
 .aparelhos-cliente li { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .clientes-resumo .linha-acao { gap: 10px; flex-wrap: wrap; }
-.clientes-resumo .linha-acao > a { flex: 1 1 120px; }
+.clientes-resumo .linha-acao > a { flex: 1 1 auto; white-space: nowrap; }
 .clientes-resumo .linha-acao > a.botao-principal { flex-basis: 100%; }
 .posvenda { display: flex; flex-direction: column; gap: 14px; }
 .posvenda > p { margin: 0; font-size: 14px; }
