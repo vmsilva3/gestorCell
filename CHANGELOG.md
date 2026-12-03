@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Perfis de acesso editáveis (Configurações, Usuários e permissões):
+  "+ Novo perfil" e "Editar permissões", com as permissões normais e as
+  sensíveis em grupos. Sem escalar privilégio: ninguém dá permissão que não
+  tem, nem muda um perfil com permissão que não tem, nem o próprio perfil
+  (assim ninguém tira o próprio acesso de gerenciar a equipe). Nome sem
+  repetir na loja; tudo vai para a auditoria. Vale na hora para quem usa o
+  perfil. Sem migração.
 - Inventário como no protótipo. Computador: cartões (no sistema, bipados com
   "há N min", faltando, divergências), campo grande para bipar (F2 volta para
   ele), tabela da contagem com Modelo, IMEI, situação no sistema e o selo da
@@ -67,6 +74,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   em tabela (Documento, Próximo número, Começar a partir de). Migração 0046:
   tipo novo de lista e os quatro itens para cada loja; nenhum item existente
   muda.
+- Clientes com layout melhor (aprovado pelo dono do produto). A busca voltou ao
+  tamanho de um campo comum (esticava até ~390px), fica na mesma linha do
+  "N clientes" e a dica diz só "Nome" (continua achando por WhatsApp e CPF).
+  O WhatsApp aparece embaixo do nome, a coluna "Garantias ativas" virou
+  "Garantias" e a tabela ganhou espaço. O resumo do cliente tem 300px,
+  acompanha a rolagem e só fica ao lado da lista quando cabe; senão, vai
+  embaixo. No celular, cada cliente é um cartão compacto: nome, WhatsApp,
+  selos de origem e crediário e uma linha com compras, total e garantias.
+
 - Configurações como no protótipo: abas no topo (Usuários e permissões,
   Maquininhas e taxas, Termos de garantia, Listas e numeração e Loja). Nada
   saiu: cada parte que estava na página longa agora fica na sua aba

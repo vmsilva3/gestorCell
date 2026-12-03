@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 02/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 03/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -137,7 +137,9 @@ depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 
 Configurações em abas como no protótipo, com a aba "Loja" a mais (pedido do
-dono); listas em pílulas com a lista nova de etiquetas de aparelho (0046); as abas Checklist de entrada (hoje fixo) e Margens-alvo (não existe)
+dono); perfis de acesso editáveis ("+ Novo perfil", "Editar permissões",
+regras em `lib/perfis`: só dá o que tem e não edita o próprio perfil);
+listas em pílulas com a lista nova de etiquetas de aparelho (0046); as abas Checklist de entrada (hoje fixo) e Margens-alvo (não existe)
 ficaram para depois, por decisão do dono.
 
 ## Etapa 5 (fiscal, cotação e lançamento)
@@ -190,7 +192,9 @@ Início (`lib/inicio/numeros.ts`, `PainelNumeros`), e dentro do
 `ProvedorOcultar` um botão só esconde todos os valores. CSS sob
 `.pagina-relatorios` e `.pagina-painel`.
 
-Clientes (`lib/clientes`, CSS sob `.pagina-clientes`): abas por
+Clientes (`lib/clientes`, CSS sob `.pagina-clientes`, que é um container:
+lista e resumo ficam lado a lado só com 960px ou mais de conteúdo, resumo com
+300px; no celular a lista vira cartão compacto): abas por
 `?ver=posvenda|aniversariantes`; o resumo ao lado da lista vem por
 `?cliente=<id>` (sem ele, o primeiro da lista) e a ficha completa (edição)
 continua em `/clientes/<id>`. Pós-venda (`listaPosVenda`, `marcoDoPosVenda` no
