@@ -51,7 +51,9 @@ test('ficha com dados, origem e histórico da entrada', async () => {
   assert.equal(f.status, 'em_revisao');
   assert.equal(f.custo, 200000);
   assert.equal(f.custoExtra, 2000);
-  assert.deepEqual(f.entrada, { numero: 1, data: '2026-11-20', tipo: 'compra', fornecedor: 'Forn Ficha' });
+  // a ficha agora leva o id da entrada (link do termo da compra de cliente)
+  assert.match(f.entrada?.id ?? '', /^[0-9a-f-]{36}$/);
+  assert.deepEqual({ ...f.entrada, id: undefined }, { id: undefined, numero: 1, data: '2026-11-20', tipo: 'compra', fornecedor: 'Forn Ficha' });
   const oQue = f.historico.map((h) => h.oQue);
   assert.ok(oQue[0]?.startsWith('Entrada EN 000001 · compra do fornecedor Forn Ficha'));
   assert.ok(oQue.includes('Frete e outros custos rateados'));

@@ -13,6 +13,7 @@ export * from './produto.ts';
 export * from './caixa.ts';
 export * from './venda.ts';
 export * from './troca.ts';
+export * from './compra.ts';
 export * from './os.ts';
 export * from './orcamento.ts';
 export * from './entrega.ts';

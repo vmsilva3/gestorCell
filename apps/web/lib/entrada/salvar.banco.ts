@@ -6,7 +6,9 @@ import { digitoLuhn, ErroDominio } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { montarEntrada, type DadosFormulario } from './formulario.ts';
-import { conferirDuplicados, opcoesDaEntrada, salvarEntrada } from './salvar.ts';
+import { abrirCaixa } from '../caixa/dados.ts';
+import { desfazerCompra, lerCompraCliente } from './compra.ts';
+import { buscarVendedores, conferirDuplicados, opcoesDaEntrada, salvarEntrada } from './salvar.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -125,4 +127,47 @@ test('conferirDuplicados aponta a linha do IMEI que já está em estoque', async
   if (!m.ok) return;
   const problemas = await acesso.comEmpresa(ctx, (tx) => conferirDuplicados(tx, m.entrada));
   assert.deepEqual(problemas.map((p) => `${p.linha}:${p.campo}:${p.codigo}`), ['2:imei1:JA_EM_ESTOQUE']);
+});
+
+test('compra de cliente: sem caixa recusa; com caixa grava, guarda o CPF, sai do caixa, monta o termo e desfaz', async () => {
+  const [cli] = await acesso.comEmpresa(ctx, (tx) => tx<{ id: string }[]>`
+    insert into pessoa (empresa_id, nome, whatsapp, eh_cliente) values (${ctx.empresaId}, 'João Usado', '11987654321', true) returning id`);
+  const compra = (o: Partial<DadosFormulario> = {}) => dados({
+    tipo: 'cliente', fornecedorNovo: '', custosExtras: '', statusInicial: 'em_revisao', clienteId: cli!.id, clienteCpf: '529.982.247-25', formaCompra: 'pix',
+    data: '2000-01-01', // a compra de cliente é sempre de hoje: o dinheiro sai do caixa agora
+    itens: [{ modeloId: 'iphone-13-128-estelar', imei: imei('35444444444444'), serial: '', condicao: 'usado', bateria: '80', custo: '1.200,00', preco: '',
+      checklist: { conta: true, liga: true, tela: false } }],
+    ...o,
+  });
+  await assert.rejects(salvar(compra()), (e: unknown) => e instanceof ErroDominio && e.codigo === 'CAIXA_FECHADO');
+  const caixa = await acesso.comEmpresa(ctx, (tx) => abrirCaixa(tx, 10000, ctx));
+  const r = await salvar(compra());
+  const conferido = await acesso.comEmpresa(ctx, async (tx) => {
+    const [en] = await tx<{ tipo: string; data: string; total: number }[]>`select tipo, data::text, total from entrada where id = ${r.entradaId}`;
+    const [mov] = await tx<{ caixa_id: string; forma: string; valor: number }[]>`select caixa_id, forma, valor from caixa_movimento where origem_id = ${r.entradaId}`;
+    const [p] = await tx<{ documento: string }[]>`select documento from pessoa where id = ${cli!.id}`;
+    const contas = await tx`select 1 from lancamento where origem_id = ${r.entradaId}`;
+    return { en, mov, p, contas: contas.length };
+  });
+  assert.deepEqual(conferido.en, { tipo: 'cliente', data: HOJE, total: 120000 });
+  assert.deepEqual(conferido.mov, { caixa_id: caixa, forma: 'pix', valor: 120000 });
+  assert.equal(conferido.p?.documento, '52998224725');
+  assert.equal(conferido.contas, 0);
+
+  const termo = await acesso.comEmpresa(ctx, (tx) => lerCompraCliente(tx, r.entradaId));
+  assert.equal(termo?.cliente, 'João Usado');
+  assert.equal(termo?.forma, 'pix');
+  assert.deepEqual(termo?.aparelhos.map((a) => a.problemas.length > 0), [true]);
+  assert.equal(termo?.naoDesfaz, null);
+  assert.deepEqual((await acesso.comEmpresa(ctx, (tx) => buscarVendedores(tx, '529982'))).map((v) => v.nome), ['João Usado']);
+
+  const d = await acesso.comEmpresa(ctx, (tx) => desfazerCompra(tx, r.entradaId, 'Cliente desistiu'));
+  assert.deepEqual(d, { numero: r.numero, itens: 1, valor: 120000 });
+  const depois = await acesso.comEmpresa(ctx, (tx) => lerCompraCliente(tx, r.entradaId));
+  assert.equal(depois?.desfeita?.motivo, 'Cliente desistiu');
+  assert.match(depois?.naoDesfaz ?? '', /já foi desfeita/);
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => desfazerCompra(tx, r.entradaId, 'de novo')),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'COMPRA_JA_DESFEITA');
+  // o mesmo aparelho pode ser comprado de novo: saiu do estoque
+  assert.ok((await salvar(compra())).numero > r.numero);
 });

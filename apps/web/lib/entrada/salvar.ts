@@ -1,8 +1,9 @@
 // Grava a entrada: fornecedor novo (se houver) e registrar_entrada na MESMA
 // transação do comEmpresa. Erro em qualquer passo desfaz tudo.
-import { STATUS_EM_ESTOQUE } from '@gestorcell/core';
+import { conferirCompraCliente, STATUS_EM_ESTOQUE } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
-import { paraRegistrarEntrada, type EntradaPronta } from './formulario.ts';
+import { escaparLike } from '../estoque/filtros.ts';
+import { paraCompraCliente, paraRegistrarEntrada, type EntradaPronta } from './formulario.ts';
 
 export interface EntradaSalva {
   entradaId: string;
@@ -33,6 +34,7 @@ export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> 
 }
 
 export async function salvarEntrada(tx: Transacao, e: EntradaPronta, lojaId: string, empresaId: string): Promise<EntradaSalva> {
+  if (e.tipo === 'cliente') return salvarCompraCliente(tx, e, lojaId);
   let fornecedorId: string | null = null;
   if (e.fornecedor && 'id' in e.fornecedor) {
     fornecedorId = e.fornecedor.id;
@@ -76,4 +78,33 @@ export async function conferirDuplicados(tx: Transacao, e: EntradaPronta) {
   return ids
     .filter((i) => repetidos.has(i.valor))
     .map((i) => ({ linha: i.linha, campo: i.campo, codigo: 'JA_EM_ESTOQUE', mensagem: 'Este aparelho já está no estoque.' }));
+}
+
+/**
+ * Compra de aparelho usado de um cliente: registrar_compra_cliente grava a
+ * entrada, os aparelhos, o checklist e a saída do caixa aberto, e guarda o
+ * CPF no cadastro do cliente (o banco confere tudo de novo).
+ */
+async function salvarCompraCliente(tx: Transacao, e: EntradaPronta, lojaId: string): Promise<EntradaSalva> {
+  if (!e.cliente) throw new Error('compra de cliente sem cliente');
+  conferirCompraCliente({ total: e.calculada.total, checklists: e.cliente.checklists });
+  const [r] = await tx<{ r: { entrada_id: string; numero: number; itens: number } }[]>`
+    select registrar_compra_cliente(${tx.json(paraCompraCliente(e, lojaId))}) as r`;
+  if (!r) throw new Error('registrar_compra_cliente não devolveu resultado');
+  return { entradaId: r.r.entrada_id, numero: Number(r.r.numero), itens: Number(r.r.itens) };
+}
+
+/** Quem vende o aparelho na compra de cliente: busca por nome, WhatsApp ou CPF (com o CPF para o termo). */
+export interface VendedorCliente { id: string; nome: string; whatsapp: string | null; documento: string | null }
+
+export async function buscarVendedores(tx: Transacao, texto: string): Promise<VendedorCliente[]> {
+  const t = texto.trim().slice(0, 80);
+  if (t.length < 2) return [];
+  const digitos = t.replace(/\D/g, '');
+  const linhas = await tx<VendedorCliente[]>`
+    select id, nome, whatsapp, documento from pessoa
+     where eh_cliente and (nome ilike ${`%${escaparLike(t)}%`}
+       or (length(${digitos}) >= 4 and (whatsapp like ${`%${digitos}%`} or documento like ${`%${digitos}%`})))
+     order by lower(nome) limit 10`;
+  return [...linhas];
 }

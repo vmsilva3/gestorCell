@@ -371,7 +371,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const [a, b, c] = [imeiAleatorio(), imeiAleatorio(), imeiAleatorio()];
     await page.goto('/estoque/entrada');
     await pronta(page);
-    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByRole('button', { name: 'Cadastrar estoque que já tenho' }).click();
     await page.getByRole('button', { name: 'Importar de uma planilha (Excel ou CSV)' }).click();
     // arquivo CSV como o Excel salva em português (ponto e vírgula), com título antes do cabeçalho
     await page.getByLabel('Arquivo da planilha (.xlsx ou .csv)').setInputFiles({
@@ -420,7 +420,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     // segunda planilha do mesmo fornecedor, colada: colunas e modelo já lembrados
     await page.goto('/estoque/entrada');
     await pronta(page);
-    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByRole('button', { name: 'Cadastrar estoque que já tenho' }).click();
     await page.getByRole('button', { name: 'Importar de uma planilha (Excel ou CSV)' }).click();
     await page.getByLabel('Ou cole as células copiadas da planilha').fill(`Aparelho\tGB\tCor\tIMEI\tValor\niPhone 13\t128\tMidnight\t${c}\t2.250,00`);
     await page.getByRole('button', { name: 'Ler células coladas' }).click();
@@ -697,6 +697,47 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goBack();
     await page.getByRole('link', { name: 'iPhone 11 64 GB Preto' }).click();
     await expect(page.locator('.faixa-aparelho')).toContainText('Em revisão');
+  });
+
+  await test.step('compra de cliente (usado): checklist, CPF, Pix pelo caixa, termo e desfazer', async () => {
+    const imeiUsado = imeiAleatorio();
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByRole('radio', { name: 'Compra de cliente (usado)' }).click();
+    await expect(page.getByLabel('Fornecedor')).toHaveCount(0);
+    await page.getByLabel('Cliente que vende (nome, WhatsApp ou CPF)').fill('Maria');
+    await page.getByRole('button', { name: /Maria Souza/ }).click();
+    await page.getByLabel('CPF de quem vende').fill('529.982.247-25');
+    await page.getByLabel('Modelo (catálogo)').fill('iPhone 11 64 GB Preto');
+    await page.getByLabel('IMEI do aparelho 1').fill(imeiUsado);
+    await page.getByLabel('Valor pago (R$)').fill('900,00');
+    await expect(page.locator('.entrada-resumo')).toContainText('R$ 900,00');
+    // sem a conta desvinculada a loja não compra
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page.getByText('Sem "iCloud ou conta Google desvinculada" a loja não compra o aparelho.')).toBeVisible();
+    await page.getByRole('button', { name: 'iCloud ou conta Google desvinculada (obrigatório)' }).click();
+    await page.getByRole('button', { name: 'Liga e funciona normalmente' }).click();
+    await page.getByRole('radio', { name: 'Pix' }).click();
+    await expect(page.getByText('Cria 1 aparelho no estoque, a saída do caixa em Pix e o termo para o cliente assinar.')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-entrada-cliente.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+
+    await expect(page).toHaveURL(/\/termo-compra\/[0-9a-f-]+$/);
+    await expect(page.getByRole('heading', { name: /^Termo de compra de aparelho usado · EN \d+$/ })).toBeVisible();
+    await expect(page.getByText(/Eu, Maria Souza, CPF 529\.982\.247-25, vendo à .* o aparelho iPhone 11 64 GB Preto .* R\$ 900,00, recebido por Pix\./)).toBeVisible();
+    await expect(page.getByText(/Na avaliação, foram apontados: tela sem trincas/)).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/termo-compra.png`, fullPage: true });
+
+    // desfazer com o caixa ainda aberto: o Pix volta ao caixa e o aparelho sai do estoque
+    await page.getByRole('button', { name: 'Desfazer compra' }).click();
+    await page.getByLabel('Motivo').fill('Cliente desistiu da venda');
+    await page.getByRole('button', { name: 'Desfazer compra' }).click();
+    await expect(page.getByText(/^Compra EN \d+ desfeita: o dinheiro voltou ao caixa e o aparelho saiu do estoque\.$/)).toBeVisible();
+    await page.goto('/caixa');
+    await expect(page.getByText('Compra de aparelho usado').first()).toBeVisible();
+    await expect(page.getByText('Compra desfeita').first()).toBeVisible();
   });
 
   await test.step('venda em espera: guardar, retomar e finalizar; depois cancelar com estorno', async () => {
@@ -1343,7 +1384,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const imeiGalaxy = imeiAleatorio();
     await page.goto('/estoque/entrada');
     await pronta(page);
-    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByRole('button', { name: 'Cadastrar estoque que já tenho' }).click();
     await page.getByLabel('Modelo (catálogo)').fill('MacBook Air 13 (M2) 256 GB Meia-noite');
     await expect(page.getByText('Escolha um modelo da lista')).toBeHidden();
     await page.getByLabel('Modelo (catálogo)').fill('Galaxy S23 256 GB');
@@ -1386,7 +1427,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const imeiMoto = imeiAleatorio();
     await page.goto('/estoque/entrada');
     await pronta(page);
-    await page.getByRole('radio', { name: 'Estoque que já tenho' }).click();
+    await page.getByRole('button', { name: 'Cadastrar estoque que já tenho' }).click();
     await page.getByRole('button', { name: 'Importar de uma planilha (Excel ou CSV)' }).click();
     await page.getByLabel('Ou cole as células copiadas da planilha').fill(`Aparelho\tIMEI\tValor\nMoto G84 256GB\t${imeiMoto}\t900,00\n`);
     await page.getByRole('button', { name: 'Ler células coladas' }).click();

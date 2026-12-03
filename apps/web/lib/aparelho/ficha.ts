@@ -32,7 +32,7 @@ export interface Ficha {
   custoExtra: Centavos | null;
   garantiaFim: string | null;
   exemplo: boolean;
-  entrada: { numero: number; data: string; tipo: string; fornecedor: string | null } | null;
+  entrada: { id: string; numero: number; data: string; tipo: string; fornecedor: string | null } | null;
   marcadores: string[];
   /** Última venda concluída deste aparelho (resultado e garantia da ficha). */
   venda: {
@@ -48,23 +48,23 @@ export interface Ficha {
 
 const ROTULO_FORMA: Record<string, string> = { dinheiro: 'dinheiro', pix: 'Pix', debito: 'débito', credito: 'crédito' };
 
-const TIPO_ENTRADA: Record<string, string> = { compra: 'compra', troca: 'troca', ajuste: 'estoque inicial' };
+const TIPO_ENTRADA: Record<string, string> = { compra: 'compra', troca: 'troca', ajuste: 'estoque inicial', cliente: 'compra de cliente' };
 
 export async function lerFicha(tx: Transacao, id: string, verCusto: boolean): Promise<Ficha | null> {
   if (!UUID.test(id)) return null;
   const [i] = await tx<(Omit<Ficha, 'entrada' | 'historico'> & {
-    entradaNumero: number | null; entradaData: string | null; entradaTipo: string | null; fornecedor: string | null;
+    entradaId: string | null; entradaNumero: number | null; entradaData: string | null; entradaTipo: string | null; fornecedor: string | null;
     entradaQuem: string | null; entradaCriada: string | null;
   })[]>`
     select i.id, m.nome as modelo, m.capacidade_gb as "capacidadeGb", m.cor, i.imei1, i.imei2, i.serial, i.condicao,
            i.bateria, i.status, i.motivo_baixa as "motivoBaixa", i.preco, i.custo, i.custo_extra as "custoExtra",
            i.garantia_fim::text as "garantiaFim", i.exemplo, i.marcadores,
-           e.numero as "entradaNumero", e.data::text as "entradaData", e.tipo as "entradaTipo", p.nome as fornecedor,
+           e.id as "entradaId", e.numero as "entradaNumero", e.data::text as "entradaData", e.tipo as "entradaTipo", p.nome as fornecedor,
            u.nome as "entradaQuem", to_char(e.criado_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI:SS') as "entradaCriada"
       from item_serializado i
       join modelo m on m.id = i.modelo_id
       left join entrada e on e.empresa_id = i.empresa_id and e.id = i.entrada_id
-      left join pessoa p on p.empresa_id = e.empresa_id and p.id = e.fornecedor_id
+      left join pessoa p on p.empresa_id = e.empresa_id and p.id = coalesce(e.fornecedor_id, e.cliente_id)
       left join usuario u on u.empresa_id = e.empresa_id and u.id = e.usuario_id
      where i.id = ${id}`;
   if (!i) return null;
@@ -120,7 +120,9 @@ export async function lerFicha(tx: Transacao, id: string, verCusto: boolean): Pr
 
   const historico: EventoHistorico[] = [...historicoVenda];
   if (i.entradaNumero !== null) {
-    const origem = i.entradaTipo === 'compra' && i.fornecedor ? `compra do fornecedor ${i.fornecedor}` : (TIPO_ENTRADA[i.entradaTipo ?? ''] ?? 'entrada');
+    const origem = i.entradaTipo === 'compra' && i.fornecedor ? `compra do fornecedor ${i.fornecedor}`
+      : i.entradaTipo === 'cliente' && i.fornecedor ? `compra de cliente (usado) de ${i.fornecedor}`
+        : (TIPO_ENTRADA[i.entradaTipo ?? ''] ?? 'entrada');
     historico.push({
       quando: i.entradaCriada ?? i.entradaData ?? '',
       oQue: `Entrada EN ${String(i.entradaNumero).padStart(6, '0')} · ${origem}`,
@@ -149,7 +151,7 @@ export async function lerFicha(tx: Transacao, id: string, verCusto: boolean): Pr
     id: i.id, modelo: i.modelo, capacidadeGb: i.capacidadeGb, cor: i.cor, imei1: i.imei1, imei2: i.imei2, serial: i.serial,
     condicao: i.condicao, bateria: i.bateria, status: i.status, motivoBaixa: i.motivoBaixa, preco: i.preco,
     custo: verCusto ? i.custo : null, custoExtra: verCusto ? i.custoExtra : null, garantiaFim: i.garantiaFim, exemplo: i.exemplo,
-    entrada: i.entradaNumero === null ? null : { numero: i.entradaNumero, data: i.entradaData ?? '', tipo: i.entradaTipo ?? '', fornecedor: i.fornecedor },
+    entrada: i.entradaNumero === null || i.entradaId === null ? null : { id: i.entradaId, numero: i.entradaNumero, data: i.entradaData ?? '', tipo: i.entradaTipo ?? '', fornecedor: i.fornecedor },
     marcadores: i.marcadores ?? [], venda, historico,
   };
 }

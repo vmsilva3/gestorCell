@@ -8,10 +8,11 @@ export const ROTULO_FORMA: Readonly<Record<FormaPagamento, string>> = {
   dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito',
 };
 
-export const TIPOS_MOVIMENTO_CAIXA = ['abertura', 'suprimento', 'sangria', 'venda', 'estorno', 'sinal', 'recebimento'] as const;
+export const TIPOS_MOVIMENTO_CAIXA = ['abertura', 'suprimento', 'sangria', 'venda', 'estorno', 'sinal', 'recebimento', 'compra', 'compra_desfeita'] as const;
 export type TipoMovimentoCaixa = (typeof TIPOS_MOVIMENTO_CAIXA)[number];
 export const ROTULO_MOVIMENTO_CAIXA: Readonly<Record<TipoMovimentoCaixa, string>> = {
   abertura: 'Abertura (troco)', suprimento: 'Suprimento', sangria: 'Sangria', venda: 'Venda', estorno: 'Estorno', sinal: 'Sinal de OS', recebimento: 'Recebimento de crediário',
+  compra: 'Compra de aparelho usado', compra_desfeita: 'Compra desfeita',
 };
 
 export interface MovimentoCaixa {
@@ -21,9 +22,9 @@ export interface MovimentoCaixa {
   valor: Centavos;
 }
 
-/** Sangria e estorno tiram do caixa; o resto põe. */
+/** Sangria, estorno e compra de aparelho usado tiram do caixa; o resto põe (a compra desfeita devolve). */
 export function sinalDoMovimento(tipo: TipoMovimentoCaixa): 1 | -1 {
-  return tipo === 'sangria' || tipo === 'estorno' ? -1 : 1;
+  return tipo === 'sangria' || tipo === 'estorno' || tipo === 'compra' ? -1 : 1;
 }
 
 export type PorForma = Record<FormaPagamento, Centavos>;

@@ -1323,6 +1323,12 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 .rotulo-campo { font-weight: 600; font-size: 14px; }
 .botoes-pagamento-entrada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .botoes-pagamento-entrada .pilula { justify-content: center; border-radius: 8px; }
+.tabela-entrada .linha-com-checklist td { border-bottom: 0; }
+.tabela-entrada .linha-checklist td { padding: 0 4px 14px 28px; }
+.tabela-entrada .linha-checklist .rotulo-campo { display: block; font-size: 13px; margin-bottom: 6px; }
+.vendedor-cliente { display: grid; gap: 12px; }
+.desfazer-compra { display: block; margin-top: 16px; }
+.desfazer-compra .formulario-acao { max-width: 480px; }
 .select-coluna { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--linha); background: #f1f3f2; color: #3a4248; font: inherit; font-size: 13px; font-weight: 600; }
 .select-coluna-usada { background: #e3f1ec; border-color: #cfe5dc; color: var(--verde-escuro); }
 .selo-conferencia { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
@@ -1343,4 +1349,7 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
   .tabela-entrada td.cel-remover { order: -1; justify-items: end; }
   .tabela-entrada td.cel-modelo, .tabela-entrada td.cel-imei { grid-column: 1 / -1; }
   .tabela-entrada td.cel-imei, .tabela-entrada td.cel-valor, .tabela-entrada td.cel-curta, .tabela-entrada td.cel-num, .tabela-entrada td.cel-remover { width: auto; }
+  .tabela-entrada tbody tr.linha-com-checklist { padding-bottom: 6px; }
+  .tabela-entrada tbody tr.linha-checklist { display: block; padding-top: 0; }
+  .tabela-entrada .linha-checklist td { display: block; padding: 0; }
 }

@@ -7,6 +7,24 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Compra de cliente (usado) na Entrada de aparelhos: os botões principais
+  agora são "Compra de fornecedor" e "Compra de cliente (usado)", e
+  "Cadastrar estoque que já tenho" virou um link menor (o passo "Seus
+  aparelhos" do primeiro acesso já abre nele). Na compra de cliente: busca ou
+  cadastro rápido de quem vende, CPF obrigatório (vai no termo e fica no
+  cadastro), o mesmo checklist da troca em cada aparelho (sem iCloud ou conta
+  Google desvinculada a loja não compra), pagamento em dinheiro ou Pix que sai
+  do caixa aberto (movimento "Compra de aparelho usado"), sem dólar, frete
+  nem conta a pagar, e o aparelho entra em revisão. Ao salvar abre o termo de
+  compra para imprimir e assinar (com o que a avaliação apontou), e dali as
+  etiquetas. "Desfazer compra" (perfil com "Dar baixa no estoque"), com
+  motivo, só enquanto o mesmo caixa está aberto e os aparelhos seguem em
+  revisão ou disponíveis: o dinheiro volta ao caixa ("Compra desfeita") e os
+  aparelhos são baixados. A ficha do aparelho mostra de quem foi comprado e
+  o link do termo. Migração 0048 (só acrescenta: tipo de entrada "cliente",
+  `cliente_id`, movimentos de caixa novos, tabelas `compra_cliente_item` e
+  `compra_desfeita`, funções `registrar_compra_cliente` e
+  `desfazer_compra_cliente`).
 - Vender qualquer produto, não só celular: o tipo novo "Outro produto"
   (caixa de som, patinete, games…) ao lado de Acessório e Peça, e a
   "Categoria" da própria loja, com a lista "Categorias de produto" em

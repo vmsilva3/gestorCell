@@ -15,7 +15,7 @@ test('cada passo marca feito pela situação real', () => {
 
 test('link do passo só aparece quando a tela existe', () => {
   assert.ok(passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1, maquininhas: 0, clientes: 0, vendas: 0, dispensados: [] }, {}).every((x) => x.href === null));
-  assert.equal(passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1, maquininhas: 0, clientes: 0, vendas: 0, dispensados: [] }).find((x) => x.chave === 'aparelhos')?.href, '/estoque/entrada');
+  assert.equal(passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1, maquininhas: 0, clientes: 0, vendas: 0, dispensados: [] }).find((x) => x.chave === 'aparelhos')?.href, '/estoque/entrada?tipo=ajuste');
   const p = passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1, maquininhas: 0, clientes: 0, vendas: 0, dispensados: [] }, { aparelhos: '/estoque/entrada' });
   assert.equal(p.find((x) => x.chave === 'aparelhos')?.href, '/estoque/entrada');
 });

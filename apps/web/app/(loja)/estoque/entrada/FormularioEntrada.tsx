@@ -1,15 +1,18 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
+import { Fragment, useActionState, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { formatarReais, type ProblemaLinha } from '@gestorcell/core';
+import { CHECKLIST_TROCA, formatarReais, type ProblemaLinha } from '@gestorcell/core';
 import { salvarEntradaAcao, type EstadoEntrada } from '@/lib/entrada/acoes.ts';
 import { montarEntrada, separarImeis, type DadosFormulario, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
-import type { OpcoesFormulario } from '@/lib/entrada/salvar.ts';
+import type { OpcoesFormulario, VendedorCliente as Vendedor } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
 import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
+import { VendedorCliente } from './VendedorCliente.tsx';
+
+export type TipoInicial = 'compra' | 'cliente' | 'ajuste';
 
 /** 2026-12-05 → 05/12 */
 const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -22,14 +25,24 @@ interface Props {
   mapaPlanilha: MapaSalvo | null;
   /** Veio pelo "Importar planilha" do Estoque: abre o importador. */
   abrirImportar?: boolean;
+  /** Veio por um link que já escolhe o tipo (?tipo=cliente, ?tipo=ajuste). */
+  tipoInicial?: TipoInicial;
+  /** Compra de cliente é paga pelo caixa: fechado, avisa antes de salvar. */
+  caixaAberto?: boolean;
 }
 
-export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false }: Props) {
+/** Usado comprado de cliente entra em revisão (testar antes de vender). */
+const inicioDoTipo = (t: TipoInicial) => ({ tipo: t, statusInicial: t === 'cliente' ? 'em_revisao' : 'disponivel', ...(t === 'cliente' ? { moeda: 'BRL' } : {}) });
+
+export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false, tipoInicial = 'compra', caixaAberto = true }: Props) {
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
   const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
-    tipo: 'compra', fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
-    margem: '20', statusInicial: 'disponivel', pagamento: 'agora', vencimento: '', observacao: '', imeiPendente: '',
+    fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
+    margem: '20', pagamento: 'agora', vencimento: '', observacao: '', imeiPendente: '',
+    clienteId: '', clienteCpf: '', formaCompra: 'dinheiro', ...inicioDoTipo(tipoInicial),
   });
+  const [vendedor, setVendedor] = useState<Vendedor | null>(null);
+  const doCliente = d.tipo === 'cliente';
   const [itens, setItens] = useState<LinhaFormulario[]>([linhaVazia()]);
   const [colados, setColados] = useState('');
   const [nomeFornecedor, setNomeFornecedor] = useState('');
@@ -113,7 +126,12 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
   }
 
   const geral = (campo: string) => problemasServidor.find((p) => p.linha === 0 && p.campo === campo)?.mensagem;
-  const moedaCusto = d.moeda === 'USD' ? 'US$' : 'R$';
+  const moedaCusto = d.moeda === 'USD' && !doCliente ? 'US$' : 'R$';
+  const rotuloCusto = doCliente ? 'Valor pago' : 'Custo';
+  const escolherTipo = (t: TipoInicial) => setD((x) => ({ ...x, ...inicioDoTipo(t) }));
+  const marcar = (i: number, chave: string, ok: boolean) =>
+    setItens((xs) => xs.map((x, n) => (n === i ? { ...x, checklist: { ...x.checklist, [chave]: ok } } : x)));
+  const qtd = `${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'}`;
 
   return (
     <form action={acao} className="entrada" noValidate onSubmit={() => setEnviadoComo(formularioAtual)}>
@@ -121,12 +139,31 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
       <div className="entrada-principal">
         <section className="painel" aria-labelledby="t-origem">
           <h2 id="t-origem">De onde vêm os aparelhos</h2>
-          <div role="radiogroup" aria-label="Tipo de entrada" className="filtros-situacao">
-            {([['compra', 'Compra de fornecedor'], ['ajuste', 'Estoque que já tenho']] as const).map(([v, r]) => (
+          <div role="radiogroup" aria-label="De quem você está comprando" className="filtros-situacao">
+            {([['compra', 'Compra de fornecedor'], ['cliente', 'Compra de cliente (usado)']] as const).map(([v, r]) => (
               <button key={v} type="button" role="radio" aria-checked={d.tipo === v} className="pilula"
-                onClick={() => muda('tipo', v)}>{r}</button>
+                onClick={() => escolherTipo(v)}>{r}</button>
             ))}
           </div>
+          {d.tipo === 'ajuste' ? (
+            <p className="aviso">
+              <strong>Estoque que já tenho:</strong> aparelhos que já estavam na loja antes do sistema. Entram no estoque sem conta a pagar e sem mexer no caixa.
+            </p>
+          ) : (
+            <p className="ajuda">
+              Começando agora?{' '}
+              <button type="button" className="link-botao link-acao" onClick={() => escolherTipo('ajuste')}>Cadastrar estoque que já tenho</button>
+            </p>
+          )}
+          {doCliente ? (
+            <>
+              <VendedorCliente vendedor={vendedor} cpf={d.clienteCpf ?? ''}
+                aoEscolher={(v) => { setVendedor(v); muda('clienteId', v?.id ?? ''); }}
+                aoMudarCpf={(c) => muda('clienteCpf', c)}
+                erroCliente={geral('cliente')} erroCpf={geral('clienteCpf')} />
+              <p className="ajuda">Antes de pagar, confira o aparelho na frente do cliente: o checklist fica em cada aparelho, abaixo.</p>
+            </>
+          ) : null}
           <div className="grade-campos">
             {d.tipo === 'compra' ? (
               <div className="campo">
@@ -139,6 +176,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                 {geral('fornecedor') ? <p className="erro">{geral('fornecedor')}</p> : null}
               </div>
             ) : null}
+            {!doCliente ? (<>
             <div className="campo">
               <label htmlFor="data">Data</label>
               <input id="data" type="date" value={d.data} max={hoje} onChange={(e) => muda('data', e.target.value)} aria-invalid={geral('data') ? true : undefined} />
@@ -164,6 +202,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
               <input id="extras" inputMode="decimal" placeholder="0,00" value={d.custosExtras} onChange={(e) => muda('custosExtras', e.target.value)} aria-describedby="extras-ajuda" />
               <p id="extras-ajuda" className="ajuda">Dividido entre os aparelhos pelo custo.</p>
             </div>
+            </>) : null}
             <div className="campo">
               <label htmlFor="margem">Margem para sugerir preço (%)</label>
               <input id="margem" inputMode="decimal" value={d.margem} onChange={(e) => muda('margem', e.target.value)} aria-invalid={geral('margem') ? true : undefined} />
@@ -174,8 +213,8 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
 
         <section className="painel" aria-labelledby="t-aparelhos">
           <h2 id="t-aparelhos">Aparelhos</h2>
-          <ImportarPlanilha modelos={modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados} abertoInicial={abrirImportar}
-            marcas={opcoes.marcas} onModeloNovo={(m) => setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]))} />
+          {!doCliente ? <ImportarPlanilha modelos={modelos} mapaSalvo={mapaPlanilha} listaModelos="lista-modelos" onAdicionar={adicionarImportados} abertoInicial={abrirImportar}
+            marcas={opcoes.marcas} onModeloNovo={(m) => setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]))} /> : null}
           <div className="campo">
             <label htmlFor="colados">Bipe, digite ou cole vários IMEIs</label>
             <div className="linha-colados">
@@ -195,8 +234,8 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                   <th scope="col">IMEI</th>
                   <th scope="col">Condição</th>
                   <th scope="col">Bateria</th>
-                  <th scope="col" className="direita">Custo</th>
-                  <th scope="col" className="direita">Frete rateado</th>
+                  <th scope="col" className="direita">{rotuloCusto}</th>
+                  {!doCliente ? <th scope="col" className="direita">Frete rateado</th> : null}
                   <th scope="col" className="direita">Preço de venda</th>
                   <th scope="col"><span className="visualmente-oculto">Remover</span></th>
                 </tr>
@@ -211,8 +250,11 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                   const erroPreco = problema(n, 'precoVenda');
                   const erroBateria = problema(n, 'bateria');
                   const verSerial = comSerial.has(i) || Boolean(l.serial);
+                  const erroChecklist = problema(n, 'checklist');
+                  const marcados = CHECKLIST_TROCA.filter((c) => l.checklist?.[c.chave]).length;
                   return (
-                    <tr key={i}>
+                    <Fragment key={i}>
+                    <tr className={doCliente ? 'linha-com-checklist' : undefined}>
                       <td data-rotulo="Aparelho" className="numero discreto cel-num">{n}</td>
                       <td data-rotulo="Modelo (catálogo)" className="cel-modelo">
                         <input id={`modelo-${i}`} list="lista-modelos" autoComplete="off" value={textoModelo[i] ?? ''}
@@ -258,12 +300,12 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                           aria-label={`Bateria (%) do aparelho ${n}`} placeholder="%" aria-invalid={erroBateria ? true : undefined} />
                         {erroBateria ? <p className="erro">{erroBateria.mensagem}</p> : null}
                       </td>
-                      <td data-rotulo={`Custo (${moedaCusto})`} className="cel-valor">
+                      <td data-rotulo={`${rotuloCusto} (${moedaCusto})`} className="cel-valor">
                         <input id={`custo-${i}`} inputMode="decimal" value={l.custo} onChange={(e) => mudaLinha(i, 'custo', e.target.value)}
-                          aria-label={`Custo (${moedaCusto}) do aparelho ${n}`} aria-invalid={erroCusto ? true : undefined} className="numero" />
+                          aria-label={`${rotuloCusto} (${moedaCusto}) do aparelho ${n}`} aria-invalid={erroCusto ? true : undefined} className="numero" />
                         {erroCusto ? <p className="erro">{erroCusto.mensagem}</p> : null}
                       </td>
-                      <td data-rotulo="Frete rateado" className="direita numero discreto">{calc ? formatarReais(calc.custoExtra) : '—'}</td>
+                      {!doCliente ? <td data-rotulo="Frete rateado" className="direita numero discreto">{calc ? formatarReais(calc.custoExtra) : '—'}</td> : null}
                       <td data-rotulo="Preço de venda (R$)" className="cel-valor">
                         <input id={`preco-${i}`} inputMode="decimal" value={l.preco} onChange={(e) => mudaLinha(i, 'preco', e.target.value)}
                           placeholder={calc?.precoVenda && !l.preco ? formatarReais(calc.precoVenda).replace('R$ ', '') : ''}
@@ -275,13 +317,33 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                         <button type="button" className="botao-remover" onClick={() => removerLinha(i)} aria-label={`Remover aparelho ${n}`} title="Remover">×</button>
                       </td>
                     </tr>
+                    {doCliente ? (
+                      <tr className="linha-checklist">
+                        <td colSpan={8}>
+                          <span className="rotulo-campo" id={`t-checklist-${i}`}>Checklist do aparelho {n} ({marcados}/{CHECKLIST_TROCA.length} ok)</span>
+                          <div className="pilulas-troca" role="group" aria-labelledby={`t-checklist-${i}`}>
+                            {CHECKLIST_TROCA.map((c) => {
+                              const ok = Boolean(l.checklist?.[c.chave]);
+                              return (
+                                <button key={c.chave} type="button" aria-pressed={ok} className="pilula-troca" onClick={() => marcar(i, c.chave, !ok)}>
+                                  {ok ? <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg> : null}
+                                  {c.rotulo}{c.obrigatorio ? ' (obrigatório)' : ''}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {erroChecklist ? <p className="erro">{erroChecklist.mensagem}</p> : null}
+                        </td>
+                      </tr>
+                    ) : null}
+                    </Fragment>
                   );
                 })}
               </tbody>
             </table>
           </div>
           <p className="ajuda">
-            Preço sugerido = custo + frete rateado com a margem de {d.margem || '—'}%. Deixe o preço vazio para usar o sugerido, ou digite outro em cada linha.
+            Preço sugerido = {doCliente ? 'valor pago' : 'custo + frete rateado'} com a margem de {d.margem || '—'}%. Deixe o preço vazio para usar o sugerido, ou digite outro em cada linha.
           </p>
           <label className="opcao">
             <input type="checkbox" checked={d.imeiPendente === 'sim'} onChange={(e) => muda('imeiPendente', e.target.checked ? 'sim' : '')} />
@@ -296,9 +358,9 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
       <aside className="painel entrada-resumo" aria-labelledby="t-resumo">
         <h2 id="t-resumo">Resumo da entrada</h2>
         <dl className="linhas-resumo numero">
-          <div><dt>{itens.length} {itens.length === 1 ? 'aparelho' : 'aparelhos'}</dt><dd>{calculada ? formatarReais(calculada.totalItens) : '—'}</dd></div>
-          <div><dt>Frete e outros</dt><dd>{calculada ? formatarReais(calculada.custosExtras) : '—'}</dd></div>
-          <div className="total"><dt>Total</dt><dd>{calculada ? formatarReais(calculada.total) : '—'}</dd></div>
+          <div><dt>{qtd}</dt><dd>{calculada ? formatarReais(calculada.totalItens) : '—'}</dd></div>
+          {!doCliente ? <div><dt>Frete e outros</dt><dd>{calculada ? formatarReais(calculada.custosExtras) : '—'}</dd></div> : null}
+          <div className="total"><dt>{doCliente ? 'Total a pagar' : 'Total'}</dt><dd>{calculada ? formatarReais(calculada.total) : '—'}</dd></div>
         </dl>
         {!previa.ok && previa.problemas.length > 0 && problemasServidor.length === 0 ? (
           <p className="ajuda">Falta: {[...new Set(previa.problemas.map((p) => p.mensagem))].slice(0, 3).join(' ')}</p>
@@ -333,6 +395,22 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
           </div>
         ) : null}
 
+        {doCliente ? (
+          <div className="campo">
+            <span className="rotulo-campo">Pagamento ao cliente (sai do caixa)</span>
+            <div role="radiogroup" aria-label="Pagamento ao cliente" className="botoes-pagamento-entrada">
+              {([['dinheiro', 'Dinheiro'], ['pix', 'Pix']] as const).map(([v, r]) => (
+                <button key={v} type="button" role="radio" aria-checked={d.formaCompra === v} className="pilula"
+                  onClick={() => muda('formaCompra', v)}>{r}</button>
+              ))}
+            </div>
+            {geral('formaCompra') ? <p className="erro">{geral('formaCompra')}</p> : null}
+            {caixaAberto
+              ? <p className="ajuda">Sai do caixa aberto agora{d.formaCompra === 'pix' ? ' (Pix da loja para o cliente)' : ''}. Depois de salvar, o termo abre para o cliente assinar.</p>
+              : <p className="aviso" role="status">O caixa está fechado. <Link href="/caixa">Abra o caixa</Link> antes de salvar: o pagamento ao cliente sai dele.</p>}
+          </div>
+        ) : null}
+
         <label className="opcao">
           <input type="checkbox" name="etiquetas" value="1" checked={imprimirEtiquetas} onChange={(e) => setImprimirEtiquetas(e.target.checked)} />
           Imprimir etiquetas ao salvar
@@ -351,8 +429,10 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
         <button type="submit" className="botao-principal" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar entrada'}</button>
         <p className="ajuda centro">
           {d.tipo === 'compra'
-            ? `Cria ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque e ${d.pagamento === 'prazo' ? `a conta a pagar${d.vencimento ? ` em ${dataCurta(d.vencimento)}` : ''}` : 'o pagamento ao fornecedor'}.`
-            : `Cria ${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'} no estoque, sem conta a pagar.`}
+            ? `Cria ${qtd} no estoque e ${d.pagamento === 'prazo' ? `a conta a pagar${d.vencimento ? ` em ${dataCurta(d.vencimento)}` : ''}` : 'o pagamento ao fornecedor'}.`
+            : doCliente
+              ? `Cria ${qtd} no estoque, a saída do caixa em ${d.formaCompra === 'pix' ? 'Pix' : 'dinheiro'} e o termo para o cliente assinar.`
+              : `Cria ${qtd} no estoque, sem conta a pagar.`}
         </p>
         <Link href="/estoque" className="centro">Cancelar</Link>
       </aside>
