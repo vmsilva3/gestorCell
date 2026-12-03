@@ -726,7 +726,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page).toHaveURL(/\/termo-compra\/[0-9a-f-]+$/);
     await expect(page.getByRole('heading', { name: /^Termo de compra de aparelho usado · EN \d+$/ })).toBeVisible();
     await expect(page.getByText(/Eu, Maria Souza, CPF 529\.982\.247-25, vendo à .* o aparelho iPhone 11 64 GB Preto .* R\$ 900,00, recebido por Pix\./)).toBeVisible();
-    await expect(page.getByText(/Na avaliação, foram apontados: tela sem trincas/)).toBeVisible();
+    await expect(page.getByText(/Na avaliação, foram apontados: Tela sem trincas/)).toBeVisible();
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/termo-compra.png`, fullPage: true });
 

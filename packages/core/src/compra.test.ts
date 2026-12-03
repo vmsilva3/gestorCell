@@ -30,7 +30,7 @@ test('termo da compra: plural e problemas da avaliação por aparelho', () => {
     { aparelho: 'B', identificacao: 'S2', problemas: [] },
   ] });
   assert.match(t[0]!, /os aparelhos A \(S1\); B \(S2\).*em dinheiro\.$/);
-  assert.equal(t[1], 'Na avaliação, foram apontados: A: tela sem trincas, manchas ou toque falhando.');
+  assert.equal(t[1], 'Na avaliação, foram apontados: A: Tela sem trincas, manchas ou toque falhando.');
   assert.match(t[2]!, /os aparelhos são meus/);
 });
 

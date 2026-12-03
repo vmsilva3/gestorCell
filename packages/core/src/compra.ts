@@ -37,7 +37,7 @@ export function termoDaCompra(d: { loja: string; cliente: string; documento: str
   const comProblema = d.aparelhos.filter((a) => a.problemas && a.problemas.length > 0);
   const avaliacao = comProblema.length === 0
     ? `Na avaliação, ${um ? 'o aparelho foi conferido' : 'os aparelhos foram conferidos'} sem problemas apontados.`
-    : `Na avaliação, foram apontados: ${comProblema.map((a) => `${um ? '' : `${a.aparelho}: `}${a.problemas!.join(', ').toLowerCase()}`).join('; ')}.`;
+    : `Na avaliação, foram apontados: ${comProblema.map((a) => `${um ? '' : `${a.aparelho}: `}${a.problemas!.join('; ')}`).join(' · ')}.`;
   return [
     `Eu, ${d.cliente}, CPF ${d.documento}, vendo à ${d.loja} ${um ? 'o aparelho' : 'os aparelhos'} ${lista}, pelo valor total de ${formatarReais(d.valor)}, recebido ${d.forma === 'pix' ? 'por Pix' : 'em dinheiro'}.`,
     avaliacao,
