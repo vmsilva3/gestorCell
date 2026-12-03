@@ -58,6 +58,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Clientes com layout melhor (aprovado pelo dono do produto). A busca voltou ao
+  tamanho de um campo comum (esticava até ~390px), fica na mesma linha do
+  "N clientes" e a dica diz só "Nome" (continua achando por WhatsApp e CPF).
+  O WhatsApp aparece embaixo do nome, a coluna "Garantias ativas" virou
+  "Garantias" e a tabela ganhou espaço. O resumo do cliente tem 300px,
+  acompanha a rolagem e só fica ao lado da lista quando cabe; senão, vai
+  embaixo. No celular, cada cliente é um cartão compacto: nome, WhatsApp,
+  selos de origem e crediário e uma linha com compras, total e garantias.
+
 - Configurações como no protótipo: abas no topo (Usuários e permissões,
   Maquininhas e taxas, Termos de garantia, Listas e numeração e Loja). Nada
   saiu: cada parte que estava na página longa agora fica na sua aba

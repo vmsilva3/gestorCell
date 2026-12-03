@@ -609,11 +609,23 @@ fieldset.campo > legend + * { margin-top: 0; }
 .abas-clientes { display: flex; gap: 8px; flex-wrap: wrap; }
 .aba-clientes { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--grafite); background: #fff; color: #3a4248; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .aba-clientes[aria-current='page'] { background: var(--grafite); color: #fff; }
-.colunas-clientes { align-items: stretch; }
-.clientes-lista { flex: 2 1 640px; display: flex; flex-direction: column; gap: 14px; }
-.clientes-resumo { flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; }
+/* Lista e resumo: lado a lado quando cabem (resumo com 300px); senão, um embaixo do outro */
+.pagina-clientes { container-type: inline-size; }
+.colunas-clientes { flex-direction: column; align-items: stretch; }
+.clientes-lista { flex: none; display: flex; flex-direction: column; gap: 14px; }
+.clientes-resumo { flex: none; display: flex; flex-direction: column; gap: 14px; }
+@container (min-width: 960px) {
+  .colunas-clientes { flex-direction: row; align-items: flex-start; }
+  .clientes-lista { flex: 1 1 0; }
+  .clientes-resumo { flex: 0 0 300px; position: sticky; top: 16px; }
+}
 .clientes-lista h2, .clientes-resumo h2, .posvenda h2 { font-size: 18px; font-weight: 600; margin: 0; }
-.clientes-lista .busca-estoque { margin: 0; }
+.topo-lista-clientes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.topo-lista-clientes .busca-estoque { margin: 0; flex: 0 1 340px; }
+.celula-cliente .link-cliente { font-weight: 600; }
+.zap-cliente { display: block; font-size: 13px; color: #4b5563; }
+.numeros-celular { display: none; }
+.tabela-lista-clientes .selo-cred, .tabela-lista-clientes .cred-texto { white-space: nowrap; }
 .tabela-clientes th { font-size: 13px; font-weight: 600; color: #4b5563; border-bottom: 1px solid #dde3e1; }
 .tabela-clientes td { padding: 11px 8px; border-top: 0; border-bottom: 1px solid var(--vidro); vertical-align: middle; }
 .tabela-clientes tr[aria-current='true'] td { background: #f4f7f6; }
@@ -626,6 +638,8 @@ fieldset.campo > legend + * { margin-top: 0; }
 .aparelhos-cliente { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
 .aparelhos-cliente li { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .clientes-resumo .linha-acao { gap: 10px; flex-wrap: wrap; }
+.clientes-resumo .linha-acao > a { flex: 1 1 120px; }
+.clientes-resumo .linha-acao > a.botao-principal { flex-basis: 100%; }
 .posvenda { display: flex; flex-direction: column; gap: 14px; }
 .posvenda > p { margin: 0; font-size: 14px; }
 .janelas-posvenda { display: flex; gap: 8px; overflow-x: auto; }
@@ -644,7 +658,20 @@ fieldset.campo > legend + * { margin-top: 0; }
   .tabela-clientes td.celula-acao::before { content: none; }
   .tabela-clientes td.celula-acao:not(:has(a)) { display: none; }
   .tabela-clientes td.celula-acao a { flex: 1; }
-  .clientes-resumo .linha-acao > a { flex: 1 1 140px; }
+  /* lista de clientes no celular: cartão compacto (nome, WhatsApp, selos e uma linha de números) */
+  .tabela-lista-clientes tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0; }
+  .tabela-lista-clientes td { width: auto; display: block; text-align: left; }
+  .tabela-lista-clientes td::before { content: none; }
+  .tabela-lista-clientes td.celula-cliente { display: contents; }
+  .tabela-lista-clientes .celula-cliente > * { flex: 1 1 100%; }
+  .tabela-lista-clientes .celula-cliente .link-cliente { font-size: 16px; }
+  .tabela-lista-clientes .zap-cliente { margin-top: -4px; }
+  .tabela-lista-clientes td:not(.celula-cliente) { order: 1; }
+  .tabela-lista-clientes .numeros-celular { display: block; order: 2; font-size: 13px; color: #3a4248; white-space: normal; }
+  .tabela-lista-clientes td.so-computador, .tabela-lista-clientes td.celula-vazia { display: none; }
+  .tabela-lista-clientes .cred-texto { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; background: #f1f3f2; color: #3a4248; }
+  .tabela-lista-clientes tr[aria-current='true'] { background: #f4f7f6; }
+  .tabela-lista-clientes tr[aria-current='true'] td { background: none; }
   .lista-posvenda li { flex-direction: column; align-items: stretch; gap: 8px; }
   .posvenda-acoes > a { flex: 1; }
 }
