@@ -28,6 +28,7 @@ test('loja nova nasce com as listas padrão, na ordem do core', async () => {
   const l = await acesso.comEmpresa(ctx, (tx) => lerListas(tx));
   assert.deepEqual(l.motivo_baixa.map((i) => i.nome), [...LISTAS_PADRAO.motivo_baixa]);
   assert.deepEqual(l.defeito.map((i) => i.nome), [...LISTAS_PADRAO.defeito]);
+  assert.deepEqual(l.marcador.map((i) => i.nome), [...LISTAS_PADRAO.marcador]);
   assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => opcoesAtivas(tx, 'origem_cliente')), [...LISTAS_PADRAO.origem_cliente]);
 });
 

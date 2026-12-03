@@ -28,21 +28,25 @@ export function FormularioDadosLoja({ nome, cnpj }: { nome: string; cnpj: string
   );
 }
 
+/** Uma linha da tabela "Numeração inicial": o formulário fica dentro da célula. */
 export function FormularioNumeracao({ chave, rotulo, prefixo, proximo }: { chave: string; rotulo: string; prefixo: string; proximo: number }) {
   const [estado, acao, enviando] = useActionState<EstadoConfig, FormData>(definirNumeracaoAcao, {});
   const id = `inicio-${chave}`;
   return (
-    <Formulario action={acao} estado={estado} className="linha-numeracao">
-      <input type="hidden" name="chave" value={chave} />
-      <div className="campo">
-        <label htmlFor={id}>{rotulo} <span className="discreto">({prefixo})</span></label>
-        <div className="linha-acao">
-          <input id={id} name="inicio" inputMode="numeric" defaultValue={String(proximo)} className="numero" aria-describedby={`${id}-ajuda`} />
-          <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Salvando…' : 'Definir'}</button>
-        </div>
-        <p id={`${id}-ajuda`} className="ajuda numero">Próximo número: {proximo.toLocaleString('pt-BR')}. Só pode aumentar.</p>
-      </div>
-      <Retorno estado={estado} />
-    </Formulario>
+    <tr>
+      <th scope="row">{rotulo}</th>
+      <td data-rotulo="Próximo número" className="numero">{prefixo} {String(proximo).padStart(6, '0')}</td>
+      <td data-rotulo="Começar a partir de">
+        <Formulario action={acao} estado={estado} className="linha-numeracao">
+          <input type="hidden" name="chave" value={chave} />
+          <div className="linha-acao">
+            <label htmlFor={id} className="visualmente-oculto">{rotulo}: começar a partir de</label>
+            <input id={id} name="inicio" inputMode="numeric" defaultValue={String(proximo)} className="numero" title="Só pode aumentar" />
+            <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Salvando…' : 'Definir'}</button>
+          </div>
+          <Retorno estado={estado} />
+        </Formulario>
+      </td>
+    </tr>
   );
 }

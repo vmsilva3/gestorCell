@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ErroDominio } from '@gestorcell/core';
-import { lerPrecoNovo, lerStatusManual, montarMotivoBaixa, podeDarBaixa, transicoesManuais } from './regras.ts';
+import { juntarSugestoes, lerPrecoNovo, lerStatusManual, montarMotivoBaixa, podeDarBaixa, transicoesManuais } from './regras.ts';
 
 test('transições manuais seguem a tabela do core, sem venda nem baixa', () => {
   assert.deepEqual(transicoesManuais('disponivel'), ['reservado', 'em_revisao', 'em_conserto']);
@@ -50,4 +50,9 @@ test('marcadores do aparelho: inclui sem repetir, tira e limita', async () => {
   assert.throws(() => mudarMarcadores([], 'incluir', ''), /Escreva o marcador/);
   assert.throws(() => mudarMarcadores([], 'incluir', 'x'.repeat(31)), /30 letras/);
   assert.throws(() => mudarMarcadores(Array.from({ length: 10 }, (_, n) => `m${n}`), 'incluir', 'novo'), /no máximo 10/);
+});
+
+test('sugestões de marcador: lista da loja primeiro, usadas depois, sem repetir', () => {
+  assert.deepEqual(juntarSugestoes(['Vitrine', 'Bateria trocada'], ['bateria trocada', 'Caixa original']), ['Vitrine', 'Bateria trocada', 'Caixa original']);
+  assert.deepEqual(juntarSugestoes([], []), []);
 });

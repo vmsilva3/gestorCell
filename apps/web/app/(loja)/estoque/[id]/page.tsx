@@ -5,7 +5,7 @@ import { formatarImei, formatarReais, hojeNoFuso, lucroDoItem, margemBps, markup
 import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { lerFicha, marcadoresDaLoja } from '@/lib/aparelho/ficha.ts';
-import { podeDarBaixa, transicoesManuais } from '@/lib/aparelho/regras.ts';
+import { juntarSugestoes, podeDarBaixa, transicoesManuais } from '@/lib/aparelho/regras.ts';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { armazemSupabase } from '@/lib/fotos/armazem.ts';
@@ -32,7 +32,7 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
   const podeEditar = pode(s.permissoes, 'estoque.editar');
   const [f, motivos, guardadas, sugestoes] = await comEmpresa(contexto(s), async (tx) =>
     [await lerFicha(tx, id, verCusto), podeBaixaPerfil ? await opcoesAtivas(tx, 'motivo_baixa') : [], await listarFotos(tx, id),
-      podeEditar ? await marcadoresDaLoja(tx) : []] as const);
+      podeEditar ? juntarSugestoes(await opcoesAtivas(tx, 'marcador'), await marcadoresDaLoja(tx)) : []] as const);
   if (!f) notFound();
   const fotos = await assinarFotos(armazemSupabase, guardadas);
 

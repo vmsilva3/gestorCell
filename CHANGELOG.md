@@ -58,6 +58,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Listas das Configurações como no protótipo: cada lista num cartão, itens
+  em pílulas (× desativa; os desativados ficam em "Desativados" com ↺ para
+  reativar) e "+ Adicionar". Ordem e nomes do protótipo: Origens de cliente,
+  Motivos de baixa, Defeitos de OS e a lista nova **Etiquetas de aparelho**
+  (Vitrine, Anunciado no Instagram, Bateria trocada, Tela trocada), que vira
+  sugestão no "+ Adicionar" marcador da ficha do aparelho. Numeração inicial
+  em tabela (Documento, Próximo número, Começar a partir de). Migração 0046:
+  tipo novo de lista e os quatro itens para cada loja; nenhum item existente
+  muda.
 - Configurações como no protótipo: abas no topo (Usuários e permissões,
   Maquininhas e taxas, Termos de garantia, Listas e numeração e Loja). Nada
   saiu: cada parte que estava na página longa agora fica na sua aba

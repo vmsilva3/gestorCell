@@ -1501,4 +1501,19 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '50. lista de etiquetas de aparelho: loja nasce com 4, nome de até 30 letras'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+BEGIN
+  IF (SELECT array_agg(nome ORDER BY ordem) FROM lista_opcao WHERE tipo = 'marcador') <> ARRAY['Vitrine', 'Anunciado no Instagram', 'Bateria trocada', 'Tela trocada'] THEN
+    RAISE EXCEPTION 'empresa nova deveria nascer com as etiquetas padrão';
+  END IF;
+  INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (empresa_atual(), 'marcador', 'Caixa original');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (empresa_atual(), 'marcador', %L)$q$, repeat('x', 31)), 'lista_marcador_curto');
+  -- outras listas continuam aceitando até 60
+  INSERT INTO lista_opcao (empresa_id, tipo, nome) VALUES (empresa_atual(), 'defeito', repeat('y', 45));
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
