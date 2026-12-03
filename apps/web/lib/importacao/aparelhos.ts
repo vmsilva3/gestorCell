@@ -233,3 +233,16 @@ export function montarLinhas(
     semIdentificacao, pendentes, repetidas, cortadas,
   };
 }
+
+/** Campo para onde vai uma coluna da planilha (a tela mostra coluna → campo). */
+export function campoDaColuna(mapa: MapaColunas, coluna: number): CampoAparelho | null {
+  return CAMPOS_APARELHO.find((c) => mapa[c] === coluna) ?? null;
+}
+
+/** Manda a coluna para um campo (ou para nenhum). O campo sai da coluna onde estava: cada campo vem de uma coluna só. */
+export function mandarColunaPara(mapa: MapaColunas, coluna: number, campo: CampoAparelho | null): MapaColunas {
+  const novo = { ...mapa };
+  for (const c of CAMPOS_APARELHO) if (novo[c] === coluna) novo[c] = null;
+  if (campo) novo[campo] = coluna;
+  return novo;
+}

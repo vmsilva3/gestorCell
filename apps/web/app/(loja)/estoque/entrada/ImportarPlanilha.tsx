@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import {
-  CAMPOS_APARELHO, ROTULO_CAMPO, mapaParaSalvar, montarLinhas, prepararCatalogo, separarCabecalho, sugerirColunas,
+  CAMPOS_APARELHO, ROTULO_CAMPO, campoDaColuna, mandarColunaPara, mapaParaSalvar, montarLinhas, prepararCatalogo, separarCabecalho, sugerirColunas,
   type CampoAparelho, type LinhaImportada, type Leitura, type MapaColunas, type MapaSalvo, type ModeloCatalogo,
 } from '@/lib/importacao/aparelhos.ts';
 import { salvarMapaAparelhosAcao } from '@/lib/importacao/acoes.ts';
 import { lerArquivo, lerTexto, PlanilhaIlegivel } from '@/lib/importacao/tabela.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
+import { linhasComAtencao, linhasDaConferencia, ROTULO_CONFERENCIA } from '@/lib/entrada/conferencia.ts';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
 
 interface Props {
@@ -21,6 +22,21 @@ interface Props {
   /** Modelo novo cadastrado aqui: entra na lista do formulário também. */
   onModeloNovo: (m: ModeloCatalogo) => void;
   abertoInicial?: boolean;
+}
+
+const MOSTRAR_CONFERENCIA = 50;
+
+/** A, B, … Z, AA, AB: como o Excel chama a coluna. */
+function letraDaColuna(i: number): string {
+  let n = i + 1;
+  let r = '';
+  while (n > 0) { const m = (n - 1) % 26; r = String.fromCharCode(65 + m) + r; n = Math.floor((n - 1) / 26); }
+  return r;
+}
+
+/** Valor da coluna na primeira linha de dados, para a pessoa reconhecer a coluna. */
+function exemploDaColuna(l: Leitura, i: number): string {
+  return (l.dados[0]?.[i] ?? '').trim().slice(0, 40);
 }
 
 /** Planilha do fornecedor → linhas da entrada. Ninguém grava nada aqui: as linhas vão para o formulário, que confere e salva. */
@@ -45,6 +61,8 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
 
   const memoria = useMemo(() => ({ ...(mapaSalvo?.modelos ?? {}), ...escolhas }), [mapaSalvo, escolhas]);
   const resultado = useMemo(() => (leitura && mapa ? montarLinhas(leitura, mapa, catalogo, memoria) : null), [leitura, mapa, catalogo, memoria]);
+  const conferencia = useMemo(() => (resultado ? linhasDaConferencia(resultado) : []), [resultado]);
+  const atencao = linhasComAtencao(conferencia);
   // Textos a perguntar: os que nem o catálogo nem o mapa salvo resolvem (continuam na tela depois de escolhidos).
   const perguntar = useMemo(
     () => (leitura && mapa ? montarLinhas(leitura, mapa, catalogo, mapaSalvo?.modelos ?? {}).semModelo : []),
@@ -129,22 +147,40 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
             </>
           ) : (
             <>
-              <h3 className="titulo-secao">Qual coluna é o quê</h3>
+              <h3 className="titulo-secao">1. Colunas</h3>
               <p className="ajuda">
-                {leitura.linhaCabecalho >= 0 ? `Cabeçalho na linha ${leitura.linhaCabecalho + 1}. ` : 'Planilha sem cabeçalho. '}
+                {leitura.linhaCabecalho >= 0 ? `Cabeçalho na linha ${leitura.linhaCabecalho + 1}, dados a partir da linha ${leitura.linhaCabecalho + 2}. ` : 'Planilha sem cabeçalho. '}
                 {leitura.dados.length} {leitura.dados.length === 1 ? 'linha' : 'linhas'} com dados.
+                {mapaSalvo ? ' Colunas lembradas da última planilha: confira e mude se precisar.' : ' Diga o que é cada coluna: na próxima planilha o sistema já sabe.'}
               </p>
-              <div className="grade-campos grade-mapa">
-                {CAMPOS_APARELHO.map((campo: CampoAparelho) => (
-                  <div className="campo" key={campo}>
-                    <label htmlFor={`coluna-${campo}`}><span className="visualmente-oculto">Coluna da planilha: </span>{ROTULO_CAMPO[campo]}</label>
-                    <select id={`coluna-${campo}`} value={mapa?.[campo] ?? ''}
-                      onChange={(e) => setMapa((m) => (m ? { ...m, [campo]: e.target.value === '' ? null : Number(e.target.value) } : m))}>
-                      <option value="">— não tem —</option>
-                      {leitura.cabecalhos.map((c, i) => <option key={i} value={i}>{c}</option>)}
-                    </select>
-                  </div>
-                ))}
+              <div className="tabela-rolavel">
+                <table className="tabela tabela-colunas">
+                  <thead>
+                    <tr>
+                      <th scope="col">Coluna da planilha</th>
+                      <th scope="col">Exemplo{leitura.linhaCabecalho >= 0 ? ` (linha ${leitura.linhaCabecalho + 2})` : ''}</th>
+                      <th scope="col">Vai para</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {leitura.cabecalhos.map((c, i) => {
+                      const campo = mapa ? campoDaColuna(mapa, i) : null;
+                      return (
+                        <tr key={i}>
+                          <td data-rotulo="Coluna" className="forte">{letraDaColuna(i)} · {c}</td>
+                          <td data-rotulo="Exemplo">{exemploDaColuna(leitura, i) || '—'}</td>
+                          <td data-rotulo="Vai para">
+                            <select aria-label={`O que é a coluna “${c}”`} value={campo ?? ''} className={campo ? 'select-coluna select-coluna-usada' : 'select-coluna'}
+                              onChange={(e) => setMapa((m) => (m ? mandarColunaPara(m, i, (e.target.value || null) as CampoAparelho | null) : m))}>
+                              <option value="">Ignorar</option>
+                              {CAMPOS_APARELHO.map((f) => <option key={f} value={f}>{ROTULO_CAMPO[f]}</option>)}
+                            </select>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
               {semId ? <p className="erro" role="alert">Indique a coluna do IMEI, do número de série ou do modelo.</p> : null}
               {mapa?.custo === null ? <p className="ajuda">Sem coluna de custo: preencha o custo de cada aparelho no formulário.</p> : null}
@@ -180,6 +216,7 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
 
               {resultado ? (
                 <div className="previa-importacao">
+                  <h3 className="titulo-secao">2. Conferência</h3>
                   <p className="forte" role="status">
                     {resultado.linhas.length} {resultado.linhas.length === 1 ? 'aparelho pronto' : 'aparelhos prontos'} para a entrada
                     {resultado.semModelo.length > 0 ? `, ${resultado.semModelo.reduce((n, s) => n + s.linhas, 0)} ainda sem modelo` : ''}.
@@ -188,23 +225,39 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
                   {resultado.pendentes.length > 0 ? <p className="aviso">{resultado.pendentes.length} {resultado.pendentes.length === 1 ? 'aparelho está' : 'aparelhos estão'} sem IMEI na planilha: {resultado.pendentes.length === 1 ? 'entra' : 'entram'} com <strong>IMEI pendente</strong>, e o sistema pede o IMEI na hora de vender.</p> : null}
                   {resultado.semIdentificacao.length > 0 ? <p className="ajuda">Sem IMEI e sem modelo reconhecido, ficam de fora: linha {resultado.semIdentificacao.slice(0, 10).join(', ')}{resultado.semIdentificacao.length > 10 ? '…' : ''}.</p> : null}
                   {resultado.cortadas > 0 ? <p className="erro">Uma entrada leva até 500 aparelhos: {resultado.cortadas} ficaram de fora. Importe o resto numa segunda entrada.</p> : null}
-                  {resultado.linhas.length > 0 ? (
+                  {conferencia.length > 0 ? (
                     <div className="tabela-rolavel">
-                      <table className="tabela">
-                        <thead><tr><th scope="col">Linha</th><th scope="col">Modelo</th><th scope="col">IMEI ou série</th><th scope="col" className="direita">Custo</th></tr></thead>
+                      <table className="tabela tabela-conferencia">
+                        <thead>
+                          <tr>
+                            <th scope="col"><span className="visualmente-oculto">Situação</span></th>
+                            <th scope="col">Linha</th><th scope="col">Modelo</th><th scope="col">IMEI ou série</th>
+                            <th scope="col" className="direita">Bateria</th><th scope="col" className="direita">Custo</th>
+                          </tr>
+                        </thead>
                         <tbody>
-                          {resultado.linhas.slice(0, 5).map((l) => (
-                            <tr key={l.origem}>
-                              <td data-rotulo="Linha" className="numero discreto">{l.origem}</td>
-                              <td data-rotulo="Modelo">{l.linha.modeloId ? rotuloDe.get(l.linha.modeloId) : <span className="texto-alerta">{l.textoModelo || 'sem modelo'}</span>}</td>
-                              <td data-rotulo="IMEI ou série" className="numero">{l.linha.imei || l.linha.serial || <span className="selo-pendente">IMEI pendente</span>}</td>
-                              <td data-rotulo="Custo" className="direita numero">{l.linha.custo || '—'}</td>
+                          {conferencia.slice(0, MOSTRAR_CONFERENCIA).map(({ origem, situacao, importada: l }) => (
+                            <tr key={origem}>
+                              <td data-rotulo="Situação"><span className={`selo-conferencia selo-conferencia-${situacao}`}>{ROTULO_CONFERENCIA[situacao]}</span></td>
+                              <td data-rotulo="Linha" className="numero discreto">{origem}</td>
+                              <td data-rotulo="Modelo">
+                                {!l ? <span className="discreto">—</span> : l.linha.modeloId ? rotuloDe.get(l.linha.modeloId)
+                                  : <span className="texto-alerta">“{l.textoModelo || 'sem modelo'}” · escolha o modelo acima</span>}
+                              </td>
+                              <td data-rotulo="IMEI ou série" className="numero">{l ? (l.linha.imei || l.linha.serial || '—') : '—'}</td>
+                              <td data-rotulo="Bateria" className="direita numero">{l?.linha.bateria ? `${l.linha.bateria}%` : '—'}</td>
+                              <td data-rotulo="Custo" className="direita numero">{l?.linha.custo ? `R$ ${l.linha.custo}` : '—'}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                      {resultado.linhas.length > 5 ? <p className="ajuda">e mais {resultado.linhas.length - 5}.</p> : null}
+                      {conferencia.length > MOSTRAR_CONFERENCIA ? <p className="ajuda">e mais {conferencia.length - MOSTRAR_CONFERENCIA} linhas.</p> : null}
                     </div>
+                  ) : null}
+                  {atencao > 0 ? (
+                    <p className="aviso-atencao">
+                      {atencao === 1 ? '1 linha precisa' : `${atencao} linhas precisam`} de atenção: escolha o modelo que falta acima; IMEI repetido fica só com a primeira linha.
+                    </p>
                   ) : null}
                 </div>
               ) : null}

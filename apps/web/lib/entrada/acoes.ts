@@ -75,5 +75,6 @@ export async function salvarEntradaAcao(_anterior: EstadoEntrada, form: FormData
     }
     throw e;
   }
-  redirect(`/estoque?entrada=${numero}`);
+  // "Imprimir etiquetas ao salvar": vai direto para as etiquetas desta entrada
+  redirect(form.get('etiquetas') === '1' ? `/etiquetas?entrada=${numero}` : `/estoque?entrada=${numero}`);
 }

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  casarModelo, dinheiroDaPlanilha, mapaParaSalvar, montarLinhas, normalizar, prepararCatalogo, separarCabecalho, sugerirColunas,
+  CAMPOS_APARELHO, campoDaColuna, casarModelo, dinheiroDaPlanilha, mandarColunaPara, mapaParaSalvar, montarLinhas, normalizar,
+  prepararCatalogo, separarCabecalho, sugerirColunas, type MapaColunas,
 } from './aparelhos.ts';
 
 const CATALOGO = prepararCatalogo([
@@ -116,4 +117,18 @@ test('linha sem IMEI com modelo do catálogo entra com IMEI pendente; sem modelo
   assert.equal(r.linhas.length, 2);
   assert.equal(r.linhas[0]!.linha.imei, '');
   assert.equal(r.linhas[0]!.linha.modeloId, 'iphone-13-128-estelar');
+});
+
+test('colunas: cada coluna vai para um campo, e o campo sai da coluna onde estava', () => {
+  const vazio = Object.fromEntries(CAMPOS_APARELHO.map((c) => [c, null])) as MapaColunas;
+  let m = mandarColunaPara(vazio, 2, 'imei');
+  assert.equal(campoDaColuna(m, 2), 'imei');
+  m = mandarColunaPara(m, 4, 'imei');
+  assert.equal(m.imei, 4);
+  assert.equal(campoDaColuna(m, 2), null);
+  m = mandarColunaPara(m, 4, 'custo');
+  assert.equal(m.imei, null);
+  assert.equal(m.custo, 4);
+  m = mandarColunaPara(m, 4, null);
+  assert.equal(campoDaColuna(m, 4), null);
 });
