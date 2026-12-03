@@ -69,7 +69,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
   const dados: DadosFormulario = { ...d, itens };
   const previa = useMemo(() => montarEntrada(dados, hoje), [JSON.stringify(dados), hoje]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const calculada = previa.ok ? previa.entrada.calculada : null;
+  const calculada = previa.ok ? previa.entrada.calculada : (previa.calculada ?? null);
 
   // Problemas do servidor valem para o formulário como foi enviado; ao mudar
   // qualquer campo eles somem (as linhas podem ter mudado de posição).

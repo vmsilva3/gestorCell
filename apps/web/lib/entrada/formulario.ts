@@ -54,7 +54,8 @@ export interface EntradaPronta {
   calculada: EntradaCalculada;
 }
 
-export type Resultado = { ok: true; entrada: EntradaPronta } | { ok: false; problemas: ProblemaLinha[] };
+/** Quando falta algo, `calculada` ainda traz a conta (se os aparelhos deram), para o resumo da tela. */
+export type Resultado = { ok: true; entrada: EntradaPronta } | { ok: false; problemas: ProblemaLinha[]; calculada?: EntradaCalculada };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -223,7 +224,7 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
     }
   }
 
-  if (problemas.length > 0 || !calculada || !tipo) return { ok: false, problemas };
+  if (problemas.length > 0 || !calculada || !tipo) return { ok: false, problemas, ...(calculada ? { calculada } : {}) };
   return {
     ok: true,
     entrada: {
