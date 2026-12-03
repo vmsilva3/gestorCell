@@ -106,7 +106,66 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.etq')).toHaveCount(1);
     await expect(page.locator('.etq')).toContainText('iPhone 13 128 GB Estelar');
     await expect(page.locator('.etq-barras svg')).toHaveCount(1);
+    // modelo padrão Vitrine (60 × 40) com QR Code que abre a ficha
+    await expect(page.locator('.etq-60x40 .etq-qr svg')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Imprimir' })).toBeVisible();
+    await page.goto('/estoque');
+  });
+
+  await test.step('etiquetas: modelo como no protótipo, prévia, imprimir teste, logo e lote com outro modelo', async () => {
+    await page.goto('/estoque/etiquetas');
+    await expect(page.getByRole('heading', { name: 'Etiquetas', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Modelo: Vitrine' })).toBeVisible();
+    const modelos = page.locator('.tabela-modelos-etiqueta');
+    await expect(modelos.getByRole('row')).toHaveCount(4); // cabeçalho + Vitrine, Interna, Acessórios
+    await expect(modelos.getByRole('row', { name: /Vitrine/ })).toContainText('Padrão');
+    // a prévia acompanha o que se marca, antes de salvar
+    const previa = page.locator('.moldura-previa');
+    await expect(previa.locator('.etq-60x40')).toHaveCount(1);
+    await expect(previa.locator('.etq-qr svg')).toHaveCount(1);
+    await page.locator('.pilula-marcar', { hasText: '100 × 50 mm' }).click();
+    await expect(previa.locator('.etq-100x50')).toHaveCount(1);
+    await page.locator('.pilula-marcar', { hasText: 'QR Code (abre a ficha)' }).click();
+    await expect(previa.locator('.etq-qr')).toHaveCount(0);
+    await page.locator('.pilula-marcar', { hasText: 'QR Code (abre a ficha)' }).click();
+    // preço parcelado: sem maquininha padrão, o aviso diz o que fazer
+    await page.locator('.pilula-marcar', { hasText: 'Preço parcelado' }).click();
+    await expect(page.getByLabel('Parcelas do preço parcelado')).toHaveValue('10');
+    await expect(page.getByRole('link', { name: 'Imprimir teste' })).toHaveAttribute('href', /tamanho=100x50.*campos=parcelado/);
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Salvar modelo' }).click();
+    await expect(page.getByText('Modelo salvo.')).toBeVisible();
+    await page.reload();
+    await expect(modelos.getByRole('row', { name: /Vitrine/ })).toContainText('100 × 50');
+
+    // imprimir teste: uma etiqueta de exemplo no tamanho do modelo
+    await page.goto('/etiquetas?teste=1&uso=aparelho&tamanho=50x25&campos=modelo&campos=qr');
+    await expect(page.locator('.etq-50x25')).toHaveCount(1);
+    await expect(page.locator('.etq-qr svg')).toHaveCount(1);
+
+    // logo da loja: enviada pela tela de etiquetas e mostrada na prévia
+    await page.goto('/estoque/etiquetas');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await page.getByLabel(/Enviar a logo/).setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+    await page.getByRole('button', { name: 'Guardar logo' }).click();
+    await expect(page.getByText('Logo guardada.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Logo da loja' })).toBeVisible();
+    await page.locator('.pilula-marcar', { hasText: 'Logo da loja' }).click();
+    await expect(previa.locator('.etq-logo')).toHaveCount(1);
+
+    // modelo novo para aparelhos e lote com ele (cópias por aparelho)
+    await page.getByRole('link', { name: '+ Modelo para aparelhos' }).click();
+    await expect(page.getByRole('heading', { name: 'Novo modelo para aparelhos' })).toBeVisible();
+    await page.getByLabel('Nome do modelo').fill('Gaveta');
+    await page.locator('.pilula-marcar', { hasText: '50 × 30 mm' }).click();
+    await page.getByLabel('Cópias por aparelho').fill('2');
+    await page.getByRole('button', { name: 'Salvar modelo' }).click();
+    await expect(page.getByRole('heading', { name: 'Modelo: Gaveta' })).toBeVisible();
+    await expect(page.getByText('Modelo salvo.')).toBeVisible();
+    await page.locator('select[name="modelo"]').selectOption({ label: 'Gaveta · 50 × 30 mm' });
+    await page.locator('input[name="a"]').first().check();
+    await page.getByRole('button', { name: 'Ver etiquetas para imprimir' }).click();
+    await expect(page.locator('.etq-50x30')).toHaveCount(2);
     await page.goto('/estoque');
   });
 

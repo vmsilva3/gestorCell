@@ -1607,4 +1607,33 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '53. modelos de etiqueta: loja nasce com 3 (um padrão por uso), campos da lista, logo só na pasta da empresa'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+BEGIN
+  IF (SELECT array_agg(nome || ':' || uso || ':' || tamanho || ':' || padrao ORDER BY ordem) FROM modelo_etiqueta)
+     <> ARRAY['Vitrine:aparelho:60x40:true', 'Acessórios:produto:50x25:true', 'Interna:aparelho:50x25:false'] THEN
+    RAISE EXCEPTION 'empresa nova deveria nascer com os modelos de etiqueta padrão';
+  END IF;
+  INSERT INTO modelo_etiqueta (empresa_id, nome, uso, tamanho, campos) VALUES (empresa_atual(), 'Balcão', 'aparelho', 'a4', ARRAY['modelo', 'qr', 'logo']);
+  -- dois padrões para aparelho, nome repetido, campo inventado, bateria em produto, tamanho fora da lista
+  PERFORM teste_esperar_erro($q$UPDATE modelo_etiqueta SET padrao = true WHERE nome = 'Interna'$q$, 'modelo_etiqueta_um_padrao');
+  PERFORM teste_esperar_erro($q$INSERT INTO modelo_etiqueta (empresa_id, nome, uso, tamanho, campos) VALUES (empresa_atual(), 'vitrine', 'aparelho', 'a4', ARRAY['modelo'])$q$, 'modelo_etiqueta_nome');
+  PERFORM teste_esperar_erro($q$INSERT INTO modelo_etiqueta (empresa_id, nome, uso, tamanho, campos) VALUES (empresa_atual(), 'X', 'aparelho', 'a4', ARRAY['custo'])$q$, 'modelo_etiqueta_campos_validos');
+  PERFORM teste_esperar_erro($q$INSERT INTO modelo_etiqueta (empresa_id, nome, uso, tamanho, campos) VALUES (empresa_atual(), 'X', 'produto', 'a4', ARRAY['modelo', 'bateria'])$q$, 'modelo_etiqueta_campos_validos');
+  PERFORM teste_esperar_erro($q$INSERT INTO modelo_etiqueta (empresa_id, nome, uso, tamanho, campos) VALUES (empresa_atual(), 'X', 'aparelho', '70x30', ARRAY['modelo'])$q$, 'modelo_etiqueta_tamanho_check');
+  PERFORM teste_esperar_erro($q$INSERT INTO modelo_etiqueta (empresa_id, nome, uso, tamanho, campos) VALUES (empresa_atual(), 'X', 'aparelho', 'a4', ARRAY[]::text[])$q$, 'modelo_etiqueta_campos_validos');
+  -- logo: só dentro da pasta da própria empresa
+  UPDATE empresa SET logo_caminho = id::text || '/logo/0b7f5c1e-9a1d-4c2b-8f3e-1a2b3c4d5e6f.png' WHERE id = empresa_atual();
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET logo_caminho = gen_random_uuid()::text || '/logo/0b7f5c1e-9a1d-4c2b-8f3e-1a2b3c4d5e6f.png' WHERE id = empresa_atual()$q$, 'empresa_logo_na_pasta_da_empresa');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM modelo_etiqueta WHERE nome = 'Balcão') THEN RAISE EXCEPTION 'modelo de etiqueta vazou para outra empresa'; END IF;
+  IF (SELECT count(*) FROM modelo_etiqueta) <> 3 THEN RAISE EXCEPTION 'cada empresa tem os seus modelos'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

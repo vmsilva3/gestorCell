@@ -7,6 +7,23 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Etiquetas com QR Code (Estoque › Imprimir etiquetas), como na tela do
+  protótipo: modelos da loja com o que sai na etiqueta (modelo, condição,
+  bateria, preço, preço parcelado, código de barras do IMEI, QR Code que abre
+  a ficha no sistema e logo da loja), tamanho (50 × 25, 50 × 30, 60 × 40,
+  100 × 50 mm ou folha A4 6180 de 3 colunas) e cópias por aparelho, com
+  prévia que muda na hora, "Imprimir teste" e "Salvar modelo". Toda loja
+  nasce com Vitrine (aparelhos, 60 × 40, padrão), Acessórios (produtos,
+  50 × 25, padrão) e Interna (aparelhos, 50 × 25, sem preço); dá para criar
+  outros e trocar o padrão. O preço parcelado ("ou 10x de R$ …") usa a taxa
+  da maquininha padrão, como a Calculadora de cobrança (a loja recebe o preço
+  da etiqueta). A logo da loja é enviada ali mesmo e fica no Storage privado.
+  As etiquetas da entrada ("Imprimir etiquetas ao salvar"), do produto e do
+  lote saem com o modelo padrão ou o escolhido, cada tamanho na sua página de
+  impressão. Mudar modelo e logo pede a permissão "Configurar a loja".
+  Migração 0049 (só acrescenta: tabela `modelo_etiqueta`, função
+  `modelos_etiqueta_padrao`, gatilho na empresa nova e `empresa.logo_caminho`).
+
 - Compra de cliente (usado) na Entrada de aparelhos: os botões principais
   agora são "Compra de fornecedor" e "Compra de cliente (usado)", e
   "Cadastrar estoque que já tenho" virou um link menor (o passo "Seus

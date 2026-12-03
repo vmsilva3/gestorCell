@@ -295,31 +295,105 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .linha-produto-etiqueta label { flex: 1 1 200px; }
 .campo-qtd { width: 88px; min-height: 44px; padding: 8px 10px; font: inherit; border: 1px solid var(--linha); border-radius: 8px; }
 
-/* Etiquetas: impressão */
+/* Etiquetas: modelo (protótipo, tela 15) */
+.cabecalho-etiquetas { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.cabecalho-etiquetas .botao-principal, .cabecalho-etiquetas .botao-neutro { margin-top: 0; }
+.colunas-etiquetas { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.editor-etiqueta { flex: 2 1 520px; min-width: 0; }
+.previa-etiqueta { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.formulario-modelo fieldset.sem-borda { border: 0; margin: 0; padding: 0; min-width: 0; }
+.campo-nome-modelo { max-width: 360px; }
+.grupo-pilulas { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+.grupo-pilulas legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 8px; }
+.grupo-pilulas .ajuda { margin-top: 6px; }
+.pilulas { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilula-marcar { position: relative; gap: 6px; font-size: 13px; }
+.pilula-marcar input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.pilula-marcar:has(input:checked) { border-color: var(--verde); background: #e3f1ec; color: var(--verde-escuro); }
+.pilula-marcar:has(input:checked)::before { content: '✓'; font-size: 12px; font-weight: 700; }
+.pilula-marcar:has(input:focus-visible) { outline: 2px solid var(--verde); outline-offset: 2px; }
+.pilula-marcar:has(input:disabled) { cursor: default; }
+.rotulo-campo { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.valor-fixo { margin: 0; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); font-size: 14px; }
+.fundo-previa { display: flex; justify-content: center; padding: 24px; background: #f4f6f5; border-radius: 10px; overflow: hidden; }
+.moldura-previa { position: relative; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px #1e2328; border-radius: 4px; flex: none; }
+.escala-previa { position: absolute; top: 0; left: 0; transform-origin: top left; }
+.tabela-modelos-etiqueta tr[aria-current] td { background: #f0f7f4; }
+.selo-padrao { font-size: 13px; font-weight: 600; color: var(--verde-escuro); }
+button.link-acao { background: none; border: 0; font: inherit; cursor: pointer; min-height: 44px; }
+.linha-novo-modelo { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 0; }
+.painel-logo { border-top: 1px solid var(--vidro); margin-top: 18px; padding-top: 14px; }
+.painel-logo h3 { margin: 0 0 8px; font-size: 15px; }
+.linha-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.logo-atual { max-height: 48px; max-width: 160px; object-fit: contain; border: 1px solid var(--vidro); border-radius: 6px; padding: 4px; background: #fff; }
+.formulario-logo label { display: block; font-size: 13px; font-weight: 600; margin-top: 8px; }
+.formulario-logo input[type='file'] { max-width: 100%; font: inherit; font-size: 14px; }
+.cabecalho-secao h2 { margin: 12px 0 4px; }
+.cabecalho-secao p { margin: 0; }
+.titulo-com-campo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.titulo-com-campo h3 { margin: 0; }
+.campo-modelo-lote { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.campo-modelo-lote select { min-height: 44px; max-width: 100%; padding: 8px 12px; font: inherit; font-weight: 400; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: inherit; }
+
+/* Etiquetas: impressão. A etiqueta é desenhada em mm, no tamanho real. */
 .impressao { background: var(--vidro); min-height: 100dvh; padding: 16px; overflow-x: auto; }
 .barra-impressao { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; max-width: 210mm; margin: 0 auto 16px; }
 .barra-impressao .botao-principal { margin-top: 0; }
-.folha-etiquetas { background: #fff; margin: 0 auto; color: #000; }
-.etq { box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--fonte-base); color: #000; break-inside: avoid; page-break-inside: avoid; }
-.etq-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
-.etq-nome { font-size: 9pt; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.etq-preco { font-size: 10pt; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.etq-detalhe { font-size: 7pt; }
+.folha-etiquetas { margin: 0 auto 16px; color: #000; }
+.folha-a4 { width: 200.1mm; display: grid; grid-template-columns: repeat(3, 66.7mm); background: #fff; }
+.folha-termica { display: flex; flex-direction: column; align-items: center; gap: 4mm; }
+.etq { box-sizing: border-box; overflow: hidden; display: flex; gap: 2mm; align-items: stretch; background: #fff; font-family: var(--fonte-base); color: #000; break-inside: avoid; page-break-inside: avoid; line-height: 1.1; }
+.etq-texto { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.5mm; }
+.etq-logo { max-height: 5mm; max-width: 22mm; object-fit: contain; align-self: flex-start; }
+.etq-nome { font-size: 8pt; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.etq-detalhe { font-size: 6.5pt; }
+.etq-preco { font-size: 11pt; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.etq-parcela { font-size: 6.5pt; white-space: nowrap; }
+.etq-codigo { display: flex; flex-direction: column; gap: 0.3mm; }
 .etq-barras { line-height: 0; }
-.etq-barras svg { width: 100%; height: 8mm; }
-.etq-numero { font-size: 7pt; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-align: center; }
+.etq-barras svg { width: 100%; height: 5mm; }
+.etq-numero { font-size: 6pt; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-align: center; white-space: nowrap; }
+.etq-qr { flex: none; align-self: center; line-height: 0; }
+.etq-qr svg { width: 100%; height: 100%; }
 
-.impressao-a4 .folha-etiquetas { width: 200.6mm; display: grid; grid-template-columns: repeat(3, 66.7mm); column-gap: 0; padding: 0; }
-.impressao-a4 .etq { width: 66.7mm; height: 25.4mm; padding: 1.5mm 3mm; border: 0.2mm dashed #cfd6d4; }
-.impressao-termica .folha-etiquetas { width: 50mm; display: flex; flex-direction: column; gap: 4mm; background: transparent; }
-.impressao-termica .etq { width: 50mm; height: 30mm; padding: 2mm; background: #fff; }
+.etq-50x25 { width: 50mm; height: 25mm; padding: 1.5mm 2mm; }
+.etq-50x25 .etq-qr { width: 15mm; height: 15mm; }
+.etq-50x25 .etq-preco { font-size: 9pt; }
+.etq-50x25 .etq-nome { -webkit-line-clamp: 1; }
+.etq-50x25 .etq-barras svg { height: 4mm; }
+.etq-50x30 { width: 50mm; height: 30mm; padding: 2mm; }
+.etq-50x30 .etq-qr { width: 16mm; height: 16mm; }
+.etq-50x30 .etq-preco { font-size: 10pt; }
+.etq-60x40 { width: 60mm; height: 40mm; padding: 2.5mm 3mm; gap: 3mm; }
+.etq-60x40 .etq-nome { font-size: 9pt; }
+.etq-60x40 .etq-detalhe { font-size: 7pt; }
+.etq-60x40 .etq-preco { font-size: 15pt; }
+.etq-60x40 .etq-qr { width: 19mm; height: 19mm; }
+.etq-60x40 .etq-barras svg { height: 6mm; }
+.etq-100x50 { width: 100mm; height: 50mm; padding: 4mm 5mm; gap: 5mm; }
+.etq-100x50 .etq-nome { font-size: 13pt; }
+.etq-100x50 .etq-detalhe { font-size: 9pt; }
+.etq-100x50 .etq-preco { font-size: 24pt; }
+.etq-100x50 .etq-parcela { font-size: 9pt; }
+.etq-100x50 .etq-numero { font-size: 8pt; }
+.etq-100x50 .etq-logo { max-height: 8mm; max-width: 35mm; }
+.etq-100x50 .etq-qr { width: 30mm; height: 30mm; }
+.etq-100x50 .etq-barras svg { height: 9mm; }
+.etq-a4 { width: 66.7mm; height: 25.4mm; padding: 1.5mm 3mm; border: 0.2mm dashed #cfd6d4; }
+.etq-a4 .etq-qr { width: 15mm; height: 15mm; }
+.etq-a4 .etq-preco { font-size: 10pt; }
+.etq-a4 .etq-nome { -webkit-line-clamp: 1; }
+.etq-a4 .etq-barras svg { height: 4mm; }
+.moldura-previa .etq-a4 { border: 0; }
 
 @media print {
   .barra-impressao { display: none; }
-  .impressao { background: #fff; padding: 0; min-height: 0; }
-  .impressao-a4 .etq { border: 0; }
-  .impressao-termica .folha-etiquetas { gap: 0; }
-  .impressao-termica .etq { break-after: page; page-break-after: always; }
+  .impressao { background: #fff; padding: 0; min-height: 0; overflow: visible; }
+  .folha-etiquetas { margin: 0; }
+  .etq-a4 { border: 0; }
+  .folha-termica { gap: 0; display: block; }
+  .folha-termica .etq { break-after: page; page-break-after: always; }
+  .folha-etiquetas + .folha-etiquetas { break-before: page; }
 }
 
 /* Inventário */
