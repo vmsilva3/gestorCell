@@ -162,7 +162,13 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   "Categorias de produto", migração 0047), aba "Produtos", botão no Estoque
   e atalho no Vender. Decidido com o dono: produto com série e garantia
   (bicicleta elétrica) entra como aparelho "Outro com nº de série".
-- [ ] **A5 · Etiquetas com QR Code** (15)
+- [x] **A5 · Etiquetas com QR Code** (15). Feito (migração 0049): modelos
+  da loja (o que sai, tamanho, cópias por aparelho), prévia, "Imprimir
+  teste", QR Code e logo da loja. Decidido com o dono (03/12): o QR abre a
+  ficha interna (pede login); tamanhos do protótipo mais o 50 × 30 que já
+  existia; preço parcelado com a taxa da maquininha padrão; logo agora e
+  **custo codificado** (modelo Interna) fica para depois. Sem lista de
+  impressoras testadas até o dono testar uma.
 - [ ] **A6 · Assistência: quadro e Nova OS em 3 passos** (4 e 17)
 - [ ] **A7 · Caixa** (18)
 - [ ] **A8 · Configurações** (8)

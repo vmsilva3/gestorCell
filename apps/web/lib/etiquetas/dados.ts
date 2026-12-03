@@ -5,6 +5,7 @@ import type { PedidoEtiquetas } from './pedido.ts';
 
 export interface EtiquetaAparelho {
   tipo: 'aparelho';
+  id: string;
   nome: string;
   capacidadeGb: number | null;
   cor: string | null;
@@ -17,6 +18,7 @@ export interface EtiquetaAparelho {
 
 export interface EtiquetaProduto {
   tipo: 'produto';
+  id: string;
   nome: string;
   preco: number | null;
   codigoBarras: string | null;
@@ -33,7 +35,7 @@ export async function montarEtiquetas(tx: Transacao, p: PedidoEtiquetas): Promis
     idsAparelhos = [...new Set([...idsAparelhos, ...daEntrada.map((x) => x.id)])];
   }
   const aparelhos = idsAparelhos.length === 0 ? [] : await tx<Omit<EtiquetaAparelho, 'tipo'>[]>`
-    select m.nome, m.capacidade_gb as "capacidadeGb", m.cor, i.condicao, i.bateria, i.preco, i.imei1, i.serial
+    select i.id, m.nome, m.capacidade_gb as "capacidadeGb", m.cor, i.condicao, i.bateria, i.preco, i.imei1, i.serial
       from item_serializado i join modelo m on m.id = i.modelo_id
      where i.id = any(${idsAparelhos}::uuid[]) order by array_position(${idsAparelhos}::uuid[], i.id)`;
   const etiquetas: Etiqueta[] = aparelhos.map((a) => ({ tipo: 'aparelho' as const, ...a }));
@@ -44,7 +46,7 @@ export async function montarEtiquetas(tx: Transacao, p: PedidoEtiquetas): Promis
     for (const pedido of p.produtos) {
       const prod = produtos.find((x) => x.id === pedido.id);
       if (!prod) continue;
-      for (let n = 0; n < pedido.quantidade; n++) etiquetas.push({ tipo: 'produto', nome: prod.nome, preco: prod.preco, codigoBarras: prod.codigoBarras });
+      for (let n = 0; n < pedido.quantidade; n++) etiquetas.push({ tipo: 'produto', id: prod.id, nome: prod.nome, preco: prod.preco, codigoBarras: prod.codigoBarras });
     }
   }
   return etiquetas;

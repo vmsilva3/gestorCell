@@ -12,3 +12,12 @@ export function svgCodigoDeBarras(texto: string, alturaMm = 9): string {
   // entre as barras, que é o que o leitor usa.
   return svg.replace('<svg ', '<svg preserveAspectRatio="none" ');
 }
+
+// QR Code da etiqueta: só endereço http(s) sem espaço nem aspas (a ficha do
+// aparelho ou do produto no próprio sistema). Ocupa o quadrado da etiqueta.
+const ENDERECO = /^https?:\/\/[A-Za-z0-9.:-]+\/[A-Za-z0-9/_.-]{0,120}$/;
+
+export function svgQrCode(endereco: string): string {
+  if (!ENDERECO.test(endereco)) throw new Error(`endereço inválido para QR Code: ${JSON.stringify(endereco)}`);
+  return toSVG({ bcid: 'qrcode', text: endereco, paddingwidth: 0, paddingheight: 0 });
+}

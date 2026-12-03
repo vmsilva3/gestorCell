@@ -28,8 +28,8 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 | Parte | Situação |
 |---|---|
 | `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro), troca (checklist, termo), OS (checklist de entrada, desenho, transições do quadro, termo de entrada), orçamento (itens, total, situação), entrega (laudo, garantia e termo do reparo) e Pix (copia e cola com CRC16, chave, sinal). |
-| `packages/db` | Migrações 0001 a 0048. Testes do banco numerados de 1 a 52 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente). |
-| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (saudação, atalhos, "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas, Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
+| `packages/db` | Migrações 0001 a 0049. Testes do banco numerados de 1 a 53 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta). |
+| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início (saudação, atalhos, "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa (abrir, sangria, suprimento, fechar), Calculadora de cobrança, Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas (modelos da loja com prévia, QR Code que abre a ficha, logo, preço parcelado pela maquininha padrão, 5 tamanhos e impressão em lote), Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
 | Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
@@ -93,7 +93,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
   cópia mensal valer 12 meses) e, antes de lojas pagantes, Supabase Pro e
   cópia fora do GitHub (`docs/backup.md`).
 - Testes que dependem do dono do produto: leitor de código de barras (PDV e
-  inventário), impressora de etiquetas (A4 6180 e térmica 50 × 30 mm),
+  inventário), impressora de etiquetas (A4 6180 e térmicas 50 × 25, 50 × 30, 60 × 40 e 100 × 50 mm, com o "Imprimir teste"; o QR Code lido pelo celular),
   impressora de recibo de 80 mm, planilha real de fornecedor e de estoque de
   sistema antigo, taxas reais da maquininha, e o link do recibo aberto no
   WhatsApp de um cliente.
@@ -135,8 +135,9 @@ funções do protótipo (A1 a A13 em `docs/roadmap.md`, começando por
 **A4 · Entrada de aparelhos** (só o visual), **A4c · Vender qualquer
 produto** (tipo "Outro produto" e categorias da loja, migração 0047) e
 **A4b · Compra de cliente (usado)** (termo, checklist da troca, pagamento
-pelo caixa e desfazer com limite, migração 0048), feitas; próxima:
-**A5 · Etiquetas com QR Code**),
+pelo caixa e desfazer com limite, migração 0048) e **A5 · Etiquetas com QR
+Code** (modelos da loja, prévia, QR, logo, migração 0049), feitas; próxima:
+**A6 · Assistência: quadro e Nova OS em 3 passos**),
 depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 
@@ -181,6 +182,15 @@ no celular cada linha vira um cartão); os campos têm `aria-label` "… do apar
 e mantêm os ids `modelo-N`, `imei-N`, `custo-N`. "Sem IMEI? Nº de série" abre o
 campo da série na célula do IMEI. "Imprimir etiquetas ao salvar" (campo
 `etiquetas` fora do JSON) faz a ação redirecionar para `/etiquetas?entrada=N`.
+
+Etiquetas (`lib/etiquetas`, regras em `packages/core/src/etiqueta.ts`):
+`/estoque/etiquetas?modelo=<id>` abre o modelo no editor (`?novo=aparelho|produto`
+para criar); `/etiquetas` imprime com `?modelo=<id>` (aparelhos) e
+`?modelo_p=<id>` (produtos), padrão do uso quando falta; `?teste=1&uso=&tamanho=&campos=&parcelas=`
+é o "Imprimir teste" do modelo que está na tela, sem salvar. Cada grupo usa a
+página nomeada do tamanho (`@page etq-60x40`). O QR leva a `APP_URL` +
+`/estoque/<id>` (ou `/estoque/produtos/<id>`). Logo: `empresa.logo_caminho`
+no bucket `fotos`, em `<empresa>/logo/<uuid>.<ext>`, link assinado de 1 hora.
 Importador: "1. Colunas" mostra coluna → campo (`campoDaColuna`,
 `mandarColunaPara`: cada campo vem de uma coluna só) e "2. Conferência" usa
 `lib/entrada/conferencia.ts`. A compra de cliente (usado) ficou para a próxima
