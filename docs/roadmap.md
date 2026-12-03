@@ -144,7 +144,19 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   Fora: restrição do IMEI (não há consulta), margem-alvo por categoria (aba
   Margens-alvo adiada) e anexar nota do fornecedor (parte separada). Sem
   migração.
-- [ ] **A4b · Compra de cliente (usado)** com termo e pagamento pelo caixa
+- [ ] **A4b · Compra de cliente (usado)** com termo e pagamento pelo caixa.
+  Pedido do dono (03/12): obrigatório até o beta. Antes de programar,
+  decidir com ele onde fica a migração do estoque inicial ("Estoque que já
+  tenho" hoje é o caminho para a loja nova cadastrar o que já tem).
+- [ ] **A4c · Vender qualquer produto, não só celular** (pedido do dono em
+  03/12, obrigatório até o beta): lojas de celular vendem também caixa de
+  som, bicicleta elétrica etc. Hoje já existe "Novo produto" (Estoque ›
+  Acessórios e peças), mas só com as categorias Acessório e Peça e pouco
+  visível. Fazer: cadastro de produto fácil de achar (Estoque e atalho no
+  Vender), categorias da própria loja (lista em Configurações) e escolher o
+  produto no Vender. Decidir com o dono: produto caro com número de série e
+  garantia (ex.: bicicleta elétrica) entra como aparelho com série ou como
+  produto por quantidade.
 - [ ] **A5 · Etiquetas com QR Code** (15)
 - [ ] **A6 · Assistência: quadro e Nova OS em 3 passos** (4 e 17)
 - [ ] **A7 · Caixa** (18)
