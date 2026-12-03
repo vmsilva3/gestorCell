@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Perfis de acesso editáveis (Configurações, Usuários e permissões):
+  "+ Novo perfil" e "Editar permissões", com as permissões normais e as
+  sensíveis em grupos. Sem escalar privilégio: ninguém dá permissão que não
+  tem, nem muda um perfil com permissão que não tem, nem o próprio perfil
+  (assim ninguém tira o próprio acesso de gerenciar a equipe). Nome sem
+  repetir na loja; tudo vai para a auditoria. Vale na hora para quem usa o
+  perfil. Sem migração.
 - Inventário como no protótipo. Computador: cartões (no sistema, bipados com
   "há N min", faltando, divergências), campo grande para bipar (F2 volta para
   ele), tabela da contagem com Modelo, IMEI, situação no sistema e o selo da

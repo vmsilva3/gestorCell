@@ -131,6 +131,22 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: 'Vendedor ·', exact: false }).click();
     await expect(page.getByRole('heading', { name: 'Perfil: Vendedor' })).toBeVisible();
     await expect(page.locator('.permissoes-perfil li').filter({ hasText: 'Ver custo e lucro' })).toContainText('Bloqueado');
+    // perfil novo e mudar permissões; o próprio perfil (Dono) não se edita
+    await page.getByRole('link', { name: '+ Novo perfil' }).click();
+    await page.getByLabel('Nome do perfil').fill('Caixa');
+    await page.getByLabel('Ver o Início').check();
+    await page.getByLabel('Vender', { exact: true }).check();
+    await page.getByRole('button', { name: 'Criar perfil' }).click();
+    await expect(page.getByRole('heading', { name: 'Perfil: Caixa' })).toBeVisible();
+    await expect(page.getByText('Perfil criado.')).toBeVisible();
+    await page.getByRole('link', { name: 'Editar permissões' }).click();
+    await page.getByLabel('Ver vendas').check();
+    await page.getByRole('button', { name: 'Salvar permissões' }).click();
+    await expect(page.getByText('Perfil salvo.')).toBeVisible();
+    await expect(page.locator('.permissoes-perfil li').filter({ hasText: 'Ver vendas' })).toContainText('Sim');
+    await page.getByRole('link', { name: 'Dono ·', exact: false }).click();
+    await expect(page.getByText('Este é o seu perfil', { exact: false })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Editar permissões' })).toHaveCount(0);
     await semRolagemLateral(page);
     await page.getByRole('link', { name: 'Loja', exact: true }).click();
     await expect(page).toHaveURL(/aba=loja/);
@@ -1431,7 +1447,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
-      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes'], ['clientes-posvenda', '/clientes?ver=posvenda'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['configuracoes-maquininhas', '/configuracoes?aba=maquininhas'], ['configuracoes-garantia', '/configuracoes?aba=garantia'], ['configuracoes-listas', '/configuracoes?aba=listas'], ['configuracoes-loja', '/configuracoes?aba=loja'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
+      ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes'], ['clientes-posvenda', '/clientes?ver=posvenda'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['configuracoes-maquininhas', '/configuracoes?aba=maquininhas'], ['configuracoes-garantia', '/configuracoes?aba=garantia'], ['configuracoes-listas', '/configuracoes?aba=listas'], ['configuracoes-loja', '/configuracoes?aba=loja'], ['configuracoes-novo-perfil', '/configuracoes?aba=permissoes&novo=1'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],
     ];
     for (const [nome, url] of telas) {
       await page.goto(url);

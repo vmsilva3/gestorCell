@@ -5,6 +5,9 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
 import { abasVisiveis, escolherAba, NUMERACOES, PERMISSOES_SENSIVEIS } from '@/lib/configuracoes/regras.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
+import { perfilQueUso } from '@/lib/perfis/dados.ts';
+import { motivoParaNaoEditarPerfil } from '@/lib/perfis/regras.ts';
+import { FormularioPerfil } from './FormularioPerfil.tsx';
 import { PainelMaquininhas } from './maquininhas/PainelMaquininhas.tsx';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerListas } from '@/lib/listas/dados.ts';
@@ -27,16 +30,19 @@ import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
-export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string }> }) {
+export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string; novo?: string; editar?: string; salvo?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx)] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes })] as const);
   const dispensados = passosPrimeiroAcesso(inicio).filter((p) => p.dispensado);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
-  const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido } = await searchParams;
+  const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido, novo, editar, salvo } = await searchParams;
   const aba = escolherAba(abaPedida, verPerfis);
   const todas = Object.keys(PERMISSOES) as Permissao[];
   const sensiveis = new Set<Permissao>(PERMISSOES_SENSIVEIS);
   const perfil = c.perfis.find((p) => p.id === perfilPedido) ?? c.perfis[0];
+  const motivoPerfil = perfil ? motivoParaNaoEditarPerfil({ permissoes: s.permissoes, perfilId: meuPerfil }, perfil) : null;
+  const criando = novo === '1';
+  const editando = !criando && editar === '1' && perfil && !motivoPerfil;
 
   return (
     <div className="pagina">
@@ -65,13 +71,31 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
                   </li>
                 ))}
               </ul>
+              <Link href="/configuracoes?aba=permissoes&novo=1" className="botao-novo-perfil" aria-current={criando ? 'true' : undefined}>+ Novo perfil</Link>
               <Link href="/configuracoes/equipe" className="botao-neutro botao-pequeno">Gerenciar equipe</Link>
             </section>
 
-            {perfil ? (
+            {criando ? (
+              <section className="painel perfil-detalhe" aria-labelledby="t-perfil-novo">
+                <h2 id="t-perfil-novo">Novo perfil</h2>
+                <p className="discreto">Marque o que as pessoas deste perfil podem fazer. Você só pode dar permissões que também tem.</p>
+                <FormularioPerfil nome="" marcadas={[]} minhas={s.permissoes} sensiveis={PERMISSOES_SENSIVEIS} />
+              </section>
+            ) : editando && perfil ? (
+              <section className="painel perfil-detalhe" aria-labelledby="t-perfil-editar">
+                <h2 id="t-perfil-editar">Editar perfil: {perfil.nome}</h2>
+                <p className="discreto">Vale na hora para as {perfil.usuarios} {perfil.usuarios === 1 ? 'pessoa' : 'pessoas'} com este perfil.</p>
+                <FormularioPerfil id={perfil.id} nome={perfil.nome} marcadas={perfil.permissoes} minhas={s.permissoes} sensiveis={PERMISSOES_SENSIVEIS} />
+              </section>
+            ) : perfil ? (
               <section className="painel perfil-detalhe" aria-labelledby="t-perfil-atual">
-                <h2 id="t-perfil-atual">Perfil: {perfil.nome}</h2>
+                <div className="cabecalho-com-acoes">
+                  <h2 id="t-perfil-atual">Perfil: {perfil.nome}</h2>
+                  {motivoPerfil ? null : <Link href={`/configuracoes?aba=permissoes&perfil=${perfil.id}&editar=1`} className="botao-neutro botao-pequeno">Editar permissões</Link>}
+                </div>
+                {salvo ? <p className="aviso-ok" role="status">{salvo === 'criado' ? 'Perfil criado.' : 'Perfil salvo.'}</p> : null}
                 <p className="discreto">O que este perfil pode fazer. O servidor confere a permissão em toda ação.</p>
+                {motivoPerfil ? <p className="ajuda">{motivoPerfil}</p> : null}
                 <ul className="permissoes-perfil">
                   {todas.filter((k) => !sensiveis.has(k)).map((k) => (
                     <li key={k}><span>{PERMISSOES[k]}</span>{pode(perfil.permissoes, k) ? <span className="sim">Sim</span> : <span className="discreto">Não</span>}</li>
