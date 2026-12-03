@@ -11,7 +11,7 @@ function ItemDaLista({ item }: { item: ItemLista }) {
   return (
     <>
       <li className={item.ativo ? 'pilula pilula-marcador' : 'pilula pilula-marcador pilula-inativa'}>
-        {item.ativo ? item.nome : <s>{item.nome}</s>}
+        {item.ativo ? <span>{item.nome}</span> : <s>{item.nome}</s>}
         <form action={acao} className="form-marcador">
           <input type="hidden" name="id" value={item.id} />
           <input type="hidden" name="ativo" value={item.ativo ? 'nao' : 'sim'} />
