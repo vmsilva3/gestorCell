@@ -734,7 +734,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Desfazer compra' }).click();
     await page.getByLabel('Motivo').fill('Cliente desistiu da venda');
     await page.getByRole('button', { name: 'Desfazer compra' }).click();
-    await expect(page.getByText(/^Compra EN \d+ desfeita: o dinheiro voltou ao caixa e o aparelho saiu do estoque\.$/)).toBeVisible();
+    // a página volta já com a compra desfeita: aviso fixo e sem o botão de desfazer nem as etiquetas
+    await expect(page.getByText(/^Compra desfeita em .*: Cliente desistiu da venda\. O dinheiro voltou ao caixa/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Desfazer compra' })).toHaveCount(0);
     await page.goto('/caixa');
     await expect(page.getByText('Compra de aparelho usado').first()).toBeVisible();
     await expect(page.getByText('Compra desfeita').first()).toBeVisible();
