@@ -137,7 +137,8 @@ depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 
 Configurações em abas como no protótipo, com a aba "Loja" a mais (pedido do
-dono); as abas Checklist de entrada (hoje fixo) e Margens-alvo (não existe)
+dono); perfis de acesso editáveis ("+ Novo perfil", "Editar permissões",
+regras em `lib/perfis`: só dá o que tem e não edita o próprio perfil); as abas Checklist de entrada (hoje fixo) e Margens-alvo (não existe)
 ficaram para depois, por decisão do dono.
 
 ## Etapa 5 (fiscal, cotação e lançamento)
