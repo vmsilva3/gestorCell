@@ -1649,3 +1649,29 @@ section.painel-calculadora .rodape-calculadora { position: static; padding-botto
 @media (max-width: 899px) {
   .aviso-feito-area { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* Campo de arquivo em português (CampoArquivo): botão e nome nossos, o nativo fica oculto */
+.linha-arquivo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.linha-arquivo > label.botao-neutro { margin-top: 0; cursor: pointer; }
+.nome-arquivo { color: var(--discreto); font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.linha-acao > .campo-arquivo { flex: 1 1 200px; min-width: 0; }
+/* "Fechar" do campo de novo item (marcadores, listas, checklist): neutro, não é ação de apagar */
+.form-novo-marcador .link-botao { color: var(--discreto); font-weight: 600; }
+/* Dica do atalho no Finalizar venda (só no computador, onde há teclado) */
+.tecla-finalizar { margin-left: 8px; font: inherit; font-size: 12px; font-weight: 600; opacity: .75; }
+@media (max-width: 899px) { .tecla-finalizar { display: none; } }
+/* Entrada de aparelhos em duas colunas como no protótipo (tela 7): formulário à esquerda,
+   resumo e Salvar fixos à direita. A tabela compacta cabe a partir de ~1400 px de tela;
+   abaixo disso o resumo continua embaixo da tabela. */
+@media (min-width: 1400px) {
+  .entrada { display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
+  .entrada .entrada-principal { flex-basis: auto; }
+  .entrada-resumo { position: sticky; top: 16px; }
+  .tabela-entrada { min-width: 760px; }
+  .tabela-entrada .cel-modelo { min-width: 170px; }
+  .tabela-entrada .cel-imei { width: 136px; }
+  .tabela-entrada td:nth-child(4) { width: 100px; }
+  .tabela-entrada .cel-curta { width: 56px; }
+  .tabela-entrada .cel-valor { width: 92px; }
+  .tabela-entrada td.direita { width: 72px; }
+}

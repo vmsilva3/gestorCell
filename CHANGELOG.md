@@ -7,6 +7,22 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Revisão final das telas (A13), sem migração. As 24 telas do protótipo
+  (sem a cotação) foram comparadas com as fotos do CI no celular e no
+  computador; a lista do que mudou e do que ficou está em
+  `docs/revisao-a13.md`. Campos de arquivo em português ("Escolher
+  planilha", "Escolher imagem" e o nome do arquivo, no lugar do "Choose
+  File" do navegador). Barra de baixo do celular na ordem do protótipo:
+  Início, Vender, Estoque, Assistência, Mais. F12 finaliza a venda no
+  computador. Entrada de aparelhos em duas colunas em telas a partir de
+  1.400 px, com o resumo e o Salvar fixos à direita. "Fechar" dos campos de
+  novo item em cor neutra. Teste de ponta a ponta do dia da loja (abrir
+  caixa, entrada, venda com troca, OS com aprovação pelo link, crediário com
+  parcela recebida no caixa e fechar caixa sem diferença) em celular,
+  tablet e computador. CI guarda as fotos por 3 dias e o relatório de erro
+  por 1 dia, para não lotar a cota de artefatos do GitHub. Decidido com o
+  dono (04/12): o que muda o fluxo ficou para depois, no roadmap.
+
 - Estados e mensagens como no protótipo (tela 23), sem migração. Busca sem
   resultado e listas vazias dizem o que fazer, com "Limpar busca" e a ação
   que resolve (Estoque, Produtos, Clientes, Vender, Vendas e Assistência).

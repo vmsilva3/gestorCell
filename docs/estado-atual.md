@@ -150,10 +150,23 @@ venda", sem migração) e **A10 · Troca com termo e Vender no celular**
 (preço sugerido no aparelho da troca, câmera no Vender do celular, sem
 migração) e **A11 · Primeiro acesso com dados de exemplo** (boas-vindas,
 6 passos, clientes de exemplo, migração 0052) e **A12 · Estados e
-mensagens** (tela 23, sem migração), feitas; próxima: **A13 · Revisão
-final**),
-depois o código do beta (B1 a B5) e então abrir o beta.
+mensagens** (tela 23, sem migração) e **A13 · Revisão final** (telas lado a
+lado com o protótipo, ajustes visuais e o teste do dia da loja, sem
+migração; lista em `docs/revisao-a13.md`), feitas. As telas do protótipo
+estão terminadas; o que muda o fluxo ficou anotado no roadmap
+("Pendências do protótipo"). **Próximo: o código do beta, começando por
+B1 · Termos e privacidade**, depois B2 a B5 e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
+
+Revisão final (A13): o teste `e2e/dia-da-loja.spec.ts` faz o dia inteiro
+numa loja nova (caixa, entrada, venda com troca, OS, crediário, fechamento)
+nas três larguras. Campo de arquivo novo usa `components/CampoArquivo.tsx`
+(botão e nome em português; o campo do navegador fica oculto). A Entrada de
+aparelhos fica em duas colunas a partir de 1.400 px (CSS no fim de
+`globais.css`). CI: artefatos guardados 3 dias (fotos `telas`) e 1 dia
+(relatório de erro); se a cota do GitHub lotar de novo, o passo "Fotos das
+telas" falha com "Artifact storage quota has been hit" e é preciso apagar
+artefatos antigos (pedir ao dono; a cota recalcula em 6 a 12 horas).
 
 Estados e mensagens (tela 23): `components/SemResultado.tsx` (busca sem
 resultado e lista vazia: título, dica e botões), `components/EsqueletoTabela.tsx`
