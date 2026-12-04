@@ -202,7 +202,12 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   aparelho da troca entra com o preço sugerido pela margem-alvo da condição;
   fotos na ficha depois da venda, sem foto de documento; termo assinado no
   papel, com o recibo. No celular: câmera no topo e "Guardar" no cabeçalho.
-- [ ] **A11 · Primeiro acesso com dados de exemplo** (10)
+- [x] **A11 · Primeiro acesso com dados de exemplo** (10). Feito (migração
+  0052). Decidido com o dono (04/12): 6 passos na ordem do protótipo, com
+  "Seus clientes" antes da equipe e sem "Conta da loja"; 5 clientes de
+  exemplo a mais; a venda de teste com item de exemplo fica depois de
+  apagar (a tela avisa e leva a Vendas para cancelar); "Falar com o
+  suporte" pelo WhatsApp de `SUPORTE_WHATSAPP`; o vídeo entra quando existir.
 - [ ] **A12 · Estados e mensagens** (23: vazio, carregando, erro e sucesso em
   todas as telas) — por último, porque passa por todas
 - [ ] **A13 · Revisão final**: as 25 fotos do CI (celular e computador) lado

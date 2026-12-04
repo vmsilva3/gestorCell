@@ -30,8 +30,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
-    await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Dona$/ })).toBeVisible();
-    await expect(page.getByText(/^Começar a usar · [12] de 7$/)).toBeVisible();
+    // primeiro acesso: boas-vindas no lugar do "Bom dia" até a loja fazer os passos
+    await expect(page.getByRole('heading', { name: 'Bem-vindo, Dona' })).toBeVisible();
+    await expect(page.getByText(/^Sua loja já vem com dados de exemplo para você ver o sistema funcionando\. Faltam [56] passos para começar de verdade\.$/)).toBeVisible();
+    await expect(page.getByText(/^Começar a usar · [01] de 6$/)).toBeVisible();
     await semRolagemLateral(page);
   });
 
@@ -50,7 +52,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const titulo = page.getByRole('heading', { name: /^Começar a usar/ });
     const antes = await titulo.textContent();
     // todo passo pendente tem o seu "Fazer agora", não só o próximo
-    await expect(page.getByRole('link', { name: 'Fazer agora: Sua maquininha' })).toHaveAttribute('href', '/configuracoes/maquininhas');
+    await expect(page.getByRole('link', { name: 'Fazer agora: Formas de pagamento' })).toHaveAttribute('href', '/configuracoes/maquininhas');
     await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toHaveAttribute('href', '/configuracoes/equipe');
     await expect(page.getByRole('link', { name: 'Fazer agora: Sua equipe' })).toBeVisible();
     await page.getByRole('button', { name: /^Trabalho sozinho/ }).click();
@@ -69,7 +71,16 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('loja nova vem com dados de exemplo, que saem num clique', async () => {
-    await expect(page.getByRole('heading', { name: 'Sua loja está com dados de exemplo' })).toBeVisible();
+    // com a lista aberta, os exemplos ficam no "O que já vem pronto" (protótipo, tela 10)
+    const pronto = page.getByRole('region', { name: 'O que já vem pronto' });
+    await expect(pronto.getByText('Os 13 exemplos aparecem com a marca “Exemplo” e somem quando você apagar, aqui ou em Configurações.')).toBeVisible();
+    await expect(pronto.getByText(/^\d+ modelos/)).toBeVisible();
+    await expect(page.getByText('Faça uma venda de teste com os dados de exemplo.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sua loja está com dados de exemplo' })).toHaveCount(0);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/primeiro-acesso.png`, fullPage: true });
+    await page.goto('/clientes');
+    await expect(page.getByRole('link', { name: 'Ana Ribeiro (exemplo)' }).first()).toBeVisible();
     await page.goto('/estoque');
     await expect(page.locator('.selo-exemplo')).toHaveCount(4);
     await page.goto('/estoque/produtos');
@@ -80,7 +91,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
     await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
     await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Sua loja está com dados de exemplo' })).toHaveCount(0);
+    await expect(page.getByText(/exemplos aparecem com a marca/)).toHaveCount(0);
+    await expect(page.getByText(/^Faltam [56] passos para começar de verdade\.$/)).toBeVisible();
+    await page.goto('/clientes');
+    await expect(page.getByRole('link', { name: 'Ana Ribeiro (exemplo)' })).toHaveCount(0);
   });
 
   await test.step('entrada de aparelhos', async () => {
@@ -257,7 +271,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await outra.getByLabel('Senha', { exact: true }).fill(SENHA);
     await outra.getByLabel('Repita a senha').fill(SENHA);
     await outra.getByRole('button', { name: 'Salvar senha e entrar' }).click();
-    await expect(outra.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Vendedora$/ })).toBeVisible();
+    await expect(outra.getByRole('heading', { name: 'Bem-vindo, Vendedora' })).toBeVisible();
     await expect(outra.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
     // sem ver faturamento nem lucro: só a quantidade de vendas; sem o mês e sem dispensar passo
     await expect(outra.getByRole('heading', { name: 'Vendas de hoje' })).toBeVisible();
@@ -521,13 +535,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/configuracoes?aba=listas');
     await pronta(page);
     await page.getByRole('button', { name: 'Carregar dados de exemplo' }).click();
-    await expect(page.getByText('Dados de exemplo carregados. Veja no Estoque.')).toBeVisible();
+    await expect(page.getByText('Dados de exemplo carregados. Veja no Estoque e em Clientes.')).toBeVisible();
     await page.goto('/estoque/produtos?busca=7891234567895');
     await page.getByRole('link', { name: 'Capinha iPhone 13', exact: true }).click();
     await expect(page.getByText('Saldo: 10')).toBeVisible();
     await page.goto('/configuracoes?aba=listas');
     await pronta(page);
-    await expect(page.getByText('A loja tem 4 aparelhos e 4 acessórios de exemplo.')).toBeVisible();
+    await expect(page.getByText('A loja tem 4 aparelhos, 4 acessórios e 5 clientes de exemplo.')).toBeVisible();
     await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
     await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
     await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
@@ -1487,6 +1501,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     // era o último passo: "Começar a usar" some e o painel fica
     await expect(page.getByRole('heading', { name: 'Precisa de você hoje' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /^Começar a usar/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Dona$/ })).toBeVisible();
   });
 
   await test.step('comissão: percentual da vendedora, base da loja e relatório do período', async () => {

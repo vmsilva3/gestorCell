@@ -1,6 +1,6 @@
-// Dados de exemplo: a loja nova vem com aparelhos, acessórios e um
+// Dados de exemplo: a loja nova vem com aparelhos, acessórios, clientes e um
 // fornecedor fictícios (exemplo = true) para ver o sistema funcionando.
-// Apagar é uma função do banco (apagar_dados_exemplo, migração 0016).
+// Apagar é uma função do banco (apagar_dados_exemplo, migrações 0016, 0019 e 0052).
 import { digitoLuhn, ErroDominio } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { lojaPrincipal, movimentar, type Quem } from '../produtos/dados.ts';
@@ -25,19 +25,39 @@ export const PRODUTOS_EXEMPLO = [
   { nome: 'Tela iPhone 11 (exemplo)', categoria: 'peca', preco: null, minimo: 1, quantidade: 2, custo: 18000 },
 ] as const;
 
-export interface SituacaoExemplos { aparelhos: number; produtos: number }
+/**
+ * Clientes fictícios: sem WhatsApp, para nenhum botão de mensagem cair numa
+ * pessoa de verdade; o nome diz que é exemplo, como nos produtos.
+ */
+export const CLIENTES_EXEMPLO = [
+  { nome: 'Ana Ribeiro (exemplo)', origem: 'Instagram', aniversarioDaqui: 3 },
+  { nome: 'Bruno Carvalho (exemplo)', origem: 'Indicação', aniversarioDaqui: null },
+  { nome: 'Carla Mendes (exemplo)', origem: 'Google', aniversarioDaqui: null },
+  { nome: 'Diego Almeida (exemplo)', origem: 'Passou na loja', aniversarioDaqui: null },
+  { nome: 'Elisa Rocha (exemplo)', origem: 'WhatsApp', aniversarioDaqui: null },
+] as const;
+
+export interface SituacaoExemplos {
+  aparelhos: number; produtos: number; clientes: number;
+  /** Vendas concluídas com item de exemplo: continuam depois de apagar (só saem cancelando). */
+  vendasDeTeste: number;
+}
 
 export async function contarExemplos(tx: Transacao): Promise<SituacaoExemplos> {
   const [r] = await tx<SituacaoExemplos[]>`
     select (select count(*)::int from item_serializado where exemplo) as aparelhos,
-           (select count(*)::int from produto where exemplo) as produtos`;
-  return r ?? { aparelhos: 0, produtos: 0 };
+           (select count(*)::int from produto where exemplo) as produtos,
+           (select count(*)::int from pessoa where exemplo and eh_cliente) as clientes,
+           (select count(distinct v.id)::int from venda v join venda_item vi on vi.empresa_id = v.empresa_id and vi.venda_id = v.id
+             where v.status = 'concluida'
+               and (vi.item_id in (select id from item_serializado where exemplo) or vi.produto_id in (select id from produto where exemplo))) as "vendasDeTeste"`;
+  return r ?? { aparelhos: 0, produtos: 0, clientes: 0, vendasDeTeste: 0 };
 }
 
 /** Carrega os exemplos. A entrada de exemplo usa o número 0: não gasta a numeração da loja. */
 export async function carregarExemplos(tx: Transacao, q: Quem): Promise<void> {
   const atual = await contarExemplos(tx);
-  if (atual.aparelhos + atual.produtos > 0) throw new ErroDominio('EXEMPLOS_JA_CARREGADOS', 'A loja já tem dados de exemplo.');
+  if (atual.aparelhos + atual.produtos + atual.clientes > 0) throw new ErroDominio('EXEMPLOS_JA_CARREGADOS', 'A loja já tem dados de exemplo.');
   const loja = await lojaPrincipal(tx);
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   const vence = new Date(`${hoje}T12:00:00Z`);
@@ -64,9 +84,21 @@ export async function carregarExemplos(tx: Transacao, q: Quem): Promise<void> {
       values (${q.empresaId}, ${p.nome}, ${p.categoria}, ${p.preco}, ${p.minimo}, true) returning id`;
     await movimentar(tx, criado!.id, { tipo: 'entrada', quantidade: p.quantidade, custoUnitario: p.custo, motivo: 'Dados de exemplo' }, q);
   }
+  for (const c of CLIENTES_EXEMPLO) {
+    let aniversario: string | null = null;
+    if (c.aniversarioDaqui !== null) {
+      // aniversário daqui a alguns dias, para a aba Aniversariantes ter alguém
+      const d = new Date(`${hoje}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + c.aniversarioDaqui);
+      aniversario = `1990-${d.toISOString().slice(5, 10)}`;
+      if (aniversario.endsWith('02-29')) aniversario = '1992-02-29';
+    }
+    await tx`insert into pessoa (empresa_id, nome, eh_cliente, origem, aniversario, exemplo)
+             values (${q.empresaId}, ${c.nome}, true, ${c.origem}, ${aniversario}, true)`;
+  }
   await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
            values (${q.empresaId}, ${q.usuarioId}, 'carregar_exemplos', 'empresa', ${q.empresaId},
-                   ${tx.json({ aparelhos: APARELHOS_EXEMPLO.length, produtos: PRODUTOS_EXEMPLO.length })})`;
+                   ${tx.json({ aparelhos: APARELHOS_EXEMPLO.length, produtos: PRODUTOS_EXEMPLO.length, clientes: CLIENTES_EXEMPLO.length })})`;
 }
 
 export interface ExemplosApagados { aparelhos: number; produtos: number; fotos: string[] }

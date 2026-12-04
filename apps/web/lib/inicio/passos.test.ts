@@ -1,11 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ehDispensavel, fazerAgora, passosPrimeiroAcesso, resumoPassos } from './passos.ts';
+import { ehDispensavel, fazerAgora, passosPrimeiroAcesso, resumoPassos, subtituloBoasVindas } from './passos.ts';
 
-test('loja nova: só a conta está feita', () => {
+test('loja nova: nenhum passo feito, na ordem do protótipo (com clientes antes da equipe)', () => {
   const p = passosPrimeiroAcesso({ temCnpj: false, aparelhos: 0, usuariosAtivos: 1, maquininhas: 0, clientes: 0, vendas: 0, dispensados: [] });
-  assert.deepEqual(p.map((x) => [x.chave, x.feito]), [['conta', true], ['dados_loja', false], ['aparelhos', false], ['maquininha', false], ['clientes', false], ['equipe', false], ['venda', false]]);
-  assert.deepEqual(resumoPassos(p), { feitos: 1, total: 7, completo: false });
+  assert.deepEqual(p.map((x) => [x.chave, x.feito]), [['dados_loja', false], ['maquininha', false], ['aparelhos', false], ['clientes', false], ['equipe', false], ['venda', false]]);
+  assert.deepEqual(p.slice(0, 2).map((x) => x.titulo), ['Dados da loja', 'Formas de pagamento']);
+  assert.deepEqual(resumoPassos(p), { feitos: 0, total: 6, completo: false });
+});
+
+test('primeira venda: de teste enquanto há exemplos', () => {
+  const base = { temCnpj: false, aparelhos: 0, usuariosAtivos: 1, maquininhas: 0, clientes: 0, vendas: 0, dispensados: [] };
+  assert.match(passosPrimeiroAcesso({ ...base, exemplos: 13 }).at(-1)!.descricao, /venda de teste com os dados de exemplo/);
+  assert.doesNotMatch(passosPrimeiroAcesso({ ...base, exemplos: 0 }).at(-1)!.descricao, /exemplo/);
+});
+
+test('frase de boas-vindas: exemplos só quando a loja tem, passo no singular', () => {
+  assert.equal(subtituloBoasVindas(4, true), 'Sua loja já vem com dados de exemplo para você ver o sistema funcionando. Faltam 4 passos para começar de verdade.');
+  assert.equal(subtituloBoasVindas(1, false), 'Falta 1 passo para começar de verdade.');
 });
 
 test('cada passo marca feito pela situação real', () => {
@@ -29,8 +41,8 @@ test('passo dispensado conta como resolvido, menos os obrigatórios; feito de ve
   // contratou alguém: deixa de ser "não uso" e fica feito
   const depois = passosPrimeiroAcesso({ ...loja, usuariosAtivos: 2, dispensados }).find((x) => x.chave === 'equipe')!;
   assert.deepEqual([depois.feito, depois.dispensado], [true, false]);
-  // conta e primeira venda não se dispensam
-  assert.ok(!resumoPassos(passosPrimeiroAcesso({ ...loja, vendas: 0, dispensados: [...dispensados, 'venda', 'conta'] })).completo);
+  // primeira venda não se dispensa
+  assert.ok(!resumoPassos(passosPrimeiroAcesso({ ...loja, vendas: 0, dispensados: [...dispensados, 'venda'] })).completo);
   assert.deepEqual(['equipe', 'venda', 'conta', 'toString', null].map(ehDispensavel), [true, false, false, false, false]);
 });
 

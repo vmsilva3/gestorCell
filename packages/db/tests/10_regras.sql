@@ -1712,4 +1712,27 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '56. apagar exemplos: cliente de exemplo usado numa OS, espera ou orçamento fica (vira cadastro comum); o resto sai'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_loja uuid; v_os uuid; v_espera uuid; v_orc uuid; v_solto uuid;
+BEGIN
+  SELECT id INTO v_loja FROM loja LIMIT 1;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, exemplo) VALUES (empresa_atual(), 'Cliente OS (exemplo)', true, true) RETURNING id INTO v_os;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, exemplo) VALUES (empresa_atual(), 'Cliente espera (exemplo)', true, true) RETURNING id INTO v_espera;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, exemplo) VALUES (empresa_atual(), 'Cliente orçamento (exemplo)', true, true) RETURNING id INTO v_orc;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente, exemplo) VALUES (empresa_atual(), 'Cliente solto (exemplo)', true, true) RETURNING id INTO v_solto;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho) VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_os, 'iPhone 11');
+  INSERT INTO venda_espera (empresa_id, descricao, cliente_id, carrinho) VALUES (empresa_atual(), 'Guardado', v_espera, '{}');
+  INSERT INTO orcamento_venda (empresa_id, numero, cliente_id, carrinho, resumo, total, validade, token)
+  VALUES (empresa_atual(), 9056, v_orc, '{}', '{}', 0, current_date + 7, repeat('o', 40));
+  PERFORM apagar_dados_exemplo();
+  IF EXISTS (SELECT 1 FROM pessoa WHERE id = v_solto) THEN RAISE EXCEPTION 'cliente de exemplo sem uso devia sair'; END IF;
+  IF (SELECT count(*) FROM pessoa WHERE id IN (v_os, v_espera, v_orc)) <> 3 THEN RAISE EXCEPTION 'cliente de exemplo usado pela loja não pode sair'; END IF;
+  IF EXISTS (SELECT 1 FROM pessoa WHERE exemplo) THEN RAISE EXCEPTION 'o que ficou deixa de ser exemplo'; END IF;
+  IF (SELECT dados ->> 'pessoas' FROM auditoria WHERE acao = 'apagar_exemplos' ORDER BY id DESC LIMIT 1) IS NULL THEN RAISE EXCEPTION 'auditoria sem a contagem de cadastros'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'
