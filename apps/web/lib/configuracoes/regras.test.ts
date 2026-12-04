@@ -26,7 +26,8 @@ test('abas: pedida na URL se puder ver; sem perfis, começa nas maquininhas', ()
   assert.equal(escolherAba('xyz', true), 'permissoes');
   assert.equal(escolherAba('permissoes', false), 'maquininhas');
   assert.equal(escolherAba(undefined, false), 'maquininhas');
-  assert.deepEqual(abasVisiveis(false).map((a) => a.chave), ['maquininhas', 'garantia', 'listas', 'loja']);
+  assert.deepEqual(abasVisiveis(false).map((a) => a.chave), ['maquininhas', 'garantia', 'checklist', 'margens', 'listas', 'loja']);
+  assert.equal(escolherAba('margens', false), 'margens');
 });
 
 test('permissões sensíveis existem na lista de permissões', () => {

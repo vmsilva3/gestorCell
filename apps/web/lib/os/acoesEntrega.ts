@@ -18,7 +18,7 @@ export async function entregarOsAcao(bruto: unknown): Promise<EstadoEntrega> {
     const descontoTexto = typeof o.desconto === 'string' ? o.desconto.trim() : '';
     const desconto = descontoTexto ? lerReais(descontoTexto) : 0;
     if (desconto < 0) throw new ErroDominio('DESCONTO_INVALIDO', 'O desconto não pode ser negativo.');
-    const { pagamentos } = lerCarrinho({ pagamentos: o.pagamentos });
+    const { pagamentos } = lerCarrinho({ pagamentos: o.pagamentos }, []);
     const entrega = {
       desconto, pagamentos,
       laudo: lerLaudo(typeof o.laudo === 'string' ? o.laudo : ''),

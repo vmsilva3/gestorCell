@@ -858,6 +858,50 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
   });
 
+  await test.step('configurações: checklist de entrada (item da loja, obrigatório, desligar) e margens-alvo', async () => {
+    await page.goto('/configuracoes?aba=checklist');
+    await pronta(page);
+    const troca = page.getByRole('region', { name: 'Troca e compra de usado' });
+    const os = page.getByRole('region', { name: 'Ordem de serviço' });
+    // conta desvinculada é fixa; o resto liga, desliga e vira obrigatório
+    await expect(troca.getByRole('listitem').filter({ hasText: 'iCloud ou conta Google desvinculada' })).toContainText('sempre conferido');
+    await troca.getByRole('button', { name: 'Tornar obrigatório: Câmeras frontal e traseira' }).click();
+    await expect(troca.getByRole('button', { name: 'Tornar opcional: Câmeras frontal e traseira' })).toBeVisible();
+    await troca.getByRole('button', { name: 'Tornar opcional: Câmeras frontal e traseira' }).click();
+    await troca.getByRole('button', { name: 'Desligar: Sinal de operadora e Wi-Fi' }).click();
+    await expect(troca.getByText('Desligados (1)')).toBeVisible();
+    await troca.getByText('Desligados (1)').click();
+    await troca.getByRole('button', { name: 'Ligar: Sinal de operadora e Wi-Fi' }).click();
+    await expect(troca.getByText(/Desligados/)).toHaveCount(0);
+    // item próprio no checklist da OS (aparece na Nova OS, no próximo passo)
+    await os.getByRole('button', { name: 'Adicionar item em Ordem de serviço' }).click();
+    await os.getByLabel('Novo item em Ordem de serviço').fill('Chip na gaveta');
+    await os.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(os.getByText('"Chip na gaveta" adicionado.')).toBeVisible();
+    await expect(os.getByRole('listitem').filter({ hasText: 'Chip na gaveta' })).toContainText('da loja');
+    await os.getByLabel('Novo item em Ordem de serviço').fill('chip na gaveta');
+    await os.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(os.getByRole('alert')).toContainText('já está no checklist');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/configuracoes-checklist.png`, fullPage: true });
+
+    await page.getByRole('link', { name: 'Margens-alvo' }).click();
+    await expect(page.getByLabel('Aparelho seminovo (%)')).toHaveValue('22');
+    await page.getByLabel('Acessórios (%)').fill('95');
+    await page.getByRole('button', { name: 'Salvar margens' }).click();
+    await expect(page.getByText('Acessórios: de 0 a 90%', { exact: false })).toBeVisible();
+    await page.getByLabel('Acessórios (%)').fill('75,5');
+    await page.getByRole('button', { name: 'Salvar margens' }).click();
+    await expect(page.getByText('Margens-alvo salvas.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('Acessórios (%)')).toHaveValue('75,5');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/configuracoes-margens.png`, fullPage: true });
+    // a entrada sugere o preço pela margem-alvo de cada condição
+    await page.goto('/estoque/entrada');
+    await expect(page.getByText('a margem-alvo da condição (lacrado 12,0%, seminovo 22,0%, usado 25,0%)', { exact: false })).toBeVisible();
+  });
+
   await test.step('assistência: nova OS em 3 passos com checklist em pílulas e senha cifrada, comprovante e link do cliente', async () => {
     await page.goto('/assistencia');
     await expect(page.getByText('Nenhuma OS aqui.')).toBeVisible();
@@ -886,6 +930,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Tela sem trincas: Não testado' }).click();
     await page.getByRole('button', { name: 'Tela sem trincas: Ok' }).click();
     await expect(page.getByRole('button', { name: 'Tela sem trincas: Problema' })).toBeVisible();
+    // item próprio da loja (Configurações → Checklist de entrada)
+    await page.getByRole('button', { name: 'Chip na gaveta: Não testado' }).click();
+    await expect(page.getByRole('button', { name: 'Chip na gaveta: Ok' })).toBeVisible();
     await page.locator('.pilula-marcar', { hasText: 'Chip' }).click();
     await expect(page.getByText(/Rascunho salvo às \d{2}:\d{2}/)).toBeVisible();
     await semRolagemLateral(page);
@@ -899,6 +946,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     await page.getByRole('link', { name: 'Imprimir comprovante (A4)' }).click();
     await expect(page.getByRole('heading', { name: 'Comprovante de entrada OS 000001' })).toBeVisible();
+    await expect(page.getByText('Chip na gaveta: ok', { exact: false })).toBeVisible();
     await expect(page.getByText('Na troca de tela o Face ID pode parar.', { exact: false })).toBeVisible();
     await expect(page.getByText('Informada (guardada com segurança)')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('1-4-7-8-9');
@@ -911,6 +959,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const aba = await cliente.newPage();
     await aba.goto(link);
     await expect(aba.getByRole('heading', { name: 'Comprovante de entrada OS 000001' })).toBeVisible();
+    await expect(aba.getByText('Chip na gaveta: ok', { exact: false })).toBeVisible();
     await expect(aba.getByRole('heading', { name: 'Andamento' })).toBeVisible();
     await expect(aba.locator('body')).not.toContainText('1-4-7-8-9');
     await semRolagemLateral(aba);

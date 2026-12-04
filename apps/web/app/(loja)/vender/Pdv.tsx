@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
-  calcularVenda, CHECKLIST_TROCA, ErroDominio, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
-  VALIDADES_ORCAMENTO, type ChaveChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
+  calcularVenda, ErroDominio, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
+  VALIDADES_ORCAMENTO, type ItemChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
 import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
 import { salvarOrcamentoAcao } from '@/lib/orcamentos/acoes.ts';
@@ -32,6 +32,8 @@ interface Props {
   inicial?: EsperaRetomada | null;
   /** "Virar venda": o orçamento que fica ligado à venda. */
   orcamentoId?: string | null;
+  /** Itens ativos do checklist da troca da loja (Configurações). */
+  checklistTroca: ItemChecklist[];
 }
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
@@ -40,9 +42,9 @@ interface Pagamento { forma: FormaPdv; valorTexto: string; maquininhaId: string;
 const ROTULO_PDV: Record<FormaPdv, string> = { ...ROTULO_FORMA, crediario: 'Crediário' };
 const ROTULO_BOTAO: Record<FormaDoPdv, string> = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro', crediario: 'Crediário', dividir: 'Dividir' };
 const daquiA30Dias = () => new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
-const trocaVazia = (): Troca => ({
+const trocaVazia = (itens: readonly ItemChecklist[]): Troca => ({
   modeloTexto: '', imei: '', condicao: 'usado', bateria: '', valorTexto: '', observacao: '',
-  checklist: Object.fromEntries(CHECKLIST_TROCA.map((i) => [i.chave, false])) as Record<ChaveChecklist, boolean>,
+  checklist: Object.fromEntries(itens.map((i) => [i.chave, false])),
 });
 const COOKIE_OCULTAR = 'ocultar_valores';
 
@@ -61,7 +63,7 @@ function EtiquetaImei({ texto }: { texto: string }) {
   return <span className="etiqueta-imei"><span aria-hidden="true" className="barras-imei" />{texto}</span>;
 }
 
-export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null }: Props) {
+export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null, checklistTroca }: Props) {
   const padrao = maquininhas.find((m) => m.padrao)?.id ?? maquininhas[0]?.id ?? '';
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ItemParaVenda[] | null>(null);
@@ -332,7 +334,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
     if (!modeloPorRotulo.get(trocaAberta.modeloTexto.trim().toLowerCase())) { setErroTroca('Escolha o modelo do aparelho da troca na lista do catálogo.'); return; }
     if (!trocaAberta.imei.trim()) { setErroTroca('Informe o IMEI (ou o número de série) do aparelho da troca.'); return; }
     if (!((centavos(trocaAberta.valorTexto) ?? 0) > 0)) { setErroTroca('Informe quanto a loja paga pelo aparelho da troca.'); return; }
-    if (!trocaAberta.checklist.conta) { setErroTroca('Sem a conta (iCloud ou Google) desvinculada a loja não aceita o aparelho.'); return; }
+    const falta = obrigatorioFaltando(trocaAberta.checklist, checklistTroca);
+    if (falta) { setErroTroca(`Sem "${falta.rotulo}" a loja não aceita o aparelho.`); return; }
     setTrocas((ts) => [...ts, trocaAberta]);
     setTrocaAberta(null);
   }
@@ -504,7 +507,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                     <span className="nome-item">Troca: {t.modeloTexto}</span>
                     <span className="detalhe-item">
                       <EtiquetaImei texto={identificacaoDaTroca(t.imei)} />
-                      <span className="discreto">{contarChecklist(t.checklist)} · {t.condicao}{t.bateria ? ` · bateria ${t.bateria.replace('%', '')}%` : ''}</span>
+                      <span className="discreto">{contarChecklist(t.checklist, checklistTroca)} · {t.condicao}{t.bateria ? ` · bateria ${t.bateria.replace('%', '')}%` : ''}</span>
                     </span>
                   </div>
                   <div className="linha-carrinho-valores">
@@ -533,7 +536,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           ) : null}
 
           <div className="acoes-venda">
-            <button type="button" className="botao-venda" onClick={() => { setErroTroca(''); setTrocaAberta(trocaVazia()); }} disabled={linhas.length === 0}>Adicionar troca</button>
+            <button type="button" className="botao-venda" onClick={() => { setErroTroca(''); setTrocaAberta(trocaVazia(checklistTroca)); }} disabled={linhas.length === 0}>Adicionar troca</button>
             <button type="button" className="botao-venda so-celular" onClick={() => document.getElementById(cliente ? 't-cliente' : 'busca-cliente')?.focus()}>Cliente</button>
             <button type="button" className="botao-venda" aria-expanded={descAberto} onClick={() => setDescAberto((a) => !a)}>Desconto</button>
             <Link href="/calculadora" className="botao-venda">Calculadora</Link>
@@ -710,7 +713,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
         <TrocaPainel
           troca={trocaAberta} mudar={(t) => { setTrocaAberta(t); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
           loja={loja} cliente={cliente?.nome ?? null} cpf={cpf} mudarCpf={setCpf} erro={erroTroca}
-          confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)}
+          confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)} itens={checklistTroca}
         />
       ) : null}
     </div>

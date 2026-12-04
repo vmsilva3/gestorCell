@@ -11,6 +11,7 @@ import {
 } from './dados.ts';
 import { descartarEspera, guardarEspera, lerEstadoPdv } from './espera.ts';
 import { lerCarrinho } from './regras.ts';
+import { checklistDaLoja } from '../checklist/dados.ts';
 
 function mensagem(e: unknown): string {
   if (e instanceof ErroDominio) return e.message;
@@ -44,8 +45,7 @@ export async function finalizarVendaAcao(carrinhoBruto: unknown, esperaId: strin
   const s = await exigirPermissao('venda.criar');
   let vendaId: string;
   try {
-    const carrinho = lerCarrinho(carrinhoBruto);
-    const r = await comEmpresa(contexto(s), (tx) => finalizarVenda(tx, carrinho, {
+    const r = await comEmpresa(contexto(s), async (tx) => finalizarVenda(tx, lerCarrinho(carrinhoBruto, await checklistDaLoja(tx, 'troca')), {
       editarPreco: pode(s.permissoes, 'venda.editar_preco'),
       descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),
     }, typeof esperaId === 'string' ? esperaId : null, typeof orcamentoId === 'string' ? orcamentoId : null));

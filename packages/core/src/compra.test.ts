@@ -3,16 +3,18 @@ import assert from 'node:assert/strict';
 import { conferirCompraCliente, motivoNaoDesfazCompra, termoDaCompra } from './compra.ts';
 import { CHECKLIST_TROCA, lerChecklist } from './troca.ts';
 import { ErroDominio } from './erros.ts';
+import { checklistPadrao } from './checklist.ts';
 
-const tudoOk = lerChecklist(Object.fromEntries(CHECKLIST_TROCA.map((i) => [i.chave, true])));
+const itens = checklistPadrao('troca');
+const tudoOk = lerChecklist(Object.fromEntries(CHECKLIST_TROCA.map((i) => [i.chave, true])), itens);
 
 test('compra de cliente: conta vinculada em qualquer aparelho bloqueia; valor maior que zero', () => {
-  assert.doesNotThrow(() => conferirCompraCliente({ total: 120000, checklists: [tudoOk, { ...tudoOk, tela: false }] }));
-  assert.throws(() => conferirCompraCliente({ total: 120000, checklists: [tudoOk, { ...tudoOk, conta: false }] }),
+  assert.doesNotThrow(() => conferirCompraCliente({ total: 120000, checklists: [tudoOk, { ...tudoOk, tela: false }], itens }));
+  assert.throws(() => conferirCompraCliente({ total: 120000, checklists: [tudoOk, { ...tudoOk, conta: false }], itens }),
     (e: unknown) => e instanceof ErroDominio && e.codigo === 'COMPRA_BLOQUEADA' && /aparelho 2/.test(e.message));
-  assert.throws(() => conferirCompraCliente({ total: 120000, checklists: [{ ...tudoOk, conta: false }] }),
+  assert.throws(() => conferirCompraCliente({ total: 120000, checklists: [{ ...tudoOk, conta: false }], itens }),
     (e: unknown) => e instanceof ErroDominio && !/aparelho \d/.test(e.message));
-  assert.throws(() => conferirCompraCliente({ total: 0, checklists: [tudoOk] }), (e: unknown) => e instanceof ErroDominio && e.codigo === 'COMPRA_SEM_VALOR');
+  assert.throws(() => conferirCompraCliente({ total: 0, checklists: [tudoOk], itens }), (e: unknown) => e instanceof ErroDominio && e.codigo === 'COMPRA_SEM_VALOR');
 });
 
 test('termo da compra: CPF, aparelho, valor, forma e avaliação sem problemas', () => {

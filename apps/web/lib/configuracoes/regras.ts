@@ -38,11 +38,13 @@ export function lerNumeracao(chave: unknown, texto: unknown): { chave: ChaveNume
 
 // Abas da tela de Configurações, na ordem do protótipo; "Loja" (dados, Pix,
 // pós-venda) não está no protótipo e foi pedida pelo dono do produto.
-export type AbaConfig = 'permissoes' | 'maquininhas' | 'garantia' | 'listas' | 'loja';
+export type AbaConfig = 'permissoes' | 'maquininhas' | 'garantia' | 'checklist' | 'margens' | 'listas' | 'loja';
 export const ABAS_CONFIG: readonly { chave: AbaConfig; rotulo: string }[] = [
   { chave: 'permissoes', rotulo: 'Usuários e permissões' },
   { chave: 'maquininhas', rotulo: 'Maquininhas e taxas' },
   { chave: 'garantia', rotulo: 'Termos de garantia' },
+  { chave: 'checklist', rotulo: 'Checklist de entrada' },
+  { chave: 'margens', rotulo: 'Margens-alvo' },
   { chave: 'listas', rotulo: 'Listas e numeração' },
   { chave: 'loja', rotulo: 'Loja' },
 ];

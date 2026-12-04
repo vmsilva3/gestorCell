@@ -1,7 +1,8 @@
 // OS, na transação do comEmpresa. A senha chega aqui já cifrada.
 import { randomBytes } from 'node:crypto';
-import { ErroDominio, lerMotivoCancelamento, type ChecklistOs, type StatusOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
+import { ErroDominio, itensDoRegistro, lerMotivoCancelamento, type ChecklistOs, type StatusOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
 import type { EntregaPublica, Transacao } from '../db/acesso.ts';
+import { checklistDaLoja } from '../checklist/dados.ts';
 import { lojaPrincipal } from '../produtos/dados.ts';
 import { enviarOrcamento, incluirItem } from './orcamento.ts';
 import type { NovaOs } from './regras.ts';
@@ -151,6 +152,8 @@ export interface OsNaTela {
   cliente: { id: string; nome: string; whatsapp: string | null };
   itemId: string | null; aparelho: string; imei: string | null; serial: string | null;
   defeitos: string[]; relato: string | null; checklist: ChecklistOs; senhaTipo: TipoSenha;
+  /** Itens do checklist da loja conferidos nesta OS, na ordem (Configurações). */
+  checklistItens: { chave: string; rotulo: string }[];
   acessorios: string | null; risco: string | null; previsao: string | null; previsaoIso: string | null; tecnico: string | null; tecnicoId: string | null;
   historico: { quando: string; de: StatusOs | null; para: StatusOs | null; nota: string | null; quem: string | null }[];
   vendaId: string | null;
@@ -159,7 +162,7 @@ export interface OsNaTela {
 
 export async function lerOs(tx: Transacao, id: string): Promise<OsNaTela | null> {
   if (!UUID.test(id)) return null;
-  const [o] = await tx<(Omit<OsNaTela, 'cliente' | 'historico'> & { clienteId: string; clienteNome: string; clienteWhatsapp: string | null })[]>`
+  const [o] = await tx<(Omit<OsNaTela, 'cliente' | 'historico' | 'checklistItens'> & { clienteId: string; clienteNome: string; clienteWhatsapp: string | null })[]>`
     select o.id, o.numero::int as numero, o.tipo, origem.numero::int as "origemNumero", o.status,
            to_char(o.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando, uc.nome as "criadoPor",
            c.id as "clienteId", c.nome as "clienteNome", c.whatsapp as "clienteWhatsapp",
@@ -177,8 +180,9 @@ export async function lerOs(tx: Transacao, id: string): Promise<OsNaTela | null>
     select to_char(h.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando, h.status_de as de, h.status_para as para, h.nota, u.nome as quem
       from os_historico h left join usuario u on u.empresa_id = h.empresa_id and u.id = h.usuario_id
      where h.os_id = ${id} order by h.id`;
+  const checklistItens = itensDoRegistro(await checklistDaLoja(tx, 'os'), o.checklist).map((i) => ({ chave: i.chave, rotulo: i.rotulo }));
   const { clienteId, clienteNome, clienteWhatsapp, ...resto } = o;
-  return { ...resto, cliente: { id: clienteId, nome: clienteNome, whatsapp: clienteWhatsapp }, historico: [...historico] };
+  return { ...resto, checklistItens, cliente: { id: clienteId, nome: clienteNome, whatsapp: clienteWhatsapp }, historico: [...historico] };
 }
 
 /** Senha cifrada para o servidor decifrar; quem viu fica na auditoria. */

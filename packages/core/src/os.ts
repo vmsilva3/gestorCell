@@ -34,14 +34,16 @@ export const CHECKLIST_ENTRADA_OS = [
 export type ChaveChecklistOs = (typeof CHECKLIST_ENTRADA_OS)[number]['chave'];
 /** ok, com problema ou não deu para testar (aparelho que não liga). */
 export type EstadoChecklistOs = 'ok' | 'problema' | 'nao_testado';
-export type ChecklistOs = Record<ChaveChecklistOs, EstadoChecklistOs>;
+/** Item do checklist da loja → estado. */
+export type ChecklistOs = Record<string, EstadoChecklistOs>;
 
-export function lerChecklistOs(bruto: unknown): ChecklistOs {
+/** Lê o checklist da OS com os itens dados (os ativos, ao gravar; o checklist inteiro, ao mostrar). */
+export function lerChecklistOs(bruto: unknown, itens: readonly { chave: string }[] = CHECKLIST_ENTRADA_OS): ChecklistOs {
   const o = (typeof bruto === 'object' && bruto !== null ? bruto : {}) as Record<string, unknown>;
-  return Object.fromEntries(CHECKLIST_ENTRADA_OS.map((i) => {
+  return Object.fromEntries(itens.map((i) => {
     const v = o[i.chave];
     return [i.chave, v === 'ok' || v === 'problema' ? v : 'nao_testado'];
-  })) as ChecklistOs;
+  }));
 }
 
 /** Toque na pílula do checklist: Não testado → Ok → Problema → Não testado. */
@@ -50,8 +52,8 @@ export function proximoEstadoChecklist(e: EstadoChecklistOs): EstadoChecklistOs 
 }
 
 /** Resumo do checklist em uma linha (painel do quadro): só o que foi testado. */
-export function resumoChecklistOs(c: ChecklistOs): string {
-  const partes = CHECKLIST_ENTRADA_OS.filter((i) => c[i.chave] !== 'nao_testado')
+export function resumoChecklistOs(c: ChecklistOs, itens: readonly { chave: string; rotulo: string }[] = CHECKLIST_ENTRADA_OS): string {
+  const partes = itens.filter((i) => c[i.chave] === 'ok' || c[i.chave] === 'problema')
     .map((i) => `${i.rotulo}: ${c[i.chave] === 'ok' ? 'ok' : 'problema'}`);
   return partes.length ? partes.join(' · ') : 'Nada testado na entrada.';
 }

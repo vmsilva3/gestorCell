@@ -2,7 +2,7 @@
 // As contas são do core (calcularVenda); aqui entram preço, garantia e taxa.
 import {
   calcularVenda, conferirDesconto, conferirTroca, ErroDominio, exigirImei, fimDaGarantia, lerChecklist, lerCpf, normalizarSerial,
-  taxaDaForma, vendaFechada, type Checklist,
+  taxaDaForma, vendaFechada, type Checklist, type ItemChecklist,
   type Centavos, type DescontoInformado, type FormaPagamento, type PagamentoInformado, type PontosBase, type VendaCalculada,
 } from '@gestorcell/core';
 
@@ -70,7 +70,8 @@ export interface Permissoes { editarPreco: boolean; descontoAcimaDoLimite: boole
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Lê o carrinho que veio do navegador (JSON); tudo o que não fizer sentido é recusado. */
-export function lerCarrinho(bruto: unknown): Carrinho {
+/** `itensTroca`: o checklist da troca da loja (Configurações). */
+export function lerCarrinho(bruto: unknown, itensTroca: readonly ItemChecklist[]): Carrinho {
   const o = (typeof bruto === 'object' && bruto !== null ? bruto : {}) as Record<string, unknown>;
   const inteiro = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : NaN);
   const linhas = (Array.isArray(o.linhas) ? o.linhas : []).slice(0, 100).map((l: unknown) => {
@@ -96,14 +97,14 @@ export function lerCarrinho(bruto: unknown): Carrinho {
   if (d && d.tipo === 'percentual' && inteiro(d.bps) > 0) desconto = { tipo: 'percentual', bps: inteiro(d.bps) };
   const clienteId = typeof o.clienteId === 'string' && UUID.test(o.clienteId) ? o.clienteId : null;
   const observacao = typeof o.observacao === 'string' ? o.observacao.slice(0, 500) : '';
-  const trocas = (Array.isArray(o.trocas) ? o.trocas : []).slice(0, 5).map((t: unknown) => lerTroca(t));
+  const trocas = (Array.isArray(o.trocas) ? o.trocas : []).slice(0, 5).map((t: unknown) => lerTroca(t, itensTroca));
   const cpfTexto = typeof o.cpfCliente === 'string' ? o.cpfCliente.trim() : '';
   const cpfCliente = cpfTexto ? lerCpf(cpfTexto) : null;
   return { linhas, desconto, pagamentos, trocas, clienteId, cpfCliente, observacao };
 }
 
 /** Uma troca vinda da tela: modelo do catálogo, IMEI válido (ou série), condição, bateria, valor e checklist. */
-export function lerTroca(bruto: unknown): TrocaCarrinho {
+export function lerTroca(bruto: unknown, itens: readonly ItemChecklist[]): TrocaCarrinho {
   const x = (bruto ?? {}) as Record<string, unknown>;
   const modeloId = typeof x.modeloId === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(x.modeloId) ? x.modeloId : '';
   if (!modeloId) throw new ErroDominio('TROCA_SEM_MODELO', 'Escolha o modelo do aparelho da troca na lista do catálogo.');
@@ -119,8 +120,9 @@ export function lerTroca(bruto: unknown): TrocaCarrinho {
   const condicao = x.condicao === 'lacrado' || x.condicao === 'seminovo' ? x.condicao : 'usado';
   const bateria = typeof x.bateria === 'number' && Number.isInteger(x.bateria) && x.bateria >= 0 && x.bateria <= 100 ? x.bateria : null;
   const valor = typeof x.valor === 'number' && Number.isSafeInteger(x.valor) ? x.valor : 0;
-  const checklist = lerChecklist(x.checklist);
-  conferirTroca({ valor, checklist });
+  const ativos = itens.filter((i) => i.ativo);
+  const checklist = lerChecklist(x.checklist, ativos);
+  conferirTroca({ valor, checklist, itens: ativos });
   const observacao = typeof x.observacao === 'string' ? x.observacao.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
   return { modeloId, imei, serial, condicao, bateria, valor, checklist, observacao };
 }

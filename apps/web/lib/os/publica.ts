@@ -15,7 +15,9 @@ export async function osComoPublica(tx: Transacao, id: string): Promise<OsPublic
                       'quando', to_char(h.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI')) order by h.id), '[]')
                     from os_historico h where h.os_id = o.id and h.status_para is not null),
       'orcamento', case when o.orcamento_enviado_em is not null then os_orcamento_json(o.id) end,
-      'entrega', os_entrega_json(o.id)) as r
+      'entrega', os_entrega_json(o.id),
+      'checklist_proprios', (select coalesce(jsonb_object_agg(ci.chave, ci.rotulo), '{}') from checklist_item ci
+                              where ci.empresa_id = o.empresa_id and ci.uso = 'os' and ci.rotulo is not null)) as r
       from os o join empresa e on e.id = o.empresa_id join pessoa c on c.empresa_id = o.empresa_id and c.id = o.cliente_id
      where o.id = ${id}`;
   return r?.r ?? null;

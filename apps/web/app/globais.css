@@ -1534,3 +1534,13 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
   .tabela-fechar .campo-tabela { max-width: none; }
   .acoes-fechar > * { flex: 1 1 100%; justify-content: center; }
 }
+
+/* Configurações · Checklist de entrada (A8): uma linha por item, nome à esquerda e ações à direita. */
+.lista-checklist-config { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.item-checklist { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--vidro); }
+.item-checklist-desligado .forte { color: var(--discreto); font-weight: 500; }
+.item-checklist-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.item-checklist-acoes form { margin: 0; }
+.item-checklist-acoes .link-botao { min-height: 44px; }
+.item-checklist .erro { flex-basis: 100%; margin: 0; }
+.grade-margens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }

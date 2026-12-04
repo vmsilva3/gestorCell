@@ -46,6 +46,8 @@ export interface OsPublica {
   sinal?: { valor: number; forma: 'dinheiro' | 'pix'; quando: string } | null;
   /** Chave Pix da loja, só quando a loja pede sinal. */
   pix?: { chave: string; nome: string; cidade: string; sinal_bps: number } | null;
+  /** Nomes dos itens próprios do checklist da OS (chave → nome). */
+  checklist_proprios?: Record<string, string>;
 }
 
 /** Orçamento de venda como a função orcamento_publico devolve (só o resumo montado no servidor). */

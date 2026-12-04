@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatarReais, pode, ROTULO_CATEGORIA, ROTULO_MOVIMENTO, situacaoSaldo } from '@gestorcell/core';
+import { abaixoDaMargemAlvo, formatarReais, pode, ROTULO_CATEGORIA, ROTULO_MOVIMENTO, situacaoSaldo } from '@gestorcell/core';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { formatarPercentual } from '@/lib/formato.ts';
+import { lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { categoriasDaLoja, lerProduto } from '@/lib/produtos/dados.ts';
 import { FormularioAjusteProduto, FormularioBaixaProduto, FormularioEditarProduto, FormularioEntradaProduto } from '../Formularios.tsx';
@@ -22,8 +24,9 @@ export default async function Produto({ params }: { params: Promise<{ id: string
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const podeBaixa = pode(s.permissoes, 'estoque.baixa');
   const podeEditar = pode(s.permissoes, 'estoque.editar');
-  const [p, motivos, categorias] = await comEmpresa(contexto(s), async (tx) =>
-    [await lerProduto(tx, id, verCusto), podeBaixa ? await opcoesAtivas(tx, 'motivo_baixa') : [], podeEditar ? await categoriasDaLoja(tx) : []] as const);
+  const [p, motivos, categorias, margens] = await comEmpresa(contexto(s), async (tx) =>
+    [await lerProduto(tx, id, verCusto), podeBaixa ? await opcoesAtivas(tx, 'motivo_baixa') : [], podeEditar ? await categoriasDaLoja(tx) : [],
+      verCusto ? await lerMargensAlvo(tx) : null] as const);
   if (!p) notFound();
   const sit = situacaoSaldo(p.saldo, p.estoqueMinimo);
 
@@ -38,6 +41,9 @@ export default async function Produto({ params }: { params: Promise<{ id: string
         {sit === 'abaixo' ? <span className="situacao situacao-em_revisao">Abaixo do mínimo ({p.estoqueMinimo})</span> : null}
         <span className="numero">Preço: {p.preco === null ? 'sem preço' : formatarReais(p.preco)}</span>
         {verCusto ? <span className="numero">Custo médio: <Sensivel>{formatarReais(p.custoMedio ?? 0)}</Sensivel></span> : null}
+        {margens && abaixoDaMargemAlvo(p.preco, p.custoMedio, margens[p.categoria]) ? (
+          <span className="situacao situacao-em_revisao">Abaixo da margem-alvo ({formatarPercentual(margens[p.categoria])})</span>
+        ) : null}
         {p.ativo ? null : <span className="situacao situacao-baixado">Inativo</span>}
       </section>
 

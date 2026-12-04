@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ErroDominio } from '@gestorcell/core';
+import { checklistPadrao, ErroDominio } from '@gestorcell/core';
 import { garantiaDoItem, lerCarrinho, montarVenda, type ConfigVenda, type ItemDoBanco } from './regras.ts';
+
+const CHECKLIST = checklistPadrao('troca');
 
 const A = '11111111-1111-4111-8111-111111111111';
 const P = '22222222-2222-4222-8222-222222222222';
@@ -17,12 +19,12 @@ const todos = { editarPreco: true, descontoAcimaDoLimite: false };
 const codigo = (c: string) => (e: unknown) => e instanceof ErroDominio && e.codigo === c;
 
 test('carrinho do navegador: ids e números conferidos, lixo recusado', () => {
-  const c = lerCarrinho({ linhas: [{ tipo: 'aparelho', id: A, quantidade: 1, preco: 300000 }], pagamentos: [{ forma: 'pix', valor: 1 }], desconto: { tipo: 'percentual', bps: 500 }, clienteId: 'x' });
+  const c = lerCarrinho({ linhas: [{ tipo: 'aparelho', id: A, quantidade: 1, preco: 300000 }], pagamentos: [{ forma: 'pix', valor: 1 }], desconto: { tipo: 'percentual', bps: 500 }, clienteId: 'x' }, CHECKLIST);
   assert.equal(c.linhas[0]!.id, A);
   assert.deepEqual(c.desconto, { tipo: 'percentual', bps: 500 });
   assert.equal(c.clienteId, null);
-  assert.throws(() => lerCarrinho({ linhas: [{ tipo: 'aparelho', id: '../x' }] }), codigo('ITEM_INVALIDO'));
-  assert.throws(() => lerCarrinho({ linhas: [], pagamentos: [{ forma: 'cheque', valor: 1 }] }), codigo('PAGAMENTO_INVALIDO'));
+  assert.throws(() => lerCarrinho({ linhas: [{ tipo: 'aparelho', id: '../x' }] }, CHECKLIST), codigo('ITEM_INVALIDO'));
+  assert.throws(() => lerCarrinho({ linhas: [], pagamentos: [{ forma: 'cheque', valor: 1 }] }, CHECKLIST), codigo('PAGAMENTO_INVALIDO'));
 });
 
 test('monta a venda: garantia pela condição, taxa da maquininha, desconto rateado', () => {
@@ -65,13 +67,13 @@ const OK = { conta: true, liga: true, tela: false, biometria: true, cameras: tru
 
 test('troca: lida da tela com IMEI válido e checklist; vira pagamento e vai no corpo', async () => {
   const { lerTroca } = await import('./regras.ts');
-  const t = lerTroca({ modeloId: 'iphone-11-64-preto', imei: '35 693803 564380 9', condicao: 'usado', bateria: 81, valor: 150000, checklist: OK });
+  const t = lerTroca({ modeloId: 'iphone-11-64-preto', imei: '35 693803 564380 9', condicao: 'usado', bateria: 81, valor: 150000, checklist: OK }, CHECKLIST);
   assert.equal(t.imei, '356938035643809');
   assert.equal(t.checklist.tela, false);
-  assert.throws(() => lerTroca({ modeloId: 'iphone-11-64-preto', imei: '356938035643808', valor: 1, checklist: OK }), (e: unknown) => e instanceof ErroDominio);
-  assert.throws(() => lerTroca({ modeloId: 'iphone-11-64-preto', imei: '356938035643809', valor: 1, checklist: { ...OK, conta: false } }), codigo('TROCA_BLOQUEADA'));
-  assert.throws(() => lerTroca({ modeloId: '', imei: '356938035643809', valor: 1, checklist: OK }), codigo('TROCA_SEM_MODELO'));
-  assert.throws(() => lerTroca({ modeloId: 'x', valor: 1, checklist: OK }), codigo('TROCA_SEM_IDENTIFICACAO'));
+  assert.throws(() => lerTroca({ modeloId: 'iphone-11-64-preto', imei: '356938035643808', valor: 1, checklist: OK }, CHECKLIST), (e: unknown) => e instanceof ErroDominio);
+  assert.throws(() => lerTroca({ modeloId: 'iphone-11-64-preto', imei: '356938035643809', valor: 1, checklist: { ...OK, conta: false } }, CHECKLIST), codigo('TROCA_BLOQUEADA'));
+  assert.throws(() => lerTroca({ modeloId: '', imei: '356938035643809', valor: 1, checklist: OK }, CHECKLIST), codigo('TROCA_SEM_MODELO'));
+  assert.throws(() => lerTroca({ modeloId: 'x', valor: 1, checklist: OK }, CHECKLIST), codigo('TROCA_SEM_IDENTIFICACAO'));
 
   const base = { linhas: [{ tipo: 'aparelho' as const, id: A, quantidade: 1, preco: 300000 }], desconto: null, pagamentos: [{ forma: 'pix' as const, valor: 150000 }], trocas: [t], cpfCliente: null, observacao: '' };
   assert.throws(() => montarVenda({ ...base, clienteId: null }, ITENS, MAQ, CONFIG, todos, '2026-11-28', IDS), codigo('TROCA_SEM_CLIENTE'));
@@ -82,6 +84,6 @@ test('troca: lida da tela com IMEI válido e checklist; vira pagamento e vai no 
 });
 
 test('carrinho: CPF do cliente conferido', () => {
-  assert.equal(lerCarrinho({ cpfCliente: '529.982.247-25' }).cpfCliente, '52998224725');
-  assert.throws(() => lerCarrinho({ cpfCliente: '123' }), codigo('CPF_INVALIDO'));
+  assert.equal(lerCarrinho({ cpfCliente: '529.982.247-25' }, CHECKLIST).cpfCliente, '52998224725');
+  assert.throws(() => lerCarrinho({ cpfCliente: '123' }, CHECKLIST), codigo('CPF_INVALIDO'));
 });

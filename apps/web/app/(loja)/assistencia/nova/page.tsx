@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { hojeNoFuso } from '@gestorcell/core';
+import { hojeNoFuso, itensAtivos } from '@gestorcell/core';
+import { checklistDaLoja } from '@/lib/checklist/dados.ts';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
@@ -21,6 +22,7 @@ export default async function PaginaNovaOs({ searchParams }: { searchParams: Pro
     origens: await opcoesAtivas(tx, 'origem_cliente'),
     tecnicos: await tecnicosDaLoja(tx),
     servicos: await listarServicos(tx, true),
+    checklist: itensAtivos(await checklistDaLoja(tx, 'os')).map((i) => ({ chave: i.chave, rotulo: i.rotulo })),
     // "Abrir OS de garantia" da ficha do aparelho
     inicial: aparelho ? await inicioOsDoAparelho(tx, aparelho) : null,
   }));
@@ -34,7 +36,7 @@ export default async function PaginaNovaOs({ searchParams }: { searchParams: Pro
       <NovaOs
         modelos={d.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
         defeitos={d.defeitos} origens={d.origens} tecnicos={d.tecnicos} servicos={d.servicos} hoje={hojeNoFuso()}
-        inicial={d.inicial}
+        inicial={d.inicial} checklistItens={d.checklist}
       />
     </div>
   );

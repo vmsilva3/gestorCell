@@ -2,7 +2,8 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ErroDominio, hojeNoFuso, STATUS_OS, type StatusOs } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso, itensAtivos, STATUS_OS, type StatusOs } from '@gestorcell/core';
+import { checklistDaLoja } from '@/lib/checklist/dados.ts';
 import { revalidatePath } from 'next/cache';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
@@ -48,7 +49,7 @@ export async function abrirOsAcao(bruto: unknown): Promise<{ erro: string }> {
   let id: string;
   try {
     id = await comEmpresa(contexto(s), async (tx) => {
-      const os = lerNovaOs(bruto, await opcoesAtivas(tx, 'defeito'), hojeNoFuso());
+      const os = lerNovaOs(bruto, await opcoesAtivas(tx, 'defeito'), hojeNoFuso(), itensAtivos(await checklistDaLoja(tx, 'os')));
       const cifrada = os.senha.valor ? cifrarSenha(os.senha.valor) : null;
       return (await abrirOsComOrcamento(tx, os, cifrada, { empresaId: s.empresaId, usuarioId: s.usuarioId })).id;
     });

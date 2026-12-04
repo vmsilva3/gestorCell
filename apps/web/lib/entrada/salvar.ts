@@ -3,7 +3,8 @@
 import { conferirCompraCliente, STATUS_EM_ESTOQUE } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
-import { paraCompraCliente, paraRegistrarEntrada, type EntradaPronta } from './formulario.ts';
+import { paraCompraCliente, paraRegistrarEntrada, type ConfigEntrada, type EntradaPronta } from './formulario.ts';
+import { checklistDaLoja, lerMargensAlvo } from '../checklist/dados.ts';
 
 export interface EntradaSalva {
   entradaId: string;
@@ -19,6 +20,11 @@ export interface OpcoesFormulario {
 }
 
 /** Dados para montar a tela: loja, fornecedores, catálogo ativo (com os modelos da loja) e marcas. */
+/** Checklist da compra de usado e margens-alvo da loja (Configurações). */
+export async function configDaEntrada(tx: Transacao): Promise<ConfigEntrada> {
+  return { itensTroca: await checklistDaLoja(tx, 'troca'), margens: await lerMargensAlvo(tx) };
+}
+
 export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> {
   const [loja] = await tx<{ id: string }[]>`select id from loja where ativa order by criado_em limit 1`;
   if (!loja) throw new Error('empresa sem loja ativa');
@@ -87,7 +93,7 @@ export async function conferirDuplicados(tx: Transacao, e: EntradaPronta) {
  */
 async function salvarCompraCliente(tx: Transacao, e: EntradaPronta, lojaId: string): Promise<EntradaSalva> {
   if (!e.cliente) throw new Error('compra de cliente sem cliente');
-  conferirCompraCliente({ total: e.calculada.total, checklists: e.cliente.checklists });
+  conferirCompraCliente({ total: e.calculada.total, checklists: e.cliente.checklists, itens: e.cliente.itens });
   const [r] = await tx<{ r: { entrada_id: string; numero: number; itens: number } }[]>`
     select registrar_compra_cliente(${tx.json(paraCompraCliente(e, lojaId))}) as r`;
   if (!r) throw new Error('registrar_compra_cliente não devolveu resultado');

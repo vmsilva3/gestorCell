@@ -1,4 +1,4 @@
-import { CHECKLIST_TROCA, formatarImei, formatarReais, type Centavos, type Checklist } from '@gestorcell/core';
+import { formatarImei, formatarReais, type Centavos, type Checklist, type ItemChecklist } from '@gestorcell/core';
 import { formatarPercentual } from '../formato.ts';
 
 /** Textos da tela Vender (protótipo: PDV e Aparelho na troca). Nada aqui calcula a venda: isso é o `calcularVenda` do core. */
@@ -32,8 +32,8 @@ export function resumoDoTotal(v: { subtotal: Centavos; troca: Centavos; desconto
 }
 
 /** "Checklist 7/8": quantos itens da avaliação estão ok. */
-export function contarChecklist(c: Checklist): string {
-  return `Checklist ${CHECKLIST_TROCA.filter((i) => c[i.chave]).length}/${CHECKLIST_TROCA.length}`;
+export function contarChecklist(c: Checklist, itens: readonly Pick<ItemChecklist, 'chave'>[]): string {
+  return `Checklist ${itens.filter((i) => c[i.chave]).length}/${itens.length}`;
 }
 
 /**

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
-import { pode } from '@gestorcell/core';
+import { itensAtivos, pode } from '@gestorcell/core';
+import { checklistDaLoja } from '@/lib/checklist/dados.ts';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { caixaAbertoId } from '@/lib/caixa/dados.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
@@ -31,6 +32,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
     maquininhas: await listarMaquininhas(tx, true),
     origens: await opcoesAtivas(tx, 'origem_cliente'),
     config: await configVenda(tx),
+    checklistTroca: itensAtivos(await checklistDaLoja(tx, 'troca')),
     modelos: (await opcoesDaEntrada(tx)).modelos,
     esperas: await listarEsperas(tx),
     retomada: orcamento ? null : espera ? await retomarEspera(tx, espera, verCusto) : null,
@@ -92,6 +94,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           origens={dados.origens}
           modelos={dados.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
           descontoMaximoBps={dados.config.descontoMaximoBps}
+          checklistTroca={dados.checklistTroca}
           loja={s.empresaNome}
           lucroOculto={lucroOculto}
           pode={{

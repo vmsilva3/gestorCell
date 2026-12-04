@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
-  CHECKLIST_ENTRADA_OS, formatarReais, lerReais, proximoEstadoChecklist, RISCOS_OS, ROTULO_STATUS_OS, SEM_RISCO_OS,
-  type ChaveChecklistOs, type EstadoChecklistOs,
+  formatarReais, lerReais, proximoEstadoChecklist, RISCOS_OS, ROTULO_STATUS_OS, SEM_RISCO_OS,
+  type EstadoChecklistOs,
 } from '@gestorcell/core';
 import { abrirOsAcao, aparelhoPorCodigoAcao, buscarClientesOsAcao, criarClienteOsAcao } from '@/lib/os/acoes.ts';
 import { buscarPecasAcao } from '@/lib/os/acoesOrcamento.ts';
@@ -20,9 +20,11 @@ interface Props {
   hoje: string;
   /** Veio da ficha do aparelho: cliente da última venda e IMEI ou série. */
   inicial?: InicioOsAparelho | null;
+  /** Itens ativos do checklist da OS da loja (Configurações). */
+  checklistItens: { chave: string; rotulo: string }[];
 }
 
-type Checklist = Record<ChaveChecklistOs, EstadoChecklistOs>;
+type Checklist = Record<string, EstadoChecklistOs>;
 interface ItemNaTela { chave: string; tipo: 'servico' | 'peca'; servicoId: string | null; produtoId: string | null; descricao: string; quantidade: string; preco: string; saldo: number | null }
 
 /** O que o rascunho guarda no navegador (nunca a senha do aparelho). */
@@ -36,13 +38,14 @@ const CHAVE_RASCUNHO = 'gestorcell.nova-os.rascunho';
 const DEIXOU_JUNTO = ['Chip', 'Capinha', 'Carregador', 'Cartão de memória'] as const;
 const ESTADO: Record<EstadoChecklistOs, string> = { ok: 'Ok', problema: 'Problema', nao_testado: 'Não testado' };
 const PASSOS = ['Aparelho e defeito', 'Checklist de entrada', 'Orçamento'] as const;
-const checklistVazio = () => Object.fromEntries(CHECKLIST_ENTRADA_OS.map((i) => [i.chave, 'nao_testado'])) as Checklist;
+
 const reais = (c: number | null) => (c === null ? '' : (c / 100).toFixed(2).replace('.', ','));
 function centavos(texto: string): number | null {
   try { return texto.trim() ? lerReais(texto) : null; } catch { return null; }
 }
 
-export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, inicial = null }: Props) {
+export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, inicial = null, checklistItens }: Props) {
+  const checklistVazio = (): Checklist => Object.fromEntries(checklistItens.map((i) => [i.chave, 'nao_testado']));
   const [passo, setPasso] = useState(1);
   const [cliente, setCliente] = useState<ClienteNaVenda | null>(inicial?.cliente ?? null);
   const [buscaCliente, setBuscaCliente] = useState('');
@@ -332,12 +335,12 @@ export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, i
             <legend>Como o aparelho chegou</legend>
             <p className="ajuda">Teste na frente do cliente. Cada toque muda: Ok → Problema → Não testado.</p>
             <div className="pilulas-marcar">
-              {CHECKLIST_ENTRADA_OS.map((i) => {
-                const e = checklist[i.chave];
+              {checklistItens.map((i) => {
+                const e = checklist[i.chave] ?? 'nao_testado';
                 return (
                   <button key={i.chave} type="button" className="pilula pilula-checklist" data-estado={e}
                     aria-label={`${i.rotulo}: ${ESTADO[e]}`}
-                    onClick={() => setChecklist((c) => ({ ...c, [i.chave]: proximoEstadoChecklist(c[i.chave]) }))}>
+                    onClick={() => setChecklist((c) => ({ ...c, [i.chave]: proximoEstadoChecklist(c[i.chave] ?? 'nao_testado') }))}>
                     <span aria-hidden="true" className="marca-checklist">{e === 'ok' ? '✓' : e === 'problema' ? '!' : '·'}</span>
                     {i.rotulo}{e === 'problema' ? ': problema' : ''}
                   </button>
@@ -345,7 +348,7 @@ export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, i
               })}
             </div>
             <p className="linha-acao">
-              <button type="button" className="link-botao" onClick={() => setChecklist((c) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v === 'nao_testado' ? 'ok' : v])) as Checklist)}>Marcar o resto como ok</button>
+              <button type="button" className="link-botao" onClick={() => setChecklist((c) => ({ ...c, ...Object.fromEntries(checklistItens.map((i) => [i.chave, c[i.chave] === 'problema' ? 'problema' : 'ok'])) }))}>Marcar o resto como ok</button>
               <button type="button" className="link-botao" onClick={() => setChecklist(checklistVazio())}>Limpar</button>
             </p>
           </fieldset>
