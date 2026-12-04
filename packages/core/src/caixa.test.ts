@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { conferirFechamento, conferirSangria, esperadoDoCaixa, zeradoPorForma } from './caixa.ts';
+import { conferirFechamento, conferirSangria, esperadoDoCaixa, textoResumoFechamento, totaisDoDinheiro, zeradoPorForma } from './caixa.ts';
 import { ErroDominio } from './erros.ts';
 
 const MOV = [
@@ -43,4 +43,43 @@ test('compra de aparelho usado sai do caixa (dinheiro ou Pix); a compra desfeita
     { dinheiro: 20000, pix: 100000, debito: 0, credito: 399000 });
   assert.deepEqual(esperadoDoCaixa([...MOV, { tipo: 'compra', forma: 'pix', valor: 100000 }, { tipo: 'compra_desfeita', forma: 'pix', valor: 100000 }]),
     esperadoDoCaixa(MOV));
+});
+
+test('totais do dinheiro: entradas − saídas = esperado em dinheiro; cartões e Pix não entram', () => {
+  const t = totaisDoDinheiro(MOV);
+  assert.deepEqual(t, { entradas: 40000, saidas: 10000, rotuloSaidas: '1 sangria' });
+  assert.equal(t.entradas - t.saidas, esperadoDoCaixa(MOV).dinheiro);
+  const varias = totaisDoDinheiro([
+    { tipo: 'abertura', forma: 'dinheiro', valor: 50000 },
+    { tipo: 'compra', forma: 'dinheiro', valor: 30000 },
+    { tipo: 'sangria', forma: 'dinheiro', valor: 1000 },
+    { tipo: 'sangria', forma: 'dinheiro', valor: 2000 },
+    { tipo: 'estorno', forma: 'pix', valor: 500 },
+  ]);
+  assert.deepEqual(varias, { entradas: 50000, saidas: 33000, rotuloSaidas: '2 sangrias · 1 compra de usado' });
+  assert.deepEqual(totaisDoDinheiro([]), { entradas: 0, saidas: 0, rotuloSaidas: '' });
+});
+
+test('resumo do fechamento para o WhatsApp: formas com movimento, diferença e motivo', () => {
+  const esperado = esperadoDoCaixa(MOV);
+  const conf = conferirFechamento(esperado, { dinheiro: 28000 });
+  const texto = textoResumoFechamento({
+    loja: 'Loja Exemplo', abertoEm: '21/11/2026 09:02', fechadoEm: '21/11/2026 18:10', fechadoPor: 'Marina',
+    vendas: { quantidade: 3, total: 664000 }, conferencia: conf, totais: totaisDoDinheiro(MOV), motivo: 'Troco dado a mais',
+  });
+  assert.match(texto, /^\*Fechamento do caixa · Loja Exemplo\*/);
+  assert.match(texto, /fechado em 21\/11\/2026 18:10 por Marina/);
+  assert.match(texto, /Vendas: R\$ 6\.640,00 \(3 vendas\)/);
+  assert.match(texto, /Saídas em dinheiro: R\$ 100,00 \(1 sangria\)/);
+  assert.match(texto, /Dinheiro: esperado R\$ 300,00, contado R\$ 280,00 · faltou R\$ 20,00/);
+  assert.match(texto, /Pix: esperado R\$ 2\.000,00, conferido R\$ 2\.000,00 · confere/);
+  assert.doesNotMatch(texto, /Débito/);
+  assert.match(texto, /Diferença: −R\$ 20,00 · motivo: Troco dado a mais$/);
+  const certo = textoResumoFechamento({
+    loja: 'L', abertoEm: 'a', fechadoEm: 'b', fechadoPor: null, vendas: { quantidade: 1, total: 100 },
+    conferencia: conferirFechamento(zeradoPorForma(), {}), totais: totaisDoDinheiro([]), motivo: null,
+  });
+  assert.match(certo, /\(1 venda\)/);
+  assert.match(certo, /Dinheiro: esperado R\$ 0,00, contado R\$ 0,00 · confere/);
+  assert.match(certo, /Fechou sem diferença\.$/);
 });

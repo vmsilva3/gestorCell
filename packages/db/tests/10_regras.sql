@@ -1636,4 +1636,25 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '54. WhatsApp do dono: só dígitos com DDD (sem o 55), opcional, cada empresa o seu'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+BEGIN
+  IF (SELECT whatsapp_dono FROM empresa WHERE id = empresa_atual()) IS NOT NULL THEN RAISE EXCEPTION 'empresa nova nasce sem WhatsApp do dono'; END IF;
+  UPDATE empresa SET whatsapp_dono = '11987654321' WHERE id = empresa_atual();
+  UPDATE empresa SET whatsapp_dono = '1133334444' WHERE id = empresa_atual();
+  UPDATE empresa SET whatsapp_dono = NULL WHERE id = empresa_atual();
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET whatsapp_dono = '5511987654321' WHERE id = empresa_atual()$q$, 'empresa_whatsapp_dono_valido');
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET whatsapp_dono = '(11) 98765-4321' WHERE id = empresa_atual()$q$, 'empresa_whatsapp_dono_valido');
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET whatsapp_dono = '01987654321' WHERE id = empresa_atual()$q$, 'empresa_whatsapp_dono_valido');
+  UPDATE empresa SET whatsapp_dono = '21999998888' WHERE id = empresa_atual();
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM empresa WHERE whatsapp_dono = '21999998888') THEN RAISE EXCEPTION 'WhatsApp do dono vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

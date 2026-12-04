@@ -47,7 +47,7 @@ export default async function Financeiro({ searchParams }: {
         <div className="acoes-cabecalho">
           <a href="/financeiro/contador" className="botao-neutro" download>Exportar para o contador</a>
           {podeEditar ? <Link href={`/financeiro/nova?tipo=${verbo}`} className="botao-principal">Novo lançamento</Link> : null}
-          {pode(s.permissoes, 'venda.criar') ? <Link href="/caixa" className="botao-neutro">Fechar caixa</Link> : null}
+          {pode(s.permissoes, 'venda.criar') ? <Link href="/caixa#t-fechar" className="botao-neutro">Fechar caixa</Link> : null}
           <Link href="/financeiro/crediario" className="botao-neutro">Crediário</Link>
           <Link href="/financeiro/resultado" className="botao-neutro" title="Quanto sobrou no mês e fluxo de caixa previsto">Quanto sobrou</Link>
         </div>
