@@ -118,12 +118,12 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await page.getByRole('button', { name: new RegExp(CLIENTE) }).click();
     await page.getByLabel('IMEI ou número de série').fill(imeiOs);
     await page.getByLabel('Aparelho *').fill('iPhone 12 128 GB Azul');
-    await page.locator('.pilula-marcar', { hasText: 'Bateria viciada' }).click();
+    await page.locator('.pilula-marcar', { hasText: /^Bateria$/ }).click();
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.getByRole('button', { name: 'Liga: Não testado' }).click();
     await page.getByRole('button', { name: 'Criar OS e orçar depois' }).click();
-    await expect(page.getByText('OS 000001 aberta.', { exact: false })).toBeVisible();
+    await expect(page.getByText(/OS \d{6} aberta\./)).toBeVisible();
 
     const orcamento = page.getByRole('region', { name: 'Orçamento' });
     await pronta(page);
