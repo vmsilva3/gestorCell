@@ -1735,4 +1735,35 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '57. apagar exemplos: peça de exemplo no orçamento de uma OS fica (vira cadastro comum); aparelho de exemplo ligado a uma OS sai e a OS perde só o vínculo'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_loja uuid; v_cli uuid; v_os uuid; v_item uuid; v_peca uuid; v_solta uuid; v_r jsonb;
+BEGIN
+  SELECT id INTO v_loja FROM loja LIMIT 1;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente OS 57', true) RETURNING id INTO v_cli;
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, exemplo)
+  VALUES (empresa_atual(), v_loja, 'iphone-13-128-estelar', '001000000000579', 'seminovo', 1, true) RETURNING id INTO v_item;
+  INSERT INTO produto (empresa_id, nome, categoria, exemplo) VALUES (empresa_atual(), 'Tela iPhone 11 (exemplo)', 'peca', true) RETURNING id INTO v_peca;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_peca, 'entrada', 2, 18000);
+  INSERT INTO produto (empresa_id, nome, categoria, exemplo) VALUES (empresa_atual(), 'Película (exemplo)', 'acessorio', true) RETURNING id INTO v_solta;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, item_id, aparelho, imei)
+  VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, v_item, 'iPhone 13 128 GB', '001000000000579') RETURNING id INTO v_os;
+  INSERT INTO os_orcamento_item (empresa_id, os_id, tipo, produto_id, descricao, quantidade, preco_unitario)
+  VALUES (empresa_atual(), v_os, 'peca', v_peca, 'Tela iPhone 11', 1, 30000);
+  -- antes da 0053 isto dava erro de chave estrangeira (os_orcamento_item e os) e a loja ficava presa com os exemplos
+  v_r := apagar_dados_exemplo();
+  IF EXISTS (SELECT 1 FROM item_serializado WHERE id = v_item) THEN RAISE EXCEPTION 'aparelho de exemplo ligado à OS devia sair'; END IF;
+  IF (SELECT item_id FROM os WHERE id = v_os) IS NOT NULL THEN RAISE EXCEPTION 'OS devia perder o vínculo com o aparelho de exemplo'; END IF;
+  IF (SELECT aparelho || imei FROM os WHERE id = v_os) <> 'iPhone 13 128 GB001000000000579' THEN RAISE EXCEPTION 'OS perdeu aparelho ou IMEI escritos'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM produto WHERE id = v_peca AND NOT exemplo) THEN RAISE EXCEPTION 'peça no orçamento da OS devia ficar e deixar de ser exemplo'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM os_orcamento_item WHERE os_id = v_os AND produto_id = v_peca) THEN RAISE EXCEPTION 'orçamento da OS perdeu a peça'; END IF;
+  IF (SELECT sum(quantidade) FROM produto_saldo WHERE produto_id = v_peca) <> 2 THEN RAISE EXCEPTION 'peça que ficou devia manter o estoque'; END IF;
+  IF EXISTS (SELECT 1 FROM produto WHERE id = v_solta) THEN RAISE EXCEPTION 'produto de exemplo sem uso devia sair'; END IF;
+  IF EXISTS (SELECT 1 FROM produto WHERE exemplo) OR EXISTS (SELECT 1 FROM item_serializado WHERE exemplo) THEN RAISE EXCEPTION 'sobrou exemplo'; END IF;
+  IF (SELECT (dados ->> 'produtos_mantidos')::int FROM auditoria WHERE acao = 'apagar_exemplos' ORDER BY id DESC LIMIT 1) IS DISTINCT FROM 1 THEN RAISE EXCEPTION 'auditoria sem os produtos mantidos'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

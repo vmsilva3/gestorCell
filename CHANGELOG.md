@@ -251,6 +251,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   foi usado numa OS, venda em espera, orçamento ou compra de usado: ele
   fica e vira cadastro comum (migração 0052).
 
+- Apagar os dados de exemplo não dá mais erro quando a loja usou um exemplo
+  na assistência (migração 0053). A peça de exemplo que está no orçamento de
+  uma OS fica e vira cadastro comum, com o estoque que tiver; o aparelho de
+  exemplo ligado a uma OS sai, e a OS perde só o vínculo (aparelho e IMEI
+  continuam escritos nela). Decidido com o dono (04/12).
+
 - Início, "Começar a usar": todo passo que falta ganha o botão "Fazer agora"
   (antes só o próximo da lista tinha). Com a maquininha e a equipe faltando
   ao mesmo tempo, "Sua equipe" ficava só com "Trabalho sozinho"; agora
