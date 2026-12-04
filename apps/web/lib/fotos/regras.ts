@@ -3,13 +3,26 @@
 export const LIMITE_FOTOS = 10;
 /** O navegador reduz a foto antes de enviar; isto é o teto que o servidor aceita. */
 export const TAMANHO_MAXIMO = 4 * 1024 * 1024;
-/** Lado maior da foto reduzida no navegador. */
-export const LADO_MAXIMO = 1600;
+/**
+ * Redução no navegador antes de enviar (cota do Storage: 1 GB no plano Free).
+ * Foto: lado maior de 1.280 px em WebP 0,75 (~70 a 110 KB), JPEG 0,7 onde o
+ * navegador não gera WebP, como o Safari (~100 a 160 KB). IMEI legível.
+ */
+export const LADO_MAXIMO = 1280;
+export const REDUCAO_FOTO: Readonly<Reducao> = { lado: LADO_MAXIMO, tipos: [['image/webp', 0.75], ['image/jpeg', 0.7]] };
+/**
+ * Logo: lado maior de 800 px (a maior etiqueta imprime 35 mm, ~410 px a 300 dpi),
+ * WebP 0,9 ou PNG, os dois com transparência.
+ */
+export const REDUCAO_LOGO: Readonly<Reducao> = { lado: 800, tipos: [['image/webp', 0.9], ['image/png', 1]] };
 export const BUCKET_FOTOS = 'fotos';
 
 export type TipoFoto = 'image/jpeg' | 'image/png' | 'image/webp';
 
-const EXTENSAO: Readonly<Record<TipoFoto, string>> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+/** Lado maior e formatos em ordem de preferência, cada um com a qualidade (0 a 1). */
+export type Reducao = { lado: number; tipos: ReadonlyArray<readonly [TipoFoto, number]> };
+
+export const EXTENSAO: Readonly<Record<TipoFoto, string>> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
 /** Tipo pelo conteúdo (não pelo nome nem pelo que o navegador diz). */
 export function tipoDaImagem(b: Uint8Array): TipoFoto | null {
@@ -52,4 +65,21 @@ export function medidaReduzida(largura: number, altura: number, lado = LADO_MAXI
   if (maior <= lado) return { largura, altura };
   const f = lado / maior;
   return { largura: Math.round(largura * f), altura: Math.round(altura * f) };
+}
+
+const TIPOS_ACEITOS: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+
+/**
+ * Qual arquivo enviar: o reduzido ou o original. O original só fica quando o
+ * servidor aceita o formato, não precisou diminuir de tamanho e já é menor
+ * (ex.: logo pequena em PNG, que viraria um arquivo maior).
+ */
+export function enviarOriginal(original: { tipo: string; bytes: number }, reduzido: { bytes: number } | null, diminuiu: boolean): boolean {
+  if (!reduzido) return true;
+  return TIPOS_ACEITOS.includes(original.tipo) && !diminuiu && original.bytes <= reduzido.bytes;
+}
+
+/** Nome do arquivo no envio, com a extensão do formato que o navegador gerou. */
+export function nomeDoArquivo(base: string, tipo: string): string {
+  return `${base}.${EXTENSAO[tipo as TipoFoto] ?? 'jpg'}`;
 }

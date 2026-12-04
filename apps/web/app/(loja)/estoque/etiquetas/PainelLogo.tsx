@@ -1,11 +1,25 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Formulario } from '@/components/Formulario.tsx';
+import { reduzirImagem } from '@/lib/fotos/reduzir.ts';
+import { nomeDoArquivo, REDUCAO_LOGO } from '@/lib/fotos/regras.ts';
 import { enviarLogoAcao, removerLogoAcao, type EstadoEtiquetas } from '@/lib/etiquetas/acoes.ts';
 
 export function PainelLogo({ logo, podeEditar }: { logo: string | null; podeEditar: boolean }) {
   const [estado, acao, enviando] = useActionState<EstadoEtiquetas, FormData>(enviarLogoAcao, {});
+  const [preparando, setPreparando] = useState(false);
+
+  /** Lado maior de 800 px, em WebP ou PNG (mantém o fundo transparente). */
+  async function preparar(dados: FormData): Promise<FormData> {
+    const arquivo = dados.get('logo');
+    if (!(arquivo instanceof File) || arquivo.size === 0) return dados;
+    setPreparando(true);
+    const blob = await reduzirImagem(arquivo, REDUCAO_LOGO);
+    setPreparando(false);
+    dados.set('logo', blob, nomeDoArquivo('logo', blob.type));
+    return dados;
+  }
   return (
     <div className="painel-logo" aria-labelledby="t-logo">
       <h3 id="t-logo">Logo da loja</h3>
@@ -16,11 +30,11 @@ export function PainelLogo({ logo, podeEditar }: { logo: string | null; podeEdit
         ) : null}
       </div>
       {podeEditar ? (
-        <Formulario action={acao} estado={estado} limparAoSalvar className="formulario-logo">
+        <Formulario action={acao} estado={estado} limparAoSalvar preparar={preparar} className="formulario-logo">
           <label htmlFor="arquivo-logo">{logo ? 'Trocar a logo' : 'Enviar a logo'} (JPG, PNG ou WebP; fundo branco sai melhor)</label>
           <div className="linha-acao">
             <input id="arquivo-logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required />
-            <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Enviando…' : 'Guardar logo'}</button>
+            <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando || preparando}>{preparando ? 'Preparando…' : enviando ? 'Enviando…' : 'Guardar logo'}</button>
           </div>
           {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
           {estado.ok ? <p className="aviso-ok" role="status">{estado.ok}</p> : null}

@@ -11,6 +11,8 @@ type Props = Omit<FormHTMLAttributes<HTMLFormElement>, 'action' | 'onSubmit'> & 
   limparAoSalvar?: boolean;
   /** Roda antes de enviar (ex.: guardar o que foi enviado). */
   antesDeEnviar?: () => void;
+  /** Ajusta os dados antes de enviar (ex.: reduzir a imagem escolhida). */
+  preparar?: (dados: FormData) => Promise<FormData>;
 };
 
 /**
@@ -20,20 +22,21 @@ type Props = Omit<FormHTMLAttributes<HTMLFormElement>, 'action' | 'onSubmit'> & 
  * ainda confere os campos obrigatórios) e só limpamos quando dá certo, se
  * o formulário pedir.
  */
-export function Formulario({ action, estado, limparAoSalvar = false, antesDeEnviar, children, ...resto }: Props) {
+export function Formulario({ action, estado, limparAoSalvar = false, antesDeEnviar, preparar, children, ...resto }: Props) {
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (limparAoSalvar && estado?.ok) ref.current?.reset();
   }, [estado, limparAoSalvar]);
 
-  function enviar(e: FormEvent<HTMLFormElement>) {
+  async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const quem = (e.nativeEvent as SubmitEvent).submitter;
-    const dados = new FormData(e.currentTarget, quem instanceof HTMLElement ? quem : null);
+    let dados = new FormData(e.currentTarget, quem instanceof HTMLElement ? quem : null);
     antesDeEnviar?.();
+    if (preparar) dados = await preparar(dados);
     startTransition(() => action(dados));
   }
 
-  return <form {...resto} ref={ref} onSubmit={enviar}>{children}</form>;
+  return <form {...resto} ref={ref} onSubmit={(e) => { void enviar(e); }}>{children}</form>;
 }

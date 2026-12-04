@@ -47,6 +47,11 @@ conversa onde o projeto começou não fica disponível para outras sessões.
   nenhum acesso (conferido a cada migração).
 - Storage: bucket privado `fotos` (5 MB, JPG, PNG e WebP), sem política para
   `anon` ou `authenticated`; só o servidor, com a chave secreta, lê e grava.
+  Plano Free com 1 GB no total: o navegador reduz antes de enviar
+  (`lib/fotos/reduzir.ts`, regras `REDUCAO_FOTO` e `REDUCAO_LOGO` em
+  `lib/fotos/regras.ts`). Foto: 1.280 px em WebP 0,75 (JPEG 0,70 no Safari),
+  ~100 a 150 KB. Logo: 800 px em WebP 0,9 ou PNG, com transparência. As fotos
+  enviadas antes disso (uma, de 388 KB) continuam como estão.
 - Venda: só as funções `registrar_venda` (confere totais e usa o custo do
   banco) e `cancelar_venda` (`SECURITY DEFINER`) gravam e mudam a venda; a
   aplicação não tem UPDATE no status nem DELETE.
