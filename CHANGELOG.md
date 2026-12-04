@@ -7,6 +7,19 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Troca com termo e Vender no celular como no protótipo (telas 11 e 9), sem
+  migração. O aparelho da troca já entra no estoque com o preço sugerido
+  pela margem-alvo da condição (seminovo ou usado, das Configurações),
+  arredondado para cima de R$ 10 em R$ 10; o painel mostra esse preço antes
+  de confirmar, e ele muda na ficha, na revisão (decisão do dono). O painel
+  avisa que o termo sai impresso junto com o recibo para o cliente assinar.
+  No celular, o Vender ganha o botão "Escanear IMEI com a câmera" no topo
+  (a mesma leitura do inventário) e o "Guardar venda para depois" vira um
+  ícone no cabeçalho; o resumo da troca no carrinho fica em verde, como no
+  protótipo. Ficaram de fora, por decisão do dono: a tabela de avaliação por
+  modelo e bateria (o valor da troca continua digitado), fotos e documento
+  do cliente dentro do painel (as fotos seguem na ficha, depois da venda) e
+  assinatura na tela.
 - Calculadora de cobrança como no protótipo (tela 12), sem migração: escolha
   da maquininha, "Repassar a taxa?" (começa em "Sim, o cliente paga a
   taxa"; em "Não", a tabela mostra quanto a loja recebe), tabela com taxa,

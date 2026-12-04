@@ -126,8 +126,9 @@ test('troca: aparelho do cliente entra em revisão, CPF vai para o cadastro e a 
   const v = await acesso.comEmpresa(ctx, (tx) => lerVenda(tx, r.vendaId, true));
   assert.deepEqual(v!.trocas.map((t) => [t.identificacao, t.valor, t.problemas]), [['IMEI 356938035643817', 3000, ['Tela sem trincas, manchas ou toque falhando']]]);
   assert.deepEqual(v!.pagamentos.map((p) => p.forma).sort(), ['pix', 'troca']);
-  const item = await acesso.comEmpresa(ctx, (tx) => tx<{ status: string; custo: number }[]>`select status, custo from item_serializado where id = ${v!.trocas[0]!.itemId}`);
-  assert.deepEqual([item[0]!.status, Number(item[0]!.custo)], ['em_revisao', 3000]);
+  const item = await acesso.comEmpresa(ctx, (tx) => tx<{ status: string; custo: number; preco: number }[]>`select status, custo, preco from item_serializado where id = ${v!.trocas[0]!.itemId}`);
+  // preço sugerido pela margem-alvo de usado (padrão 25%): R$ 30,00 / 0,75 = R$ 40,00
+  assert.deepEqual([item[0]!.status, Number(item[0]!.custo), Number(item[0]!.preco)], ['em_revisao', 3000, 4000]);
   const doc = await acesso.comEmpresa(ctx, (tx) => tx<{ documento: string }[]>`select documento from pessoa where id = ${cliente.id}`);
   assert.equal(doc[0]!.documento, '52998224725');
   // sem cliente a troca é recusada antes de gravar

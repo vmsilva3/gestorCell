@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef } from 'react';
 import { lerCodigoAcao, type EstadoLeitura } from '@/lib/inventario/acoes.ts';
-import { Escanear } from './Escanear.tsx';
+import { Escanear } from '@/components/Escanear.tsx';
 
 /**
  * Campo único para o leitor de código de barras (que "digita" e aperta

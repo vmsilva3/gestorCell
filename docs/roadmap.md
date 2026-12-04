@@ -196,7 +196,12 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   com o dono (04/12): "Repassar a taxa?" começa em "Sim"; repassando, o
   "Usar na venda" sobe o preço do item de maior valor (sem linha de
   acréscimo na venda; só quem pode mudar preço); centavo exato, como já era.
-- [ ] **A10 · Troca com termo e Vender no celular** (11 e 9)
+- [x] **A10 · Troca com termo e Vender no celular** (11 e 9). Feito (sem
+  migração). Decidido com o dono (04/12): valor da troca continua digitado
+  (tabela de avaliação por modelo e bateria fica para depois do beta); o
+  aparelho da troca entra com o preço sugerido pela margem-alvo da condição;
+  fotos na ficha depois da venda, sem foto de documento; termo assinado no
+  papel, com o recibo. No celular: câmera no topo e "Guardar" no cabeçalho.
 - [ ] **A11 · Primeiro acesso com dados de exemplo** (10)
 - [ ] **A12 · Estados e mensagens** (23: vazio, carregando, erro e sucesso em
   todas as telas) — por último, porque passa por todas

@@ -1,7 +1,7 @@
 // PDV, na transação do comEmpresa: busca, clientes, configuração e venda.
-import { ErroDominio, hojeNoFuso, lerWhatsapp, problemasDoChecklist, type Centavos, type FormaPagamento } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso, lerWhatsapp, precoDaTroca, problemasDoChecklist, type Centavos, type FormaPagamento } from '@gestorcell/core';
 import { caixaAbertoId } from '../caixa/dados.ts';
-import { checklistDaLoja } from '../checklist/dados.ts';
+import { checklistDaLoja, lerMargensAlvo } from '../checklist/dados.ts';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 import { listarMaquininhas } from '../maquininhas/dados.ts';
@@ -136,6 +136,7 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
   }
   const [r] = await tx<{ r: { venda_id: string; numero: number } }[]>`select registrar_venda(${tx.json(corpo as never)}) as r`;
   if (!r) throw new Error('registrar_venda não devolveu resultado');
+  if (carrinho.trocas.length > 0) await precificarTrocas(tx, r.r.venda_id);
   // venda retomada da espera: sai da lista junto com a venda
   if (esperaId && /^[0-9a-f-]{36}$/i.test(esperaId)) await tx`delete from venda_espera where id = ${esperaId}`;
   // "Virar venda": o orçamento fica ligado à venda; se outra pessoa já vendeu ou cancelou, nada é gravado
@@ -145,6 +146,21 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
     if (!o || o.count === 0) throw new ErroDominio('ORCAMENTO_FECHADO', 'Este orçamento já foi vendido ou cancelado. Confira em Vendas › Orçamentos.');
   }
   return { vendaId: r.r.venda_id, numero: Number(r.r.numero) };
+}
+
+/**
+ * Aparelho que entrou na troca já fica com o preço sugerido pela margem-alvo da
+ * condição (decisão do dono, A10); a loja muda na ficha, na revisão. Mesma transação da venda.
+ */
+async function precificarTrocas(tx: Transacao, vendaId: string): Promise<void> {
+  const margens = await lerMargensAlvo(tx);
+  const trocados = await tx<{ id: string; custo: string; condicao: 'seminovo' | 'usado' }[]>`
+    select i.id, i.custo::text as custo, i.condicao
+      from venda_troca t join item_serializado i on i.empresa_id = t.empresa_id and i.id = t.item_id
+     where t.venda_id = ${vendaId} and i.preco is null and i.condicao in ('seminovo', 'usado')`;
+  for (const t of trocados) {
+    await tx`update item_serializado set preco = ${precoDaTroca(Number(t.custo), t.condicao, margens)} where id = ${t.id}`;
+  }
 }
 
 /** Cancela pela função do banco (estorno, estoque, troca devolvida). */
