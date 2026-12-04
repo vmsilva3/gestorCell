@@ -67,3 +67,33 @@ test('troca entra como pagamento sem taxa e não vira troco nem passa da venda',
   assert.throws(() => calcularVenda({ itens: [ITENS[1]!], desconto: null, pagamentos: [{ forma: 'troca', valor: 10001 }] }),
     (e: unknown) => e instanceof ErroDominio && e.codigo === 'TROCA_MAIOR_QUE_VENDA');
 });
+
+test('repassar a taxa no preço: sobe o aparelho até o total crescer o acréscimo', async () => {
+  const { repassarTaxaNoPreco } = await import('./venda.ts');
+  const itens = [
+    { chave: 'a', quantidade: 1, precoUnitario: 300000, custoUnitario: 200000 },
+    { chave: 'p', quantidade: 2, precoUnitario: 3000, custoUnitario: 1000 },
+  ];
+  const r = repassarTaxaNoPreco({ itens, desconto: null, acrescimo: 33300 });
+  assert.deepEqual(r, { chave: 'a', precoUnitario: 333300, acrescimoReal: 33300 });
+  // com desconto em valor, o desconto não muda e a subida é igual ao acréscimo
+  const v = repassarTaxaNoPreco({ itens, desconto: { tipo: 'valor', valor: 5000 }, acrescimo: 1234 });
+  assert.deepEqual(v, { chave: 'a', precoUnitario: 301234, acrescimoReal: 1234 });
+  // com desconto percentual, sobe o bastante para o total crescer pelo menos o acréscimo, e não mais que isso
+  for (const bps of [500, 1000, 1500]) {
+    for (const acrescimo of [1, 99, 12345, 33300]) {
+      const d = { tipo: 'percentual' as const, bps };
+      const x = repassarTaxaNoPreco({ itens, desconto: d, acrescimo });
+      const antes = calcularVenda({ itens, desconto: d, pagamentos: [] }).total;
+      const total = (p: number) => calcularVenda({ itens: itens.map((i) => (i.chave === 'a' ? { ...i, precoUnitario: p } : i)), desconto: d, pagamentos: [] }).total;
+      assert.ok(total(x.precoUnitario) - antes >= acrescimo, `${bps}/${acrescimo}`);
+      assert.ok(total(x.precoUnitario - 1) - antes < acrescimo, `mínimo ${bps}/${acrescimo}`);
+      assert.equal(x.acrescimoReal, total(x.precoUnitario) - antes);
+    }
+  }
+  // sem item de quantidade 1: sobe por unidade o de maior valor (pode passar alguns centavos)
+  const so = repassarTaxaNoPreco({ itens: [{ chave: 'p', quantidade: 3, precoUnitario: 1000, custoUnitario: 0 }], desconto: null, acrescimo: 100 });
+  assert.deepEqual(so, { chave: 'p', precoUnitario: 1034, acrescimoReal: 102 });
+  assert.equal(repassarTaxaNoPreco({ itens, desconto: null, acrescimo: 0 }).precoUnitario, 300000);
+  assert.throws(() => repassarTaxaNoPreco({ itens, desconto: { tipo: 'percentual', bps: 10_000 }, acrescimo: 10 }), ErroDominio);
+});

@@ -90,7 +90,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           key={dados.doOrcamento?.id ?? dados.retomada?.id ?? (dados.preparada ? `preparada:${aparelho ?? ''}:${cliente ?? ''}` : 'nova')}
           inicial={dados.doOrcamento ?? dados.retomada ?? dados.preparada}
           orcamentoId={dados.doOrcamento?.id ?? null}
-          maquininhas={dados.maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao }))}
+          maquininhas={dados.maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao, prazoDebitoDias: m.prazoDebitoDias, prazoCreditoDias: m.prazoCreditoDias }))}
           origens={dados.origens}
           modelos={dados.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
           descontoMaximoBps={dados.config.descontoMaximoBps}

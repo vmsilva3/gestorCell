@@ -560,13 +560,23 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/');
     await page.getByRole('link', { name: 'Calculadora' }).click();
     await pronta(page);
-    await page.getByLabel('Quero receber (R$)').fill('1.000,00');
+    await page.getByLabel('Quero receber (líquido)').fill('1.000,00');
     const debito = page.getByRole('row', { name: /Débito/ });
     await expect(debito).toContainText('R$ 1.020,30');
     await expect(page.getByRole('row', { name: /Crédito 3x/ })).toContainText('3x de');
+    // começa na maior parcela (até 10x): a mensagem sai com o preço à vista no Pix
+    await expect(page.locator('.mensagem-cliente')).toContainText(/^Crédito 3x: 3x de R\$ [\d.,]+ \(total R\$ [\d.,]+\)\. À vista no Pix: R\$ 1\.000,00\.$/);
+    await page.getByRole('button', { name: 'Débito', exact: true }).click();
+    await expect(page.locator('.valor-escolhido')).toHaveText('R$ 1.020,30');
+    await expect(page.locator('.resumo-escolhida')).toContainText('em 1 dia');
+    // sem repassar: o cliente paga o valor e a loja recebe menos
+    await page.getByRole('button', { name: 'Sim, o cliente paga a taxa' }).click();
+    await expect(page.getByLabel('Cliente paga')).toHaveValue('1.000,00');
+    await expect(debito).toContainText('R$ 980,10');
+    await page.getByRole('button', { name: 'Não, a loja absorve a taxa' }).click();
     await semRolagemLateral(page);
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.getByRole('button', { name: 'Copiar simulação para o cliente' }).click();
+    await page.getByRole('button', { name: 'Copiar mensagem' }).click();
     await expect(page.getByText('Copiado. Cole na conversa do cliente.')).toBeVisible();
   });
 
@@ -697,6 +707,28 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/caixa');
     await expect(page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Pix' })).toContainText('R$ 1.000,00');
     await expect(page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Crédito' })).toContainText('R$ 1.999,80');
+  });
+
+  await test.step('calculadora no Vender: painel com o que falta pagar e "Usar na venda" repassando a taxa', async () => {
+    await page.goto('/vender');
+    await pronta(page);
+    const busca = page.getByLabel('Buscar aparelho ou produto');
+    await busca.fill('7891234567895');
+    await busca.press('Enter');
+    await page.getByLabel('Preço de Capinha iPhone 13 (R$)').fill('100,00');
+    await page.getByRole('button', { name: 'Calculadora', exact: true }).click();
+    const painel = page.getByRole('dialog', { name: 'Calculadora de cobrança' });
+    await expect(painel.getByLabel('Quero receber (líquido)')).toHaveValue('100,00');
+    await expect(painel.locator('.mensagem-cliente')).toContainText(/^Capinha iPhone 13 · Crédito 3x: 3x de R\$ 35,27 \(total R\$ 105,81\)\. À vista no Pix: R\$ 100,00\.$/);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-calculadora.png`, fullPage: true });
+    // repassar a taxa sobe o preço do item (decisão do dono) e o pagamento já vem no crédito em 3x
+    await painel.getByRole('button', { name: 'Usar na venda' }).click();
+    await expect(painel).toBeHidden();
+    await expect(page.getByLabel('Preço de Capinha iPhone 13 (R$)')).toHaveValue('105,81');
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 105,81');
+    await expect(page.getByRole('button', { name: 'Crédito', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.nota-forma')).toContainText('3x');
   });
 
   await test.step('recibo e termo de garantia: impressão e link para o cliente sem login', async () => {

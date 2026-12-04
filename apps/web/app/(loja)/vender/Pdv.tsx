@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
-  calcularVenda, ErroDominio, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, ROTULO_FORMA, taxaDaForma, vendaFechada,
+  calcularVenda, ErroDominio, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, repassarTaxaNoPreco, ROTULO_FORMA, taxaDaForma, vendaFechada,
   VALIDADES_ORCAMENTO, type ItemChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
 import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
@@ -14,8 +14,10 @@ import type { ClienteNaVenda, ItemParaVenda } from '@/lib/vendas/dados.ts';
 import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
+import { CalculadoraPainel } from '../calculadora/CalculadoraPainel.tsx';
+import type { EscolhaCalculadora, MaqCalculadora } from '../calculadora/Calculadora.tsx';
 
-interface Maq { id: string; nome: string; debitoBps: number; creditoBps: number[]; padrao: boolean }
+type Maq = MaqCalculadora;
 
 interface Props {
   maquininhas: Maq[];
@@ -87,6 +89,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   const [trocas, setTrocas] = useState<Troca[]>(() => (inicial?.estado.trocas ?? []).filter(trocaValida));
   const [trocaAberta, setTrocaAberta] = useState<Troca | null>(null);
   const [erroTroca, setErroTroca] = useState('');
+  const [calcAberta, setCalcAberta] = useState(false);
   const [cpf, setCpf] = useState('');
   const [oculto, setOculto] = useState(lucroOculto);
   const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
@@ -263,6 +266,34 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   }
   const mudaPagamento = (i: number, p: Partial<Pagamento>) => setPagamentos((ps) => ps.map((x, n) => (n === i ? { ...x, ...p } : x)));
   const mudaUnico = (p: Partial<Pagamento>) => setUnico((u) => (u ? { ...u, ...p } : u));
+
+  // Calculadora no painel: começa com o que falta pagar; "Usar na venda" vira o pagamento no cartão.
+  const faltaParaCalculadora = modo === 'dividir' ? Math.max(0, aCobrar - pagamentos.reduce((a, p) => a + (centavos(p.valorTexto) ?? 0), 0)) : aCobrar;
+  const descricaoVenda = linhas.length === 0 ? null
+    : linhas.length === 1 ? linhas[0]!.descricao
+      : `${linhas[0]!.descricao} e mais ${linhas.length - 1} ${linhas.length === 2 ? 'item' : 'itens'}`;
+  const motivoSemUsar = linhas.length === 0 ? 'Adicione um item à venda para usar a simulação.'
+    : base === null ? 'Confira o preço dos itens da venda.' : undefined;
+  function usarCalculadora(e: EscolhaCalculadora) {
+    setErro('');
+    let acrescimo = 0;
+    if (e.repassar && e.bruto > e.valor) {
+      // A taxa repassada sobe o preço do item (decisão do dono: sem linha de acréscimo na venda).
+      try {
+        const r = repassarTaxaNoPreco({ itens: itensCalc, desconto, acrescimo: e.bruto - e.valor });
+        setLinhas((ls) => ls.map((l) => (l.chave === r.chave ? { ...l, precoTexto: reais(r.precoUnitario) } : l)));
+        acrescimo = r.acrescimoReal;
+      } catch (err) {
+        if (err instanceof ErroDominio) { setErro(err.message); setCalcAberta(false); return; }
+        throw err;
+      }
+    }
+    const pg: Pagamento = { forma: e.forma, valorTexto: reais(e.valor + acrescimo), maquininhaId: e.maquininhaId, parcelas: e.parcelas };
+    if (modo === 'dividir') setPagamentos((ps) => [...ps, pg]);
+    else if (e.valor === aCobrar) { setUnico({ ...pg, valorTexto: '' }); setModo('unico'); }
+    else { setPagamentos([pg]); setModo('dividir'); }
+    setCalcAberta(false);
+  }
 
   async function cadastrarCliente() {
     if (!novoCliente) return;
@@ -542,7 +573,9 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
             <button type="button" className="botao-venda" onClick={() => { setErroTroca(''); setTrocaAberta(trocaVazia(checklistTroca)); }} disabled={linhas.length === 0}>Adicionar troca</button>
             <button type="button" className="botao-venda so-celular" onClick={() => document.getElementById(cliente ? 't-cliente' : 'busca-cliente')?.focus()}>Cliente</button>
             <button type="button" className="botao-venda" aria-expanded={descAberto} onClick={() => setDescAberto((a) => !a)}>Desconto</button>
-            <Link href="/calculadora" className="botao-venda">Calculadora</Link>
+            {maquininhas.length > 0
+              ? <button type="button" className="botao-venda" onClick={() => setCalcAberta(true)}>Calculadora</button>
+              : <Link href="/calculadora" className="botao-venda">Calculadora</Link>}
             {orcamentoId ? null : (
               <button type="button" className="botao-venda" disabled={linhas.length === 0 || enviando} onClick={guardar}>Guardar para depois</button>
             )}
@@ -717,6 +750,14 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           troca={trocaAberta} mudar={(t) => { setTrocaAberta(t); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
           loja={loja} cliente={cliente?.nome ?? null} cpf={cpf} mudarCpf={setCpf} erro={erroTroca}
           confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)} itens={checklistTroca}
+        />
+      ) : null}
+
+      {calcAberta ? (
+        <CalculadoraPainel
+          maquininhas={maquininhas} verLiquido={pode.verLucro} valorInicial={faltaParaCalculadora} descricao={descricaoVenda}
+          usar={{ aplicar: usarCalculadora, podeRepassar: pode.editarPreco, ...(motivoSemUsar ? { motivo: motivoSemUsar } : {}) }}
+          fechar={() => setCalcAberta(false)}
         />
       ) : null}
     </div>

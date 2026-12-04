@@ -15,7 +15,7 @@ export default async function PaginaCalculadora() {
     <div className="pagina">
       <header className="cabecalho-pagina">
         <h1>Calculadora de cobrança</h1>
-        <p className="discreto">Digite quanto você quer receber. O sistema mostra quanto cobrar no débito e em cada parcela, já com a taxa da maquininha.</p>
+        <p className="discreto">Digite quanto quer receber e veja quanto cobrar em cada forma, já com a taxa da maquininha.</p>
       </header>
       {maquininhas.length === 0 ? (
         <section className="painel">
@@ -25,8 +25,12 @@ export default async function PaginaCalculadora() {
             : <p className="discreto">Peça ao dono da loja para cadastrar as taxas da maquininha.</p>}
         </section>
       ) : (
-        <Calculadora maquininhas={maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao }))}
-          verLiquido={pode(s.permissoes, 'dados.custo_lucro')} />
+        <section className="painel painel-calculadora" aria-label="Calculadora de cobrança">
+          <Calculadora maquininhas={maquininhas.map((m) => ({
+            id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao,
+            prazoDebitoDias: m.prazoDebitoDias, prazoCreditoDias: m.prazoCreditoDias,
+          }))} verLiquido={pode(s.permissoes, 'dados.custo_lucro')} />
+        </section>
       )}
     </div>
   );
