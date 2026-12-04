@@ -1,6 +1,7 @@
 // Compra de aparelho usado de um cliente (entrada do tipo "cliente"): o termo
 // para imprimir e assinar, e o desfazer (dinheiro de volta ao caixa).
-import { lerChecklist, motivoNaoDesfazCompra, problemasDoChecklist, type Centavos, type FormaCompra } from '@gestorcell/core';
+import { motivoNaoDesfazCompra, problemasDoChecklist, type Centavos, type FormaCompra } from '@gestorcell/core';
+import { checklistDaLoja } from '../checklist/dados.ts';
 import type { Transacao } from '../db/acesso.ts';
 
 export interface CompraCliente {
@@ -48,6 +49,7 @@ export async function lerCompraCliente(tx: Transacao, id: string): Promise<Compr
       join modelo m on m.id = i.modelo_id
       left join compra_cliente_item ci on ci.empresa_id = i.empresa_id and ci.item_id = i.id
      where i.entrada_id = ${id} order by i.criado_em, i.id`;
+  const itensTroca = await checklistDaLoja(tx, 'troca');
   const desfeita = c.motivo ? { motivo: c.motivo, quando: c.desfeitaEm ?? '' } : null;
   return {
     id,
@@ -58,7 +60,7 @@ export async function lerCompraCliente(tx: Transacao, id: string): Promise<Compr
     documento: c.documento ?? '',
     total: c.total,
     forma: c.forma ?? 'dinheiro',
-    aparelhos: itens.map((i) => ({ aparelho: i.aparelho, identificacao: i.identificacao, problemas: problemasDoChecklist(lerChecklist(i.checklist)) })),
+    aparelhos: itens.map((i) => ({ aparelho: i.aparelho, identificacao: i.identificacao, problemas: problemasDoChecklist(i.checklist, itensTroca) })),
     desfeita,
     naoDesfaz: motivoNaoDesfazCompra({ desfeita: Boolean(desfeita), caixaAberto: c.caixaAberto, status: itens.map((i) => i.status) }),
   };

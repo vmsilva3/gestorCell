@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { CHECKLIST_TROCA, formatarReais, termoDaTroca, type ChaveChecklist } from '@gestorcell/core';
+import { formatarReais, termoDaTroca, type ItemChecklist } from '@gestorcell/core';
 import { identificacaoDaTroca } from '@/lib/vendas/pdv-regras.ts';
 
 export interface Troca {
@@ -10,7 +10,7 @@ export interface Troca {
   condicao: 'seminovo' | 'usado';
   bateria: string;
   valorTexto: string;
-  checklist: Record<ChaveChecklist, boolean>;
+  checklist: Record<string, boolean>;
   observacao: string;
 }
 
@@ -27,12 +27,14 @@ interface Props {
   erro: string;
   confirmar: () => void;
   cancelar: () => void;
+  /** Itens ativos do checklist da troca da loja. */
+  itens: readonly ItemChecklist[];
 }
 
 const LACUNA = '____________________';
 
 /** Aparelho na troca (protótipo: TrocaTermo): avaliação, valor e termo, sem sair da venda. */
-export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar }: Props) {
+export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar, itens }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -90,8 +92,8 @@ export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, 
         <div className="campo">
           <span className="rotulo-campo" id="t-checklist">Checklist (marque o que está ok)</span>
           <div className="pilulas-troca" role="group" aria-labelledby="t-checklist">
-            {CHECKLIST_TROCA.map((i) => {
-              const ok = troca.checklist[i.chave];
+            {itens.map((i) => {
+              const ok = troca.checklist[i.chave] === true;
               return (
                 <button key={i.chave} type="button" aria-pressed={ok} className="pilula-troca"
                   onClick={() => mudar({ ...troca, checklist: { ...troca.checklist, [i.chave]: !ok } })}>

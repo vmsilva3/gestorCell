@@ -1,6 +1,7 @@
 // PDV, na transação do comEmpresa: busca, clientes, configuração e venda.
-import { ErroDominio, hojeNoFuso, lerChecklist, lerWhatsapp, problemasDoChecklist, type Centavos, type FormaPagamento } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso, lerWhatsapp, problemasDoChecklist, type Centavos, type FormaPagamento } from '@gestorcell/core';
 import { caixaAbertoId } from '../caixa/dados.ts';
+import { checklistDaLoja } from '../checklist/dados.ts';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 import { listarMaquininhas } from '../maquininhas/dados.ts';
@@ -214,6 +215,7 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
     select p.forma, p.valor, p.parcelas, m.nome as maquininha, to_char(p.previsao, 'DD/MM/YYYY') as previsao
       from venda_pagamento p left join maquininha m on m.empresa_id = p.empresa_id and m.id = p.maquininha_id
      where p.venda_id = ${id} order by p.id`;
+  const itensTroca = await checklistDaLoja(tx, 'troca');
   const trocas = await tx<{ itemId: string; descricao: string; identificacao: string; valor: number; checklist: Record<string, boolean> }[]>`
     select t.item_id as "itemId",
            m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as descricao,
@@ -232,7 +234,7 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
     daOs: extra?.daOs ?? false,
     reembolsavel: Math.max(0, extra?.reembolsavel ?? 0),
     pagamentos: [...pagamentos],
-    trocas: trocas.map((t) => ({ itemId: t.itemId, descricao: t.descricao, identificacao: t.identificacao, valor: Number(t.valor), problemas: problemasDoChecklist(lerChecklist(t.checklist)) })),
+    trocas: trocas.map((t) => ({ itemId: t.itemId, descricao: t.descricao, identificacao: t.identificacao, valor: Number(t.valor), problemas: problemasDoChecklist(t.checklist, itensTroca) })),
   };
 }
 

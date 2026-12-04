@@ -25,8 +25,10 @@ export interface EntradaInformada {
   cotacao4?: number;
   /** Frete, taxas e outros custos da entrada, em reais, rateados pelo custo. */
   custosExtras: Centavos;
-  /** Margem-alvo para sugerir preço quando o item não tem preço informado. */
+  /** Margem para sugerir preço quando o item não tem preço informado (vale para todos os itens). */
   margemAlvo?: PontosBase;
+  /** Sem `margemAlvo`: a margem-alvo da loja para cada condição (Configurações). */
+  margemPorCondicao?: Readonly<Record<Condicao, PontosBase>>;
   /**
    * Aceita aparelho sem IMEI nem número de série ("IMEI pendente"): entra no
    * estoque, mas só pode ser vendido depois de informar o IMEI (o banco trava).
@@ -158,7 +160,8 @@ export function calcularEntrada(entrada: EntradaInformada): EntradaCalculada {
     const custoExtra = extras[i] as Centavos;
     const custoTotal = custo + custoExtra;
     let precoVenda: Centavos | null = item.precoVenda ?? null;
-    if (precoVenda === null && entrada.margemAlvo !== undefined) precoVenda = precoSugerido(custoTotal, entrada.margemAlvo);
+    const margem = entrada.margemAlvo ?? entrada.margemPorCondicao?.[item.condicao];
+    if (precoVenda === null && margem !== undefined) precoVenda = precoSugerido(custoTotal, margem);
     return {
       modeloId: item.modeloId,
       ...ids,

@@ -1657,4 +1657,59 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '55. checklist de entrada e margens-alvo: só ajustes válidos, conta desvinculada fixa, nome não muda, cada empresa o seu'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a_55', :'emp_a', true) \gset
+DO $$
+DECLARE v_loja uuid; v_cli uuid; v_os uuid; v_r jsonb;
+BEGIN
+  IF EXISTS (SELECT 1 FROM checklist_item) OR EXISTS (SELECT 1 FROM margem_alvo) THEN RAISE EXCEPTION 'empresa nova nasce sem ajustes (vale o padrão do core)'; END IF;
+  -- item padrão: liga/desliga e, na troca, obrigatório; próprio: p1 a p15 com nome
+  INSERT INTO checklist_item (empresa_id, uso, chave, obrigatorio, ativo) VALUES (empresa_atual(), 'troca', 'sinal', false, false);
+  INSERT INTO checklist_item (empresa_id, uso, chave, obrigatorio) VALUES (empresa_atual(), 'troca', 'cameras', true);
+  INSERT INTO checklist_item (empresa_id, uso, chave, rotulo, obrigatorio) VALUES (empresa_atual(), 'troca', 'p1', 'Caixa original', true);
+  INSERT INTO checklist_item (empresa_id, uso, chave, rotulo) VALUES (empresa_atual(), 'os', 'p1', 'Chip na gaveta');
+  INSERT INTO checklist_item (empresa_id, uso, chave, ativo) VALUES (empresa_atual(), 'os', 'molhado', false);
+  UPDATE checklist_item SET ativo = false, obrigatorio = false WHERE uso = 'troca' AND chave = 'p1';
+  -- conta desvinculada não tem ajuste; obrigatório só na troca; chave inventada, p16, nome em item padrão, sem nome em próprio, nome repetido
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave, ativo) VALUES (empresa_atual(), 'troca', 'conta', false)$q$, 'checklist_item_chave_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave, obrigatorio) VALUES (empresa_atual(), 'os', 'liga', true)$q$, 'checklist_item_obrigatorio_so_troca');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave) VALUES (empresa_atual(), 'os', 'inventada')$q$, 'checklist_item_chave_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave) VALUES (empresa_atual(), 'troca', 'carcaca')$q$, 'checklist_item_chave_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave, rotulo) VALUES (empresa_atual(), 'os', 'p16', 'Demais')$q$, 'checklist_item_chave_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave, rotulo) VALUES (empresa_atual(), 'os', 'liga', 'Liga bem')$q$, 'checklist_item_chave_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave) VALUES (empresa_atual(), 'os', 'p2')$q$, 'checklist_item_chave_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave, rotulo) VALUES (empresa_atual(), 'os', 'p2', 'chip na gaveta')$q$, 'checklist_item_rotulo');
+  PERFORM teste_esperar_erro($q$INSERT INTO checklist_item (empresa_id, uso, chave) VALUES (empresa_atual(), 'troca', 'sinal')$q$, 'checklist_item_empresa_id_uso_chave_key');
+  -- nome e chave não mudam (o que foi conferido nas trocas e OS antigas continua igual), nada se apaga
+  PERFORM teste_esperar_erro($q$UPDATE checklist_item SET rotulo = 'Outro nome' WHERE chave = 'p1'$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE checklist_item SET chave = 'p2' WHERE chave = 'p1'$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$DELETE FROM checklist_item$q$, 'permission denied');
+  -- margens: de 0 a 90%, categoria da lista, uma por categoria
+  INSERT INTO margem_alvo (empresa_id, categoria, margem_bps) VALUES (empresa_atual(), 'seminovo', 3000);
+  UPDATE margem_alvo SET margem_bps = 9000, atualizado_em = now() WHERE categoria = 'seminovo';
+  INSERT INTO margem_alvo (empresa_id, categoria, margem_bps) VALUES (empresa_atual(), 'acessorio', 0);
+  PERFORM teste_esperar_erro($q$UPDATE margem_alvo SET margem_bps = 9001 WHERE categoria = 'seminovo'$q$, 'margem_alvo_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO margem_alvo (empresa_id, categoria, margem_bps) VALUES (empresa_atual(), 'usado', -1)$q$, 'margem_alvo_valida');
+  PERFORM teste_esperar_erro($q$INSERT INTO margem_alvo (empresa_id, categoria, margem_bps) VALUES (empresa_atual(), 'iphone', 2000)$q$, 'margem_alvo_categoria_check');
+  PERFORM teste_esperar_erro($q$INSERT INTO margem_alvo (empresa_id, categoria, margem_bps) VALUES (empresa_atual(), 'seminovo', 2000)$q$, 'margem_alvo_pkey');
+  PERFORM teste_esperar_erro($q$DELETE FROM margem_alvo$q$, 'permission denied');
+  -- link do cliente da OS traz o nome dos itens próprios do checklist da OS (só os da OS)
+  SELECT id INTO v_loja FROM loja LIMIT 1;
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente Checklist', true) RETURNING id INTO v_cli;
+  INSERT INTO os (empresa_id, loja_id, numero, cliente_id, aparelho, checklist)
+  VALUES (empresa_atual(), v_loja, proximo_numero('os'), v_cli, 'iPhone 12', '{"liga": "ok", "p1": "problema"}') RETURNING id INTO v_os;
+  UPDATE os SET acompanhar_token = repeat('k', 40) WHERE id = v_os;
+  PERFORM set_config('app.empresa_id', '', true);
+  v_r := os_publica(repeat('k', 40));
+  IF v_r -> 'checklist_proprios' <> '{"p1": "Chip na gaveta"}'::jsonb THEN RAISE EXCEPTION 'link da OS sem os itens próprios: %', v_r -> 'checklist_proprios'; END IF;
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM checklist_item) OR EXISTS (SELECT 1 FROM margem_alvo) THEN RAISE EXCEPTION 'checklist ou margem vazou para outra empresa'; END IF;
+  PERFORM teste_esperar_erro(format($q$INSERT INTO margem_alvo (empresa_id, categoria, margem_bps) VALUES (%L, 'usado', 2000)$q$, current_setting('teste.emp_a_55', true)), 'row-level security');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

@@ -23,8 +23,8 @@ test('resumoDoTotal: só mostra troca e desconto quando existem', () => {
 
 test('contarChecklist: conta os itens ok', () => {
   const tudo = Object.fromEntries(CHECKLIST_TROCA.map((i) => [i.chave, true])) as Checklist;
-  assert.equal(contarChecklist(tudo), `Checklist ${CHECKLIST_TROCA.length}/${CHECKLIST_TROCA.length}`);
-  assert.equal(contarChecklist({ ...tudo, tela: false }), `Checklist ${CHECKLIST_TROCA.length - 1}/${CHECKLIST_TROCA.length}`);
+  assert.equal(contarChecklist(tudo, CHECKLIST_TROCA), `Checklist ${CHECKLIST_TROCA.length}/${CHECKLIST_TROCA.length}`);
+  assert.equal(contarChecklist({ ...tudo, tela: false }, CHECKLIST_TROCA), `Checklist ${CHECKLIST_TROCA.length - 1}/${CHECKLIST_TROCA.length}`);
 });
 
 test('notaDaForma: taxa só para quem vê lucro; crediário pede o cliente', () => {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { bloqueioDoCancelamento, CHECKLIST_ENTRADA_OS, formatarReais, formatarWhatsapp, osEncerrada, pode, ROTULO_STATUS_OS, valorDoSinal } from '@gestorcell/core';
+import { bloqueioDoCancelamento, formatarReais, formatarWhatsapp, osEncerrada, pode, ROTULO_STATUS_OS, valorDoSinal } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerOs, tecnicosDaLoja } from '@/lib/os/dados.ts';
@@ -117,7 +117,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
           </dl>
           <h3 className="subtitulo">Como chegou</h3>
           <ul className="lista-checklist-os">
-            {CHECKLIST_ENTRADA_OS.map((i) => <li key={i.chave}><span>{i.rotulo}</span> <span className={os.checklist[i.chave] === 'problema' ? 'texto-alerta forte' : 'discreto'}>{ESTADO[os.checklist[i.chave]]}</span></li>)}
+            {os.checklistItens.map((i) => <li key={i.chave}><span>{i.rotulo}</span> <span className={os.checklist[i.chave] === 'problema' ? 'texto-alerta forte' : 'discreto'}>{ESTADO[os.checklist[i.chave] ?? 'nao_testado']}</span></li>)}
           </ul>
         </section>
         <section className="painel coluna-acoes" aria-labelledby="t-hist-os">

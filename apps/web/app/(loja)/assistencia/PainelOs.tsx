@@ -36,7 +36,7 @@ export function PainelOs({ os, orcamento, fotos, garantia, linkFotos, podeMexer 
       </div>
       <div className="bloco-painel-os">
         <span className="forte">Checklist de entrada</span>
-        <span>{resumoChecklistOs(os.checklist)}</span>
+        <span>{resumoChecklistOs(os.checklist, os.checklistItens)}</span>
       </div>
       <dl className="valores-painel-os">
         <div><dt>Peças (do estoque)</dt><dd className="numero">{temItens ? formatarReais(pecas) : 'A definir'}</dd></div>

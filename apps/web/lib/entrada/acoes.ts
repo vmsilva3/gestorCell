@@ -8,7 +8,7 @@ import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { montarEntrada, type DadosFormulario, type LinhaFormulario } from './formulario.ts';
 import { criarClienteRapido } from '@/lib/vendas/dados.ts';
 import { desfazerCompra } from './compra.ts';
-import { buscarVendedores, conferirDuplicados, opcoesDaEntrada, salvarEntrada, type VendedorCliente } from './salvar.ts';
+import { buscarVendedores, conferirDuplicados, configDaEntrada, opcoesDaEntrada, salvarEntrada, type VendedorCliente } from './salvar.ts';
 
 export interface EstadoEntrada {
   problemas?: ProblemaLinha[];
@@ -46,7 +46,7 @@ function lerDados(bruto: unknown): DadosFormulario | null {
 /** Checklist da compra de cliente: só chaves curtas com true/false. */
 function lerMarcados(v: unknown): Record<string, boolean> | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
-  return Object.fromEntries(Object.entries(v as Record<string, unknown>).slice(0, 20)
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).slice(0, 30)
     .filter(([k, x]) => k.length <= 20 && typeof x === 'boolean') as [string, boolean][]);
 }
 
@@ -66,7 +66,8 @@ export async function salvarEntradaAcao(_anterior: EstadoEntrada, form: FormData
   const dados = lerDados(bruto);
   if (!dados) return { erroGeral: `Não deu para ler o formulário. Recarregue a página (até ${MAX_LINHAS} aparelhos por entrada).` };
 
-  const m = montarEntrada(dados, hojeEmSaoPaulo());
+  const config = await comEmpresa(contexto(s), (tx) => configDaEntrada(tx));
+  const m = montarEntrada(dados, hojeEmSaoPaulo(), config);
   if (!m.ok) return { problemas: m.problemas };
 
   let numero: number;

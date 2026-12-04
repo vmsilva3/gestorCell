@@ -2,11 +2,11 @@
 
 import { Fragment, useActionState, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CHECKLIST_TROCA, formatarReais, type ProblemaLinha } from '@gestorcell/core';
+import { formatarReais, type ProblemaLinha } from '@gestorcell/core';
 import { salvarEntradaAcao, type EstadoEntrada } from '@/lib/entrada/acoes.ts';
-import { montarEntrada, separarImeis, type DadosFormulario, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
+import { CONFIG_ENTRADA_PADRAO, montarEntrada, separarImeis, type ConfigEntrada, type DadosFormulario, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
 import type { OpcoesFormulario, VendedorCliente as Vendedor } from '@/lib/entrada/salvar.ts';
-import { nomeAparelho } from '@/lib/formato.ts';
+import { nomeAparelho, formatarPercentual } from '@/lib/formato.ts';
 import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
@@ -29,16 +29,19 @@ interface Props {
   tipoInicial?: TipoInicial;
   /** Compra de cliente é paga pelo caixa: fechado, avisa antes de salvar. */
   caixaAberto?: boolean;
+  /** Checklist da compra de usado e margens-alvo da loja (Configurações). */
+  config?: ConfigEntrada;
 }
 
 /** Usado comprado de cliente entra em revisão (testar antes de vender). */
 const inicioDoTipo = (t: TipoInicial) => ({ tipo: t, statusInicial: t === 'cliente' ? 'em_revisao' : 'disponivel', ...(t === 'cliente' ? { moeda: 'BRL' } : {}) });
 
-export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false, tipoInicial = 'compra', caixaAberto = true }: Props) {
+export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false, tipoInicial = 'compra', caixaAberto = true, config = CONFIG_ENTRADA_PADRAO }: Props) {
+  const itensChecklist = config.itensTroca.filter((c) => c.ativo);
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
   const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
     fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
-    margem: '20', pagamento: 'agora', vencimento: '', observacao: '', imeiPendente: '',
+    margem: '', pagamento: 'agora', vencimento: '', observacao: '', imeiPendente: '',
     clienteId: '', clienteCpf: '', formaCompra: 'dinheiro', ...inicioDoTipo(tipoInicial),
   });
   const [vendedor, setVendedor] = useState<Vendedor | null>(null);
@@ -67,7 +70,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
   const [textoModelo, setTextoModelo] = useState<string[]>(['']);
 
   const dados: DadosFormulario = { ...d, itens };
-  const previa = useMemo(() => montarEntrada(dados, hoje), [JSON.stringify(dados), hoje]); // eslint-disable-line react-hooks/exhaustive-deps
+  const previa = useMemo(() => montarEntrada(dados, hoje, config), [JSON.stringify(dados), hoje, config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const calculada = previa.ok ? previa.entrada.calculada : (previa.calculada ?? null);
 
@@ -205,7 +208,8 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
             </>) : null}
             <div className="campo">
               <label htmlFor="margem">Margem para sugerir preço (%)</label>
-              <input id="margem" inputMode="decimal" value={d.margem} onChange={(e) => muda('margem', e.target.value)} aria-invalid={geral('margem') ? true : undefined} />
+              <input id="margem" inputMode="decimal" value={d.margem} placeholder="Margem-alvo" onChange={(e) => muda('margem', e.target.value)} aria-invalid={geral('margem') ? true : undefined} aria-describedby="margem-ajuda" />
+              <p id="margem-ajuda" className="ajuda">Vazio: a margem-alvo de cada condição. Preencha para usar uma só nesta entrada.</p>
               {geral('margem') ? <p className="erro">{geral('margem')}</p> : null}
             </div>
           </div>
@@ -251,7 +255,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                   const erroBateria = problema(n, 'bateria');
                   const verSerial = comSerial.has(i) || Boolean(l.serial);
                   const erroChecklist = problema(n, 'checklist');
-                  const marcados = CHECKLIST_TROCA.filter((c) => l.checklist?.[c.chave]).length;
+                  const marcados = itensChecklist.filter((c) => l.checklist?.[c.chave]).length;
                   return (
                     <Fragment key={i}>
                     <tr className={doCliente ? 'linha-com-checklist' : undefined}>
@@ -320,9 +324,9 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                     {doCliente ? (
                       <tr className="linha-checklist">
                         <td colSpan={8}>
-                          <span className="rotulo-campo" id={`t-checklist-${i}`}>Checklist do aparelho {n} ({marcados}/{CHECKLIST_TROCA.length} ok)</span>
+                          <span className="rotulo-campo" id={`t-checklist-${i}`}>Checklist do aparelho {n} ({marcados}/{itensChecklist.length} ok)</span>
                           <div className="pilulas-troca" role="group" aria-labelledby={`t-checklist-${i}`}>
-                            {CHECKLIST_TROCA.map((c) => {
+                            {itensChecklist.map((c) => {
                               const ok = Boolean(l.checklist?.[c.chave]);
                               return (
                                 <button key={c.chave} type="button" aria-pressed={ok} className="pilula-troca" onClick={() => marcar(i, c.chave, !ok)}>
@@ -343,7 +347,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
             </table>
           </div>
           <p className="ajuda">
-            Preço sugerido = {doCliente ? 'valor pago' : 'custo + frete rateado'} com a margem de {d.margem || '—'}%. Deixe o preço vazio para usar o sugerido, ou digite outro em cada linha.
+            Preço sugerido = {doCliente ? 'valor pago' : 'custo + frete rateado'} com {d.margem.trim() ? `a margem de ${d.margem}%` : `a margem-alvo da condição (lacrado ${formatarPercentual(config.margens.lacrado)}, seminovo ${formatarPercentual(config.margens.seminovo)}, usado ${formatarPercentual(config.margens.usado)})`}. Deixe o preço vazio para usar o sugerido, ou digite outro em cada linha.
           </p>
           <label className="opcao">
             <input type="checkbox" checked={d.imeiPendente === 'sim'} onChange={(e) => muda('imeiPendente', e.target.checked ? 'sim' : '')} />

@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatarImei, formatarReais, hojeNoFuso, lucroDoItem, margemBps, markupBps, pode, progressoGarantia, ROTULO_STATUS } from '@gestorcell/core';
+import { abaixoDaMargemAlvo, ehCategoriaMargem, formatarImei, formatarReais, hojeNoFuso, lucroDoItem, margemBps, markupBps, pode, progressoGarantia, ROTULO_STATUS } from '@gestorcell/core';
 import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { lerFicha, marcadoresDaLoja } from '@/lib/aparelho/ficha.ts';
 import { juntarSugestoes, podeDarBaixa, transicoesManuais } from '@/lib/aparelho/regras.ts';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { armazemSupabase } from '@/lib/fotos/armazem.ts';
 import { assinarFotos, listarFotos } from '@/lib/fotos/dados.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
@@ -30,14 +31,16 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const podeBaixaPerfil = pode(s.permissoes, 'estoque.baixa');
   const podeEditar = pode(s.permissoes, 'estoque.editar');
-  const [f, motivos, guardadas, sugestoes] = await comEmpresa(contexto(s), async (tx) =>
+  const [f, motivos, guardadas, sugestoes, margens] = await comEmpresa(contexto(s), async (tx) =>
     [await lerFicha(tx, id, verCusto), podeBaixaPerfil ? await opcoesAtivas(tx, 'motivo_baixa') : [], await listarFotos(tx, id),
-      podeEditar ? juntarSugestoes(await opcoesAtivas(tx, 'marcador'), await marcadoresDaLoja(tx)) : []] as const);
+      podeEditar ? juntarSugestoes(await opcoesAtivas(tx, 'marcador'), await marcadoresDaLoja(tx)) : [],
+      verCusto ? await lerMargensAlvo(tx) : null] as const);
   if (!f) notFound();
   const fotos = await assinarFotos(armazemSupabase, guardadas);
 
   const nome = nomeAparelho({ nome: f.modelo, capacidade_gb: f.capacidadeGb, cor: f.cor });
   const custoTotal = f.custo === null ? null : f.custo + (f.custoExtra ?? 0);
+  const alvo = margens && ehCategoriaMargem(f.condicao) ? margens[f.condicao] : null;
   const hoje = hojeNoFuso();
   const opcoesSituacao = podeEditar ? transicoesManuais(f.status) : [];
   const podeBaixa = podeBaixaPerfil && podeDarBaixa(f.status);
@@ -79,6 +82,9 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
           <dt>Custo total</dt><dd className="numero"><Sensivel>{custoTotal === null ? '—' : formatarReais(custoTotal)}</Sensivel></dd>
           <dt>Markup</dt><dd className="numero"><Sensivel>{f.preco === null || custoTotal === null ? '—' : (() => { const m = markupBps(f.preco, custoTotal); return m === null ? '—' : formatarPercentual(m); })()}</Sensivel></dd>
           <dt>Margem</dt><dd className="numero"><Sensivel>{f.preco === null || custoTotal === null ? '—' : formatarPercentual(margemBps(f.preco, custoTotal))}</Sensivel></dd>
+          {alvo !== null ? (
+            <><dt>Margem-alvo</dt><dd className="numero">{formatarPercentual(alvo)}{abaixoDaMargemAlvo(f.preco, custoTotal, alvo) ? <> · <span className="texto-alerta forte">abaixo da margem-alvo</span></> : null}</dd></>
+          ) : null}
         </>
       ) : null}
     </dl>

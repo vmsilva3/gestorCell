@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarCnpj, maximoNomeItem, pode, PERMISSOES, ROTULO_LISTA, TIPOS_LISTA, type Permissao } from '@gestorcell/core';
+import { formatarCnpj, maximoNomeItem, pode, PERMISSOES, ROTULO_LISTA, ROTULO_USO_CHECKLIST, TIPOS_LISTA, USOS_CHECKLIST, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
 import { abasVisiveis, escolherAba, NUMERACOES, PERMISSOES_SENSIVEIS } from '@/lib/configuracoes/regras.ts';
@@ -28,13 +28,15 @@ import { ConfigVenda } from './ConfigVenda.tsx';
 import { ConfigRecibo } from './ConfigRecibo.tsx';
 import { configRecibo } from '@/lib/recibo/dados.ts';
 import { ListaEditavel } from './Listas.tsx';
+import { ChecklistEditavel, FormularioMargens } from './ConfigChecklist.tsx';
+import { checklistsDaLoja, lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string; novo?: string; editar?: string; salvo?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil, zapDono] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes }), await whatsappDono(tx)] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil, zapDono, checklists, margens] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes }), await whatsappDono(tx), await checklistsDaLoja(tx), await lerMargensAlvo(tx)] as const);
   const dispensados = passosPrimeiroAcesso(inicio).filter((p) => p.dispensado);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido, novo, editar, salvo } = await searchParams;
@@ -165,6 +167,23 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <ConfigRecibo config={cfgRecibo} />
           </section>
         </>
+      ) : null}
+
+      {aba === 'checklist' ? (
+        <>
+          <p className="discreto">O que a loja confere no aparelho que recebe. Item desligado some das telas novas; trocas e OS antigas continuam mostrando o que foi conferido.</p>
+          {USOS_CHECKLIST.map((u) => (
+            <ChecklistEditavel key={u} uso={u} titulo={ROTULO_USO_CHECKLIST[u].titulo} ajuda={ROTULO_USO_CHECKLIST[u].ajuda} itens={checklists[u]} />
+          ))}
+        </>
+      ) : null}
+
+      {aba === 'margens' ? (
+        <section className="painel" aria-labelledby="t-margens">
+          <h2 id="t-margens">Margens-alvo por categoria</h2>
+          <p className="discreto">Quanto a loja quer ganhar sobre o preço de venda. A entrada de aparelhos sugere o preço por elas, e a ficha avisa quando o preço fica abaixo (só para quem vê custo e lucro).</p>
+          <FormularioMargens margens={margens} />
+        </section>
       ) : null}
 
       {aba === 'listas' ? (

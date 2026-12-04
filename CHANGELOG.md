@@ -7,6 +7,22 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Configurações completas como no protótipo (tela 8): abas **Checklist de
+  entrada** e **Margens-alvo** (migração 0051). No checklist, dois blocos
+  (Troca e compra de usado; Ordem de serviço): a loja desliga itens que não
+  usa, cria itens próprios (até 15 por checklist) e, na troca, escolhe o que
+  é obrigatório. "iCloud ou conta Google desvinculada" continua sempre
+  obrigatório. O PDV, a compra de usado na Entrada e a Nova OS usam o
+  checklist da loja; a ficha da OS, o comprovante e o link do cliente mostram
+  o que foi conferido naquela OS (também itens desligados depois). Item não
+  se renomeia nem se apaga: desliga-se e cria-se outro, para o histórico não
+  mudar. Margens-alvo por categoria (lacrado 12%, seminovo 22%, usado 25%,
+  acessórios 80%, peças 50%, outros produtos 40% de padrão): a Entrada sugere
+  o preço de cada aparelho pela margem da condição (o campo de margem agora
+  vem vazio e serve para usar uma margem só naquela entrada), e a ficha do
+  aparelho e a do produto avisam quando o preço fica abaixo da margem-alvo
+  (só para quem vê custo e lucro).
+
 - Caixa e contas como no protótipo (tela 18). O fechamento fica na própria
   tela do Caixa: cartões do topo (Vendas hoje, Entradas no caixa em dinheiro,
   Saídas com "1 sangria · 1 compra de usado" e a Diferença ao vivo) e a

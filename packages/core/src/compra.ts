@@ -3,22 +3,22 @@
 // mesmo checklist da troca e o cliente assina o termo de compra.
 import { type Centavos, formatarReais, garantirCentavos } from './dinheiro.ts';
 import { ErroDominio } from './erros.ts';
-import { CHECKLIST_TROCA, type Checklist } from './troca.ts';
+import type { ItemChecklist } from './checklist.ts';
+import { obrigatorioFaltando, type Checklist } from './troca.ts';
 
 /** Como a loja paga quem vende o aparelho: só o que sai do caixa na hora. */
 export const FORMAS_COMPRA = ['dinheiro', 'pix'] as const;
 export type FormaCompra = (typeof FORMAS_COMPRA)[number];
 
 /** Confere a compra: valor maior que zero e, em cada aparelho, a conta (iCloud/Google) desvinculada. */
-export function conferirCompraCliente(c: { total: Centavos; checklists: readonly Checklist[] }): void {
+export function conferirCompraCliente(c: { total: Centavos; checklists: readonly Checklist[]; itens: readonly ItemChecklist[] }): void {
   garantirCentavos(c.total, 'valor da compra');
   if (c.total <= 0) throw new ErroDominio('COMPRA_SEM_VALOR', 'Informe quanto a loja paga pelo aparelho.');
   c.checklists.forEach((ch, n) => {
-    for (const i of CHECKLIST_TROCA) {
-      if (i.obrigatorio && !ch[i.chave]) {
-        const qual = c.checklists.length > 1 ? ` (aparelho ${n + 1})` : '';
-        throw new ErroDominio('COMPRA_BLOQUEADA', `Sem "${i.rotulo}"${qual} a loja não compra o aparelho: peça ao cliente para resolver antes.`);
-      }
+    const falta = obrigatorioFaltando(ch, c.itens);
+    if (falta) {
+      const qual = c.checklists.length > 1 ? ` (aparelho ${n + 1})` : '';
+      throw new ErroDominio('COMPRA_BLOQUEADA', `Sem "${falta.rotulo}"${qual} a loja não compra o aparelho: peça ao cliente para resolver antes.`);
     }
   });
 }

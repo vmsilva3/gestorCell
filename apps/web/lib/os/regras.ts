@@ -1,6 +1,6 @@
 // Nova OS: o que vem do formulário vira o registro. Puro (a cifra da senha
 // fica com a ação, no servidor).
-import { ErroDominio, exigirImei, lerChecklistOs, lerItemOrcamento, lerPadrao, montarRiscoOs, normalizarSerial, type ChecklistOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
+import { CHECKLIST_ENTRADA_OS, ErroDominio, exigirImei, lerChecklistOs, lerItemOrcamento, lerPadrao, montarRiscoOs, normalizarSerial, type ChecklistOs, type TipoOs, type TipoSenha } from '@gestorcell/core';
 import type { ItemNovo } from './orcamento.ts';
 
 export interface NovaOs {
@@ -32,7 +32,8 @@ const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\
 const textoLongo = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max) : '');
 
 /** Lê a OS que veio da tela (JSON). `defeitosValidos`: a lista de defeitos ativa da loja. */
-export function lerNovaOs(bruto: unknown, defeitosValidos: readonly string[], hoje: string): NovaOs {
+/** `checklist`: itens ativos do checklist da OS da loja (Configurações). */
+export function lerNovaOs(bruto: unknown, defeitosValidos: readonly string[], hoje: string, checklist: readonly { chave: string }[] = CHECKLIST_ENTRADA_OS): NovaOs {
   const o = (typeof bruto === 'object' && bruto !== null ? bruto : {}) as Record<string, unknown>;
   const clienteId = typeof o.clienteId === 'string' && UUID.test(o.clienteId) ? o.clienteId : '';
   if (!clienteId) throw new ErroDominio('OS_SEM_CLIENTE', 'Escolha ou cadastre o cliente.');
@@ -69,7 +70,7 @@ export function lerNovaOs(bruto: unknown, defeitosValidos: readonly string[], ho
     itemId: typeof o.itemId === 'string' && UUID.test(o.itemId) ? o.itemId : null,
     modeloId: typeof o.modeloId === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(o.modeloId) ? o.modeloId : null,
     aparelho, imei, serial, defeitos, relato,
-    checklist: lerChecklistOs(o.checklist),
+    checklist: lerChecklistOs(o.checklist, checklist),
     senha: { tipo: tipoSenha, valor: valorSenha },
     acessorios: texto(o.acessorios, 300) || null,
     // pílulas de risco e texto livre viram um texto só (o que o comprovante mostra)

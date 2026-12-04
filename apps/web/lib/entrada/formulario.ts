@@ -2,8 +2,8 @@
 // uma EntradaInformada do core, com cada problema apontado no campo certo.
 // O cálculo (rateio, dólar, preço sugerido, IMEIs) é do core: calcularEntrada.
 import {
-  CHECKLIST_TROCA, CONDICOES, EntradaInvalida, calcularEntrada, lerChecklist, lerCpf, lerReais, ErroDominio,
-  type Checklist, type Condicao, type FormaCompra, type EntradaCalculada, type ItemEntradaInformado, type ProblemaLinha,
+  checklistPadrao, CONDICOES, MARGENS_ALVO_PADRAO, obrigatorioFaltando, EntradaInvalida, calcularEntrada, lerChecklist, lerCpf, lerReais, ErroDominio,
+  type Checklist, type ItemChecklist, type MargensAlvo, type Condicao, type FormaCompra, type EntradaCalculada, type ItemEntradaInformado, type ProblemaLinha,
 } from '@gestorcell/core';
 
 export interface LinhaFormulario {
@@ -50,7 +50,7 @@ export interface EntradaPronta {
   pagamento: { vencimento: string; pagoEm: string | null } | null;
   observacao: string | null;
   /** Só na compra de cliente; checklists na ordem dos itens. */
-  cliente: { id: string; cpf: string; forma: FormaCompra; checklists: Checklist[] } | null;
+  cliente: { id: string; cpf: string; forma: FormaCompra; checklists: Checklist[]; itens: ItemChecklist[] } | null;
   calculada: EntradaCalculada;
 }
 
@@ -123,7 +123,11 @@ export function separarImeis(texto: string): string[] {
   return [...vistos];
 }
 
-export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
+/** O que vem das Configurações da loja: checklist da compra de usado e margens-alvo. */
+export interface ConfigEntrada { itensTroca: ItemChecklist[]; margens: MargensAlvo }
+export const CONFIG_ENTRADA_PADRAO: ConfigEntrada = { itensTroca: checklistPadrao('troca'), margens: MARGENS_ALVO_PADRAO };
+
+export function montarEntrada(d: DadosFormulario, hoje: string, config: ConfigEntrada = CONFIG_ENTRADA_PADRAO): Resultado {
   const problemas: ProblemaLinha[] = [];
   const geral = (campo: string, codigo: string, mensagem: string) => problemas.push({ linha: 0, campo, codigo, mensagem });
 
@@ -143,15 +147,13 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
     }
     const forma = d.formaCompra === 'pix' || d.formaCompra === 'dinheiro' ? d.formaCompra : null;
     if (!forma) geral('formaCompra', 'COMPRA_FORMA', 'Escolha como a loja paga o cliente: dinheiro ou Pix.');
-    const checklists = d.itens.map((l) => lerChecklist(l.checklist ?? {}));
+    const itens = config.itensTroca.filter((i) => i.ativo);
+    const checklists = d.itens.map((l) => lerChecklist(l.checklist ?? {}, itens));
     checklists.forEach((c, i) => {
-      for (const item of CHECKLIST_TROCA) {
-        if (item.obrigatorio && !c[item.chave]) {
-          problemas.push({ linha: i + 1, campo: 'checklist', codigo: 'COMPRA_BLOQUEADA', mensagem: `Sem "${item.rotulo}" a loja não compra o aparelho.` });
-        }
-      }
+      const falta = obrigatorioFaltando(c, itens);
+      if (falta) problemas.push({ linha: i + 1, campo: 'checklist', codigo: 'COMPRA_BLOQUEADA', mensagem: `Sem "${falta.rotulo}" a loja não compra o aparelho.` });
     });
-    if (UUID.test(id) && cpf && forma) cliente = { id, cpf, forma, checklists };
+    if (UUID.test(id) && cpf && forma) cliente = { id, cpf, forma, checklists, itens };
   }
 
   let fornecedor: EntradaPronta['fornecedor'] = null;
@@ -213,6 +215,7 @@ export function montarEntrada(d: DadosFormulario, hoje: string): Resultado {
       ...(cotacao4 !== null ? { cotacao4 } : {}),
       custosExtras,
       ...(margemAlvo !== null ? { margemAlvo } : {}),
+      margemPorCondicao: { lacrado: config.margens.lacrado, seminovo: config.margens.seminovo, usado: config.margens.usado },
       aceitarSemIdentificacao: d.imeiPendente === 'sim',
       itens,
     });

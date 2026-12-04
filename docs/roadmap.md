@@ -184,7 +184,13 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   (sem número, a pessoa escolhe o contato); a maquininha mostra o a receber
   em 30 dias sem ligar a uma conta (ligar maquininha a conta, com o valor
   entrando no saldo na data prevista, fica para depois).
-- [ ] **A8 · Configurações** (8)
+- [x] **A8 · Configurações** (8). Feito (migração 0051): abas Checklist de
+  entrada e Margens-alvo. Decidido com o dono (03/12): checklist editável
+  (desligar itens padrão, criar itens próprios, obrigatório só na troca; a
+  conta desvinculada é sempre obrigatória); margens por condição do aparelho
+  e por tipo de produto, com padrão de mercado (12/22/25/80/50/40%); usadas
+  na Entrada (preço sugerido por condição) e como aviso na ficha. Renomear
+  item do checklist e aviso no PDV ficam de fora.
 - [ ] **A9 · Calculadora de cobrança** (12)
 - [ ] **A10 · Troca com termo e Vender no celular** (11 e 9)
 - [ ] **A11 · Primeiro acesso com dados de exemplo** (10)
