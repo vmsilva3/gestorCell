@@ -7,6 +7,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Calculadora de cobrança como no protótipo (tela 12), sem migração: escolha
+  da maquininha, "Repassar a taxa?" (começa em "Sim, o cliente paga a
+  taxa"; em "Não", a tabela mostra quanto a loja recebe), tabela com taxa,
+  cobrar, parcelas e o que a loja recebe, "Forma escolhida" com a previsão
+  de entrada pelo prazo da maquininha e a mensagem para o cliente (com o
+  preço à vista no Pix quando a taxa é repassada). No Vender, abre num
+  painel lateral já preenchida com o que falta pagar; "Usar na venda" põe o
+  pagamento no cartão com a maquininha e as parcelas escolhidas e, se a taxa
+  é repassada, sobe o preço do item de maior valor (decisão do dono), por
+  isso só para quem pode mudar preço. Valores no centavo exato, parcelas
+  iguais. O atalho do Início continua abrindo a página `/calculadora`.
+  Taxa e "Loja recebe" só aparecem para quem vê custo e lucro.
 - Configurações completas como no protótipo (tela 8): abas **Checklist de
   entrada** e **Margens-alvo** (migração 0051). No checklist, dois blocos
   (Troca e compra de usado; Ordem de serviço): a loja desliga itens que não

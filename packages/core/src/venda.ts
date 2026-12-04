@@ -151,3 +151,38 @@ export function vendaFechada(v: VendaCalculada): boolean {
 export const ROTULO_FORMA_VENDA: Readonly<Record<FormaVenda, string>> = {
   dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito', troca: 'Troca', sinal: 'Sinal (pago antes)', crediario: 'Crediário',
 };
+
+/**
+ * "Usar na venda" da calculadora com a taxa repassada ao cliente: sobe o preço
+ * de um item para o total da venda crescer pelo menos `acrescimo`, com a menor
+ * subida possível. Vai no item de quantidade 1 de maior valor (em geral, o
+ * aparelho); sem item assim, no item de maior valor, por unidade (aí o total
+ * pode crescer alguns centavos a mais, devolvidos em `acrescimoReal`).
+ */
+export function repassarTaxaNoPreco(entrada: {
+  itens: readonly ItemVendaInformado[];
+  desconto: DescontoInformado | null;
+  acrescimo: Centavos;
+}): { chave: string; precoUnitario: Centavos; acrescimoReal: Centavos } {
+  garantirCentavos(entrada.acrescimo, 'acréscimo');
+  if (entrada.acrescimo < 0) throw new ErroDominio('VALOR_NEGATIVO', 'O acréscimo não pode ser negativo.');
+  if (entrada.desconto?.tipo === 'percentual' && entrada.desconto.bps >= 10_000) {
+    throw new ErroDominio('DESCONTO_TOTAL', 'Com 100% de desconto não dá para repassar a taxa no preço.');
+  }
+  const totalCom = (chave: string, preco: Centavos) => calcularVenda({
+    itens: entrada.itens.map((i) => (i.chave === chave ? { ...i, precoUnitario: preco } : i)),
+    desconto: entrada.desconto, pagamentos: [],
+  }).total;
+  const antes = calcularVenda({ itens: entrada.itens, desconto: entrada.desconto, pagamentos: [] }).total;
+  const valor = (i: ItemVendaInformado) => i.precoUnitario * i.quantidade;
+  const maior = (lista: readonly ItemVendaInformado[]) => lista.reduce((a, b) => (valor(b) > valor(a) ? b : a));
+  const unitarios = entrada.itens.filter((i) => i.quantidade === 1);
+  const item = maior(unitarios.length > 0 ? unitarios : entrada.itens);
+  const alvo = antes + entrada.acrescimo;
+  const pct = entrada.desconto?.tipo === 'percentual' ? entrada.desconto.bps : 0;
+  // estimativa e ajuste fino (arredondamento do desconto percentual)
+  let preco = item.precoUnitario + Math.ceil((entrada.acrescimo * 10_000) / (10_000 - pct) / item.quantidade);
+  while (totalCom(item.chave, preco) < alvo) preco += 1;
+  while (preco > item.precoUnitario && totalCom(item.chave, preco - 1) >= alvo) preco -= 1;
+  return { chave: item.chave, precoUnitario: preco, acrescimoReal: totalCom(item.chave, preco) - antes };
+}

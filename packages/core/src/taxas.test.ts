@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cobrarParaReceber, dividirEmParcelas, liquidoDe, taxaDaForma, taxaSobre } from './taxas.ts';
+import { cobrarParaReceber, dividirEmParcelas, liquidoDe, simularCobranca, taxaDaForma, taxaSobre } from './taxas.ts';
 import { ErroDominio } from './erros.ts';
 
 test('taxa e líquido', () => {
@@ -74,4 +74,37 @@ test('simulação: débito e cada parcela do crédito, todas pagando pelo menos 
   assert.match(texto, /^Débito: R\$ 1\.020,30\nCrédito à vista: R\$ /);
   assert.match(texto, /\n3x de R\$ [\d.,]+ \(total R\$ [\d.,]+\)$/);
   assert.doesNotMatch(texto, /taxa|líquido/i);
+});
+
+test('sem repassar: o cliente paga o valor e a loja recebe o valor menos a taxa', async () => {
+  const { cobrarAbsorvendo, simularCobrancaCom } = await import('./taxas.ts');
+  const c = cobrarAbsorvendo(300000, 999, 10);
+  assert.equal(c.bruto, 300000);
+  assert.equal(c.valorParcela, 30000);
+  assert.equal(c.primeiraParcela, 30000);
+  assert.equal(c.liquido, 300000 - 29970);
+  const resto = cobrarAbsorvendo(100, 315, 3);
+  assert.deepEqual([resto.primeiraParcela, resto.valorParcela], [34, 33]);
+  const tabela = { debitoBps: 137, creditoBps: [315, 459] };
+  const sem = simularCobrancaCom(300000, tabela, false);
+  assert.deepEqual(sem.map((l) => l.cobranca.bruto), [300000, 300000, 300000]);
+  assert.deepEqual(simularCobrancaCom(300000, tabela, true), simularCobranca(300000, tabela));
+});
+
+test('rótulo, parcelas e mensagem para o cliente', async () => {
+  const { cobrarAbsorvendo, mensagemSimulacao, rotuloLinhaSimulacao, textoParcelas } = await import('./taxas.ts');
+  const { formatarReais } = await import('./dinheiro.ts');
+  assert.equal(rotuloLinhaSimulacao({ forma: 'debito', parcelas: 1 }), 'Débito');
+  assert.equal(rotuloLinhaSimulacao({ forma: 'credito', parcelas: 1 }), 'Crédito à vista');
+  assert.equal(rotuloLinhaSimulacao({ forma: 'credito', parcelas: 10 }), 'Crédito 10x');
+  assert.equal(textoParcelas(cobrarParaReceber(300000, 999, 1), formatarReais), null);
+  assert.equal(textoParcelas(cobrarAbsorvendo(100, 315, 3), formatarReais), '1x de R$ 0,34 + 2x de R$ 0,33');
+  const linha = { forma: 'credito' as const, parcelas: 10, bps: 999, cobranca: cobrarParaReceber(300000, 999, 10) };
+  assert.equal(
+    mensagemSimulacao({ descricao: 'iPhone 15 128 GB Preto', linha, aVista: 300000, formatar: formatarReais }),
+    'iPhone 15 128 GB Preto · Crédito 10x: 10x de R$ 333,30 (total R$ 3.333,00). À vista no Pix: R$ 3.000,00.',
+  );
+  const debito = { forma: 'debito' as const, parcelas: 1, bps: 0, cobranca: cobrarAbsorvendo(300000, 0, 1) };
+  assert.equal(mensagemSimulacao({ linha: debito, aVista: 300000, formatar: formatarReais }), 'Débito: R$ 3.000,00.');
+  assert.doesNotMatch(mensagemSimulacao({ linha, aVista: null, formatar: formatarReais }), /taxa|recebe|Pix/i);
 });

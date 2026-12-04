@@ -1544,3 +1544,30 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
 .item-checklist-acoes .link-botao { min-height: 44px; }
 .item-checklist .erro { flex-basis: 100%; margin: 0; }
 .grade-margens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+
+/* Calculadora de cobrança (protótipo: Calculadora): página e painel do Vender */
+.calculadora { display: flex; flex-direction: column; gap: 20px; flex: 1; }
+.campos-calculadora { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; }
+.campos-calculadora > .campo { flex: 1 1 220px; min-width: 0; }
+.campos-calculadora .rotulo-campo, .forma-escolhida .rotulo-campo { font-size: 13px; font-weight: 600; }
+.botao-maquininha { min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--grafite); background: var(--superficie); color: var(--grafite); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.botao-maquininha[aria-pressed='true'] { background: var(--grafite); color: #fff; }
+.botao-repassar { min-height: 44px; text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d5db; background: var(--superficie); color: var(--grafite); font: inherit; font-size: 14px; cursor: pointer; }
+.tabela-calculadora tbody tr { cursor: pointer; }
+.tabela-calculadora td { padding: 6px 8px; }
+.tabela-calculadora .linha-escolhida { background: #e3f1ec; font-weight: 700; }
+.tabela-calculadora .botao-forma { color: var(--grafite); font-weight: inherit; padding: 0; text-align: left; }
+.forma-escolhida .valor-escolhido { font-size: 44px; font-weight: 700; line-height: 1.05; }
+.resumo-escolhida { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; }
+.resumo-escolhida dt { color: #4b5563; }
+.resumo-escolhida dd { margin: 0; font-weight: 500; text-align: right; }
+.forma-escolhida .divisor { border: 0; height: 1px; background: #dde3e1; margin: 0; width: 100%; }
+.mensagem-cliente { margin: 0; padding: 12px 14px; background: #f4f6f5; border-radius: 10px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rodape-calculadora .ajuda { margin: 0; flex: 1 1 200px; }
+section.painel-calculadora { max-width: 780px; }
+section.painel-calculadora .rodape-calculadora { position: static; padding-bottom: 0; }
+@media (max-width: 899px) {
+  .tabela-calculadora tr { padding: 8px; border-radius: 8px; }
+  .tabela-calculadora td[data-rotulo='Forma']::before { content: none; }
+  .forma-escolhida .valor-escolhido { font-size: 36px; }
+}

@@ -191,7 +191,11 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   e por tipo de produto, com padrão de mercado (12/22/25/80/50/40%); usadas
   na Entrada (preço sugerido por condição) e como aviso na ficha. Renomear
   item do checklist e aviso no PDV ficam de fora.
-- [ ] **A9 · Calculadora de cobrança** (12)
+- [x] **A9 · Calculadora de cobrança** (12). Feito (sem migração): painel
+  no Vender com "Usar na venda" e a página do atalho do Início. Decidido
+  com o dono (04/12): "Repassar a taxa?" começa em "Sim"; repassando, o
+  "Usar na venda" sobe o preço do item de maior valor (sem linha de
+  acréscimo na venda; só quem pode mudar preço); centavo exato, como já era.
 - [ ] **A10 · Troca com termo e Vender no celular** (11 e 9)
 - [ ] **A11 · Primeiro acesso com dados de exemplo** (10)
 - [ ] **A12 · Estados e mensagens** (23: vazio, carregando, erro e sucesso em
