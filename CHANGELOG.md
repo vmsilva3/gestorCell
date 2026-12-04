@@ -7,6 +7,20 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Primeiro acesso como no protótipo (tela 10), com a migração 0052. Enquanto
+  falta passo, o Início abre com "Bem-vindo, <nome>" e a frase "Sua loja já
+  vem com dados de exemplo… Faltam N passos". O "Começar a usar" fica com 6
+  passos na ordem do protótipo (Dados da loja, Formas de pagamento, Seus
+  aparelhos, Seus clientes, Sua equipe, Primeira venda); sai "Conta da loja",
+  que já nascia feito. "O que já vem pronto" traz as marcas do catálogo, o
+  botão de apagar os exemplos (no lugar do aviso separado, que volta só
+  quando a lista some) e "Falar com o suporte" pelo WhatsApp quando a
+  variável `SUPORTE_WHATSAPP` está preenchida. A loja nova também ganha 5
+  clientes de exemplo (sem WhatsApp, nome terminado em "(exemplo)"). Antes
+  de apagar, a tela avisa quantas vendas de teste com item de exemplo
+  existem: elas continuam em Vendas e no caixa e saem cancelando. Decidido
+  com o dono (04/12). O vídeo de 2 minutos entra quando existir.
+
 - Troca com termo e Vender no celular como no protótipo (telas 11 e 9), sem
   migração. O aparelho da troca já entra no estoque com o preço sugerido
   pela margem-alvo da condição (seminovo ou usado, das Configurações),
@@ -232,6 +246,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   não têm função: Checklist de entrada e Margens-alvo.
 
 ### Corrigido
+
+- Apagar os dados de exemplo não dá mais erro quando um cliente de exemplo
+  foi usado numa OS, venda em espera, orçamento ou compra de usado: ele
+  fica e vira cadastro comum (migração 0052).
 
 - Início, "Começar a usar": todo passo que falta ganha o botão "Fazer agora"
   (antes só o próximo da lista tinha). Com a maquininha e a equipe faltando

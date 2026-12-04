@@ -1041,6 +1041,11 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 .dispensar-passo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dispensar-passo .link-botao { color: var(--verde-escuro); font-weight: 600; }
 .nota-exemplos { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #e7f1fb; color: #1d4e89; font-size: 14px; }
+.painel-pronto .formulario-acao { margin: 0 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.painel-pronto .formulario-acao .opcao { font-size: 14px; }
+.acoes-pronto { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.saudacao.boas-vindas { gap: 6px; }
+.saudacao.boas-vindas p { margin: 0; font-size: 15px; color: #4b5563; max-width: 68ch; }
 .passos-dispensados { list-style: none; margin: 0; padding: 0; }
 .passos-dispensados li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; border-top: 1px solid var(--vidro); }
 @media (max-width: 899px) {

@@ -6,7 +6,7 @@ import { ErroDominio } from '@gestorcell/core';
 import { abrirCaixa, caixaAbertoId, lerCaixa } from '../caixa/dados.ts';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { apagarExemplos, carregarExemplos } from '../exemplos/dados.ts';
+import { apagarExemplos, carregarExemplos, contarExemplos } from '../exemplos/dados.ts';
 import { criarMaquininha } from '../maquininhas/dados.ts';
 import { criarProduto } from '../produtos/dados.ts';
 import { buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, finalizarVenda, lerVenda, listarVendas } from './dados.ts';
@@ -108,6 +108,8 @@ test('vender exemplo e depois apagar os exemplos: a venda fica, sem o vínculo',
   const r = await acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
     linhas: [{ tipo: 'aparelho', id: ex[0]!.id, quantidade: 1, preco: Number(ex[0]!.preco) }], pagamentos: [{ forma: 'pix', valor: Number(ex[0]!.preco) }],
   }), todos));
+  // a tela de apagar avisa que a venda de teste fica
+  assert.equal((await acesso.comEmpresa(ctx, (tx) => contarExemplos(tx))).vendasDeTeste, 1);
   await acesso.comEmpresa(ctx, (tx) => apagarExemplos(tx));
   const v = await acesso.comEmpresa(ctx, (tx) => lerVenda(tx, r.vendaId, false));
   assert.equal(v!.itens[0]!.itemId, null);

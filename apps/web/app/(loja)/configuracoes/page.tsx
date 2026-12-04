@@ -16,6 +16,7 @@ import { DispensarPasso } from '@/components/DispensarPasso.tsx';
 import { lerDadosInicio } from '@/lib/inicio/dados.ts';
 import { passosPrimeiroAcesso } from '@/lib/inicio/passos.ts';
 import { contarExemplos } from '@/lib/exemplos/dados.ts';
+import { resumoExemplos, totalExemplos } from '@/lib/exemplos/regras.ts';
 import { configVenda } from '@/lib/vendas/dados.ts';
 import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
 import { configPix } from '@/lib/os/sinal.ts';
@@ -215,16 +216,14 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           <section className="painel" aria-labelledby="t-exemplos">
             <h2 id="t-exemplos">Dados de exemplo</h2>
             <AvisoExemplos aviso={avisoExemplos} />
-            {exemplos.aparelhos + exemplos.produtos > 0 ? (
+            {totalExemplos(exemplos) > 0 ? (
               <>
-                <p className="discreto">
-                  A loja tem {exemplos.aparelhos} {exemplos.aparelhos === 1 ? 'aparelho' : 'aparelhos'} e {exemplos.produtos} {exemplos.produtos === 1 ? 'acessório' : 'acessórios'} de exemplo.
-                </p>
-                <ApagarExemplos idPrefixo="config-exemplos" voltar="configuracoes" />
+                <p className="discreto">A loja tem {resumoExemplos(exemplos)}.</p>
+                <ApagarExemplos idPrefixo="config-exemplos" voltar="configuracoes" vendasDeTeste={exemplos.vendasDeTeste} />
               </>
             ) : (
               <>
-                <p className="discreto">Sem dados de exemplo. Para mostrar o sistema a alguém, carregue aparelhos e acessórios fictícios; depois apague tudo num clique.</p>
+                <p className="discreto">Sem dados de exemplo. Para mostrar o sistema a alguém, carregue aparelhos, acessórios e clientes fictícios; depois apague tudo num clique.</p>
                 <CarregarExemplos />
               </>
             )}

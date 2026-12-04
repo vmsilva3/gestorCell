@@ -113,6 +113,9 @@ test('passo dispensado: marca, não repete, desfaz e fica na auditoria; outra lo
   await marcar('equipe', false);
   assert.deepEqual([...(await acesso.comEmpresa(ctx, lerDadosInicio)).dispensados], ['maquininha']);
   assert.deepEqual([...(await acesso.comEmpresa(outra, lerDadosInicio)).dispensados], []);
+  // "O que já vem pronto": até 4 marcas do catálogo, a com mais modelos primeiro
+  const { marcas } = await acesso.comEmpresa(ctx, lerDadosInicio);
+  assert.ok(Array.isArray(marcas) && marcas.length <= 4);
   const [a] = await acesso.comEmpresa(ctx, (tx) => tx<{ n: number }[]>`select count(*)::int as n from auditoria where acao in ('dispensar_passo', 'retomar_passo')`);
   assert.equal(a!.n, 4);
 });

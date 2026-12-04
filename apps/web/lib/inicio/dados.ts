@@ -11,7 +11,9 @@ import type { SituacaoLoja, PassoDispensavel } from './passos.ts';
 export interface DadosInicio extends SituacaoLoja {
   modelosNoCatalogo: number;
   perfis: number;
-  /** Aparelhos e acessórios de exemplo que ainda estão na loja. */
+  /** Marcas com mais modelos no catálogo (até 4), para "O que já vem pronto". */
+  marcas: string[];
+  /** Aparelhos, acessórios e clientes de exemplo que ainda estão na loja. */
   exemplos: number;
 }
 
@@ -27,7 +29,11 @@ export async function lerDadosInicio(tx: Transacao): Promise<DadosInicio> {
       (select count(*)::int from venda) as vendas,
       (select count(*)::int from modelo where ativo) as "modelosNoCatalogo",
       (select count(*)::int from perfil) as perfis,
-      (select count(*)::int from item_serializado where exemplo) + (select count(*)::int from produto where exemplo) as exemplos`;
+      coalesce((select array_agg(nome) from (
+        select m.nome from marca m join modelo mo on mo.marca_id = m.id where mo.ativo
+         group by m.nome order by count(*) desc, m.nome limit 4) t), '{}') as marcas,
+      (select count(*)::int from item_serializado where exemplo) + (select count(*)::int from produto where exemplo)
+        + (select count(*)::int from pessoa where exemplo and eh_cliente) as exemplos`;
   if (!d) throw new Error('dados do Início não vieram');
   return { ...d, temCnpj: Boolean(d.temCnpj) };
 }

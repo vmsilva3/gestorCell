@@ -12,9 +12,11 @@ export interface SituacaoLoja {
   vendas: number;
   /** Passos que a loja marcou como "não uso" (coluna passos_dispensados). */
   dispensados: readonly string[];
+  /** Aparelhos, acessórios e clientes de exemplo que a loja ainda tem. */
+  exemplos?: number;
 }
 
-export type ChavePasso = 'conta' | 'dados_loja' | 'aparelhos' | 'maquininha' | 'clientes' | 'equipe' | 'venda';
+export type ChavePasso = 'dados_loja' | 'aparelhos' | 'maquininha' | 'clientes' | 'equipe' | 'venda';
 
 /** Passos que nem toda loja usa, com o motivo que aparece no botão. Os mesmos do banco (0041). */
 export const DISPENSAVEIS = {
@@ -58,14 +60,14 @@ export function passosPrimeiroAcesso(s: SituacaoLoja, telas = TELAS_DOS_PASSOS):
     dispensar: ehDispensavel(chave) ? DISPENSAVEIS[chave] : null,
     href: telas[chave] ?? null,
   });
+  // ordem e textos do protótipo (tela 10), com "Seus clientes" antes da equipe
   return [
-    { ...passo('conta', 'Conta da loja', 'Conta criada e você como dono.', true, 'config.loja'), href: null },
-    passo('dados_loja', 'Dados da loja', 'Nome e CNPJ para recibos e termos.', s.temCnpj, 'config.loja'),
-    passo('aparelhos', 'Seus aparelhos', 'Cadastre os aparelhos que já tem na loja (dá para trazer de planilha).', s.aparelhos > 0, 'estoque.entrada'),
-    passo('maquininha', 'Sua maquininha', 'Taxas do débito e de cada parcela, para cobrar certo no cartão.', s.maquininhas > 0, 'config.loja'),
+    passo('dados_loja', 'Dados da loja', 'Nome, CNPJ e logo para recibo e termos.', s.temCnpj, 'config.loja'),
+    passo('maquininha', 'Formas de pagamento', 'Suas maquininhas e taxas, para o lucro sair certo.', s.maquininhas > 0, 'config.loja'),
+    passo('aparelhos', 'Seus aparelhos', 'Importe a planilha do estoque ou faça a primeira entrada.', s.aparelhos > 0, 'estoque.entrada'),
     passo('clientes', 'Seus clientes', 'Traga os clientes do sistema antigo ou da agenda por planilha.', s.clientes > 0, 'clientes.editar'),
-    passo('equipe', 'Sua equipe', 'Cadastre vendedores e técnicos com o perfil certo.', s.usuariosAtivos > 1, 'config.usuarios'),
-    passo('venda', 'Primeira venda', 'Abra o caixa e faça a primeira venda no PDV.', s.vendas > 0, 'venda.criar'),
+    passo('equipe', 'Sua equipe', 'Convide vendedores e técnicos com o perfil certo.', s.usuariosAtivos > 1, 'config.usuarios'),
+    passo('venda', 'Primeira venda', (s.exemplos ?? 0) > 0 ? 'Faça uma venda de teste com os dados de exemplo.' : 'Abra o caixa e faça a primeira venda.', s.vendas > 0, 'venda.criar'),
   ];
 }
 
@@ -82,4 +84,10 @@ export function fazerAgora(p: Passo, permissoes: readonly string[]): p is Passo 
 export function resumoPassos(passos: readonly Passo[]): { feitos: number; total: number; completo: boolean } {
   const feitos = passos.filter((p) => p.feito || p.dispensado).length;
   return { feitos, total: passos.length, completo: feitos === passos.length };
+}
+
+/** Frase do topo do Início enquanto falta passo (protótipo: "Bem-vindo"). */
+export function subtituloBoasVindas(faltam: number, temExemplos: boolean): string {
+  const passos = faltam === 1 ? 'Falta 1 passo' : `Faltam ${faltam} passos`;
+  return `${temExemplos ? 'Sua loja já vem com dados de exemplo para você ver o sistema funcionando. ' : ''}${passos} para começar de verdade.`;
 }

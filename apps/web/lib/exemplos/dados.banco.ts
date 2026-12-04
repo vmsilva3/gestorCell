@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { ErroDominio } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { APARELHOS_EXEMPLO, apagarExemplos, carregarExemplos, contarExemplos, PRODUTOS_EXEMPLO } from './dados.ts';
+import { APARELHOS_EXEMPLO, apagarExemplos, carregarExemplos, CLIENTES_EXEMPLO, contarExemplos, PRODUTOS_EXEMPLO } from './dados.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -27,7 +27,7 @@ const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
 
 test('carrega exemplos sem gastar a numeração e recusa carregar duas vezes', async () => {
   await acesso.comEmpresa(ctx, (tx) => carregarExemplos(tx, q()));
-  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => contarExemplos(tx)), { aparelhos: APARELHOS_EXEMPLO.length, produtos: PRODUTOS_EXEMPLO.length });
+  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => contarExemplos(tx)), { aparelhos: APARELHOS_EXEMPLO.length, produtos: PRODUTOS_EXEMPLO.length, clientes: CLIENTES_EXEMPLO.length, vendasDeTeste: 0 });
   const [e] = await acesso.comEmpresa(ctx, (tx) => tx<{ numero: number }[]>`select numero from entrada where exemplo`);
   assert.equal(Number(e!.numero), 0);
   const saldos = await acesso.comEmpresa(ctx, (tx) => tx<{ saldo: number }[]>`select sum(quantidade)::int as saldo from produto_saldo`);
@@ -39,7 +39,7 @@ test('carrega exemplos sem gastar a numeração e recusa carregar duas vezes', a
     itens: [{ modelo_id: 'iphone-13-128-estelar', imei1: '356938035643809', condicao: 'seminovo', custo: 1000, custo_extra: 0 }],
   } as never)}) as r`);
   assert.equal(Number(r!.r.numero), 1);
-  assert.deepEqual(await acesso.comEmpresa(outra, (tx) => contarExemplos(tx)), { aparelhos: 0, produtos: 0 });
+  assert.deepEqual(await acesso.comEmpresa(outra, (tx) => contarExemplos(tx)), { aparelhos: 0, produtos: 0, clientes: 0, vendasDeTeste: 0 });
 });
 
 test('apaga só os exemplos (com fotos e histórico deles) e deixa os dados de verdade', async () => {
@@ -53,7 +53,7 @@ test('apaga só os exemplos (com fotos e histórico deles) e deixa os dados de v
   });
   const r = await acesso.comEmpresa(ctx, (tx) => apagarExemplos(tx));
   assert.deepEqual(r, { aparelhos: APARELHOS_EXEMPLO.length, produtos: PRODUTOS_EXEMPLO.length, fotos: [caminho] });
-  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => contarExemplos(tx)), { aparelhos: 0, produtos: 0 });
+  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => contarExemplos(tx)), { aparelhos: 0, produtos: 0, clientes: 0, vendasDeTeste: 0 });
   const restantes = await acesso.comEmpresa(ctx, (tx) => tx<{ imei1: string }[]>`select imei1 from item_serializado`);
   assert.deepEqual(restantes.map((x) => x.imei1), ['356938035643809']);
   const pessoas = await acesso.comEmpresa(ctx, (tx) => tx`select 1 from pessoa where exemplo`);
