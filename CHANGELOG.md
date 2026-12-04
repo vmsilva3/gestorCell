@@ -215,6 +215,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Fotos menores antes do envio, para caber mais lojas no 1 GB do Storage
+  (decisão do dono, 04/12), sem migração. A foto do aparelho e da OS vai com
+  lado maior de 1.280 px em WebP 0,75; onde o navegador não gera WebP (como o
+  Safari do iPhone) vai em JPEG 0,70. Uma foto de exemplo de 4226 × 3170
+  (6,8 MB) caiu de 314 KB (1.600 px, JPEG 0,82) para 108 KB (WebP) ou 162 KB
+  (JPEG), com o IMEI legível. A logo da loja, que ia sem redução, vai com
+  lado maior de 800 px em WebP 0,9 ou PNG, mantendo a transparência (a maior
+  etiqueta imprime 35 mm). Imagem pequena que já é menor que a reduzida vai
+  como veio.
+
 - Listas das Configurações como no protótipo: cada lista num cartão, itens
   em pílulas (× desativa; os desativados ficam em "Desativados" com ↺ para
   reativar) e "+ Adicionar". Ordem e nomes do protótipo: Origens de cliente,

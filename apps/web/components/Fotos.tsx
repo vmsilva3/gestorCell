@@ -3,25 +3,8 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { enviarFotoAcao, removerFotoAcao, type EstadoFoto } from '@/lib/fotos/acoes.ts';
 import type { Foto } from '@/lib/fotos/dados.ts';
-import { LIMITE_FOTOS, medidaReduzida, type AlvoFoto } from '@/lib/fotos/regras.ts';
-
-/** Reduz no navegador (lado maior 1600 px, JPEG): foto de celular de 4 MB vira ~300 KB. Também converte HEIC onde o navegador sabe abrir. */
-async function reduzir(arquivo: File): Promise<Blob> {
-  try {
-    const img = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
-    const { largura, altura } = medidaReduzida(img.width, img.height);
-    const tela = document.createElement('canvas');
-    tela.width = largura;
-    tela.height = altura;
-    tela.getContext('2d')?.drawImage(img, 0, 0, largura, altura);
-    img.close();
-    const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, 'image/jpeg', 0.82));
-    return blob ?? arquivo;
-  } catch {
-    // o navegador não abriu a imagem: manda como veio e o servidor diz se aceita
-    return arquivo;
-  }
-}
+import { reduzirImagem } from '@/lib/fotos/reduzir.ts';
+import { LIMITE_FOTOS, nomeDoArquivo, type AlvoFoto } from '@/lib/fotos/regras.ts';
 
 const TEXTOS = {
   aparelho: { vazio: 'Nenhuma foto. Fotografe o estado do aparelho: tela, laterais e marcas de uso.', alt: 'do aparelho', campo: 'nova-foto' },
@@ -45,12 +28,13 @@ export function Fotos({ itemId, fotos, podeEditar, alvo = 'aparelho', camera = f
     const arquivo = lista?.[0];
     if (!arquivo) return;
     setPreparando(true);
-    const blob = await reduzir(arquivo);
+    // lado maior 1.280 px em WebP (JPEG onde não houver): foto de celular de 4 MB vira ~100 a 150 KB (antes ~300 KB)
+    const blob = await reduzirImagem(arquivo);
     setPreparando(false);
     const form = new FormData();
     form.set('id', itemId);
     form.set('alvo', alvo);
-    form.set('foto', blob, 'foto.jpg');
+    form.set('foto', blob, nomeDoArquivo('foto', blob.type));
     startTransition(() => acao(form));
   }
 
