@@ -335,7 +335,10 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
     if (!trocaAberta.imei.trim()) { setErroTroca('Informe o IMEI (ou o número de série) do aparelho da troca.'); return; }
     if (!((centavos(trocaAberta.valorTexto) ?? 0) > 0)) { setErroTroca('Informe quanto a loja paga pelo aparelho da troca.'); return; }
     const falta = obrigatorioFaltando(trocaAberta.checklist, checklistTroca);
-    if (falta) { setErroTroca(`Sem "${falta.rotulo}" a loja não aceita o aparelho.`); return; }
+    if (falta) {
+      setErroTroca(falta.chave === 'conta' ? 'Sem a conta (iCloud ou Google) desvinculada a loja não aceita o aparelho.' : `Sem "${falta.rotulo}" a loja não aceita o aparelho.`);
+      return;
+    }
     setTrocas((ts) => [...ts, trocaAberta]);
     setTrocaAberta(null);
   }
