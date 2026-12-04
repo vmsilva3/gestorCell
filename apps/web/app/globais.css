@@ -1577,7 +1577,8 @@ section.painel-calculadora .rodape-calculadora { position: static; padding-botto
   .tabela-calculadora td[data-rotulo='Taxa'] { grid-column: 1; grid-row: 2; }
   .tabela-calculadora td[data-rotulo='Taxa']::before { content: 'Taxa '; }
   .tabela-calculadora td[data-rotulo='Parcelas'] { grid-column: 2; grid-row: 2; text-align: right; }
-  .tabela-calculadora td[data-rotulo='Loja recebe'] { grid-column: 1 / -1; grid-row: 3; text-align: right; }
+  .tabela-calculadora td[data-rotulo='Loja recebe'] { grid-column: 1 / -1; grid-row: 3; }
+  .tabela-calculadora td.direita[data-rotulo='Taxa'], .tabela-calculadora td.direita[data-rotulo='Loja recebe'] { text-align: left; }
   .tabela-calculadora td[data-rotulo='Loja recebe']::before { content: 'Loja recebe '; }
   .tabela-calculadora .botao-forma { min-height: 32px; }
   .forma-escolhida .valor-escolhido { font-size: 36px; }
