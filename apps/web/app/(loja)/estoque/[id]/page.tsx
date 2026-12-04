@@ -168,7 +168,7 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
         <section className="painel" aria-labelledby="t-baixa">
           <h2 id="t-baixa">Baixa de estoque</h2>
           <p className="discreto">Para aparelho que saiu sem venda. Fica no relatório de baixas.</p>
-          <DarBaixa id={f.id} motivos={motivos} />
+          <DarBaixa id={f.id} motivos={motivos} aparelho={nome} custo={verCusto && custoTotal !== null ? formatarReais(custoTotal) : null} />
         </section>
       ) : null}
 

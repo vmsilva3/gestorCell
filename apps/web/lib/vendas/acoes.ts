@@ -113,7 +113,7 @@ export interface EstadoCancelar { erro?: string }
 export async function cancelarVendaAcao(_a: EstadoCancelar, form: FormData): Promise<EstadoCancelar> {
   const s = await exigirPermissao('venda.cancelar');
   const id = String(form.get('id') ?? '');
-  if (form.get('confirmar') !== 'sim') return { erro: 'Marque a confirmação para cancelar.' };
+  if (form.get('confirmar') !== 'sim') return { erro: 'Confirme na janela para cancelar a venda.' };
   try {
     await comEmpresa(contexto(s), (tx) => cancelarVenda(tx, id, String(form.get('motivo') ?? '')));
   } catch (e) {
@@ -130,7 +130,7 @@ export interface EstadoDevolver { erro?: string }
 export async function devolverItensAcao(_a: EstadoDevolver, form: FormData): Promise<EstadoDevolver> {
   const s = await exigirPermissao('venda.cancelar');
   const vendaId = String(form.get('id') ?? '');
-  if (form.get('confirmar') !== 'sim') return { erro: 'Marque a confirmação para devolver.' };
+  if (form.get('confirmar') !== 'sim') return { erro: 'Confirme na janela para devolver.' };
   let itens: { vendaItemId: number; quantidade: number }[] = [];
   try {
     const bruto = JSON.parse(String(form.get('itens') ?? '[]')) as unknown;

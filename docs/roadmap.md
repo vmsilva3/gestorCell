@@ -208,8 +208,13 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   exemplo a mais; a venda de teste com item de exemplo fica depois de
   apagar (a tela avisa e leva a Vendas para cancelar); "Falar com o
   suporte" pelo WhatsApp de `SUPORTE_WHATSAPP`; o vídeo entra quando existir.
-- [ ] **A12 · Estados e mensagens** (23: vazio, carregando, erro e sucesso em
-  todas as telas) — por último, porque passa por todas
+- [x] **A12 · Estados e mensagens** (23: vazio, carregando, erro e sucesso em
+  todas as telas). Feito (sem migração). Decidido com o dono (04/12):
+  "Desfazer" por 8 segundos só em editar preço e mudar a situação da OS
+  (quando o quadro deixa voltar); venda finalizada mostra o aviso sem
+  Desfazer (desfazer é "Cancelar venda", com confirmação); sem internet no
+  Vender, só o aviso (a venda sem internet fica para depois); a janela da
+  baixa diz que ela não volta (não há desfazer em 24 horas)
 - [ ] **A13 · Revisão final**: as 25 fotos do CI (celular e computador) lado
   a lado com o protótipo, e um teste de ponta a ponta do dia da loja
   (abrir caixa, entrada, venda com troca, OS, crediário, fechar caixa)
@@ -244,6 +249,12 @@ fica para depois. Uma parte por PR:
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de
   cobrança (decisão do dono do produto)
+
+Ideias que ficaram para depois das telas (decididas com o dono em 04/12, no
+A12): **venda sem internet** no Vender (guardar no aparelho e enviar quando a
+conexão voltar, como mostra a tela 23) e **estornar baixa** (o Dono devolve
+ao estoque um aparelho baixado por engano, com motivo, como uma movimentação
+nova no histórico).
 
 Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
 produto (fornecedores, preços e planos a decidir com calma). Antes delas,

@@ -290,7 +290,12 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                             Sem IMEI? Nº de série
                           </button>
                         )}
-                        {erroId ? <p className="erro">{erroId.mensagem}</p> : null}
+                        {erroId ? (
+                          <p className="erro" role="alert">
+                            {erroId.mensagem}
+                            {erroId.link ? <> <a href={erroId.link} target="_blank" rel="noopener" className="forte">Abrir ficha</a></> : null}
+                          </p>
+                        ) : null}
                       </td>
                       <td data-rotulo="Condição">
                         <select id={`condicao-${i}`} aria-label={`Condição do aparelho ${n}`} value={l.condicao} onChange={(e) => mudaLinha(i, 'condicao', e.target.value)}>

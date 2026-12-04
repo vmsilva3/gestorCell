@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { colunaDaOs, COLUNAS_QUADRO, formatarReais, hojeNoFuso, pode, prazoDaOs, ROTULO_STATUS_OS, STATUS_OS, type StatusOs } from '@gestorcell/core';
@@ -72,7 +73,7 @@ export default async function Assistencia({ searchParams }: { searchParams: Prom
       ) : null}
 
       {quadro ? (
-        lista.length === 0 ? <section className="painel"><p className="estado-vazio">Nenhuma OS aqui.</p></section> : (
+        lista.length === 0 ? <section className="painel"><SemOs status={status} podeMexer={podeMexer} /></section> : (
           <div className="quadro-assistencia">
             <div className="quadro-os" role="region" aria-label="Quadro da assistência" tabIndex={0}>
               {COLUNAS_QUADRO.map((col) => {
@@ -114,7 +115,7 @@ export default async function Assistencia({ searchParams }: { searchParams: Prom
         )
       ) : (
       <section className="painel">
-        {lista.length === 0 ? <p className="estado-vazio">Nenhuma OS aqui.</p> : (
+        {lista.length === 0 ? <SemOs status={status} podeMexer={podeMexer} /> : (
           <div className="tabela-rolavel">
             <table className="tabela">
               <thead><tr><th scope="col">OS</th><th scope="col">Cliente</th><th scope="col">Aparelho</th><th scope="col">Situação</th><th scope="col">Previsão</th><th scope="col">Técnico</th></tr></thead>
@@ -136,5 +137,16 @@ export default async function Assistencia({ searchParams }: { searchParams: Prom
       </section>
       )}
     </div>
+  );
+}
+
+function SemOs({ status, podeMexer }: { status: string; podeMexer: boolean }) {
+  const abertas = status === 'abertas' || status === 'todas';
+  return (
+    <SemResultado titulo={status === 'todas' ? 'Nenhuma OS ainda' : abertas ? 'Nenhuma OS aberta' : 'Nenhuma OS nesta situação'}
+      dica={abertas ? 'Quando um aparelho chegar para conserto, abra a OS: o cliente recebe o comprovante e acompanha pelo link.' : 'Escolha outra situação ou veja todas as OS.'}>
+      {abertas ? null : <Link href="/assistencia?status=todas" className="botao-neutro botao-pequeno">Ver todas</Link>}
+      {podeMexer ? <Link href="/assistencia/nova" className="botao-principal botao-pequeno">Nova OS</Link> : null}
+    </SemResultado>
   );
 }

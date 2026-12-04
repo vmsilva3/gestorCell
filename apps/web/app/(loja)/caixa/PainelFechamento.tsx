@@ -6,6 +6,7 @@ import {
   type Centavos, type FormaPagamento, type PorForma,
 } from '@gestorcell/core';
 import { fecharCaixaAcao, type EstadoCaixa } from '@/lib/caixa/acoes.ts';
+import { Confirmar } from '@/components/Confirmar.tsx';
 import { MovimentarCaixa } from './FormulariosCaixa.tsx';
 
 export interface Topo {
@@ -132,12 +133,20 @@ export function PainelFechamento({ id, dia, esperado, topo, children }: {
             {conf?.precisaMotivo ? (
               <div className="campo">
                 <label htmlFor="motivo">Motivo da diferença</label>
-                <input id="motivo" name="motivo" maxLength={500} placeholder="Troco dado a mais, venda não registrada…" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+                <input id="motivo" name="motivo" required maxLength={500} placeholder="Troco dado a mais, venda não registrada…" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
               </div>
             ) : <input type="hidden" name="motivo" value="" />}
             {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
             <div className="linha-acao acoes-fechar">
-              <button type="submit" className="botao-principal" disabled={enviando || !conf}>{enviando ? 'Fechando…' : 'Fechar caixa e enviar resumo ao dono'}</button>
+              {conf && conf.total !== 0 ? (
+                <Confirmar rotulo="Fechar caixa e enviar resumo ao dono" titulo={`Fechar o caixa com diferença de ${emReais(conf.total)}?`}
+                  confirmar="Fechar com diferença" classeBotao="botao-principal" enviando={enviando} textoEnviando="Fechando…">
+                  <p>A diferença fica registrada no fechamento{motivo.trim() ? `, com o motivo “${motivo.trim()}”` : ''}, e vai no resumo para o dono.</p>
+                  <p>Depois de fechado, o caixa não reabre. Se a contagem estiver errada, volte e conte de novo.</p>
+                </Confirmar>
+              ) : (
+                <button type="submit" className="botao-principal" disabled={enviando || !conf}>{enviando ? 'Fechando…' : 'Fechar caixa e enviar resumo ao dono'}</button>
+              )}
               <button type="button" className="botao-neutro" aria-expanded={mov === 'sangria'} onClick={() => setMov(mov === 'sangria' ? null : 'sangria')}>Sangria</button>
               <button type="button" className="botao-neutro" aria-expanded={mov === 'suprimento'} onClick={() => setMov(mov === 'suprimento' ? null : 'suprimento')}>Suprimento</button>
             </div>

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { apagarExemplosAcao, carregarExemplosAcao, type EstadoExemplos } from '@/lib/exemplos/acoes.ts';
+import { Confirmar } from '@/components/Confirmar.tsx';
 import { Formulario } from '@/components/Formulario.tsx';
 import { avisoVendasDeTeste } from '@/lib/exemplos/regras.ts';
 
@@ -14,13 +15,13 @@ export function ApagarExemplos({ idPrefixo, voltar, vendasDeTeste = 0 }: { idPre
     <Formulario action={acao} className="formulario-acao sem-borda">
       {aviso ? <p className="aviso-atencao">{aviso} <Link href="/vendas">Ver vendas</Link></p> : null}
       <input type="hidden" name="voltar" value={voltar} />
-      <label className="opcao" htmlFor={`${idPrefixo}-confirmar`}>
-        <input id={`${idPrefixo}-confirmar`} type="checkbox" name="confirmar" value="sim" required />
-        Apagar os aparelhos, acessórios, clientes, a entrada e o fornecedor de exemplo (o que é seu não é tocado)
-      </label>
+      <p className="ajuda" id={`${idPrefixo}-apagar`}>Apaga os aparelhos, acessórios, clientes, a entrada e o fornecedor de exemplo. O que é seu não é tocado.</p>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
       <div className="linha-acao">
-        <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Apagando…' : 'Apagar dados de exemplo'}</button>
+        <Confirmar rotulo="Apagar dados de exemplo" titulo="Apagar os dados de exemplo?" enviando={enviando} textoEnviando="Apagando…">
+          <p>Os aparelhos, acessórios, clientes, a entrada e o fornecedor de exemplo saem da loja. O que é seu não é tocado.</p>
+          <p>Não dá para desfazer, mas você pode carregar os exemplos de novo em Configurações.</p>
+        </Confirmar>
       </div>
     </Formulario>
   );

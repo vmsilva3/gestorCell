@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from 'react';
 import { formatarReais, ROTULO_FORMA_REEMBOLSO, valorDaDevolucao } from '@gestorcell/core';
+import { Confirmar } from '@/components/Confirmar.tsx';
 import { Formulario } from '@/components/Formulario.tsx';
 import { devolverItensAcao, type EstadoDevolver } from '@/lib/vendas/acoes.ts';
 
@@ -74,13 +75,13 @@ export function DevolverItens({ vendaId, itens, reembolsavel, daOs = false }: { 
         {escolhidos.length ? `Devolver ${formatarReais(total)} ao cliente.` : 'Escolha o que o cliente está devolvendo.'}
         {passa ? ` Passa do que ele pagou em dinheiro, Pix ou cartão (${formatarReais(reembolsavel)})${daOs ? '.' : ': venda no crediário ou com troca, cancele a venda.'}` : ''}
       </p>
-      <label className="opcao">
-        <input type="checkbox" name="confirmar" value="sim" required />
-        {daOs ? 'Devolver: o valor sai do caixa aberto; a peça usada no reparo não volta ao estoque' : 'Devolver: os itens voltam ao estoque e o reembolso sai do caixa aberto'}
-      </label>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
       <div className="linha-acao">
-        <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando || escolhidos.length === 0 || passa}>{enviando ? 'Devolvendo…' : daOs ? 'Devolver valor' : 'Devolver itens'}</button>
+        <Confirmar rotulo={daOs ? 'Devolver valor' : 'Devolver itens'} titulo={`Devolver ${formatarReais(total)} ao cliente?`} voltar="Voltar"
+          enviando={enviando} textoEnviando="Devolvendo…" desabilitado={escolhidos.length === 0 || passa}>
+          <p>{daOs ? 'O valor sai do caixa aberto. A peça usada no reparo não volta ao estoque.' : 'Os itens voltam ao estoque e o reembolso sai do caixa aberto.'}</p>
+          <p>Não dá para desfazer a devolução.</p>
+        </Confirmar>
       </div>
     </Formulario>
   );

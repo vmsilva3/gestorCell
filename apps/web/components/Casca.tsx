@@ -8,6 +8,7 @@ import type { AvisoCaixa as DadosCaixa } from '@/lib/caixa/dados.ts';
 import { AbrirBusca } from './AbrirBusca.tsx';
 import { BuscaGeral } from './BuscaGeral.tsx';
 import { AvisoCaixa } from './AvisoCaixa.tsx';
+import { AvisoFeitoArea } from './AvisoFeito.tsx';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
 import { MenuMais } from './MenuMais.tsx';
@@ -65,6 +66,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
         ) : null}
       </header>
       <main id="conteudo" className="conteudo">{children}</main>
+      <AvisoFeitoArea />
       <BuscaGeral acoes={{ vender: pode(sessao.permissoes, 'venda.criar'), entrada: pode(sessao.permissoes, 'estoque.entrada') }} />
       {itens.length > 1 ? (
         <nav className="barra-inferior" aria-label="Menu principal no celular">

@@ -1,8 +1,10 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { ROTULO_STATUS, type StatusItem } from '@gestorcell/core';
 import { alterarPrecoAcao, darBaixaAcao, informarImeiAcao, marcadorAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
+import { mostrarAviso } from '@/components/AvisoFeito.tsx';
+import { Confirmar } from '@/components/Confirmar.tsx';
 import { Formulario } from '@/components/Formulario.tsx';
 
 function Retorno({ estado }: { estado: EstadoAcao }) {
@@ -32,24 +34,43 @@ export function MudarSituacao({ id, opcoes }: { id: string; opcoes: StatusItem[]
 
 export function AlterarPreco({ id, atual }: { id: string; atual: string }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(alterarPrecoAcao, {});
+  // preço de antes do envio, para o Desfazer
+  const anterior = useRef<string | null>(null);
+  useEffect(() => {
+    if (!estado.ok || anterior.current === null) return;
+    const volta = anterior.current;
+    anterior.current = null;
+    mostrarAviso({
+      mensagem: `Preço salvo: ${atual ? `R$ ${atual}` : 'sem preço'}.`,
+      desfazer: volta === atual ? undefined : () => {
+        const dados = new FormData();
+        dados.set('id', id);
+        dados.set('preco', volta);
+        startTransition(async () => {
+          const r = await alterarPrecoAcao({}, dados);
+          mostrarAviso({ mensagem: r.erro ?? `Preço anterior de volta: ${volta ? `R$ ${volta}` : 'sem preço'}.` });
+        });
+      },
+    });
+  }, [estado, atual, id]);
   return (
-    <Formulario action={acao} estado={estado} className="formulario-acao">
+    <Formulario action={acao} estado={estado} className="formulario-acao" antesDeEnviar={() => { anterior.current = atual; }}>
       <input type="hidden" name="id" value={id} />
       <div className="campo">
         <label htmlFor="preco">Preço de venda (R$)</label>
         <div className="linha-acao">
-          <input id="preco" name="preco" inputMode="decimal" defaultValue={atual} placeholder="Sem preço" className="numero" aria-describedby="preco-ajuda" />
+          <input key={atual} id="preco" name="preco" inputMode="decimal" defaultValue={atual} placeholder="Sem preço" className="numero" aria-describedby="preco-ajuda" />
           <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar preço'}</button>
         </div>
         <p id="preco-ajuda" className="ajuda">Deixe vazio para ficar sem preço.</p>
       </div>
-      <Retorno estado={estado} />
+      {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
     </Formulario>
   );
 }
 
 /** Baixa de estoque (aparelho que saiu sem venda), como no protótipo: motivo em pílulas e observação. */
-export function DarBaixa({ id, motivos }: { id: string; motivos: string[] }) {
+export function DarBaixa({ id, motivos, aparelho, custo }: { id: string; motivos: string[]; aparelho: string; custo: string | null }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(darBaixaAcao, {});
   return (
     <Formulario action={acao} estado={estado} className="formulario-acao sem-borda form-baixa">
@@ -66,9 +87,11 @@ export function DarBaixa({ id, motivos }: { id: string; motivos: string[] }) {
         <label htmlFor="observacao">Observação</label>
         <input id="observacao" name="observacao" maxLength={300} placeholder="Ex.: caiu na bancada, tela sem conserto" />
       </div>
-      <p className="ajuda">A baixa não pode ser desfeita: o aparelho sai do estoque e fica no histórico e no relatório de baixas.</p>
       <div className="linha-acao">
-        <button type="submit" className="botao-neutro" disabled={enviando}>{enviando ? 'Registrando…' : 'Registrar baixa'}</button>
+        <Confirmar rotulo="Registrar baixa" titulo="Registrar a baixa deste aparelho?" classeBotao="botao-neutro" enviando={enviando} textoEnviando="Registrando…">
+          <p>{aparelho} sai do estoque{custo ? ` e o custo de ${custo} entra como perda no mês` : ''}. Fica no histórico e no relatório de baixas.</p>
+          <p>Não dá para desfazer a baixa.</p>
+        </Confirmar>
       </div>
       <Retorno estado={estado} />
     </Formulario>

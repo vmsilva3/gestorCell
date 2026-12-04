@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
 import { CATEGORIAS_PRODUTO, formatarReais, pode, ROTULO_CATEGORIA, situacaoSaldo, type CategoriaProduto } from '@gestorcell/core';
 import { AbasEstoque } from '@/components/AbasEstoque.tsx';
@@ -42,7 +43,22 @@ export default async function Produtos({ searchParams }: { searchParams: Params 
         <button type="submit" className="botao-neutro botao-pequeno">Filtrar</button>
       </form>
       {produtos.length === 0 ? (
-        <p className="estado-vazio">{temFiltro ? 'Nenhum produto com esses filtros.' : 'Nenhum produto ainda. Cadastre o primeiro: acessório, peça ou o que a loja vender.'}</p>
+        temFiltro ? (
+          <SemResultado titulo={busca ? `Nenhum produto com “${busca}”` : 'Nenhum produto com esses filtros'}
+            dica={busca ? 'Confira o nome ou bipe o código de barras. Produto novo? Cadastre.' : 'Tire algum filtro para ver mais produtos.'}>
+            <Link href="/estoque/produtos" className="botao-neutro botao-pequeno">Limpar busca</Link>
+            {pode(s.permissoes, 'estoque.entrada') ? <Link href={`/estoque/produtos/novo${busca ? `?nome=${encodeURIComponent(busca)}` : ''}`} className="botao-principal botao-pequeno">Novo produto</Link> : null}
+          </SemResultado>
+        ) : (
+          <SemResultado titulo="Nenhum produto ainda" dica="Cadastre acessórios, peças e o que mais a loja vender, ou importe de uma planilha.">
+            {pode(s.permissoes, 'estoque.entrada') ? (
+              <>
+                <Link href="/estoque/produtos/importar" className="botao-neutro botao-pequeno">Importar planilha</Link>
+                <Link href="/estoque/produtos/novo" className="botao-principal botao-pequeno">Novo produto</Link>
+              </>
+            ) : null}
+          </SemResultado>
+        )
       ) : (
         <div className="tabela-rolavel">
           <table className="tabela">

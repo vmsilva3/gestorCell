@@ -66,6 +66,8 @@ export interface ProblemaLinha {
   campo: string;
   codigo: string;
   mensagem: string;
+  /** Endereço que resolve o problema (ex.: a ficha do aparelho que já está no estoque). */
+  link?: string;
 }
 
 export class EntradaInvalida extends ErroDominio {
