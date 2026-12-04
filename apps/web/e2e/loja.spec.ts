@@ -810,12 +810,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('.total-cobrar')).toContainText('R$ 2.300,00');
     // A10 · Vender no celular (protótipo tela 9): câmera no topo, "Guardar" no cabeçalho, total e Cobrar embaixo
     const guardarTopo = page.getByRole('button', { name: 'Guardar venda para depois' });
-    if (info.project.name === 'celular') {
+    // layout de celular abaixo de 900 px (o tablet de 768 px também)
+    if ((page.viewportSize()?.width ?? 1280) < 900) {
       await expect(guardarTopo).toBeVisible();
       await expect(page.getByRole('button', { name: 'Guardar para depois' })).toBeHidden();
       await expect(page.locator('.barra-cobrar')).toContainText('R$ 2.300,00');
       await semRolagemLateral(page);
-      await page.screenshot({ path: `telas/${info.project.name}/vender-celular.png`, fullPage: true });
+      if (info.project.name === 'celular') await page.screenshot({ path: `telas/${info.project.name}/vender-celular.png`, fullPage: true });
     } else {
       await expect(guardarTopo).toBeHidden();
       await expect(page.getByRole('button', { name: 'Guardar para depois' })).toBeVisible();
@@ -884,7 +885,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel('Buscar aparelho ou produto').fill('Película');
     await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
-    await page.getByRole('button', { name: 'Guardar para depois' }).click();
+    // no celular é o ícone do cabeçalho ("Guardar venda para depois")
+    await page.getByRole('button', { name: /^Guardar (venda )?para depois$/ }).locator('visible=true').click();
     await expect(page.getByText('Venda guardada. Retome quando o cliente voltar.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toBeVisible();
     await page.getByRole('link', { name: /^Retomar Sem cliente/ }).click();
