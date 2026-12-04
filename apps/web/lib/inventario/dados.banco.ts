@@ -12,6 +12,7 @@ import {
   abrirInventario, cancelarInventario, concluirInventario, desfazerLeitura, inventarioAberto, leiturasRecentes,
   registrarLeitura, resumoInventario,
 } from './dados.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -24,7 +25,7 @@ const C = imei('35100000000003'); // em conserto: fora da loja, não falta
 let capinha: string;
 
 before(async () => {
-  const c = await acesso.criarEmpresa({ empresa: 'Inventário (teste web)', loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: 'Inventário (teste web)', loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   ctx = { empresaId: c.empresaId, usuarioId: c.usuarioId };
   const m = montarEntrada({
     tipo: 'ajuste', fornecedorId: '', fornecedorNovo: '', data: '2026-11-20', moeda: 'BRL', cotacao: '', custosExtras: '', margem: '',

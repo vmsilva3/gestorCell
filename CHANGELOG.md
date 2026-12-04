@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Termos de uso e Política de privacidade (B1, migração 0054). Páginas
+  públicas `/termos` e `/privacidade`, como rascunho para revisão jurídica:
+  a loja é controladora dos dados dos clientes dela e o sistema é operador
+  (LGPD); o que depende do dono (empresa que assina, regras do beta, prazo
+  para apagar dados, foro, contatos) aparece marcado "A definir". O "Criar
+  conta" pede "Li e aceito" (nunca vem marcado) e o aceite fica gravado,
+  com data, versão, IP e navegador, numa tabela só de inclusão, junto com a
+  criação da loja. Links em Entrar, Criar conta e Configurações.
 - Estados e mensagens como no protótipo (tela 23), sem migração. Busca sem
   resultado e listas vazias dizem o que fazer, com "Limpar busca" e a ação
   que resolve (Estoque, Produtos, Clientes, Vender, Vendas e Assistência).

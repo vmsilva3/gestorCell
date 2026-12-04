@@ -3,7 +3,7 @@
 
 export const SENHA_MINIMA = 8;
 
-export type CampoCadastro = 'loja' | 'nome' | 'email' | 'senha';
+export type CampoCadastro = 'loja' | 'nome' | 'email' | 'senha' | 'aceite';
 export type ErrosCadastro = Partial<Record<CampoCadastro, string>>;
 
 export interface DadosLoja {

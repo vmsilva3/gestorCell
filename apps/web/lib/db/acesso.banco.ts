@@ -8,6 +8,7 @@ import { ErroDominio, PERFIS_PADRAO, perfisParaCadastro } from '@gestorcell/core
 import { criarAcesso, type ContextoBanco } from './acesso.ts';
 import { ErroBancoInesperado } from './erros.ts';
 import { criarCliente } from './conexao.ts';
+import { ACEITE_TESTE } from './aceite-teste.ts';
 
 // Uma conexão só: prova que o contexto de uma transação não sobra para a próxima.
 const sql = criarCliente(undefined, { max: 1 });
@@ -131,6 +132,7 @@ test('criarEmpresa cria loja, perfis padrão e o dono, e a sessão já funciona'
   const authId = `auth|${randomUUID()}`;
   const criada = await criarEmpresa({
     empresa: 'Loja Nova (teste web)', loja: 'Centro', usuario: 'Dani', email: 'dani@exemplo.com.br', authId,
+    aceite: { versao: '2026-12-04', aceitoEm: '2026-12-01T10:00:00.000Z', ip: '200.1.2.3', navegador: 'Mozilla/5.0' },
   });
   const s = await buscarSessao(authId);
   assert.ok(s);
@@ -142,13 +144,29 @@ test('criarEmpresa cria loja, perfis padrão e o dono, e a sessão já funciona'
   assert.deepEqual(perfis.map((p) => p.nome), ['Dono', 'Gerente', 'Técnico', 'Vendedor']);
   const lojas = await comEmpresa(ctx, (tx) => tx<{ id: string; nome: string }[]>`select id, nome from loja`);
   assert.deepEqual([...lojas].map((l) => ({ ...l })), [{ id: criada.lojaId, nome: 'Centro' }]);
+  // aceite dos dois documentos, do dono, com a hora do aceite (não a da gravação)
+  const aceites = await comEmpresa(ctx, (tx) => tx<{ documento: string; versao: string; origem: string; usuario_id: string; aceito_em: Date; ip: string }[]>`
+    select documento, versao, origem, usuario_id, aceito_em, ip from aceite_termos order by documento`);
+  assert.deepEqual(aceites.map((a) => [a.documento, a.versao, a.origem, a.usuario_id, a.aceito_em.toISOString(), a.ip]), [
+    ['privacidade', '2026-12-04', 'cadastro', criada.usuarioId, '2026-12-01T10:00:00.000Z', '200.1.2.3'],
+    ['termos', '2026-12-04', 'cadastro', criada.usuarioId, '2026-12-01T10:00:00.000Z', '200.1.2.3'],
+  ]);
+});
+
+test('criarEmpresa com aceite inválido não cria a empresa (mesma transação)', async () => {
+  const authId = `auth|${randomUUID()}`;
+  await assert.rejects(criarEmpresa({
+    empresa: 'Sem aceite (teste web)', loja: 'Loja 1', usuario: 'Gil', email: 'gil@exemplo.com.br', authId,
+    aceite: { versao: 'v1', aceitoEm: new Date().toISOString(), ip: null, navegador: null },
+  }));
+  assert.equal(await buscarSessao(authId), null);
 });
 
 test('criarEmpresa com o mesmo login duas vezes falha sem criar a segunda', async () => {
   const authId = `auth|${randomUUID()}`;
-  await criarEmpresa({ empresa: 'Primeira (teste web)', loja: 'Loja 1', usuario: 'Eva', email: 'eva@exemplo.com.br', authId });
+  await criarEmpresa({ empresa: 'Primeira (teste web)', loja: 'Loja 1', usuario: 'Eva', email: 'eva@exemplo.com.br', authId, aceite: ACEITE_TESTE });
   await assert.rejects(
-    criarEmpresa({ empresa: 'Segunda (teste web)', loja: 'Loja 1', usuario: 'Eva', email: 'eva@exemplo.com.br', authId }),
+    criarEmpresa({ empresa: 'Segunda (teste web)', loja: 'Loja 1', usuario: 'Eva', email: 'eva@exemplo.com.br', authId, aceite: ACEITE_TESTE }),
     ErroBancoInesperado,
   );
   assert.equal((await buscarSessao(authId))?.empresaNome, 'Primeira (teste web)');

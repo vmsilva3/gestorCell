@@ -235,11 +235,13 @@ fica para depois. Uma parte por PR:
   relatório do período com planilha
 - [ ] **5-B · Beta (código)**, depois das telas, uma parte por PR (ver
   `docs/beta.md`):
-  - [ ] B1 · Páginas públicas `/termos` e `/privacidade` (rascunho para
+  - [x] B1 · Páginas públicas `/termos` e `/privacidade` (rascunho para
     revisão jurídica; a loja é controladora dos dados dos clientes dela e o
-    sistema é operador, pela LGPD)
-  - [ ] B2 · Aceite obrigatório dos termos no "Criar conta", gravado com data
-    e versão; quem já tem conta aceita no próximo acesso; links no rodapé
+    sistema é operador, pela LGPD), aceite obrigatório no "Criar conta"
+    gravado com data e versão (migração 0054) e links em Entrar, Criar conta
+    e Configurações. Texto final depende das regras do beta e do advogado
+  - [ ] B2 · Quem já tem conta (ou a versão dos termos mudou) aceita no
+    próximo acesso
   - [ ] B3 · Canal de suporte no app (WhatsApp por variável de ambiente)
   - [ ] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
     financeiro) num arquivo só, pelo dono da conta

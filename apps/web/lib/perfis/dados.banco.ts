@@ -6,6 +6,7 @@ import { ErroDominio, PERFIS_PADRAO, type Permissao } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { criarPerfil, editarPerfil, type Eu } from './dados.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -16,7 +17,7 @@ let perfis: Record<string, string>;
 const codigo = (c: string) => (e: unknown) => e instanceof ErroDominio && e.codigo === c;
 
 before(async () => {
-  const e = await acesso.criarEmpresa({ empresa: 'Perfis (teste web)', loja: 'Loja 1', usuario: 'Dona', email: 'dona@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const e = await acesso.criarEmpresa({ empresa: 'Perfis (teste web)', loja: 'Loja 1', usuario: 'Dona', email: 'dona@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   ctx = { empresaId: e.empresaId, usuarioId: e.usuarioId };
   dono = { empresaId: e.empresaId, usuarioId: e.usuarioId, permissoes: [...PERFIS_PADRAO.dono.permissoes] };
   const lista = await acesso.comEmpresa(ctx, (tx) => tx<{ id: string; nome: string }[]>`select id, nome from perfil`);
@@ -56,7 +57,7 @@ test('sem escalar: gerente não dá o que não tem, não mexe no Dono nem no pr�
 });
 
 test('perfil de outra loja não aparece', async () => {
-  const outra = await acesso.criarEmpresa({ empresa: 'Outra (perfis)', loja: 'L', usuario: 'O', email: 'o@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const outra = await acesso.criarEmpresa({ empresa: 'Outra (perfis)', loja: 'L', usuario: 'O', email: 'o@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   const eu2: Eu = { empresaId: outra.empresaId, usuarioId: outra.usuarioId, permissoes: [...PERFIS_PADRAO.dono.permissoes] };
   await assert.rejects(acesso.comEmpresa({ empresaId: outra.empresaId, usuarioId: outra.usuarioId }, (tx) => editarPerfil(tx, perfis.Vendedor ?? '', { nome: 'X', permissoes: ['inicio.ver'] }, eu2)), codigo('PERFIL_NAO_ENCONTRADO'));
 });

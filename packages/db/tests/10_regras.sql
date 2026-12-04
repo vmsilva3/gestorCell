@@ -1766,4 +1766,47 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '58. aceite dos termos: só inclusão, só o próprio usuário da sessão, versão com data, cada empresa o seu'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE v_dono uuid; v_outro uuid; v_id uuid;
+BEGIN
+  SELECT id INTO v_dono FROM usuario ORDER BY criado_em LIMIT 1;
+  PERFORM set_config('app.usuario_id', v_dono::text, true);
+  INSERT INTO aceite_termos (empresa_id, documento, versao, origem, aceito_em, ip, navegador)
+  VALUES (empresa_atual(), 'termos', '2026-12-04', 'cadastro', now() - interval '2 days', '200.1.2.3', 'Mozilla/5.0')
+  RETURNING id INTO v_id;
+  INSERT INTO aceite_termos (empresa_id, documento, versao, origem) VALUES (empresa_atual(), 'privacidade', '2026-12-04', 'cadastro');
+  IF (SELECT count(*) FROM aceite_termos WHERE usuario_id = v_dono) <> 2 THEN RAISE EXCEPTION 'aceite devia ficar com o usuário da sessão'; END IF;
+  -- prova do aceite: não muda nem some
+  PERFORM teste_esperar_erro(format($q$UPDATE aceite_termos SET versao = '2027-01-01' WHERE id = %L$q$, v_id), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$DELETE FROM aceite_termos WHERE id = %L$q$, v_id), 'permission denied');
+  -- o mesmo documento e versão só uma vez por usuário
+  PERFORM teste_esperar_erro($q$INSERT INTO aceite_termos (empresa_id, documento, versao, origem) VALUES (empresa_atual(), 'termos', '2026-12-04', 'acesso')$q$, 'duplicate key');
+  PERFORM teste_esperar_erro($q$INSERT INTO aceite_termos (empresa_id, documento, versao, origem) VALUES (empresa_atual(), 'contrato', '2026-12-04', 'cadastro')$q$, 'check constraint');
+  PERFORM teste_esperar_erro($q$INSERT INTO aceite_termos (empresa_id, documento, versao, origem) VALUES (empresa_atual(), 'termos', 'v1', 'cadastro')$q$, 'check constraint');
+  PERFORM teste_esperar_erro($q$INSERT INTO aceite_termos (empresa_id, documento, versao, origem) VALUES (empresa_atual(), 'termos', '2027-01-01', 'outro')$q$, 'check constraint');
+  -- aceite no futuro não existe
+  PERFORM teste_esperar_erro($q$INSERT INTO aceite_termos (empresa_id, documento, versao, origem, aceito_em) VALUES (empresa_atual(), 'termos', '2027-01-01', 'acesso', now() + interval '1 day')$q$, 'check constraint');
+  -- ninguém aceita por outro usuário
+  PERFORM teste_esperar_erro(format($q$INSERT INTO aceite_termos (empresa_id, usuario_id, documento, versao, origem) VALUES (empresa_atual(), %L, 'termos', '2027-01-01', 'acesso')$q$, v_dono), 'permission denied');
+  -- sem usuário na sessão não grava
+  PERFORM set_config('app.usuario_id', '', true);
+  BEGIN
+    INSERT INTO aceite_termos (empresa_id, documento, versao, origem) VALUES (empresa_atual(), 'termos', '2027-01-01', 'acesso');
+    RAISE EXCEPTION 'sem usuário na sessão o aceite não devia gravar';
+  EXCEPTION WHEN not_null_violation OR insufficient_privilege THEN NULL;
+  END;
+  PERFORM set_config('app.usuario_id', v_dono::text, true);
+  -- nem na outra empresa
+  PERFORM teste_esperar_erro(format($q$INSERT INTO aceite_termos (empresa_id, documento, versao, origem) VALUES (%L, 'termos', '2027-01-01', 'acesso')$q$, current_setting('teste.emp_b', true)), 'row-level security');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM aceite_termos) THEN RAISE EXCEPTION 'aceite vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

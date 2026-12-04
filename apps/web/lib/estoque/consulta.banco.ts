@@ -7,6 +7,7 @@ import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { consultarEstoque } from './consulta.ts';
 import { lerFiltros } from './filtros.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -15,7 +16,7 @@ let outra: ContextoBanco;
 
 async function novaEmpresa(nome: string) {
   const authId = `auth|${randomUUID()}`;
-  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'dono@exemplo.com.br', authId });
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'dono@exemplo.com.br', authId, aceite: ACEITE_TESTE });
   return { ctx: { empresaId: c.empresaId, usuarioId: c.usuarioId }, lojaId: c.lojaId };
 }
 

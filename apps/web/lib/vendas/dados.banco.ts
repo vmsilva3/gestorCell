@@ -12,6 +12,7 @@ import { criarProduto } from '../produtos/dados.ts';
 import { buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, finalizarVenda, lerVenda, listarVendas } from './dados.ts';
 import { descartarEspera, guardarEspera, lerEstadoPdv, listarEsperas, retomarEspera } from './espera.ts';
 import type { Carrinho } from './regras.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -22,7 +23,7 @@ let produto: string;
 let maq: string;
 
 async function empresa(nome: string) {
-  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   return { empresaId: c.empresaId, usuarioId: c.usuarioId, lojaId: c.lojaId };
 }
 const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
