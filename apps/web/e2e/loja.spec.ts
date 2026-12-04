@@ -355,7 +355,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/estoque/produtos');
     await expect(page.getByText('Nenhum produto ainda', { exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: 'Importar planilha' }).last()).toBeVisible();
-    await page.getByRole('link', { name: 'Novo produto' }).click();
+    await page.getByRole('link', { name: 'Novo produto' }).first().click();
     await pronta(page);
     await page.getByLabel('Nome').fill('Capinha iPhone 13');
     await page.getByLabel('Código de barras').fill('7891234567895');
@@ -1012,7 +1012,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/assistencia');
     await expect(page.getByText('Nenhuma OS aberta', { exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Resumo da assistência' }).getByText('Faturado em serviços (mês)')).toBeVisible();
-    await page.getByRole('link', { name: 'Nova OS' }).click();
+    await page.getByRole('link', { name: 'Nova OS' }).first().click();
     await pronta(page);
     await expect(page.getByRole('button', { name: '1. Aparelho e defeito' })).toHaveAttribute('aria-current', 'step');
     // passo 1 sem cliente não segue
