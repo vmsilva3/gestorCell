@@ -43,7 +43,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(anonima.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
       await expect(anonima.getByText('Rascunho em revisão jurídica.')).toBeVisible();
       await expect(anonima.locator('mark.a-definir').first()).toBeVisible();
-      await expect(anonima.getByRole('link', { name: outro, exact: true })).toBeVisible();
+      await expect(anonima.locator('.rodape-formulario').getByRole('link', { name: outro, exact: true })).toBeVisible();
       await semRolagemLateral(anonima);
       await anonima.screenshot({ path: `telas/${info.project.name}${caminho}.png`, fullPage: true });
     }
