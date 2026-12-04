@@ -7,6 +7,22 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Estados e mensagens como no protótipo (tela 23), sem migração. Busca sem
+  resultado e listas vazias dizem o que fazer, com "Limpar busca" e a ação
+  que resolve (Estoque, Produtos, Clientes, Vender, Vendas e Assistência).
+  Telas de lista carregam com esqueleto de tabela, que guarda o espaço.
+  Erro inesperado numa tela da loja mantém o menu e diz o que fazer; ficha
+  que não existe também. O IMEI repetido na entrada diz qual aparelho e a
+  data da entrada, com "Abrir ficha". Confirmação só para o que não volta,
+  numa janela com o botão dizendo a ação: baixa do aparelho (com o custo
+  que vira perda), cancelar venda, devolver, apagar exemplos e fechar caixa
+  com diferença (no lugar da caixinha "confirmar"). Aviso escuro embaixo
+  por 8 segundos depois de salvar o preço e de mudar a situação da OS, com
+  "Desfazer" (na OS, só quando o quadro deixa voltar), e depois de
+  finalizar a venda. No Vender, aviso de "Sem internet" para não fechar a
+  tela. Decidido com o dono (04/12): venda sem internet e estorno de baixa
+  ficam para depois.
+
 - Primeiro acesso como no protótipo (tela 10), com a migração 0052. Enquanto
   falta passo, o Início abre com "Bem-vindo, <nome>" e a frase "Sua loja já
   vem com dados de exemplo… Faltam N passos". O "Começar a usar" fica com 6

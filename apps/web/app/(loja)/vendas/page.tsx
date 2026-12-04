@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
 import { formatarReais, pode } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
@@ -23,7 +24,11 @@ export default async function Vendas() {
       </header>
       <AbasVendas atual="vendas" aceitos={aceitos} />
       <section className="painel">
-        {vendas.length === 0 ? <p className="estado-vazio">Nenhuma venda ainda.</p> : (
+        {vendas.length === 0 ? (
+          <SemResultado titulo="Nenhuma venda ainda" dica="As vendas finalizadas aparecem aqui, com o recibo de cada uma.">
+            {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal botao-pequeno">Fazer a primeira venda</Link> : null}
+          </SemResultado>
+        ) : (
           <div className="tabela-rolavel">
             <table className="tabela">
               <thead><tr><th scope="col">Venda</th><th scope="col">Quando</th><th scope="col">Cliente</th><th scope="col">Vendedor</th><th scope="col" className="direita">Total</th></tr></thead>

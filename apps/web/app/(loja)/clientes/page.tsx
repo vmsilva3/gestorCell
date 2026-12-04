@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
 import {
   formatarReais, formatarWhatsapp, hojeNoFuso, MARCOS_POS_VENDA, mensagemAniversario, mensagemPosVenda, pode, ROTULO_STATUS_OS, rotuloAniversario,
@@ -74,7 +75,16 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                 <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
               </form>
             </div>
-            {dados.lista.length === 0 ? <p className="estado-vazio">{busca ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda. Eles entram pela venda, pela OS ou pelo botão Novo cliente.'}</p> : (
+            {dados.lista.length === 0 ? (busca ? (
+              <SemResultado titulo={`Nenhum cliente com “${busca}”`} dica="Confira o nome, o WhatsApp ou o CPF. Cliente novo? Cadastre.">
+                <Link href="/clientes" className="botao-neutro botao-pequeno">Limpar busca</Link>
+                {podeEditar ? <Link href="/clientes/novo" className="botao-principal botao-pequeno">Novo cliente</Link> : null}
+              </SemResultado>
+            ) : (
+              <SemResultado titulo="Nenhum cliente ainda" dica="Eles entram pela venda, pela OS ou pelo botão Novo cliente.">
+                {podeEditar ? <Link href="/clientes/novo" className="botao-principal botao-pequeno">Novo cliente</Link> : null}
+              </SemResultado>
+            )) : (
               <div className="tabela-rolavel">
                 <table className="tabela tabela-clientes tabela-lista-clientes">
                   <thead>

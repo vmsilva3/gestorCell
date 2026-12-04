@@ -8,7 +8,7 @@ import { criarCliente } from '../db/conexao.ts';
 import { montarEntrada, type DadosFormulario } from './formulario.ts';
 import { abrirCaixa } from '../caixa/dados.ts';
 import { desfazerCompra, lerCompraCliente } from './compra.ts';
-import { buscarVendedores, conferirDuplicados, opcoesDaEntrada, salvarEntrada } from './salvar.ts';
+import { buscarVendedores, conferirDuplicados, mensagemJaEmEstoque, opcoesDaEntrada, salvarEntrada } from './salvar.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -127,6 +127,16 @@ test('conferirDuplicados aponta a linha do IMEI que já está em estoque', async
   if (!m.ok) return;
   const problemas = await acesso.comEmpresa(ctx, (tx) => conferirDuplicados(tx, m.entrada));
   assert.deepEqual(problemas.map((p) => `${p.linha}:${p.campo}:${p.codigo}`), ['2:imei1:JA_EM_ESTOQUE']);
+  // diz qual aparelho e leva à ficha (tela 23: erro junto do campo, dizendo o que fazer)
+  assert.match(problemas[0]!.mensagem, /^Este IMEI já está no estoque \(.+\)\.$/);
+  assert.match(problemas[0]!.link ?? '', /^\/estoque\/[0-9a-f-]{36}$/);
+});
+
+test('mensagemJaEmEstoque diz o aparelho e a data da entrada', () => {
+  assert.equal(mensagemJaEmEstoque('imei1', { modelo: 'iPhone 16', capacidadeGb: 128, cor: 'Branco', data: '2026-10-02' }),
+    'Este IMEI já está no estoque (iPhone 16 128 GB Branco, entrada de 02/10).');
+  assert.equal(mensagemJaEmEstoque('serial', { modelo: 'Moto G', capacidadeGb: null, cor: null, data: null }),
+    'Este número de série já está no estoque (Moto G).');
 });
 
 test('compra de cliente: sem caixa recusa; com caixa grava, guarda o CPF, sai do caixa, monta o termo e desfaz', async () => {

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
 import { formatarReais, margemBps, markupBps, pode, ROTULO_STATUS } from '@gestorcell/core';
 import { AbasEstoque } from '@/components/AbasEstoque.tsx';
@@ -63,9 +64,18 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
         <ListaAparelhos itens={itens} verCusto={verCusto} />
 
         {itens.length === 0 ? (
-          <p className="estado-vazio">
-            {temFiltro ? 'Nenhum aparelho encontrado com esses filtros.' : podeEntrada ? 'Nenhum aparelho ainda. Faça a primeira entrada de aparelhos.' : 'Nenhum aparelho ainda.'}
-          </p>
+          temFiltro ? (
+            <SemResultado titulo={textoBusca ? `Nenhum aparelho com “${textoBusca}”` : 'Nenhum aparelho nesta situação'}
+              dica={textoBusca ? `Confira o nome ou bipe o IMEI.${podeEntrada ? ' Se o aparelho acabou de chegar, faça a entrada.' : ''}` : 'Escolha outra situação ou veja todo o estoque.'}>
+              <Link href={enderecoEstoque({ situacao: 'estoque' })} className="botao-neutro botao-pequeno">Limpar busca</Link>
+              {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal botao-pequeno">Fazer entrada</Link> : null}
+            </SemResultado>
+          ) : (
+            <SemResultado titulo="Nenhum aparelho no estoque ainda"
+              dica={podeEntrada ? 'Faça a entrada dos aparelhos que chegaram, ou traga o estoque que você já tem por planilha.' : 'Os aparelhos aparecem aqui depois da entrada no estoque.'}>
+              {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal botao-pequeno">Fazer entrada</Link> : null}
+            </SemResultado>
+          )
         ) : (
           <footer className="rodape-lista">
             <span className="discreto numero">{total} {total === 1 ? 'aparelho nesta lista' : 'aparelhos nesta lista'}{paginas > 1 ? ` · página ${filtros.pagina} de ${paginas}` : ''}</span>

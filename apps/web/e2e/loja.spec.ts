@@ -88,8 +88,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     await page.goto('/');
     await pronta(page);
-    await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
     await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
+    await expect(page.getByRole('alertdialog').getByText('Apagar os dados de exemplo?')).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar dados de exemplo' }).click();
     await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
     await expect(page.getByText(/exemplos aparecem com a marca/)).toHaveCount(0);
     await expect(page.getByText(/^Faltam [56] passos para começar de verdade\.$/)).toBeVisible();
@@ -309,6 +310,30 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('estados e mensagens (tela 23): busca sem resultado e preço com Desfazer', async () => {
+    await page.goto('/estoque?busca=iPhone+17+Air');
+    await pronta(page);
+    await expect(page.getByText('Nenhum aparelho com “iPhone 17 Air”')).toBeVisible();
+    await expect(page.getByText(/Confira o nome ou bipe o IMEI\. Se o aparelho acabou de chegar, faça a entrada\./)).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'Fazer entrada' })).toHaveAttribute('href', '/estoque/entrada');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/estados-busca-sem-resultado.png`, fullPage: true });
+    await page.getByRole('link', { name: 'Limpar busca' }).click();
+    await pronta(page);
+    await page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' }).click();
+    await pronta(page);
+    const preco = page.getByLabel('Preço de venda (R$)');
+    const antes = await preco.inputValue();
+    await preco.fill('3.999,00');
+    await page.getByRole('button', { name: 'Salvar preço' }).click();
+    const aviso = page.locator('.aviso-feito');
+    await expect(aviso).toContainText('Preço salvo: R$ 3.999,00.');
+    await page.screenshot({ path: `telas/${info.project.name}/estados-desfazer.png` });
+    await aviso.getByRole('button', { name: 'Desfazer' }).click();
+    await expect(aviso).toContainText('Preço anterior de volta');
+    await expect(preco).toHaveValue(antes);
+  });
+
   await test.step('baixa com o motivo novo da lista da loja', async () => {
     await page.goto('/estoque');
     await page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' }).click();
@@ -316,7 +341,11 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.locator('label.pilula-radio', { hasText: 'Garantia do fornecedor' }).click();
     await expect(page.getByLabel('Garantia do fornecedor')).toBeChecked();
     await page.getByLabel('Observação').fill('voltou para troca');
+    // confirmação só para o que não volta (tela 23): a janela diz o aparelho e que não dá para desfazer
     await page.getByRole('button', { name: 'Registrar baixa' }).click();
+    await expect(page.getByRole('alertdialog').getByText('Não dá para desfazer a baixa.')).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/confirmar-baixa.png` });
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Registrar baixa' }).click();
     await expect(page.locator('.faixa-aparelho')).toContainText('Baixado');
     await expect(page.getByText('Motivo da baixa: Garantia do fornecedor: voltou para troca')).toBeVisible();
     await semRolagemLateral(page);
@@ -324,7 +353,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
 
   await test.step('acessório por quantidade: cadastro, baixa, contagem e alerta de mínimo', async () => {
     await page.goto('/estoque/produtos');
-    await expect(page.getByText('Nenhum produto ainda. Cadastre o primeiro', { exact: false })).toBeVisible();
+    await expect(page.getByText('Nenhum produto ainda', { exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'Importar planilha' }).last()).toBeVisible();
     await page.getByRole('link', { name: 'Novo produto' }).click();
     await pronta(page);
     await page.getByLabel('Nome').fill('Capinha iPhone 13');
@@ -542,8 +572,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/configuracoes?aba=listas');
     await pronta(page);
     await expect(page.getByText('A loja tem 4 aparelhos, 4 acessórios e 5 clientes de exemplo.')).toBeVisible();
-    await page.getByLabel(/Apagar os aparelhos, acessórios/).check();
     await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();
+    await expect(page.getByRole('alertdialog').getByText('Apagar os dados de exemplo?')).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar dados de exemplo' }).click();
     await expect(page.getByText('Dados de exemplo apagados. Agora a loja só tem o que é seu.')).toBeVisible();
     await page.goto('/estoque/produtos?busca=7891234567895');
     await page.getByRole('link', { name: 'Capinha iPhone 13', exact: true }).click();
@@ -652,6 +683,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Motivo da diferença').fill('Troco dado a mais');
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Fechar caixa e enviar resumo ao dono' }).click();
+    await expect(page.getByRole('alertdialog').getByText('Fechar o caixa com diferença de − R$ 5,00?')).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Fechar com diferença' }).click();
     await expect(page.getByRole('heading', { name: 'Fechamento do caixa' })).toBeVisible();
     await expect(page.getByText('Diferença de -R$ 5,00. Motivo: Troco dado a mais')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Caixa fechado. Envie o resumo ao dono' })).toBeVisible();
@@ -674,7 +707,16 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
 
     await page.goto('/vender');
     await pronta(page);
+    // sem internet (tela 23): o Vender avisa e não perde o carrinho
+    await page.context().setOffline(true);
+    await expect(page.getByRole('alert').filter({ hasText: 'Sem internet.' })).toBeVisible();
+    await page.context().setOffline(false);
+    await expect(page.getByText('Sem internet.')).toHaveCount(0);
     const busca = page.getByLabel('Buscar aparelho ou produto');
+    await busca.fill('Nada parecido 123');
+    await expect(page.getByText('Nada à venda com “Nada parecido 123”')).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar busca' }).click();
+    await expect(busca).toHaveValue('');
     await busca.fill('Meia-noite');
     await page.getByRole('button', { name: 'Adicionar iPhone 13 128 GB Meia-noite' }).click();
     await page.getByLabel('Preço de iPhone 13 128 GB Meia-noite (R$)').fill('3.000,00');
@@ -913,8 +955,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
 
     await page.getByText('Cancelar esta venda').click();
     await page.getByLabel('Motivo do cancelamento').fill('Cliente desistiu');
-    await page.getByLabel(/^Cancelar: os itens voltam ao estoque/).check();
     await page.getByRole('button', { name: 'Cancelar venda' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar venda' }).click();
     await expect(page.getByText('Venda VD 000003 cancelada.', { exact: false })).toBeVisible();
     await expect(page.getByText(/Cancelada em .* Motivo: Cliente desistiu/)).toBeVisible();
     await semRolagemLateral(page);
@@ -968,7 +1010,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
 
   await test.step('assistência: nova OS em 3 passos com checklist em pílulas e senha cifrada, comprovante e link do cliente', async () => {
     await page.goto('/assistencia');
-    await expect(page.getByText('Nenhuma OS aqui.')).toBeVisible();
+    await expect(page.getByText('Nenhuma OS aberta', { exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Resumo da assistência' }).getByText('Faturado em serviços (mês)')).toBeVisible();
     await page.getByRole('link', { name: 'Nova OS' }).click();
     await pronta(page);
@@ -1202,10 +1244,11 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await devolver.getByLabel('Reembolso em').selectOption('pix');
     await devolver.getByLabel('Motivo da devolução').fill('Serviço não resolveu');
     await expect(devolver.getByText(/^Devolver R\$ [\d.,]+ ao cliente\.$/)).toBeVisible();
-    await devolver.getByLabel(/a peça usada no reparo não volta ao estoque/).check();
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/os-devolver-valor.png`, fullPage: true });
     await devolver.getByRole('button', { name: 'Devolver valor' }).click();
+    await expect(page.getByRole('alertdialog').getByText('A peça usada no reparo não volta ao estoque.', { exact: false })).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Devolver valor' }).click();
     await expect(page.getByText(/^Valor devolvido: R\$ [\d.,]+ saiu do caixa\./)).toBeVisible();
     await expect(page.getByRole('region', { name: 'Devoluções' }).getByText(/Troca de tela/)).toBeVisible();
     await page.goto(urlOs);
@@ -1670,9 +1713,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await devolver.getByLabel('Reembolso em').selectOption('dinheiro');
     await devolver.getByLabel('Motivo da devolução').fill('Cliente desistiu de uma');
     await expect(devolver.getByText(/^Devolver R\$ [\d.,]+ ao cliente\.$/)).toBeVisible();
-    await devolver.getByLabel(/os itens voltam ao estoque/).check();
     await semRolagemLateral(page);
     await devolver.getByRole('button', { name: 'Devolver itens' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Devolver itens' }).click();
     await expect(page.getByText(/^Devolução registrada:/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Devoluções' })).toBeVisible();
     await expect(page.getByText('Cancelar esta venda')).toHaveCount(0);
@@ -1765,8 +1808,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByText('Cancelar esta venda').click();
     await page.getByLabel('Motivo do cancelamento').fill('Cliente desistiu');
-    await page.getByLabel(/^Cancelar: os itens voltam ao estoque/).check();
     await page.getByRole('button', { name: 'Cancelar venda' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar venda' }).click();
     await expect(page.getByText(/^Venda VD \d+ cancelada\./)).toBeVisible();
     await page.goto('/vendas/orcamentos');
     await expect(ov.getByText('Cancelado', { exact: true })).toBeVisible();

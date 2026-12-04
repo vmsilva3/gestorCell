@@ -28,7 +28,7 @@ function voltar(form: FormData | null, aviso: 'apagados' | 'carregados'): never 
 
 export async function apagarExemplosAcao(_a: EstadoExemplos, form: FormData): Promise<EstadoExemplos> {
   const s = await exigirPermissao('config.loja');
-  if (form.get('confirmar') !== 'sim') return { erro: 'Marque a confirmação para apagar.' };
+  if (form.get('confirmar') !== 'sim') return { erro: 'Confirme na janela para apagar os exemplos.' };
   let fotos: string[] = [];
   try {
     fotos = (await comEmpresa(contexto(s), (tx) => apagarExemplos(tx))).fotos;

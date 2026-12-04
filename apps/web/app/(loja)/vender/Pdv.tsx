@@ -1,5 +1,7 @@
 'use client';
 
+import { SemInternet } from '@/components/SemInternet.tsx';
+import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
@@ -456,6 +458,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
             onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void buscarEnter(); } }} />
           <kbd className="tecla-atalho">F2</kbd>
         </div>
+        <SemInternet />
         {aviso ? <p className="ajuda" role="status" aria-live="polite">{aviso}</p> : <p className="visualmente-oculto" role="status" aria-live="polite" />}
         {pedirImei ? (
           <div className="aviso pedir-imei" role="group" aria-label="Informar o IMEI">
@@ -475,19 +478,15 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
         ) : null}
         {resultados !== null ? (
           resultados.length === 0 ? (
-            <p className="estado-vazio">
-              Nada à venda com esse texto.
+            <SemResultado titulo={`Nada à venda com “${busca.trim().slice(0, 40)}”`}
+              dica={`Confira o nome ou bipe o IMEI ou o código de barras.${pode.cadastrarProduto ? ' Produto novo? Cadastre em outra aba, sem perder esta venda, e busque de novo aqui.' : ''}`}>
+              <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setBusca(''); setResultados(null); }}>Limpar busca</button>
               {pode.cadastrarProduto ? (
-                <>
-                  {' '}
-                  {/* abre em outra aba para não perder a venda; depois é só buscar de novo */}
-                  <a href={`/estoque/produtos/novo${busca.trim() ? `?nome=${encodeURIComponent(busca.trim().slice(0, 120))}` : ''}`} target="_blank" rel="noopener" className="link-acao">
-                    Cadastrar {busca.trim() ? `“${busca.trim().slice(0, 40)}”` : 'um produto novo'} como produto
-                  </a>
-                  {' '}(abre em outra aba; depois busque de novo aqui).
-                </>
+                <a href={`/estoque/produtos/novo${busca.trim() ? `?nome=${encodeURIComponent(busca.trim().slice(0, 120))}` : ''}`} target="_blank" rel="noopener" className="botao-principal botao-pequeno">
+                  Cadastrar produto
+                </a>
               ) : null}
-            </p>
+            </SemResultado>
           ) : (
             <ul className="resultados-pdv">
               {resultados.map((r) => (

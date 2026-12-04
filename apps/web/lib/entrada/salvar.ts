@@ -1,5 +1,6 @@
 // Grava a entrada: fornecedor novo (se houver) e registrar_entrada na MESMA
 // transação do comEmpresa. Erro em qualquer passo desfaz tudo.
+import { nomeAparelho } from '../formato.ts';
 import { conferirCompraCliente, STATUS_EM_ESTOQUE } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
@@ -75,15 +76,26 @@ export async function conferirDuplicados(tx: Transacao, e: EntradaPronta) {
   ]);
   if (ids.length === 0) return [];
   const valores = ids.map((i) => i.valor);
-  const achados = await tx<{ valor: string }[]>`
-    select v.valor from unnest(${valores}::text[]) as v(valor)
-     where exists (select 1 from item_serializado i
-                    where i.status = any(${[...STATUS_EM_ESTOQUE]})
-                      and v.valor in (i.imei1, i.imei2, i.serial))`;
-  const repetidos = new Set(achados.map((a) => a.valor));
-  return ids
-    .filter((i) => repetidos.has(i.valor))
-    .map((i) => ({ linha: i.linha, campo: i.campo, codigo: 'JA_EM_ESTOQUE', mensagem: 'Este aparelho já está no estoque.' }));
+  const achados = await tx<{ valor: string; id: string; modelo: string; capacidadeGb: number | null; cor: string | null; data: string | null }[]>`
+    select v.valor, i.id, m.nome as modelo, m.capacidade_gb as "capacidadeGb", m.cor, e.data::text as data
+      from unnest(${valores}::text[]) as v(valor)
+      join item_serializado i on v.valor in (i.imei1, i.imei2, i.serial) and i.status = any(${[...STATUS_EM_ESTOQUE]})
+      join modelo m on m.id = i.modelo_id
+      left join entrada e on e.empresa_id = i.empresa_id and e.id = i.entrada_id`;
+  const porValor = new Map(achados.map((a) => [a.valor, a]));
+  return ids.flatMap((i) => {
+    const a = porValor.get(i.valor);
+    if (!a) return [];
+    return [{ linha: i.linha, campo: i.campo, codigo: 'JA_EM_ESTOQUE', mensagem: mensagemJaEmEstoque(i.campo, a), link: `/estoque/${a.id}` }];
+  });
+}
+
+/** "Este IMEI já está no estoque (iPhone 16 128GB Branco, entrada de 02/10)." Como no protótipo (tela 23). */
+export function mensagemJaEmEstoque(campo: string, a: { modelo: string; capacidadeGb: number | null; cor: string | null; data: string | null }): string {
+  const qual = campo === 'serial' ? 'Este número de série' : 'Este IMEI';
+  const aparelho = nomeAparelho({ nome: a.modelo, capacidade_gb: a.capacidadeGb, cor: a.cor });
+  const data = a.data ? `, entrada de ${a.data.slice(8, 10)}/${a.data.slice(5, 7)}` : '';
+  return `${qual} já está no estoque (${aparelho}${data}).`;
 }
 
 /**

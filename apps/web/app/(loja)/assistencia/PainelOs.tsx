@@ -63,7 +63,7 @@ export function PainelOs({ os, orcamento, fotos, garantia, linkFotos, podeMexer 
       </ul>
       <div className="acoes-painel-os">
         <WhatsappOs id={os.id} />
-        {podeMexer && etapa?.tipo === 'mover' ? <AvancarOs id={os.id} para={etapa.para} rotulo={etapa.rotulo} numero={numero} /> : null}
+        {podeMexer && etapa?.tipo === 'mover' ? <AvancarOs id={os.id} de={os.status} para={etapa.para} rotulo={etapa.rotulo} numero={numero} /> : null}
         {podeMexer && etapa?.tipo === 'ficha' ? <Link href={`/assistencia/${os.id}#${etapa.ancora}`} className="botao-principal botao-pequeno">{etapa.rotulo}</Link> : null}
       </div>
       {podeMexer ? <MoverOs id={os.id} status={os.status} numero={numero} /> : null}

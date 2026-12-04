@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AvisoAoAbrir } from '@/components/AvisoFeito.tsx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatarReais, formatarWhatsapp, margemBps, pode, ROTULO_FORMA_VENDA } from '@gestorcell/core';
@@ -104,7 +105,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
         </div>
         {pode(s.permissoes, 'venda.criar') ? <Link href="/vender" className="botao-principal botao-pequeno">Nova venda</Link> : null}
       </header>
-      {nova ? <p className="aviso-ok" role="status">Venda {numero} finalizada. O aparelho saiu do estoque e o pagamento entrou no caixa.</p> : null}
+      {nova ? <AvisoAoAbrir mensagem={`Venda ${numero} finalizada. O que foi vendido saiu do estoque e o pagamento entrou no caixa.`} /> : null}
       {cancelada ? <p className="aviso-ok" role="status">Venda {numero} cancelada. Itens de volta ao estoque e estorno lançado no caixa.</p> : null}
       {devolvida ? (
         <p className="aviso-ok" role="status">

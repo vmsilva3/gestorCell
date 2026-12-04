@@ -897,6 +897,7 @@ a, button, input, select, textarea, label, summary { -webkit-tap-highlight-color
 @media (prefers-reduced-motion: reduce) {
   :is(.botao-principal, .botao-neutro, .botao-perigo, .pilula, .aba, .item-menu, .item-barra, .item-folha, .botao-icone, .link-botao):active { transform: none; }
   .indicador-carregando.ativo, .esqueleto { animation: none; }
+  .aviso-feito { transition: none; }
 }
 
 @media (max-width: 899px) {
@@ -946,6 +947,39 @@ a, button, input, select, textarea, label, summary { -webkit-tap-highlight-color
 .esqueleto-linha { height: 16px; width: min(420px, 85%); }
 .esqueleto-bloco { height: 120px; }
 @keyframes esqueleto-brilho { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.carregando-titulo { margin: 0; font-size: 28px; }
+.esqueleto-tabela { display: flex; flex-direction: column; gap: 14px; padding: 4px 0; }
+.esqueleto-tabela-linha { display: flex; gap: 14px; align-items: center; }
+.esqueleto-tabela .esqueleto { height: 14px; border-radius: 6px; }
+.esqueleto-celula-curta { width: 110px; flex: none; }
+.esqueleto-celula { flex: 1; }
+.esqueleto-celula-valor { width: 80px; flex: none; }
+
+/* Estados e mensagens (tela 23): busca sem resultado e lista vazia */
+.sem-resultado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 24px 12px; }
+.sem-resultado-titulo { margin: 0; font-size: 17px; font-weight: 600; color: var(--grafite); overflow-wrap: anywhere; }
+.sem-resultado-dica { margin: 0; font-size: 14px; color: #4b5563; max-width: 44ch; }
+.sem-resultado-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sem-resultado-acoes .botao-principal, .sem-resultado-acoes .botao-neutro { margin-top: 0; }
+
+/* Ação feita, com desfazer: embaixo, 8 segundos */
+.aviso-feito-area { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; padding: 0 16px; pointer-events: none; z-index: 60; }
+.aviso-feito { pointer-events: auto; display: flex; align-items: center; gap: 14px; max-width: 460px; width: 100%; box-sizing: border-box; background: var(--grafite); color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 15px; box-shadow: 0 12px 32px rgba(30,35,40,0.18); }
+.aviso-feito span { flex: 1; }
+.aviso-feito button { min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid #5a646b; background: transparent; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.aviso-feito button:focus-visible { outline: 2px solid #fff; }
+
+/* Confirmação só para o que não volta */
+.janela-confirmar { border: 1px solid #dde3e1; border-radius: 14px; padding: 20px; max-width: min(460px, calc(100vw - 32px)); box-sizing: border-box; box-shadow: 0 12px 32px rgba(30,35,40,0.12); color: var(--grafite); }
+.janela-confirmar::backdrop { background: rgba(30,35,40,0.35); }
+.janela-confirmar-titulo { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+.janela-confirmar-texto { font-size: 15px; color: #3a4248; }
+.janela-confirmar-texto p { margin: 0 0 8px; }
+.janela-confirmar-botoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.janela-confirmar-botoes button { margin-top: 0; min-height: 44px; padding: 10px 16px; border-radius: 10px; font-size: 15px; }
+
+/* Sem internet no Vender */
+.aviso-sem-internet { margin: 0; padding: 14px 16px; border-radius: 10px; background: #fdf3dc; color: #7a5200; font-size: 15px; }
 
 /* Telas de acesso: cartão no meio da tela (no alto e no celular, vertical e horizontal) */
 body:has(> .cartao-entrada) { display: flex; flex-direction: column; padding-block: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); }
@@ -1603,4 +1637,15 @@ section.painel-calculadora .rodape-calculadora { position: static; padding-botto
   .tabela-calculadora td[data-rotulo='Loja recebe']::before { content: 'Loja recebe '; }
   .tabela-calculadora .botao-forma { min-height: 32px; }
   .forma-escolhida .valor-escolhido { font-size: 36px; }
+}
+
+/* Erro e página não encontrada dentro da loja (o menu continua) */
+.tela-erro { max-width: 640px; }
+.tela-erro h1 { margin: 0 0 8px; font-size: 24px; }
+.tela-erro p { margin: 0 0 12px; }
+.tela-erro-acoes { justify-content: flex-start; }
+
+/* No celular o aviso fica acima da barra de baixo */
+@media (max-width: 899px) {
+  .aviso-feito-area { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
