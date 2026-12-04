@@ -1567,7 +1567,18 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
 section.painel-calculadora { max-width: 780px; }
 section.painel-calculadora .rodape-calculadora { position: static; padding-bottom: 0; }
 @media (max-width: 899px) {
-  .tabela-calculadora tr { padding: 8px; border-radius: 8px; }
-  .tabela-calculadora td[data-rotulo='Forma']::before { content: none; }
+  /* celular: cada forma numa linha curta (forma e valor; taxa, parcelas e o que a loja recebe embaixo) */
+  .tabela-calculadora tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px; border-radius: 8px; }
+  .tabela-calculadora td { display: block; width: auto; padding: 0; text-align: left; }
+  .tabela-calculadora td::before { content: none; }
+  .tabela-calculadora td[data-rotulo='Forma'] { grid-column: 1; grid-row: 1; }
+  .tabela-calculadora td[data-rotulo='Cobrar'] { grid-column: 2; grid-row: 1; text-align: right; font-weight: 700; align-self: center; }
+  .tabela-calculadora td[data-rotulo='Taxa'], .tabela-calculadora td[data-rotulo='Parcelas'], .tabela-calculadora td[data-rotulo='Loja recebe'] { font-size: 13px; color: var(--discreto); font-weight: 400; }
+  .tabela-calculadora td[data-rotulo='Taxa'] { grid-column: 1; grid-row: 2; }
+  .tabela-calculadora td[data-rotulo='Taxa']::before { content: 'Taxa '; }
+  .tabela-calculadora td[data-rotulo='Parcelas'] { grid-column: 2; grid-row: 2; text-align: right; }
+  .tabela-calculadora td[data-rotulo='Loja recebe'] { grid-column: 1 / -1; grid-row: 3; text-align: right; }
+  .tabela-calculadora td[data-rotulo='Loja recebe']::before { content: 'Loja recebe '; }
+  .tabela-calculadora .botao-forma { min-height: 32px; }
   .forma-escolhida .valor-escolhido { font-size: 36px; }
 }
