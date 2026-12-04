@@ -7,6 +7,24 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Caixa e contas como no protótipo (tela 18). O fechamento fica na própria
+  tela do Caixa: cartões do topo (Vendas hoje, Entradas no caixa em dinheiro,
+  Saídas com "1 sangria · 1 compra de usado" e a Diferença ao vivo) e a
+  conferência por forma. Só o dinheiro se conta, e o esperado do dinheiro só
+  aparece depois de digitar o contado; Pix e cartões já vêm como "Conferido
+  pelo extrato/na maquininha · ok" e pedem o valor só se a pessoa tocar em
+  "Não bate". Sangria e Suprimento viraram botões ao lado de "Fechar caixa e
+  enviar resumo ao dono". Ao fechar, a página do fechamento mostra o resumo
+  do dia (vendas, entradas, saídas, conferência, diferença e motivo) e o
+  botão que abre o WhatsApp com o texto pronto, direto na conversa do dono
+  quando o número está cadastrado (Configurações › Loja › Resumo do caixa,
+  migração 0050) ou escolhendo o contato quando não está. Para quem vê o
+  financeiro, "Onde está o dinheiro": cada conta com o que recebe (dinheiro,
+  Pix) e o saldo, e cada maquininha com o que ainda vai cair nos próximos 30
+  dias, já sem a taxa, pela data prevista de cada venda; atalhos para
+  transferir entre contas e criar conta. `/caixa/fechar` agora leva para
+  `/caixa`.
+
 - Assistência como no protótipo (telas 4 e 17). O quadro tem os números do
   topo (Abertas, Aguardando aprovação, Entregas hoje e, para quem vê
   faturamento, Faturado em serviços no mês), 4 colunas (Recebido, Orçamento,

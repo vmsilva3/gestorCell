@@ -1513,3 +1513,24 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
   .acoes-passo-os :is(.botao-principal, .botao-neutro) { flex: 1 1 100%; }
   .passo-os { flex: 1 1 auto; padding: 10px 12px; }
 }
+
+/* Caixa e contas (tela 18) */
+.cartoes-caixa .cartao-numero strong { font-size: 24px; font-weight: 700; }
+.caixa-colunas { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.caixa-colunas > .painel { margin: 0; min-width: 0; box-sizing: border-box; }
+.caixa-fechar { flex: 3 1 560px; }
+.caixa-contas { flex: 2 1 440px; }
+.tabela-fechar .campo-tabela { max-width: 140px; text-align: right; margin-left: auto; }
+.conferido { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; }
+.situacao-confere { font-size: 12px; padding: 3px 10px; background: #e3f1ec; color: var(--verde-escuro); }
+.acoes-fechar { flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.acoes-fechar > .botao-principal { margin-top: 0; }
+.caixa-movimentar { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--vidro); }
+.caixa-movimentar h3 { margin: 0 0 8px; font-size: 16px; }
+.resumo-whatsapp { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--vidro); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; overflow-wrap: anywhere; }
+@media (max-width: 899px) {
+  .caixa-fechar, .caixa-contas { flex-basis: 100%; }
+  .cartoes-caixa .cartao-numero strong { font-size: 18px; }
+  .tabela-fechar .campo-tabela { max-width: none; }
+  .acoes-fechar > * { flex: 1 1 100%; justify-content: center; }
+}

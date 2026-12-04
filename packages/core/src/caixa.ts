@@ -1,4 +1,4 @@
-import { type Centavos, garantirCentavos } from './dinheiro.ts';
+import { type Centavos, formatarReais, garantirCentavos } from './dinheiro.ts';
 import { ErroDominio } from './erros.ts';
 
 /** Formas de pagamento que passam pelo caixa. Crediário e troca chegam com as suas etapas. */
@@ -80,4 +80,74 @@ export function conferirSangria(valor: Centavos, dinheiroNoCaixa: Centavos): voi
   if (valor > dinheiroNoCaixa) {
     throw new ErroDominio('SANGRIA_MAIOR_QUE_CAIXA', 'Não há esse valor em dinheiro no caixa. Confira o valor da sangria.');
   }
+}
+
+export interface TotaisDoDinheiro {
+  /** Tudo que pôs dinheiro na gaveta (troco, suprimento, vendas, sinais, recebimentos, compra desfeita). */
+  entradas: Centavos;
+  /** Tudo que tirou dinheiro da gaveta (sangria, estorno, compra de usado). */
+  saidas: Centavos;
+  /** "1 sangria · 2 estornos", na ordem dos tipos; vazio sem saída. */
+  rotuloSaidas: string;
+}
+
+const ROTULO_SAIDA: Partial<Record<TipoMovimentoCaixa, [string, string]>> = {
+  sangria: ['sangria', 'sangrias'], estorno: ['estorno', 'estornos'], compra: ['compra de usado', 'compras de usado'],
+};
+
+/** Entradas e saídas de dinheiro do caixa (os cartões do topo). entradas − saidas = esperado em dinheiro. */
+export function totaisDoDinheiro(movimentos: readonly MovimentoCaixa[]): TotaisDoDinheiro {
+  let entradas = 0;
+  let saidas = 0;
+  const qtd = new Map<TipoMovimentoCaixa, number>();
+  for (const m of movimentos) {
+    if (m.forma !== 'dinheiro') continue;
+    garantirCentavos(m.valor);
+    if (sinalDoMovimento(m.tipo) > 0) entradas += m.valor;
+    else {
+      saidas += m.valor;
+      qtd.set(m.tipo, (qtd.get(m.tipo) ?? 0) + 1);
+    }
+  }
+  const rotuloSaidas = TIPOS_MOVIMENTO_CAIXA.filter((t) => qtd.has(t))
+    .map((t) => { const n = qtd.get(t)!; const [um, varios] = ROTULO_SAIDA[t] ?? [t, t]; return `${n} ${n === 1 ? um : varios}`; })
+    .join(' · ');
+  return { entradas, saidas, rotuloSaidas };
+}
+
+export interface DadosResumoFechamento {
+  loja: string;
+  /** "21/11/2026 09:02" */
+  abertoEm: string;
+  fechadoEm: string;
+  fechadoPor: string | null;
+  vendas: { quantidade: number; total: Centavos };
+  conferencia: Pick<Conferencia, 'esperado' | 'contado' | 'total'>;
+  totais: TotaisDoDinheiro;
+  motivo: string | null;
+}
+
+function diferencaEmTexto(d: Centavos): string {
+  return d === 0 ? 'confere' : `${d > 0 ? 'sobrou' : 'faltou'} ${formatarReais(Math.abs(d))}`;
+}
+
+/** Mensagem do fechamento para o dono no WhatsApp. Só mostra as formas que tiveram movimento (dinheiro sempre). */
+export function textoResumoFechamento(r: DadosResumoFechamento): string {
+  const c = r.conferencia;
+  const linhas = [
+    `*Fechamento do caixa · ${r.loja}*`,
+    `Aberto em ${r.abertoEm} · fechado em ${r.fechadoEm}${r.fechadoPor ? ` por ${r.fechadoPor}` : ''}`,
+    '',
+    `Vendas: ${formatarReais(r.vendas.total)} (${r.vendas.quantidade} ${r.vendas.quantidade === 1 ? 'venda' : 'vendas'})`,
+    `Entradas em dinheiro: ${formatarReais(r.totais.entradas)}`,
+    `Saídas em dinheiro: ${formatarReais(r.totais.saidas)}${r.totais.rotuloSaidas ? ` (${r.totais.rotuloSaidas})` : ''}`,
+    '',
+  ];
+  for (const f of FORMAS_PAGAMENTO) {
+    if (f !== 'dinheiro' && c.esperado[f] === 0 && c.contado[f] === 0) continue;
+    const d = c.contado[f] - c.esperado[f];
+    linhas.push(`${ROTULO_FORMA[f]}: esperado ${formatarReais(c.esperado[f])}, ${f === 'dinheiro' ? 'contado' : 'conferido'} ${formatarReais(c.contado[f])} · ${diferencaEmTexto(d)}`);
+  }
+  linhas.push('', c.total === 0 ? 'Fechou sem diferença.' : `Diferença: ${c.total > 0 ? '+' : '−'}${formatarReais(Math.abs(c.total))}${r.motivo ? ` · motivo: ${r.motivo}` : ''}`);
+  return linhas.join('\n');
 }

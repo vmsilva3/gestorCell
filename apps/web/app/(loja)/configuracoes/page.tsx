@@ -22,6 +22,8 @@ import { configPix } from '@/lib/os/sinal.ts';
 import { linkAvaliacao } from '@/lib/clientes/dados.ts';
 import { ConfigAvaliacao } from '../clientes/Formularios.tsx';
 import { ConfigPix } from './ConfigPix.tsx';
+import { ConfigWhatsappDono } from './ConfigWhatsappDono.tsx';
+import { whatsappDono } from '@/lib/caixa/painel.ts';
 import { ConfigVenda } from './ConfigVenda.tsx';
 import { ConfigRecibo } from './ConfigRecibo.tsx';
 import { configRecibo } from '@/lib/recibo/dados.ts';
@@ -32,7 +34,7 @@ export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string; novo?: string; editar?: string; salvo?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes })] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil, zapDono] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes }), await whatsappDono(tx)] as const);
   const dispensados = passosPrimeiroAcesso(inicio).filter((p) => p.dispensado);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido, novo, editar, salvo } = await searchParams;
@@ -223,6 +225,12 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <h2 id="t-pix-cfg">Pix e sinal da assistência</h2>
             <p className="discreto">Com sinal configurado, o link do orçamento mostra o valor do sinal e o Pix copia e cola para o cliente pagar.</p>
             <ConfigPix config={cfgPix} />
+          </section>
+
+          <section className="painel" aria-labelledby="t-resumo-caixa">
+            <h2 id="t-resumo-caixa">Resumo do caixa</h2>
+            <p className="discreto">Ao fechar o caixa, o resumo do dia (vendas, conferência e diferença) abre no WhatsApp deste número.</p>
+            <ConfigWhatsappDono numero={zapDono} />
           </section>
 
           <section className="painel" aria-labelledby="t-posvenda-cfg">

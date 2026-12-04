@@ -4,15 +4,20 @@ import { notFound, redirect } from 'next/navigation';
 import { FORMAS_PAGAMENTO, formatarReais, ROTULO_FORMA } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerCaixa } from '@/lib/caixa/dados.ts';
+import { resumoParaDono } from '@/lib/caixa/painel.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { Movimentos } from '../Movimentos.tsx';
 
 export const metadata: Metadata = { title: 'Fechamento do caixa · GestorCell' };
 
-export default async function FechamentoCaixa({ params }: { params: Promise<{ id: string }> }) {
+export default async function FechamentoCaixa({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fechado?: string }> }) {
   const s = await exigirPermissaoTela('venda.criar');
   const { id } = await params;
-  const caixa = await comEmpresa(contexto(s), (tx) => lerCaixa(tx, id));
+  const { fechado } = await searchParams;
+  const { caixa, resumo } = await comEmpresa(contexto(s), async (tx) => {
+    const c = await lerCaixa(tx, id);
+    return { caixa: c, resumo: c ? await resumoParaDono(tx, c) : null };
+  });
   if (!caixa) notFound();
   if (caixa.status === 'aberto') redirect('/caixa');
   const c = caixa.conferencia;
@@ -23,6 +28,18 @@ export default async function FechamentoCaixa({ params }: { params: Promise<{ id
         <h1>Fechamento do caixa</h1>
         <p className="discreto">Aberto em {caixa.abertoEm}{caixa.abertoPor ? ` por ${caixa.abertoPor}` : ''} · fechado em {caixa.fechadoEm}{caixa.fechadoPor ? ` por ${caixa.fechadoPor}` : ''}.</p>
       </header>
+      {resumo ? (
+        <section className="painel" aria-labelledby="t-resumo">
+          <h2 id="t-resumo">{fechado ? 'Caixa fechado. Envie o resumo ao dono' : 'Resumo para o dono'}</h2>
+          <pre className="resumo-whatsapp">{resumo.texto}</pre>
+          <div className="linha-acao">
+            <a href={resumo.link} target="_blank" rel="noopener noreferrer" className="botao-principal">{resumo.temNumero ? 'Enviar resumo ao dono no WhatsApp' : 'Enviar resumo no WhatsApp'}</a>
+          </div>
+          {resumo.temNumero ? null : (
+            <p className="ajuda">O WhatsApp abre para você escolher o contato. Para ir direto ao dono, cadastre o número em <Link href="/configuracoes?aba=loja#t-resumo-caixa">Configurações › Loja</Link>.</p>
+          )}
+        </section>
+      ) : null}
       {c ? (
         <section className="painel" aria-labelledby="t-conf">
           <h2 id="t-conf">Conferência</h2>

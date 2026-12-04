@@ -6,6 +6,7 @@ import { ErroDominio, FORMAS_PAGAMENTO, lerReais, type PorForma } from '@gestorc
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { abrirCaixa, fecharCaixa, movimentarCaixa } from './dados.ts';
+import { salvarWhatsappDono } from './painel.ts';
 
 export interface EstadoCaixa { ok?: string; erro?: string; vez?: number }
 
@@ -68,5 +69,18 @@ export async function fecharCaixaAcao(_a: EstadoCaixa, form: FormData): Promise<
     return tratar(e);
   }
   revalidatePath('/caixa');
-  redirect(`/caixa/${id}`);
+  revalidatePath('/', 'layout'); // o aviso do menu também
+  redirect(`/caixa/${id}?fechado=1`);
+}
+
+/** WhatsApp do dono, que recebe o resumo do fechamento (Configurações › Loja). Vazio apaga. */
+export async function salvarWhatsappDonoAcao(_a: EstadoCaixa, form: FormData): Promise<EstadoCaixa> {
+  const s = await exigirPermissao('config.loja');
+  try {
+    const n = await comEmpresa(contexto(s), (tx) => salvarWhatsappDono(tx, String(form.get('whatsappDono') ?? ''), { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+    revalidatePath('/configuracoes');
+    return { ok: n ? 'WhatsApp do dono salvo.' : 'WhatsApp do dono apagado. O resumo abre o WhatsApp para escolher o contato.' };
+  } catch (e) {
+    return tratar(e);
+  }
 }

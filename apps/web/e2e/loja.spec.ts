@@ -570,17 +570,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Copiado. Cole na conversa do cliente.')).toBeVisible();
   });
 
-  await test.step('caixa: abrir com troco, sangria, suprimento e fechar com diferença explicada', async () => {
+  await test.step('caixa: abrir com troco, sangria, suprimento, WhatsApp do dono e fechar com diferença explicada', async () => {
     await page.goto('/caixa');
     await expect(page.getByText('O caixa está fechado.')).toBeVisible();
     if ((page.viewportSize()?.width ?? 1280) >= 900) await expect(page.locator('.aviso-caixa')).toContainText('Caixa fechado');
+    // onde está o dinheiro: as contas da loja e a maquininha, também com o caixa fechado
+    const onde = page.getByRole('region', { name: 'Onde está o dinheiro' });
+    await expect(onde.getByRole('row', { name: /Caixa da loja/ })).toContainText('Dinheiro');
+    await expect(onde.getByRole('row', { name: /Conta bancária/ })).toContainText('Pix');
     await pronta(page);
     await page.getByLabel('Dinheiro na gaveta para troco (R$)').fill('200,00');
     await page.getByRole('button', { name: 'Abrir caixa' }).click();
-    const gaveta = page.locator('.cartao-numero').filter({ hasText: 'Dinheiro na gaveta' });
-    await expect(gaveta).toContainText('R$ 200,00');
+    await expect(page.getByRole('heading', { name: /^Fechar caixa · / })).toBeVisible();
+    const entradas = page.locator('.cartao-numero').filter({ hasText: 'Entradas no caixa' });
+    const saidas = page.locator('.cartao-numero').filter({ hasText: 'Saídas' });
+    await expect(entradas).toContainText('R$ 200,00');
     await pronta(page);
 
+    await page.getByRole('button', { name: 'Sangria', exact: true }).click();
     await page.getByLabel('Valor (R$)').fill('300,00');
     await page.getByLabel('Motivo').fill('Depósito no banco');
     await page.getByRole('button', { name: 'Registrar sangria' }).click();
@@ -588,23 +595,46 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Valor (R$)').fill('50,00');
     await page.getByRole('button', { name: 'Registrar sangria' }).click();
     await expect(page.getByText('Sangria registrada.')).toBeVisible();
-    await expect(gaveta).toContainText('R$ 150,00');
-    await page.getByRole('radio', { name: 'Suprimento (pôr)' }).click();
+    await expect(saidas).toContainText('R$ 50,00');
+    await expect(saidas).toContainText('1 sangria');
+    await page.getByRole('button', { name: 'Suprimento', exact: true }).click();
     await page.getByLabel('Valor (R$)').fill('10,00');
     await page.getByRole('button', { name: 'Registrar suprimento' }).click();
     await expect(page.getByText('Suprimento registrado.')).toBeVisible();
-    await expect(gaveta).toContainText('R$ 160,00');
+    await expect(entradas).toContainText('R$ 210,00');
     await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/caixa-aberto.png`, fullPage: true });
 
-    await page.getByRole('link', { name: 'Fechar caixa' }).click();
+    // WhatsApp do dono, para o resumo do fechamento
+    await page.goto('/configuracoes?aba=loja');
     await pronta(page);
-    await page.getByLabel('Contado em Dinheiro (R$)').fill('155,00');
-    await expect(page.getByRole('row', { name: /Dinheiro/ })).toContainText('-R$ 5,00');
-    await page.getByLabel(/O que aconteceu com a diferença/).fill('Troco dado a mais');
+    await page.getByLabel('WhatsApp do dono').fill('123');
+    await page.getByRole('button', { name: 'Salvar WhatsApp do dono' }).click();
+    await expect(page.getByText('Informe o WhatsApp do dono com DDD', { exact: false })).toBeVisible();
+    await page.getByLabel('WhatsApp do dono').fill('(21) 99999-8888');
+    await page.getByRole('button', { name: 'Salvar WhatsApp do dono' }).click();
+    await expect(page.getByText('WhatsApp do dono salvo.')).toBeVisible();
+
+    // fechar: só o dinheiro se conta; o esperado aparece depois de digitar
+    await page.goto('/caixa');
+    await pronta(page);
+    const linhaDinheiro = page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Dinheiro' });
+    await expect(linhaDinheiro).toContainText('aparece depois de contar');
+    await expect(page.getByRole('button', { name: 'Fechar caixa e enviar resumo ao dono' })).toBeDisabled();
+    await page.getByLabel('Dinheiro contado na gaveta (R$)').fill('155,00');
+    await expect(linhaDinheiro).toContainText('R$ 160,00');
+    await expect(linhaDinheiro).toContainText('− R$ 5,00');
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Diferença' })).toContainText('precisa de motivo');
+    await page.getByLabel('Motivo da diferença').fill('Troco dado a mais');
     await semRolagemLateral(page);
-    await page.getByRole('button', { name: 'Fechar caixa' }).click();
+    await page.getByRole('button', { name: 'Fechar caixa e enviar resumo ao dono' }).click();
     await expect(page.getByRole('heading', { name: 'Fechamento do caixa' })).toBeVisible();
     await expect(page.getByText('Diferença de -R$ 5,00. Motivo: Troco dado a mais')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Caixa fechado. Envie o resumo ao dono' })).toBeVisible();
+    await expect(page.locator('.resumo-whatsapp')).toContainText('Dinheiro: esperado R$ 160,00, contado R$ 155,00 · faltou R$ 5,00');
+    await expect(page.getByRole('link', { name: 'Enviar resumo ao dono no WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/5521999998888\?text=/);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/caixa-fechado.png`, fullPage: true });
     await page.goto('/caixa');
     await expect(page.getByText('O caixa está fechado.')).toBeVisible();
   });
@@ -616,7 +646,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel('Dinheiro na gaveta para troco (R$)').fill('100,00');
     await page.getByRole('button', { name: 'Abrir caixa' }).click();
-    await expect(page.locator('.cartao-numero').filter({ hasText: 'Dinheiro na gaveta' })).toContainText('R$ 100,00');
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Entradas no caixa' })).toContainText('R$ 100,00');
 
     await page.goto('/vender');
     await pronta(page);
@@ -665,8 +695,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
 
     await page.goto('/caixa');
-    await expect(page.locator('.cartao-numero').filter({ hasText: 'Pix' })).toContainText('R$ 1.000,00');
-    await expect(page.locator('.cartao-numero').filter({ hasText: 'Crédito' })).toContainText('R$ 1.999,80');
+    await expect(page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Pix' })).toContainText('R$ 1.000,00');
+    await expect(page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Crédito' })).toContainText('R$ 1.999,80');
   });
 
   await test.step('recibo e termo de garantia: impressão e link para o cliente sem login', async () => {
@@ -1390,7 +1420,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const aviso = menu.locator('.aviso-caixa');
     await expect(aviso).toContainText(/Caixa aberto\s*Desde \d{2}:\d{2} · Dona/);
     await aviso.click();
-    await expect(page.getByRole('heading', { name: 'Caixa', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Caixa e contas', level: 1 })).toBeVisible();
     await menu.getByRole('link', { name: /Configurações/ }).click();
     await expect(page.getByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
   });
@@ -1638,7 +1668,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const telas: [string, string][] = [
       ['inicio', '/'], ['vender', '/vender'], ['vendas', '/vendas'], ['vendas-orcamentos', '/vendas/orcamentos'], ['assistencia-quadro', '/assistencia'],
       ['assistencia-lista', '/assistencia?ver=lista'], ['assistencia-nova', '/assistencia/nova'], ['assistencia-servicos', '/assistencia/servicos'], ['caixa', '/caixa'],
-      ['caixa-fechar', '/caixa/fechar'], ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
+      ['estoque', '/estoque'], ['estoque-entrada', '/estoque/entrada'],
       ['produtos', '/estoque/produtos'], ['produto-novo', '/estoque/produtos/novo'], ['produtos-importar', '/estoque/produtos/importar'],
       ['inventario', '/estoque/inventario'], ['etiquetas', '/estoque/etiquetas'], ['calculadora', '/calculadora'],
       ['clientes', '/clientes'], ['clientes-novo', '/clientes/novo'], ['clientes-importar', '/clientes/importar'], ['clientes-aniversariantes', '/clientes?ver=aniversariantes'], ['clientes-posvenda', '/clientes?ver=posvenda'], ['relatorios', '/relatorios'], ['relatorios-vendas', '/relatorios?tipo=vendas'], ['relatorios-estoque', '/relatorios?tipo=estoque'], ['relatorios-comissao', '/relatorios?tipo=comissao'], ['financeiro', '/financeiro'], ['financeiro-nova', '/financeiro/nova'], ['financeiro-contas', '/financeiro/contas'], ['financeiro-crediario', '/financeiro/crediario'], ['financeiro-crediario-importar', '/financeiro/crediario/importar'], ['financeiro-resultado', '/financeiro/resultado'], ['configuracoes', '/configuracoes'], ['configuracoes-maquininhas', '/configuracoes?aba=maquininhas'], ['configuracoes-garantia', '/configuracoes?aba=garantia'], ['configuracoes-listas', '/configuracoes?aba=listas'], ['configuracoes-loja', '/configuracoes?aba=loja'], ['configuracoes-novo-perfil', '/configuracoes?aba=permissoes&novo=1'], ['equipe', '/configuracoes/equipe'], ['maquininhas', '/configuracoes/maquininhas'],

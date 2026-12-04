@@ -176,7 +176,14 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   com selo); passo Orçamento opcional (com itens a OS nasce enviada); checklist
   em pílulas de 3 estados. **"Quem faz"** (própria loja ou terceirizado) fica
   para depois. Previsão segue só com a data (sem hora).
-- [ ] **A7 · Caixa** (18)
+- [x] **A7 · Caixa** (18). Feito (migração 0050): cartões do topo, fechamento
+  na mesma tela, "Onde está o dinheiro" com o a receber das maquininhas e o
+  resumo do fechamento no WhatsApp. Decidido com o dono (03/12): só o
+  dinheiro se conta (Pix e cartões já vêm conferidos; "Não bate" pede o
+  valor); o resumo vai ao WhatsApp do dono cadastrado em Configurações
+  (sem número, a pessoa escolhe o contato); a maquininha mostra o a receber
+  em 30 dias sem ligar a uma conta (ligar maquininha a conta, com o valor
+  entrando no saldo na data prevista, fica para depois).
 - [ ] **A8 · Configurações** (8)
 - [ ] **A9 · Calculadora de cobrança** (12)
 - [ ] **A10 · Troca com termo e Vender no celular** (11 e 9)

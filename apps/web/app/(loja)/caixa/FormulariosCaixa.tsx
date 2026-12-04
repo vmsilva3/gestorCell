@@ -24,10 +24,9 @@ export function AbrirCaixa() {
   );
 }
 
-/** Suprimento ou sangria. */
-export function MovimentarCaixa() {
+/** Suprimento ou sangria (o tipo vem do botão que abriu o formulário). */
+export function MovimentarCaixa({ tipo }: { tipo: 'sangria' | 'suprimento' }) {
   const [estado, acao, enviando] = useActionState<EstadoCaixa, FormData>(movimentarCaixaAcao, {});
-  const [tipo, setTipo] = useState<'sangria' | 'suprimento'>('sangria');
   const [valor, setValor] = useState('');
   const [descricao, setDescricao] = useState('');
   useEffect(() => {
@@ -36,10 +35,6 @@ export function MovimentarCaixa() {
   return (
     <form action={acao} className="formulario-acao sem-borda">
       <input type="hidden" name="tipo" value={tipo} />
-      <div role="radiogroup" aria-label="Tipo de movimento" className="filtros-situacao">
-        <button type="button" role="radio" aria-checked={tipo === 'sangria'} className="pilula" onClick={() => setTipo('sangria')}>Sangria (tirar)</button>
-        <button type="button" role="radio" aria-checked={tipo === 'suprimento'} className="pilula" onClick={() => setTipo('suprimento')}>Suprimento (pôr)</button>
-      </div>
       <div className="grade-campos">
         <div className="campo">
           <label htmlFor="valor-mov">Valor (R$)</label>
