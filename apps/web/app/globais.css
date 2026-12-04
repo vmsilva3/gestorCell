@@ -298,7 +298,7 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 /* Etiquetas: modelo (protótipo, tela 15) */
 .cabecalho-etiquetas { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .cabecalho-etiquetas .botao-principal, .cabecalho-etiquetas .botao-neutro { margin-top: 0; }
-.colunas-etiquetas { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.colunas-etiquetas { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .editor-etiqueta { flex: 2 1 520px; min-width: 0; }
 .previa-etiqueta { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .formulario-modelo fieldset.sem-borda { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -665,7 +665,6 @@ fieldset.campo > legend + * { margin-top: 0; }
 .cartoes-crediario .cartao-numero { flex: 1 1 180px; padding: 16px 18px; }
 .cartoes-crediario .cartao-numero strong { font-size: 26px; font-weight: 700; }
 .cartao-sub { font-size: 12px; color: #4b5563; }
-.colunas-crediario { align-items: stretch; }
 .crediario-lista { flex: 1 1 460px; }
 .crediario-ficha { flex: 2 1 620px; display: flex; flex-direction: column; gap: 14px; }
 .crediario-lista h2, .crediario-ficha h2 { font-weight: 600; margin: 0 0 14px; }
@@ -782,7 +781,6 @@ fieldset.campo > legend + * { margin-top: 0; }
 .situacao-vendido { background: #e7f1fb; color: #1d4e89; }
 .situacao-garantia { background: #e3f1ec; color: #0b5a45; }
 .texto-lucro { color: #15803d; font-weight: 700; }
-.colunas-ficha { align-items: stretch; }
 .ficha-historico { flex: 2 1 600px; min-width: 0; }
 .ficha-resultado { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .pagina-ficha-aparelho .divisor { height: 1px; background: #dde3e1; }
@@ -1060,7 +1058,6 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 .mes-dados { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 13px; color: #4b5563; }
 .mes-dados dd { color: var(--grafite); }
 /* Começar a usar (protótipo: Primeiro acesso) */
-.colunas-comecar { align-items: stretch; }
 .painel-comecar { flex: 2 1 560px; }
 .painel-pronto { flex: 1 1 340px; }
 .painel-comecar > h2, .painel-pronto > h2 { font-weight: 600; }
@@ -1098,7 +1095,8 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 @media (max-width: 479px) { .atalho, .atalho-vender { flex: 1 1 calc(50% - 5px); padding-inline: 10px; text-align: center; } }
 
 /* Menu do computador (medidas e cores do protótipo) */
-.menu-lateral { overflow-y: auto; }
+.menu-lateral { overflow-y: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.menu-lateral:hover, .menu-lateral:focus-within { scrollbar-color: rgba(30, 35, 40, 0.22) transparent; }
 .menu-lateral .marca-loja { margin-bottom: 12px; border-radius: 10px; text-decoration: none; color: var(--grafite); }
 a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 .menu-lateral .logo { font-size: 16px; }
@@ -1417,7 +1415,6 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 }
 
 /* Configurações: aba Usuários e permissões (perfis à esquerda, perfil escolhido à direita) */
-.colunas-perfis { align-items: stretch; }
 .lista-perfis { flex: 1 1 220px; min-width: 0; }
 .lista-perfis ul { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .perfil-opcao { display: block; min-height: 44px; box-sizing: border-box; padding: 11px 12px; border-radius: 8px; color: #1e2328; font-weight: 500; text-decoration: none; }
@@ -1674,4 +1671,10 @@ section.painel-calculadora .rodape-calculadora { position: static; padding-botto
   .tabela-entrada .cel-curta { width: 56px; }
   .tabela-entrada .cel-valor { width: 92px; }
   .tabela-entrada td.direita { width: 72px; }
+}
+
+/* A13 (pedido do dono): no tablet e no computador os filtros quebram linha em vez de rolar de lado;
+   no celular continuam rolando com o dedo, sem barra aparente */
+@media (min-width: 768px) {
+  .filtros-rolaveis { flex-wrap: wrap; overflow-x: visible; }
 }

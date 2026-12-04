@@ -23,6 +23,12 @@ no meio da imagem. É efeito da foto, não erro da tela.
   resumo e Salvar fixos à direita. A tabela de aparelhos precisa de espaço,
   então as duas colunas começam em telas de 1.400 px de largura (notebook
   grande e monitor). Em telas menores o resumo continua embaixo.
+- **Pedidos do dono depois da lista** (vistos na produção): os filtros da
+  Assistência e do Financeiro quebram linha no tablet e no computador em vez de
+  rolar de lado (no celular continuam rolando com o dedo, sem barra); a barra
+  de rolagem do menu lateral só aparece com o mouse em cima; e cada bloco
+  ocupa só a altura do próprio conteúdo, sem esticar até a altura do vizinho
+  (ficha do crediário, ficha do aparelho, Começar a usar, perfis e etiquetas).
 - **Fotos novas no CI**: importação de aparelhos por planilha (a tela 14 não
   tinha foto), entrada em 1.440 px e o fechamento do caixa no fim do dia.
 

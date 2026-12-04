@@ -16,7 +16,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   Início, Vender, Estoque, Assistência, Mais. F12 finaliza a venda no
   computador. Entrada de aparelhos em duas colunas em telas a partir de
   1.400 px, com o resumo e o Salvar fixos à direita. "Fechar" dos campos de
-  novo item em cor neutra. Teste de ponta a ponta do dia da loja (abrir
+  novo item em cor neutra. Filtros da Assistência e do Financeiro quebram
+  linha no tablet e no computador em vez de rolar de lado; barra de rolagem
+  do menu lateral só com o mouse em cima; blocos lado a lado não esticam mais
+  até a altura do vizinho (crediário, ficha do aparelho, Começar a usar,
+  perfis e etiquetas). Teste de ponta a ponta do dia da loja (abrir
   caixa, entrada, venda com troca, OS com aprovação pelo link, crediário com
   parcela recebida no caixa e fechar caixa sem diferença) em celular,
   tablet e computador. CI guarda as fotos por 3 dias e o relatório de erro
