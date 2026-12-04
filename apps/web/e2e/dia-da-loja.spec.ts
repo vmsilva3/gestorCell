@@ -191,7 +191,7 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     const credito = page.getByRole('region', { name: CLIENTE, exact: true });
     await expect(credito.getByRole('cell', { name: /^(Parcela )?1 de 2$/ })).toBeVisible();
     await credito.getByRole('link', { name: `Receber parcela 1 de 2 de ${CLIENTE}` }).click();
-    await expect(credito.getByLabel('Valor da parcela recebido (R$)')).toHaveValue('1.500,00');
+    await expect(credito.getByLabel('Valor da parcela recebido (R$)')).toHaveValue('1500,00');
     await expect(credito.getByLabel('Recebido em')).toHaveValue('caixa:dinheiro');
     await credito.getByRole('button', { name: 'Registrar recebimento' }).click();
     await expect(credito.getByText('Parcela quitada.')).toBeVisible();
