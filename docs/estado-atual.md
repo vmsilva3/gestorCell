@@ -141,10 +141,17 @@ Assistência: quadro e Nova OS em 3 passos** (sem migração) e **A7 · Caixa**
 (fechamento na mesma tela, resumo no WhatsApp do dono, migração 0050) e
 **A8 · Configurações** (checklist de entrada e margens-alvo, migração
 0051) e **A9 · Calculadora de cobrança** (painel no Vender com "Usar na
-venda", sem migração), feitas; próxima: **A10 · Troca com termo e Vender no
-celular**),
+venda", sem migração) e **A10 · Troca com termo e Vender no celular**
+(preço sugerido no aparelho da troca, câmera no Vender do celular, sem
+migração), feitas; próxima: **A11 · Primeiro acesso com dados de exemplo**),
 depois o código do beta (B1 a B5) e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
+
+Troca no Vender (`app/(loja)/vender/TrocaPainel.tsx`, core `precoDaTroca`):
+depois da `registrar_venda`, na mesma transação, `precificarTrocas`
+(`lib/vendas/dados.ts`) grava o preço sugerido pela margem-alvo nos
+aparelhos da troca que ainda estão sem preço. O botão de câmera é o
+`components/Escanear.tsx` (o mesmo do inventário).
 
 Calculadora (`app/(loja)/calculadora`, core `simularCobrancaCom`,
 `mensagemSimulacao` e `repassarTaxaNoPreco`): um componente só, na página e

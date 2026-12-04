@@ -794,6 +794,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     }
     await painel.getByLabel('CPF do cliente (vai no termo da troca)').fill('529.982.247-25');
     await expect(painel.locator('.termo-troca')).toContainText('CPF 529.982.247-25');
+    // A10: preço sugerido pela margem-alvo de usado (padrão 25%): R$ 1.200,00 / 0,75 = R$ 1.600,00
+    await expect(painel.locator('.nota-troca')).toContainText(/preço sugerido de R\$ 1\.600,00 pela margem-alvo de usados/);
+    await expect(painel.getByText('O termo sai impresso junto com o recibo da venda, para o cliente assinar.')).toBeVisible();
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/vender-troca.png`, fullPage: true });
     await painel.getByRole('button', { name: /^Confirmar troca/ }).click();
@@ -805,6 +808,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: /Maria Souza/ }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'Troca: iPhone 11 64 GB Preto' })).toContainText(/Checklist 7\/8 · usado · bateria 82%/);
     await expect(page.locator('.total-cobrar')).toContainText('R$ 2.300,00');
+    // A10 · Vender no celular (protótipo tela 9): câmera no topo, "Guardar" no cabeçalho, total e Cobrar embaixo
+    const guardarTopo = page.getByRole('button', { name: 'Guardar venda para depois' });
+    // layout de celular abaixo de 900 px (o tablet de 768 px também)
+    if ((page.viewportSize()?.width ?? 1280) < 900) {
+      await expect(guardarTopo).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Guardar para depois' })).toBeHidden();
+      await expect(page.locator('.barra-cobrar')).toContainText('R$ 2.300,00');
+      await semRolagemLateral(page);
+      if (info.project.name === 'celular') await page.screenshot({ path: `telas/${info.project.name}/vender-celular.png`, fullPage: true });
+    } else {
+      await expect(guardarTopo).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Guardar para depois' })).toBeVisible();
+    }
     await page.getByRole('button', { name: 'Pix', exact: true }).click();
     await semRolagemLateral(page);
     await page.getByRole('button', { name: /^Finalizar venda/ }).click();
@@ -818,6 +834,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goBack();
     await page.getByRole('link', { name: 'iPhone 11 64 GB Preto' }).click();
     await expect(page.locator('.faixa-aparelho')).toContainText('Em revisão');
+    await expect(page.getByText('R$ 1.600,00').first()).toBeVisible();
   });
 
   await test.step('compra de cliente (usado): checklist, CPF, Pix pelo caixa, termo e desfazer', async () => {
@@ -868,7 +885,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel('Buscar aparelho ou produto').fill('Película');
     await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
-    await page.getByRole('button', { name: 'Guardar para depois' }).click();
+    // no celular é o ícone do cabeçalho ("Guardar venda para depois")
+    await page.getByRole('button', { name: /^Guardar (venda )?para depois$/ }).locator('visible=true').click();
     await expect(page.getByText('Venda guardada. Retome quando o cliente voltar.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toBeVisible();
     await page.getByRole('link', { name: /^Retomar Sem cliente/ }).click();

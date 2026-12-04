@@ -1215,7 +1215,23 @@ a.marca-loja:hover { background: rgba(30, 35, 40, 0.06); }
 .painel-troca-rodape { position: sticky; bottom: 0; margin-top: auto; padding: 16px 0 20px; border-top: 1px solid #dde3e1; background: var(--superficie); display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center; }
 .painel-troca-rodape .erro { flex-basis: 100%; margin: 0; }
 .painel-troca-rodape .botao-principal, .painel-troca-rodape .botao-neutro { margin-top: 0; border-radius: 10px; }
+.termo-com-recibo { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 14px; }
+.marca-termo { flex: none; width: 18px; height: 18px; border-radius: 4px; background: var(--verde); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.resumo-troca { color: #4b5563; overflow-wrap: anywhere; }
+/* Vender no celular: câmera no topo e "Guardar" no cabeçalho */
+.pagina-vender { position: relative; }
+.guardar-celular, .escanear-venda { display: none; }
+.guardar-celular { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border-radius: 10px; border: 1px solid #dde3e1; background: var(--superficie); color: var(--grafite); cursor: pointer; align-items: center; justify-content: center; }
+.guardar-celular:disabled { opacity: 0.55; cursor: not-allowed; }
+.botao-escanear-venda { width: 100%; height: 64px; border-radius: 14px; border: 2px dashed var(--grafite); background: var(--superficie); color: var(--grafite); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.botao-escanear-venda svg { width: 22px; height: 22px; }
 @media (max-width: 899px) {
+  .guardar-celular { display: inline-flex; }
+  .escanear-venda { display: block; }
+  .escanear-venda:empty { display: none; }
+  .so-computador-venda { display: none; }
+  .pagina-vender .cabecalho-vender { padding-right: 56px; }
+  .linha-troca .resumo-troca { color: #0b5a45; font-weight: 600; }
   .pagina-vender .cabecalho-vender { margin-bottom: 12px; }
   .pagina-vender .cabecalho-vender h1 { font-size: 24px; }
   .pagina-vender .cabecalho-vender .discreto { font-size: 13px; }

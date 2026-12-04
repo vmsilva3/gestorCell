@@ -16,6 +16,7 @@ import { formatarPercentual } from '@/lib/formato.ts';
 import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
 import { CalculadoraPainel } from '../calculadora/CalculadoraPainel.tsx';
 import type { EscolhaCalculadora, MaqCalculadora } from '../calculadora/Calculadora.tsx';
+import { Escanear } from '@/components/Escanear.tsx';
 
 type Maq = MaqCalculadora;
 
@@ -36,6 +37,8 @@ interface Props {
   orcamentoId?: string | null;
   /** Itens ativos do checklist da troca da loja (Configurações). */
   checklistTroca: ItemChecklist[];
+  /** Margens-alvo de seminovo e usado: preço sugerido do aparelho da troca. */
+  margensTroca: { seminovo: number; usado: number };
 }
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
@@ -65,7 +68,7 @@ function EtiquetaImei({ texto }: { texto: string }) {
   return <span className="etiqueta-imei"><span aria-hidden="true" className="barras-imei" />{texto}</span>;
 }
 
-export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null, checklistTroca }: Props) {
+export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null, checklistTroca, margensTroca }: Props) {
   const padrao = maquininhas.find((m) => m.padrao)?.id ?? maquininhas[0]?.id ?? '';
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ItemParaVenda[] | null>(null);
@@ -173,8 +176,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   }
 
   // Enter na busca: leitor de código de barras ou IMEI digitado adiciona direto quando só um item bate
-  async function buscarEnter() {
-    const t = busca.trim();
+  async function buscarEnter(codigo?: string) {
+    const t = (codigo ?? busca).trim();
     if (t.length < 2) return;
     const r = await buscarParaVendaAcao(t);
     if (r.length === 1) adicionar(r[0]!);
@@ -436,7 +439,15 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
 
   return (
     <div className="pdv">
+      {orcamentoId ? null : (
+        <button type="button" className="guardar-celular" aria-label="Guardar venda para depois" disabled={linhas.length === 0 || enviando} onClick={guardar}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+        </button>
+      )}
       <div className="pdv-principal">
+        <div className="escanear-venda">
+          <Escanear rotulo="Escanear IMEI com a câmera" classe="botao-escanear-venda" aoLer={(c) => { setBusca(c); void buscarEnter(c); }} />
+        </div>
         <div className="bipar-venda">
           <span aria-hidden="true" className="icone-barras" />
           <label htmlFor="busca-pdv" className="visualmente-oculto">Buscar aparelho ou produto</label>
@@ -541,7 +552,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                     <span className="nome-item">Troca: {t.modeloTexto}</span>
                     <span className="detalhe-item">
                       <EtiquetaImei texto={identificacaoDaTroca(t.imei)} />
-                      <span className="discreto">{contarChecklist(t.checklist, checklistTroca)} · {t.condicao}{t.bateria ? ` · bateria ${t.bateria.replace('%', '')}%` : ''}</span>
+                      <span className="resumo-troca">{contarChecklist(t.checklist, checklistTroca)} · {t.condicao}{t.bateria ? ` · bateria ${t.bateria.replace('%', '')}%` : ''}</span>
                     </span>
                   </div>
                   <div className="linha-carrinho-valores">
@@ -577,7 +588,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
               ? <button type="button" className="botao-venda" onClick={() => setCalcAberta(true)}>Calculadora</button>
               : <Link href="/calculadora" className="botao-venda">Calculadora</Link>}
             {orcamentoId ? null : (
-              <button type="button" className="botao-venda" disabled={linhas.length === 0 || enviando} onClick={guardar}>Guardar para depois</button>
+              <button type="button" className="botao-venda so-computador-venda" disabled={linhas.length === 0 || enviando} onClick={guardar}>Guardar para depois</button>
             )}
           </div>
         </section>
@@ -749,7 +760,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
         <TrocaPainel
           troca={trocaAberta} mudar={(t) => { setTrocaAberta(t); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
           loja={loja} cliente={cliente?.nome ?? null} cpf={cpf} mudarCpf={setCpf} erro={erroTroca}
-          confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)} itens={checklistTroca}
+          confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)} itens={checklistTroca} margens={margensTroca}
         />
       ) : null}
 

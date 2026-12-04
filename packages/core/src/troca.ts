@@ -1,6 +1,8 @@
 import { type Centavos, formatarReais, garantirCentavos } from './dinheiro.ts';
 import { ErroDominio } from './erros.ts';
 import type { ItemChecklist } from './checklist.ts';
+import type { MargensAlvo } from './margem-alvo.ts';
+import { precoSugerido } from './precificacao.ts';
 
 /**
  * Checklist do aparelho que entra na troca. `obrigatorio`: sem isso a loja
@@ -56,4 +58,15 @@ export function termoDaTroca(d: { loja: string; cliente: string; documento: stri
     'Declaro que o aparelho é meu, foi adquirido de forma lícita, não é produto de roubo, furto ou fraude, não tem restrição de operadora (bloqueio por IMEI) nem financiamento em aberto, e que está desvinculado de qualquer conta (iCloud ou Google).',
     'Respondo civil e criminalmente pela origem do aparelho. Se ele for bloqueado ou reclamado por outra pessoa por causa anterior a esta troca, devolvo à loja o valor recebido.',
   ];
+}
+
+/**
+ * Preço de venda sugerido para o aparelho que entra na troca: o valor pago é o
+ * custo, e a margem-alvo da condição (seminovo ou usado, das Configurações)
+ * dá o preço, arredondado para cima de R$ 10 em R$ 10 como na Entrada.
+ */
+export function precoDaTroca(valor: Centavos, condicao: 'seminovo' | 'usado', margens: Pick<MargensAlvo, 'seminovo' | 'usado'>): Centavos {
+  garantirCentavos(valor, 'valor da troca');
+  if (valor <= 0) throw new ErroDominio('TROCA_SEM_VALOR', 'Informe quanto a loja paga pelo aparelho da troca.');
+  return precoSugerido(valor, margens[condicao]);
 }

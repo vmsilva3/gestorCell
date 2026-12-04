@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { formatarReais, termoDaTroca, type ItemChecklist } from '@gestorcell/core';
+import { formatarPercentual } from '@/lib/formato.ts';
+import { formatarReais, precoDaTroca, termoDaTroca, type ItemChecklist } from '@gestorcell/core';
 import { identificacaoDaTroca } from '@/lib/vendas/pdv-regras.ts';
 
 export interface Troca {
@@ -29,12 +30,14 @@ interface Props {
   cancelar: () => void;
   /** Itens ativos do checklist da troca da loja. */
   itens: readonly ItemChecklist[];
+  /** Margens-alvo de seminovo e usado (Configurações): preço sugerido do aparelho. */
+  margens: { seminovo: number; usado: number };
 }
 
 const LACUNA = '____________________';
 
 /** Aparelho na troca (protótipo: TrocaTermo): avaliação, valor e termo, sem sair da venda. */
-export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar, itens }: Props) {
+export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar, itens, margens }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -50,6 +53,9 @@ export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, 
     identificacao: ident ? (/^\d{2} \d{6} \d{6} \d$/.test(ident) ? `IMEI ${ident.replace(/ /g, '')}` : `série ${ident}`) : LACUNA,
     valor: valor ?? 0,
   });
+
+  const sugerido = valor && valor > 0 ? precoDaTroca(valor, troca.condicao, margens) : null;
+  const condicao = troca.condicao === 'seminovo' ? 'seminovos' : 'usados';
 
   return (
     <dialog ref={ref} className="painel-troca" aria-labelledby="t-painel-troca" onCancel={(e) => { e.preventDefault(); cancelar(); }}>
@@ -118,7 +124,9 @@ export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, 
         </div>
         <div className="total-troca"><span>Valor da troca</span><strong className="numero">{formatarReais(valor ?? 0)}</strong></div>
         <p className="nota-troca">
-          O aparelho entra no estoque como <b>Em revisão</b>, com custo de {formatarReais(valor ?? 0)}. As fotos vão na ficha dele, depois da venda.
+          O aparelho entra no estoque como <b>Em revisão</b>, com custo de {formatarReais(valor ?? 0)}
+          {sugerido !== null ? <> e preço sugerido de {formatarReais(sugerido)} pela margem-alvo de {condicao} ({formatarPercentual(margens[troca.condicao])})</> : null}.
+          {' '}O preço muda na ficha, na revisão; as fotos também vão na ficha, depois da venda.
         </p>
       </section>
 
@@ -131,8 +139,12 @@ export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, 
         <div className="campo">
           <label htmlFor="cpf-cliente">CPF do cliente (vai no termo da troca)</label>
           <input id="cpf-cliente" inputMode="numeric" value={cpf} onChange={(e) => mudarCpf(e.target.value)} placeholder="000.000.000-00" />
-          <span className="ajuda">{cliente ? 'O termo sai junto com o recibo da venda, para o cliente assinar.' : 'Escolha o cliente na venda: o nome dele vai no termo, que sai junto com o recibo.'}</span>
+          <span className="ajuda">{cliente ? 'O CPF fica no cadastro do cliente.' : 'Escolha o cliente na venda: o nome dele vai no termo.'}</span>
         </div>
+        <p className="termo-com-recibo">
+          <span aria-hidden="true" className="marca-termo"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg></span>
+          O termo sai impresso junto com o recibo da venda, para o cliente assinar.
+        </p>
       </section>
 
       <div className="painel-troca-rodape">

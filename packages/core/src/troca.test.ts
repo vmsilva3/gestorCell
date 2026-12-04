@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHECKLIST_TROCA, conferirTroca, lerChecklist, problemasDoChecklist, termoDaTroca } from './troca.ts';
+import { CHECKLIST_TROCA, conferirTroca, lerChecklist, precoDaTroca, problemasDoChecklist, termoDaTroca } from './troca.ts';
+import { MARGENS_ALVO_PADRAO } from './margem-alvo.ts';
 import { ErroDominio } from './erros.ts';
 import { checklistPadrao } from './checklist.ts';
 
@@ -41,4 +42,16 @@ test('troca: item próprio obrigatório bloqueia; desligado não conta', () => {
     (e: unknown) => e instanceof ErroDominio && e.codigo === 'TROCA_BLOQUEADA' && /Caixa original/.test(e.message));
   const desligado = comCaixa.map((i) => (i.chave === 'p1' ? { ...i, ativo: false } : i));
   assert.doesNotThrow(() => conferirTroca({ valor: 1000, checklist: lerChecklist(tudoOk, desligado), itens: desligado }));
+});
+
+test('preço da troca: margem-alvo da condição sobre o valor pago, arredondado para cima de R$ 10', () => {
+  const margens = { ...MARGENS_ALVO_PADRAO, seminovo: 2500, usado: 3000 };
+  // 1.850,00 / (1 - 25%) = 2.466,67 → 2.470,00
+  assert.equal(precoDaTroca(185000, 'seminovo', margens), 247000);
+  // 1.850,00 / (1 - 30%) = 2.642,86 → 2.650,00
+  assert.equal(precoDaTroca(185000, 'usado', margens), 265000);
+  // conta exata não sobe
+  assert.equal(precoDaTroca(150000, 'seminovo', margens), 200000);
+  assert.throws(() => precoDaTroca(0, 'usado', margens), (e: unknown) => e instanceof ErroDominio && e.codigo === 'TROCA_SEM_VALOR');
+  assert.throws(() => precoDaTroca(10.5, 'usado', margens), ErroDominio);
 });

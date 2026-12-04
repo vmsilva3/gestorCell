@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 interface Controles { stop: () => void }
 
 /**
- * Botão "Escanear próximo IMEI": abre a câmera de trás e lê um código de
+ * Botão de câmera (inventário e Vender no celular): abre a câmera de trás e lê um código de
  * barras (ou QR). A biblioteca só é baixada quando a pessoa abre a câmera.
  */
-export function Escanear({ aoLer }: { aoLer: (codigo: string) => void }) {
+export function Escanear({ aoLer, rotulo = 'Escanear próximo IMEI', classe = 'botao-escanear' }: { aoLer: (codigo: string) => void; rotulo?: string; classe?: string }) {
   const janela = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const controles = useRef<Controles | null>(null);
@@ -57,11 +57,11 @@ export function Escanear({ aoLer }: { aoLer: (codigo: string) => void }) {
   if (!temCamera) return null;
   return (
     <>
-      <button type="button" className="botao-escanear" onClick={abrir}>
+      <button type="button" className={classe} onClick={abrir}>
         <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10" />
         </svg>
-        Escanear próximo IMEI
+        {rotulo}
       </button>
       <dialog ref={janela} className="janela-camera" aria-labelledby="t-camera" onClose={parar}>
         <h2 id="t-camera">Aponte para o código de barras</h2>
