@@ -281,6 +281,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- CI: quando a cota de artefatos do GitHub enche, o envio das fotos das
+  telas não reprova mais o job de ponta a ponta (os testes já passaram); o
+  aviso fica no job e as fotos voltam quando a cota liberar.
 - Apagar os dados de exemplo não dá mais erro quando um cliente de exemplo
   foi usado numa OS, venda em espera, orçamento ou compra de usado: ele
   fica e vira cadastro comum (migração 0052).
