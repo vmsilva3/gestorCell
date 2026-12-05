@@ -1649,3 +1649,21 @@ section.painel-calculadora .rodape-calculadora { position: static; padding-botto
 @media (max-width: 899px) {
   .aviso-feito-area { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* Termos de uso e Política de privacidade (B1): páginas públicas de leitura */
+body:has(.documento-legal) { background: #f3f7f5; }
+.documento-legal { max-width: 46rem; margin: 32px auto; padding: 32px 28px; background: var(--superficie); border-radius: 12px; border: 1px solid var(--linha); border-top: 4px solid var(--verde); line-height: 1.6; overflow-wrap: anywhere; }
+.documento-legal h1 { margin: 16px 0 4px; }
+.documento-legal h2 { font-size: 18px; margin: 28px 0 8px; }
+.documento-legal p, .documento-legal li { font-size: 15px; }
+.documento-legal ul { padding-left: 20px; margin: 8px 0; }
+.documento-legal li + li { margin-top: 6px; }
+.documento-rascunho { margin: 16px 0 0; font-size: 14px; }
+.a-definir { background: #fdf3dc; color: #7a5200; border: 1px dashed #b7791f; border-radius: 4px; padding: 0 4px; font-weight: 600; }
+@media (max-width: 480px) {
+  .documento-legal { margin: 0; border-radius: 0; border-left: 0; border-right: 0; padding: 24px 16px; }
+}
+.links-legais { margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--discreto); }
+.caixa-aceite { margin-top: 10px; }
+.caixa-aceite .opcao { align-items: flex-start; margin-top: 0 !important; }
+.caixa-aceite .opcao input { flex: none; margin-top: 2px; }

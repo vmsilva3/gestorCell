@@ -273,6 +273,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           ) : null}
         </>
       ) : null}
+      <p className="links-legais"><Link href="/termos">Termos de uso</Link> · <Link href="/privacidade">Política de privacidade</Link></p>
     </div>
   );
 }

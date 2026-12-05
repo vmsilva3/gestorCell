@@ -19,8 +19,35 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Seu nome').fill('Dona E2E');
     await page.getByLabel('E-mail').fill(dono);
     await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+    // sem marcar o aceite dos termos, a conta não é criada (a caixa nunca vem marcada)
+    const aceite = page.getByRole('checkbox', { name: /Li e aceito os Termos de uso e a Política de privacidade/ });
+    await expect(aceite).not.toBeChecked();
+    await aceite.evaluate((c: HTMLInputElement) => { c.required = false; }); // testa a conferência do servidor
+    await page.getByRole('button', { name: 'Criar conta da loja' }).click();
+    await expect(page.getByText('Para criar a conta, leia e aceite os Termos de uso e a Política de privacidade.')).toBeVisible();
+    await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+    await aceite.check();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/criar-conta-aceite.png`, fullPage: true });
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  });
+
+  await test.step('termos de uso e privacidade abrem sem login, como rascunho', async () => {
+    const contexto = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const anonima = await contexto.newPage();
+    for (const [caminho, titulo, outro] of [['/termos', 'Termos de uso', 'Política de privacidade'], ['/privacidade', 'Política de privacidade', 'Termos de uso']] as const) {
+      await anonima.goto(new URL(caminho, page.url()).toString());
+      await expect(anonima).toHaveURL(new RegExp(`${caminho}$`));
+      await expect(anonima.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+      await expect(anonima.getByText('Rascunho em revisão jurídica.')).toBeVisible();
+      await expect(anonima.locator('mark.a-definir').first()).toBeVisible();
+      await expect(anonima.locator('.rodape-formulario').getByRole('link', { name: outro, exact: true })).toBeVisible();
+      await semRolagemLateral(anonima);
+      await anonima.screenshot({ path: `telas/${info.project.name}${caminho}.png`, fullPage: true });
+    }
+    await contexto.close();
   });
 
   await test.step('confirmar o e-mail e criar a loja', async () => {
@@ -28,6 +55,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
+    // o aceite do "Criar conta" veio junto no login: não pede de novo
+    await expect(page.getByText(/^Você aceitou os Termos de uso e a Política de privacidade em \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: /Li e aceito/ })).toHaveCount(0);
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
     // primeiro acesso: boas-vindas no lugar do "Bom dia" até a loja fazer os passos

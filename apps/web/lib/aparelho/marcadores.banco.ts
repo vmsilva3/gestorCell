@@ -15,6 +15,7 @@ import { criarClienteRapido, finalizarVenda } from '../vendas/dados.ts';
 import { prepararVenda } from '../vendas/espera.ts';
 import type { Carrinho } from '../vendas/regras.ts';
 import { lerFicha, marcadoresDaLoja, mudarMarcador } from './ficha.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -27,7 +28,7 @@ const codigo = `35111122223333${imei}`;
 const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
 
 async function empresa(nome: string) {
-  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   return { empresaId: c.empresaId, usuarioId: c.usuarioId, lojaId: c.lojaId };
 }
 

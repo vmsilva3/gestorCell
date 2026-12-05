@@ -7,6 +7,7 @@ import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { assinarFotos, enviarFoto, listarFotos, removerFoto, type Armazem } from './dados.ts';
 import { LIMITE_FOTOS } from './regras.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -30,7 +31,7 @@ function armazemFalso(falharEnvio = false) {
 }
 
 async function empresa(nome: string) {
-  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   return { empresaId: c.empresaId, usuarioId: c.usuarioId };
 }
 

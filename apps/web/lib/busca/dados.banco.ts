@@ -11,6 +11,7 @@ import { criarClienteRapido, finalizarVenda } from '../vendas/dados.ts';
 import type { Carrinho } from '../vendas/regras.ts';
 import { buscarGeral } from './dados.ts';
 import { lerTermo } from './regras.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -18,7 +19,7 @@ let ctx: ContextoBanco & { lojaId: string };
 let outra: ContextoBanco & { lojaId: string };
 
 async function empresa(nome: string) {
-  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   return { empresaId: c.empresaId, usuarioId: c.usuarioId, lojaId: c.lojaId };
 }
 const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });

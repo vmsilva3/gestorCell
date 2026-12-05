@@ -6,6 +6,7 @@ import { ErroDominio, LISTAS_PADRAO } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { adicionarItem, definirAtivoItem, lerListas, opcoesAtivas } from './dados.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -14,7 +15,7 @@ let outra: ContextoBanco;
 const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
 
 async function empresa(nome: string) {
-  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   return { empresaId: c.empresaId, usuarioId: c.usuarioId };
 }
 

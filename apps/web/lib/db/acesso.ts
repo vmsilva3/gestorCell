@@ -103,6 +103,16 @@ export interface NovaEmpresa {
   usuario: string;
   email: string;
   authId: string;
+  /** Aceite dos Termos de uso e da Política de privacidade, gravado junto com a empresa. */
+  aceite: AceiteCadastro;
+}
+
+export interface AceiteCadastro {
+  versao: string;
+  /** ISO 8601, hora do servidor quando a pessoa aceitou. */
+  aceitoEm: string;
+  ip: string | null;
+  navegador: string | null;
 }
 
 export interface EmpresaCriada {
@@ -179,15 +189,24 @@ export function criarAcesso(sql: Cliente) {
   /**
    * Cria empresa, primeira loja, perfis padrão e o usuário dono, numa
    * transação (função `criar_empresa` do banco). `authId` e `email` vêm do
-   * login conferido no servidor, nunca do formulário.
+   * login conferido no servidor, nunca do formulário. O aceite dos termos
+   * (os dois documentos) entra na mesma transação: sem ele, não há empresa.
    */
   async function criarEmpresa(dados: NovaEmpresa): Promise<EmpresaCriada> {
     try {
-      const [linha] = await sql<{ r: { empresa_id: string; loja_id: string; usuario_id: string } }[]>`
-        select criar_empresa(${dados.empresa}, ${dados.loja}, ${dados.usuario}, ${dados.email}, ${dados.authId},
-                             ${sql.json(perfisParaCadastro())}) as r`;
-      if (!linha) throw new Error('criar_empresa não devolveu resultado');
-      return { empresaId: linha.r.empresa_id, lojaId: linha.r.loja_id, usuarioId: linha.r.usuario_id };
+      return await sql.begin(async (tx) => {
+        const [linha] = await tx<{ r: { empresa_id: string; loja_id: string; usuario_id: string } }[]>`
+          select criar_empresa(${dados.empresa}, ${dados.loja}, ${dados.usuario}, ${dados.email}, ${dados.authId},
+                               ${tx.json(perfisParaCadastro())}) as r`;
+        if (!linha) throw new Error('criar_empresa não devolveu resultado');
+        const criada = { empresaId: linha.r.empresa_id, lojaId: linha.r.loja_id, usuarioId: linha.r.usuario_id };
+        const { versao, aceitoEm, ip, navegador } = dados.aceite;
+        await tx`select set_config('app.empresa_id', ${criada.empresaId}, true), set_config('app.usuario_id', ${criada.usuarioId}, true)`;
+        await tx`insert into aceite_termos (empresa_id, documento, versao, origem, aceito_em, ip, navegador)
+                 select ${criada.empresaId}, d, ${versao}, 'cadastro', ${aceitoEm}, ${ip}, ${navegador}
+                 from unnest(array['termos', 'privacidade']) as d`;
+        return criada;
+      }) as EmpresaCriada;
     } catch (e) {
       throw traduzirErroBanco(e);
     }

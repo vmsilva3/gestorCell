@@ -9,6 +9,7 @@ import { montarEntrada, type DadosFormulario } from './formulario.ts';
 import { abrirCaixa } from '../caixa/dados.ts';
 import { desfazerCompra, lerCompraCliente } from './compra.ts';
 import { buscarVendedores, conferirDuplicados, mensagemJaEmEstoque, opcoesDaEntrada, salvarEntrada } from './salvar.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -37,7 +38,7 @@ async function salvar(d: DadosFormulario) {
 }
 
 before(async () => {
-  const c = await acesso.criarEmpresa({ empresa: 'Entrada (teste web)', loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: 'Entrada (teste web)', loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   ctx = { empresaId: c.empresaId, usuarioId: c.usuarioId };
 });
 
