@@ -95,6 +95,8 @@ a { color: var(--verde-escuro); }
 .item-menu { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; text-decoration: none; color: #3a4248; font-weight: 500; }
 .item-menu:hover { background: rgba(30, 35, 40, 0.06); }
 .item-menu[aria-current='page'] { background: var(--grafite); color: #fff; font-weight: 600; }
+.item-suporte { margin-top: auto; gap: 10px; font-size: 14px; }
+.item-suporte + .usuario-menu { margin-top: 8px; }
 .usuario-menu { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 8px 0; border-top: 1px solid var(--linha); }
 .usuario-menu > span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
 .botao-pequeno { min-height: 44px; padding: 8px 14px; font-size: 14px; display: inline-flex; align-items: center; text-decoration: none; margin-top: 0; }
@@ -933,6 +935,8 @@ a, button, input, select, textarea, label, summary { -webkit-tap-highlight-color
 .item-folha .rotulo-menu { overflow-wrap: anywhere; }
 .item-sair { flex-direction: row; min-height: 48px; width: 100%; color: var(--alerta); background: transparent; border: 1px solid var(--linha); }
 .item-sair .icone { width: 20px; height: 20px; color: var(--alerta); }
+.item-folha-linha { flex-direction: row; min-height: 48px; width: 100%; background: transparent; border: 1px solid var(--linha); }
+.item-folha-linha .icone { width: 20px; height: 20px; }
 .folha-fechar { width: 100%; margin-top: 0; }
 
 /* Rolagens de lado (filtros, abas, quadro, tabelas): sem barra aparente no celular, o dedo continua rolando */

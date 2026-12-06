@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Canal de suporte no app (B3, sem migração). "Falar com o suporte" abre o
+  WhatsApp do suporte (variável `SUPORTE_WHATSAPP`) com a mensagem pronta,
+  dizendo a loja e quem está pedindo ajuda. Fica no menu (computador e
+  celular), no Início, no fim das Configurações e nas telas de erro e de
+  página não encontrada, onde a mensagem já leva o código do erro. Sem a
+  variável, nenhum botão de suporte aparece.
 - Aceite dos termos no próximo acesso (B2, sem migração). Enquanto a loja
   não aceitou a versão em vigor dos Termos de uso e da Política de
   privacidade (lojas criadas antes do B1, ou quando a versão mudar), quem

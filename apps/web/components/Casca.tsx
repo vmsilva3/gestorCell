@@ -12,6 +12,8 @@ import { AvisoFeitoArea } from './AvisoFeito.tsx';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
 import { MenuMais } from './MenuMais.tsx';
+import { BotaoSuporte, SuporteDaLoja } from './Suporte.tsx';
+import { numeroSuporte } from '@/lib/suporte/regras.ts';
 
 function Marca({ loja }: { loja: string }) {
   return (
@@ -31,6 +33,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
   const itens = itensDoMenu(sessao.permissoes);
   const { barra, mais } = dividirCelular(itens);
   return (
+    <SuporteDaLoja numero={numeroSuporte(process.env.SUPORTE_WHATSAPP)} loja={sessao.empresaNome} usuario={sessao.usuarioNome}>
     <div className="casca">
       <a href="#conteudo" className="pular">Pular para o conteúdo</a>
       <nav className="menu-lateral" aria-label="Menu principal">
@@ -46,6 +49,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
         <AbrirBusca onde="menu" />
         <LinksMenu itens={itensDoComputador(sessao.permissoes)} classe="item-menu" />
         {caixa ? <AvisoCaixa inicial={caixa} /> : null}
+        <BotaoSuporte classe="item-menu item-suporte" icone />
         <div className="usuario-menu">
           <span>
             <strong>{sessao.usuarioNome}</strong>
@@ -59,6 +63,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
       <header className="topo-celular">
         <span className="logo" aria-hidden="true">G</span>
         <strong>{sessao.empresaNome}</strong>
+        {mais.length === 0 ? <BotaoSuporte classe="botao-icone topo-suporte" soIcone /> : null}
         {mais.length === 0 ? (
           <form action={sair}>
             <button type="submit" className="botao-icone" aria-label="Sair"><Icone nome="sair" /></button>
@@ -75,5 +80,6 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
         </nav>
       ) : null}
     </div>
+    </SuporteDaLoja>
   );
 }
