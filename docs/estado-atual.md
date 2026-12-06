@@ -181,6 +181,18 @@ nothing`). O layout não roda em toda navegação: o pedido aparece ao entrar
 ou ao abrir uma tela da loja pelo endereço. Os termos prometem o
 exportar dados (B4), que ainda não existe: precisa entrar antes do beta.
 
+**B6 · Página de venda em `/`** (sem migração): a página aprovada pelo dono
+do produto (protótipo "versão F", artefato privado dele) mora em
+`apps/web/public/site` (`index.html` e `prints/*.webp`, prints reais da conta
+de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
+(rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
+`/site` é rota pública (`regras.ts`). Textos de preço: "Grátis na fase beta"
+e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
+Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
+merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja
+criada fica esperando até o dono aprovar), para a página não trazer lojas
+sem aprovação.
+
 **B7 · Aprovação de lojas novas** (migração 0055): `empresa.situacao`
 (`aguardando`, padrão das novas; `liberada`, as que já existiam; `recusada`),
 com `situacao_em` e `situacao_por`. A aplicação perdeu o UPDATE da tabela
