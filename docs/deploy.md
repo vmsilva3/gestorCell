@@ -20,6 +20,7 @@ O app (`apps/web`) roda na Vercel, perto do banco (Supabase em São Paulo).
 | `DATABASE_URL` | só Production, Sensitive | pooler em modo transação (porta 6543), usuário `gestorcell_web` |
 | `SUPABASE_SECRET_KEY` | só Production, Sensitive | chave secreta (`sb_secret_…`), usada para convidar a equipe e para as fotos (Storage) |
 | `APP_URL` | só Production | endereço público do app, sem barra no fim |
+| `SUPORTE_WHATSAPP` | Production (opcional) | WhatsApp do suporte, DDD + número, só dígitos, sem o 55; liga o "Falar com o suporte" (sem ela, o botão não aparece) |
 
 As variáveis `NEXT_PUBLIC_…` entram no build: depois de mudá-las, faça
 **Redeploy**. Ao iniciar, o servidor escreve no log o que estiver faltando
