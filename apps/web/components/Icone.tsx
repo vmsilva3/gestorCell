@@ -1,5 +1,5 @@
 // Ícones do menu, desenhados aqui (traço simples, 24 × 24), sem biblioteca.
-export type NomeIcone = 'inicio' | 'vender' | 'assistencia' | 'estoque' | 'caixa' | 'clientes' | 'financeiro' | 'relatorios' | 'configuracoes' | 'mais' | 'sair';
+export type NomeIcone = 'inicio' | 'vender' | 'assistencia' | 'estoque' | 'caixa' | 'clientes' | 'financeiro' | 'relatorios' | 'configuracoes' | 'mais' | 'sair' | 'suporte';
 
 const TRACOS: Record<NomeIcone, string[]> = {
   inicio: ['M3 10.5 12 3l9 7.5', 'M5 9v12h5v-6h4v6h5V9'],
@@ -13,6 +13,7 @@ const TRACOS: Record<NomeIcone, string[]> = {
   configuracoes: ['M4 6h9m4 0h3', 'M4 12h3m4 0h9', 'M4 18h11m4 0h1', 'M15 4v4', 'M9 10v4', 'M17 16v4'],
   mais: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
   sair: ['M14 4h5v16h-5', 'M10 8l-4 4 4 4', 'M6 12h10'],
+  suporte: ['M4 5h16v11H10l-5 4v-4H4z', 'M8 9.5h8', 'M8 12.5h5'],
 };
 
 export function Icone({ nome }: { nome: NomeIcone }) {

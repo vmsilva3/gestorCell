@@ -26,7 +26,27 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   tablet e computador. CI guarda as fotos por 3 dias e o relatório de erro
   por 1 dia, para não lotar a cota de artefatos do GitHub. Decidido com o
   dono (04/12): o que muda o fluxo ficou para depois, no roadmap.
-
+- Canal de suporte no app (B3, sem migração). "Falar com o suporte" abre o
+  WhatsApp do suporte (variável `SUPORTE_WHATSAPP`) com a mensagem pronta,
+  dizendo a loja e quem está pedindo ajuda. Fica no menu (computador e
+  celular), no Início, no fim das Configurações e nas telas de erro e de
+  página não encontrada, onde a mensagem já leva o código do erro. Sem a
+  variável, nenhum botão de suporte aparece.
+- Aceite dos termos no próximo acesso (B2, sem migração). Enquanto a loja
+  não aceitou a versão em vigor dos Termos de uso e da Política de
+  privacidade (lojas criadas antes do B1, ou quando a versão mudar), quem
+  cuida da conta (permissão "Gerenciar assinatura", por padrão só o Dono)
+  vê a tela "Aceite os termos para continuar" ao entrar e aceita pela loja.
+  O resto da equipe usa normalmente. O aceite é gravado com origem
+  "acesso", data, versão, IP e navegador; enviar duas vezes não duplica.
+- Termos de uso e Política de privacidade (B1, migração 0054). Páginas
+  públicas `/termos` e `/privacidade`, como rascunho para revisão jurídica:
+  a loja é controladora dos dados dos clientes dela e o sistema é operador
+  (LGPD); o que depende do dono (empresa que assina, regras do beta, prazo
+  para apagar dados, foro, contatos) aparece marcado "A definir". O "Criar
+  conta" pede "Li e aceito" (nunca vem marcado) e o aceite fica gravado,
+  com data, versão, IP e navegador, numa tabela só de inclusão, junto com a
+  criação da loja. Links em Entrar, Criar conta e Configurações.
 - Estados e mensagens como no protótipo (tela 23), sem migração. Busca sem
   resultado e listas vazias dizem o que fazer, com "Limpar busca" e a ação
   que resolve (Estoque, Produtos, Clientes, Vender, Vendas e Assistência).
@@ -293,6 +313,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- CI: quando a cota de artefatos do GitHub enche, o envio das fotos das
+  telas não reprova mais o job de ponta a ponta (os testes já passaram); o
+  aviso fica no job e as fotos voltam quando a cota liberar.
 - Apagar os dados de exemplo não dá mais erro quando um cliente de exemplo
   foi usado numa OS, venda em espera, orçamento ou compra de usado: ele
   fica e vira cadastro comum (migração 0052).

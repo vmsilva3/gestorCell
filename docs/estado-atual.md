@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 04/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 05/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -28,8 +28,8 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 | Parte | Situação |
 |---|---|
 | `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro), troca (checklist, termo), OS (checklist de entrada, desenho, transições do quadro, termo de entrada), orçamento (itens, total, situação), entrega (laudo, garantia e termo do reparo) e Pix (copia e cola com CRC16, chave, sinal). |
-| `packages/db` | Migrações 0001 a 0053. Testes do banco numerados de 1 a 57 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta, WhatsApp do dono, checklist de entrada e margens-alvo, apagar exemplos com cliente em uso, apagar exemplos usados na assistência). |
-| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta, Concluir cadastro, Esqueci minha senha, Início ("Bem-vindo" e "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente e "O que já vem pronto" com apagar exemplos e suporte; depois, saudação, atalhos, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa e contas como no protótipo (abrir; cartões do topo; fechamento na mesma tela contando só o dinheiro, com Pix e cartões já conferidos; sangria, suprimento; resumo do fechamento no WhatsApp do dono; onde está o dinheiro, com o a receber das maquininhas), Calculadora de cobrança (página e painel no Vender com "Usar na venda"), Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas (modelos da loja com prévia, QR Code que abre a ficha, logo, preço parcelado pela maquininha padrão, 5 tamanhos e impressão em lote), Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Checklist de entrada, Margens-alvo, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). Estados e mensagens da tela 23 em todas as telas: busca sem resultado e lista vazia com o que fazer (`SemResultado`), esqueleto de tabela ao carregar (`CarregandoLista`), erro e página não encontrada dentro da loja com o menu, confirmação só para o que não volta (`Confirmar`, janela com a ação no botão) e aviso com Desfazer por 8 segundos (`mostrarAviso`, em preço e situação da OS); aviso de sem internet no Vender. PWA instalável. |
+| `packages/db` | Migrações 0001 a 0054. Testes do banco numerados de 1 a 58 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta, WhatsApp do dono, checklist de entrada e margens-alvo, apagar exemplos com cliente em uso, apagar exemplos usados na assistência, aceite dos termos). |
+| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta (com o aceite dos termos), Concluir cadastro, Aceitar termos (próximo acesso, só quem cuida da conta), Termos de uso e Política de privacidade (`/termos` e `/privacidade`, públicas, rascunho), Esqueci minha senha, Início ("Bem-vindo" e "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente e "O que já vem pronto" com apagar exemplos e suporte; depois, saudação, atalhos, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa e contas como no protótipo (abrir; cartões do topo; fechamento na mesma tela contando só o dinheiro, com Pix e cartões já conferidos; sangria, suprimento; resumo do fechamento no WhatsApp do dono; onde está o dinheiro, com o a receber das maquininhas), Calculadora de cobrança (página e painel no Vender com "Usar na venda"), Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas (modelos da loja com prévia, QR Code que abre a ficha, logo, preço parcelado pela maquininha padrão, 5 tamanhos e impressão em lote), Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Checklist de entrada, Margens-alvo, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). Estados e mensagens da tela 23 em todas as telas: busca sem resultado e lista vazia com o que fazer (`SemResultado`), esqueleto de tabela ao carregar (`CarregandoLista`), erro e página não encontrada dentro da loja com o menu, confirmação só para o que não volta (`Confirmar`, janela com a ação no botão) e aviso com Desfazer por 8 segundos (`mostrarAviso`, em preço e situação da OS); aviso de sem internet no Vender. PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
 | Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, ref `yqsxnwigswybdonuvwpv`, São Paulo (`sa-east-1`), Postgres 17, plano Free. |
@@ -154,8 +154,8 @@ mensagens** (tela 23, sem migração) e **A13 · Revisão final** (telas lado a
 lado com o protótipo, ajustes visuais e o teste do dia da loja, sem
 migração; lista em `docs/revisao-a13.md`), feitas. As telas do protótipo
 estão terminadas; o que muda o fluxo ficou anotado no roadmap
-("Pendências do protótipo"). **Próximo: o código do beta, começando por
-B1 · Termos e privacidade**, depois B2 a B5 e então abrir o beta.
+("Pendências do protótipo"). O código do beta já tem B1 a B3 feitos
+(abaixo). **Próximo: B4 · Exportar dados**, depois B5 e então abrir o beta.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 
 Revisão final (A13): o teste `e2e/dia-da-loja.spec.ts` faz o dia inteiro
@@ -164,9 +164,50 @@ nas três larguras. Campo de arquivo novo usa `components/CampoArquivo.tsx`
 (botão e nome em português; o campo do navegador fica oculto). A Entrada de
 aparelhos fica em duas colunas a partir de 1.400 px (CSS no fim de
 `globais.css`). CI: artefatos guardados 3 dias (fotos `telas`) e 1 dia
-(relatório de erro); se a cota do GitHub lotar de novo, o passo "Fotos das
-telas" falha com "Artifact storage quota has been hit" e é preciso apagar
-artefatos antigos (pedir ao dono; a cota recalcula em 6 a 12 horas).
+(relatório de erro). Se a cota do GitHub lotar, o passo "Fotos das telas"
+avisa "Artifact storage quota has been hit" mas não reprova o CI (#120); as
+fotos voltam quando a cota for recalculada no ciclo de cobrança.
+
+**B1 · Termos e privacidade** (migração 0054): páginas públicas `/termos` e
+`/privacidade` (`components/DocumentoLegal.tsx`), rascunho com faixa "em
+revisão jurídica" e os trechos que dependem do dono marcados "A definir"
+(`<ADefinir>`: empresa que assina, regras do beta, prazo para apagar dados,
+foro, contato, encarregado, fornecedor de e-mail, limite de
+responsabilidade, guarda dos registros de acesso). Aceite obrigatório no
+Criar conta (`components/CaixaAceite.tsx`, nunca vem marcada): a versão e a
+hora vão para o login (`user_metadata.termos`) e são gravadas em
+`aceite_termos` (somente inclusão, um registro por documento, com IP e
+navegador) na mesma transação que cria a empresa (`criarEmpresa`). Sem aceite
+guardado da versão em vigor, a caixa aparece no Concluir cadastro. Versão em
+`VERSAO_TERMOS` (`lib/termos/regras.ts`): mudou o texto, troque a versão.
+Links em Entrar, Criar conta e no fim das Configurações.
+
+**B2 · Aceite no próximo acesso** (sem migração): o layout da loja confere,
+para quem tem `config.assinatura` (por padrão só o Dono; decisão do dono do
+produto: ele aceita pela loja e a equipe usa normalmente), se a loja tem os
+dois documentos da versão em vigor em `aceite_termos`. Sem isso, vai para
+`/aceitar-termos` (tela nova, fora do protótipo, no visual das telas de
+entrada com `CaixaAceite`). A ação `aceitarTermos` (`lib/termos/acoes.ts`,
+`exigirPermissao('config.assinatura')`) grava com origem `acesso`, IP e
+navegador (`registrarAceiteAcesso`, `lib/termos/dados.ts`, `on conflict do
+nothing`). O layout não roda em toda navegação: o pedido aparece ao entrar
+ou ao abrir uma tela da loja pelo endereço. Os termos prometem o
+exportar dados (B4), que ainda não existe: precisa entrar antes do beta.
+
+**B3 · Canal de suporte** (sem migração): a variável `SUPORTE_WHATSAPP`
+(DDD + número, só dígitos, já configurada na Vercel pelo dono) liga o
+"Falar com o suporte" no menu lateral do computador, na folha "Mais" do
+celular (ou no topo, para quem não tem "Mais"), no Início ("O que já vem
+pronto"), no fim das Configurações ("Precisa de ajuda?") e nas telas de
+erro e de página não encontrada da loja. A regra mora em
+`lib/suporte/regras.ts` (`numeroSuporte`, `mensagemSuporte`, `linkSuporte`,
+com teste): mensagem pronta só com loja, usuário e o código do erro, sem
+cliente, valor ou endereço da tela. A `Casca` lê a variável no servidor e
+passa o número para `components/Suporte.tsx` (`SuporteDaLoja`,
+`BotaoSuporte`), porque a tela de erro roda no navegador. Sem a variável,
+ou com número fora do formato, nenhum botão aparece. O protótipo só tem o
+suporte no Primeiro acesso; os outros lugares vieram do pedido do B3. No
+job e2e do CI a variável tem um número de teste (`11900000000`).
 
 Estados e mensagens (tela 23): `components/SemResultado.tsx` (busca sem
 resultado e lista vazia: título, dica e botões), `components/EsqueletoTabela.tsx`

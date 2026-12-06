@@ -95,6 +95,10 @@ a { color: var(--verde-escuro); }
 .item-menu { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; text-decoration: none; color: #3a4248; font-weight: 500; }
 .item-menu:hover { background: rgba(30, 35, 40, 0.06); }
 .item-menu[aria-current='page'] { background: var(--grafite); color: #fff; font-weight: 600; }
+.item-suporte { margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #3a4248; font-weight: 500; font-size: 15px; line-height: 1.3; }
+.item-suporte:hover { background: rgba(30, 35, 40, 0.06); }
+.item-suporte .icone { width: 20px; height: 20px; }
+.item-suporte + .usuario-menu { margin-top: 8px; }
 .usuario-menu { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 8px 0; border-top: 1px solid var(--linha); }
 .usuario-menu > span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
 .botao-pequeno { min-height: 44px; padding: 8px 14px; font-size: 14px; display: inline-flex; align-items: center; text-decoration: none; margin-top: 0; }
@@ -931,6 +935,8 @@ a, button, input, select, textarea, label, summary { -webkit-tap-highlight-color
 .item-folha .rotulo-menu { overflow-wrap: anywhere; }
 .item-sair { flex-direction: row; min-height: 48px; width: 100%; color: var(--alerta); background: transparent; border: 1px solid var(--linha); }
 .item-sair .icone { width: 20px; height: 20px; color: var(--alerta); }
+.item-folha-linha { flex-direction: row; min-height: 48px; width: 100%; background: transparent; border: 1px solid var(--linha); }
+.item-folha-linha .icone { width: 20px; height: 20px; }
 .folha-fechar { width: 100%; margin-top: 0; }
 
 /* Rolagens de lado (filtros, abas, quadro, tabelas): sem barra aparente no celular, o dedo continua rolando */
@@ -1678,3 +1684,21 @@ section.painel-calculadora .rodape-calculadora { position: static; padding-botto
 @media (min-width: 768px) {
   .filtros-rolaveis { flex-wrap: wrap; overflow-x: visible; }
 }
+
+/* Termos de uso e Política de privacidade (B1): páginas públicas de leitura */
+body:has(.documento-legal) { background: #f3f7f5; }
+.documento-legal { max-width: 46rem; margin: 32px auto; padding: 32px 28px; background: var(--superficie); border-radius: 12px; border: 1px solid var(--linha); border-top: 4px solid var(--verde); line-height: 1.6; overflow-wrap: anywhere; }
+.documento-legal h1 { margin: 16px 0 4px; }
+.documento-legal h2 { font-size: 18px; margin: 28px 0 8px; }
+.documento-legal p, .documento-legal li { font-size: 15px; }
+.documento-legal ul { padding-left: 20px; margin: 8px 0; }
+.documento-legal li + li { margin-top: 6px; }
+.documento-rascunho { margin: 16px 0 0; font-size: 14px; }
+.a-definir { background: #fdf3dc; color: #7a5200; border: 1px dashed #b7791f; border-radius: 4px; padding: 0 4px; font-weight: 600; }
+@media (max-width: 480px) {
+  .documento-legal { margin: 0; border-radius: 0; border-left: 0; border-right: 0; padding: 24px 16px; }
+}
+.links-legais { margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--discreto); }
+.caixa-aceite { margin-top: 10px; }
+.caixa-aceite .opcao { align-items: flex-start; margin-top: 0 !important; }
+.caixa-aceite .opcao input { flex: none; margin-top: 2px; }

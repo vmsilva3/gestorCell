@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import Link from 'next/link';
+import { CaixaAceite } from '@/components/CaixaAceite.tsx';
 import { Campo } from '@/components/Campo.tsx';
 import { criarConta, type EstadoCriarConta } from '@/lib/cadastro/acoes.ts';
 import { SENHA_MINIMA } from '@/lib/cadastro/regras.ts';
@@ -31,6 +32,7 @@ export function FormularioCriarConta() {
         defaultValue={v?.email ?? ''} erro={e.email} />
       <Campo nome="senha" rotulo="Senha" type="password" autoComplete="new-password" required minLength={SENHA_MINIMA}
         ajuda={`Pelo menos ${SENHA_MINIMA} caracteres.`} erro={e.senha} />
+      <CaixaAceite erro={e.aceite} />
       {estado.erroGeral ? <p className="erro" role="alert">{estado.erroGeral}</p> : null}
       <button type="submit" className="botao-principal" disabled={enviando}>
         {enviando ? 'Criando a conta…' : 'Criar conta da loja'}

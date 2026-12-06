@@ -32,6 +32,7 @@ import { ListaEditavel } from './Listas.tsx';
 import { ChecklistEditavel, FormularioMargens } from './ConfigChecklist.tsx';
 import { checklistsDaLoja, lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
+import { linkSuporte } from '@/lib/suporte/regras.ts';
 
 export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
@@ -48,6 +49,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const motivoPerfil = perfil ? motivoParaNaoEditarPerfil({ permissoes: s.permissoes, perfilId: meuPerfil }, perfil) : null;
   const criando = novo === '1';
   const editando = !criando && editar === '1' && perfil && !motivoPerfil;
+  const suporte = linkSuporte(process.env.SUPORTE_WHATSAPP, { loja: s.empresaNome, usuario: s.usuarioNome });
 
   return (
     <div className="pagina">
@@ -273,6 +275,16 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           ) : null}
         </>
       ) : null}
+      {suporte ? (
+        <section className="painel" aria-labelledby="t-suporte">
+          <h2 id="t-suporte">Precisa de ajuda?</h2>
+          <p className="discreto">Fale com o suporte do GestorCell pelo WhatsApp. A mensagem já vai com o nome da loja e o seu.</p>
+          <div className="acoes-pronto">
+            <a href={suporte} target="_blank" rel="noopener noreferrer" className="botao-neutro">Falar com o suporte</a>
+          </div>
+        </section>
+      ) : null}
+      <p className="links-legais"><Link href="/termos">Termos de uso</Link> · <Link href="/privacidade">Política de privacidade</Link></p>
     </div>
   );
 }

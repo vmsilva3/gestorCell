@@ -8,6 +8,7 @@ import { criarCliente } from '../db/conexao.ts';
 import { montarEntrada } from '../entrada/formulario.ts';
 import { opcoesDaEntrada, salvarEntrada } from '../entrada/salvar.ts';
 import { alterarPreco, darBaixa, lerFicha, mudarSituacao } from './ficha.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -18,7 +19,7 @@ const imei = (b: string) => b + digitoLuhn(b);
 const q = () => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId });
 
 async function empresa(nome: string) {
-  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Ana Dona', email: 'a@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Ana Dona', email: 'a@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   return { empresaId: c.empresaId, usuarioId: c.usuarioId };
 }
 

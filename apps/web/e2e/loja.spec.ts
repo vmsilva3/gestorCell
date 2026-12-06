@@ -19,8 +19,35 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Seu nome').fill('Dona E2E');
     await page.getByLabel('E-mail').fill(dono);
     await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+    // sem marcar o aceite dos termos, a conta não é criada (a caixa nunca vem marcada)
+    const aceite = page.getByRole('checkbox', { name: /Li e aceito os Termos de uso e a Política de privacidade/ });
+    await expect(aceite).not.toBeChecked();
+    await aceite.evaluate((c: HTMLInputElement) => { c.required = false; }); // testa a conferência do servidor
+    await page.getByRole('button', { name: 'Criar conta da loja' }).click();
+    await expect(page.getByText('Para criar a conta, leia e aceite os Termos de uso e a Política de privacidade.')).toBeVisible();
+    await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+    await aceite.check();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/criar-conta-aceite.png`, fullPage: true });
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  });
+
+  await test.step('termos de uso e privacidade abrem sem login, como rascunho', async () => {
+    const contexto = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const anonima = await contexto.newPage();
+    for (const [caminho, titulo, outro] of [['/termos', 'Termos de uso', 'Política de privacidade'], ['/privacidade', 'Política de privacidade', 'Termos de uso']] as const) {
+      await anonima.goto(new URL(caminho, page.url()).toString());
+      await expect(anonima).toHaveURL(new RegExp(`${caminho}$`));
+      await expect(anonima.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+      await expect(anonima.getByText('Rascunho em revisão jurídica.')).toBeVisible();
+      await expect(anonima.locator('mark.a-definir').first()).toBeVisible();
+      await expect(anonima.locator('.rodape-formulario').getByRole('link', { name: outro, exact: true })).toBeVisible();
+      await semRolagemLateral(anonima);
+      await anonima.screenshot({ path: `telas/${info.project.name}${caminho}.png`, fullPage: true });
+    }
+    await contexto.close();
   });
 
   await test.step('confirmar o e-mail e criar a loja', async () => {
@@ -28,6 +55,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
+    // o aceite do "Criar conta" veio junto no login: não pede de novo
+    await expect(page.getByText(/^Você aceitou os Termos de uso e a Política de privacidade em \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: /Li e aceito/ })).toHaveCount(0);
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
     // primeiro acesso: boas-vindas no lugar do "Bom dia" até a loja fazer os passos
@@ -1637,6 +1667,45 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(folha).toBeHidden();
     await expect(barra.getByRole('button', { name: 'Mais' })).toHaveAttribute('aria-current', 'page');
     await semRolagemLateral(page);
+  });
+
+  await test.step('suporte (B3): WhatsApp de SUPORTE_WHATSAPP no menu, nas Configurações e na tela de erro', async () => {
+    // número de teste do job e2e do CI; mensagem pronta com loja e usuário
+    const doSuporte = /^https:\/\/wa\.me\/5511900000000\?text=/;
+    const mensagem = 'Olá! Sou Dona E2E, da loja Loja E2E, e preciso de ajuda com o GestorCell.';
+    const texto = async (href: string | null) => decodeURIComponent((href ?? '').split('text=')[1] ?? '');
+    await page.goto('/');
+    await pronta(page);
+    let noMenu;
+    if ((page.viewportSize()?.width ?? 1280) >= 900) {
+      noMenu = page.getByRole('navigation', { name: 'Menu principal', exact: true }).getByRole('link', { name: 'Falar com o suporte' });
+    } else {
+      await page.getByRole('navigation', { name: 'Menu principal no celular' }).getByRole('button', { name: 'Mais' }).click();
+      noMenu = page.getByRole('dialog', { name: 'Mais telas' }).getByRole('link', { name: 'Falar com o suporte' });
+    }
+    await expect(noMenu).toBeVisible();
+    await expect(noMenu).toHaveAttribute('href', doSuporte);
+    await expect(noMenu).toHaveAttribute('target', '_blank');
+    expect(await texto(await noMenu.getAttribute('href'))).toBe(mensagem);
+    await page.screenshot({ path: `telas/${info.project.name}/suporte-menu.png` });
+
+    await page.goto('/configuracoes');
+    await pronta(page);
+    const ajuda = page.getByRole('region', { name: 'Precisa de ajuda?' });
+    await expect(ajuda.getByRole('link', { name: 'Falar com o suporte' })).toHaveAttribute('href', doSuporte);
+    await ajuda.scrollIntoViewIfNeeded();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/suporte-configuracoes.png` });
+
+    // tela 23: registro que não existe, com o suporte junto do "Ir para o Início"
+    await page.goto('/estoque/inventario/00000000-0000-4000-8000-000000000000');
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Não encontramos o que você abriu' })).toBeVisible();
+    const naTela = page.getByRole('main').getByRole('link', { name: 'Falar com o suporte' });
+    await expect(naTela).toHaveAttribute('href', doSuporte);
+    expect(await texto(await naTela.getAttribute('href'))).toBe(mensagem);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/suporte-nao-encontrada.png`, fullPage: true });
   });
 
   await test.step('importar crediário em aberto de planilha colada: sem venda, direto no crediário', async () => {

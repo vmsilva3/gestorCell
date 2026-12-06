@@ -6,6 +6,7 @@ import { ErroDominio, PERFIS_PADRAO } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { convidar, definirAtivo, definirBaseComissao, definirComissao, listarEquipe, mudarPerfil, reenviarConvite, type Convidador, type QuemSou } from './dados.ts';
+import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -31,7 +32,7 @@ class ConvidadorFalso implements Convidador {
 let c: ConvidadorFalso;
 
 before(async () => {
-  const e = await acesso.criarEmpresa({ empresa: 'Equipe (teste web)', loja: 'Loja 1', usuario: 'Dona', email: 'dona@exemplo.com.br', authId: `auth|${randomUUID()}` });
+  const e = await acesso.criarEmpresa({ empresa: 'Equipe (teste web)', loja: 'Loja 1', usuario: 'Dona', email: 'dona@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
   ctx = { empresaId: e.empresaId, usuarioId: e.usuarioId };
   dono = { empresaId: e.empresaId, usuarioId: e.usuarioId, permissoes: [...PERFIS_PADRAO.dono.permissoes] };
   const lista = await acesso.comEmpresa(ctx, (tx) => tx<{ id: string; nome: string }[]>`select id, nome from perfil`);
