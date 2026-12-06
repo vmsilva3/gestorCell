@@ -7,7 +7,7 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Cada aparelho pelo IMEI');
-  await expect(page.getByRole('heading', { name: 'Quanto custa' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Entre no beta e use de graça' })).toBeVisible();
   await semRolagemLateral(page);
 
   // os prints do sistema carregam (caminho absoluto, a página abre em "/")

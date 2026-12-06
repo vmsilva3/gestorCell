@@ -81,8 +81,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(plataforma);
     await plataforma.screenshot({ path: `telas/${info.project.name}/aprovar-lojas.png`, fullPage: true });
     await plataforma.context().close();
+    // aprovada: a tela de espera manda direto para o Início
     await page.goto('/aguardando-liberacao');
-    await page.getByRole('link', { name: 'Ver se já foi liberada' }).click();
+    await expect(page).toHaveURL(/\/$/);
     // primeiro acesso: boas-vindas no lugar do "Bom dia" até a loja fazer os passos
     await expect(page.getByRole('heading', { name: 'Bem-vindo, Dona' })).toBeVisible();
     await expect(page.getByText(/^Sua loja já vem com dados de exemplo para você ver o sistema funcionando\. Faltam [56] passos para começar de verdade\.$/)).toBeVisible();
