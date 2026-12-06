@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Aceite dos termos no próximo acesso (B2, sem migração). Enquanto a loja
+  não aceitou a versão em vigor dos Termos de uso e da Política de
+  privacidade (lojas criadas antes do B1, ou quando a versão mudar), quem
+  cuida da conta (permissão "Gerenciar assinatura", por padrão só o Dono)
+  vê a tela "Aceite os termos para continuar" ao entrar e aceita pela loja.
+  O resto da equipe usa normalmente. O aceite é gravado com origem
+  "acesso", data, versão, IP e navegador; enviar duas vezes não duplica.
 - Termos de uso e Política de privacidade (B1, migração 0054). Páginas
   públicas `/termos` e `/privacidade`, como rascunho para revisão jurídica:
   a loja é controladora dos dados dos clientes dela e o sistema é operador

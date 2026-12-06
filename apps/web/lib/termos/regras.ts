@@ -1,5 +1,6 @@
 // Termos de uso e política de privacidade: versão em vigor e o aceite.
 // Funções puras: o servidor confere antes de gravar e o banco confere de novo.
+import type { Permissao } from '@gestorcell/core';
 
 /**
  * Versão em vigor dos Termos de uso e da Política de privacidade (data da
@@ -71,3 +72,22 @@ export function versaoPorExtenso(versao: string = VERSAO_TERMOS): string {
   const [a, m, d] = versao.split('-');
   return `${d}/${m}/${a}`;
 }
+
+/**
+ * Quem aceita os termos pela loja no próximo acesso: quem cuida da assinatura
+ * (por padrão, só o Dono). O resto da equipe usa normalmente (decisão do dono
+ * do produto, B2).
+ */
+export const PERMISSAO_ACEITE_LOJA: Permissao = 'config.assinatura';
+
+export function aceitaPelaLoja(permissoes: readonly string[]): boolean {
+  return permissoes.includes(PERMISSAO_ACEITE_LOJA);
+}
+
+/** Falta aceite enquanto a loja não tiver os dois documentos da versão em vigor. */
+export function faltaAceite(documentosAceitos: readonly string[]): boolean {
+  return DOCUMENTOS_ACEITOS.some((d) => !documentosAceitos.includes(d));
+}
+
+export const MENSAGEM_ACEITE_ACESSO =
+  'Para continuar, leia e aceite os Termos de uso e a Política de privacidade.';

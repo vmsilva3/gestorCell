@@ -1,5 +1,6 @@
 /**
- * "Li e aceito" dos Termos de uso e da Política de privacidade, no cadastro.
+ * "Li e aceito" dos Termos de uso e da Política de privacidade, no cadastro
+ * e no próximo acesso depois de uma versão nova (tela Aceitar termos).
  * Nunca vem marcada: o aceite precisa ser um gesto da pessoa (LGPD). Os links
  * abrem em outra aba para não perder o que já foi digitado.
  */
