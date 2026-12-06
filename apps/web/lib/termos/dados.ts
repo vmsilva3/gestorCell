@@ -27,6 +27,6 @@ export interface AceiteAcesso {
 export async function registrarAceiteAcesso(tx: Transacao, a: AceiteAcesso): Promise<void> {
   await tx`insert into aceite_termos (empresa_id, documento, versao, origem, aceito_em, ip, navegador)
            select ${a.empresaId}, d, ${VERSAO_TERMOS}, 'acesso', ${a.aceitoEm}, ${a.ip}, ${a.navegador}
-           from unnest(${tx.array([...DOCUMENTOS_ACEITOS])}::text[]) as d
+           from unnest(${[...DOCUMENTOS_ACEITOS]}::text[]) as d
            on conflict (empresa_id, usuario_id, documento, versao) do nothing`;
 }
