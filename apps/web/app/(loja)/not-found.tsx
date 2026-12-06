@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BotaoSuporte } from '@/components/Suporte.tsx';
 
 // Ficha ou página que não existe (ou é de outra loja), com o menu da loja.
 export default function NaoEncontradaNaLoja() {
@@ -9,6 +10,7 @@ export default function NaoEncontradaNaLoja() {
         <p>O endereço pode estar errado, ou o registro é de outra loja. Busque pelo IMEI, cliente ou número da venda.</p>
         <div className="sem-resultado-acoes tela-erro-acoes">
           <Link href="/" className="botao-principal botao-pequeno">Ir para o Início</Link>
+          <BotaoSuporte classe="botao-neutro botao-pequeno" />
         </div>
       </section>
     </div>

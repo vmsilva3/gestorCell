@@ -13,7 +13,7 @@ import { contarExemplos } from '@/lib/exemplos/dados.ts';
 import { lerDadosInicio, lerPainel, lerPendencias } from '@/lib/inicio/dados.ts';
 import { numerosHoje, numerosMes } from '@/lib/inicio/numeros.ts';
 import { passosPrimeiroAcesso, resumoPassos, subtituloBoasVindas } from '@/lib/inicio/passos.ts';
-import { linkSuporte } from '@/lib/inicio/suporte.ts';
+import { linkSuporte } from '@/lib/suporte/regras.ts';
 import { linhasPendencias, vePendencias, type LinhaPendencia } from '@/lib/inicio/pendencias.ts';
 import { contarAceitos } from '@/lib/orcamentos/dados.ts';
 
@@ -86,7 +86,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       ) : null}
 
       <ComecarAUsar passos={passos} dados={dados} permissoes={s.permissoes} vendasDeTeste={vendasDeTeste}
-        suporte={linkSuporte(process.env.SUPORTE_WHATSAPP, s.empresaNome)} />
+        suporte={linkSuporte(process.env.SUPORTE_WHATSAPP, { loja: s.empresaNome, usuario: s.usuarioNome })} />
 
       <div className="painel-inicio">
         {vePendencias(s.permissoes) ? (

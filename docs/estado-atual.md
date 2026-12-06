@@ -199,6 +199,21 @@ o job e2e põe `plataforma-e2e@exemplo.com.br` como quem administra).
 **Na produção**, depois da migração: incluir o e-mail do dono do produto em
 `administrador_plataforma` (com a autorização dele). Merge junto com o B6.
 
+**B3 · Canal de suporte** (sem migração): a variável `SUPORTE_WHATSAPP`
+(DDD + número, só dígitos, já configurada na Vercel pelo dono) liga o
+"Falar com o suporte" no menu lateral do computador, na folha "Mais" do
+celular (ou no topo, para quem não tem "Mais"), no Início ("O que já vem
+pronto"), no fim das Configurações ("Precisa de ajuda?") e nas telas de
+erro e de página não encontrada da loja. A regra mora em
+`lib/suporte/regras.ts` (`numeroSuporte`, `mensagemSuporte`, `linkSuporte`,
+com teste): mensagem pronta só com loja, usuário e o código do erro, sem
+cliente, valor ou endereço da tela. A `Casca` lê a variável no servidor e
+passa o número para `components/Suporte.tsx` (`SuporteDaLoja`,
+`BotaoSuporte`), porque a tela de erro roda no navegador. Sem a variável,
+ou com número fora do formato, nenhum botão aparece. O protótipo só tem o
+suporte no Primeiro acesso; os outros lugares vieram do pedido do B3. No
+job e2e do CI a variável tem um número de teste (`11900000000`).
+
 Estados e mensagens (tela 23): `components/SemResultado.tsx` (busca sem
 resultado e lista vazia: título, dica e botões), `components/EsqueletoTabela.tsx`
 (`loading.tsx` das telas de lista), `app/(loja)/error.tsx` e `not-found.tsx`

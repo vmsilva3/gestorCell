@@ -1690,6 +1690,45 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('suporte (B3): WhatsApp de SUPORTE_WHATSAPP no menu, nas Configurações e na tela de erro', async () => {
+    // número de teste do job e2e do CI; mensagem pronta com loja e usuário
+    const doSuporte = /^https:\/\/wa\.me\/5511900000000\?text=/;
+    const mensagem = 'Olá! Sou Dona E2E, da loja Loja E2E, e preciso de ajuda com o GestorCell.';
+    const texto = async (href: string | null) => decodeURIComponent((href ?? '').split('text=')[1] ?? '');
+    await page.goto('/');
+    await pronta(page);
+    let noMenu;
+    if ((page.viewportSize()?.width ?? 1280) >= 900) {
+      noMenu = page.getByRole('navigation', { name: 'Menu principal', exact: true }).getByRole('link', { name: 'Falar com o suporte' });
+    } else {
+      await page.getByRole('navigation', { name: 'Menu principal no celular' }).getByRole('button', { name: 'Mais' }).click();
+      noMenu = page.getByRole('dialog', { name: 'Mais telas' }).getByRole('link', { name: 'Falar com o suporte' });
+    }
+    await expect(noMenu).toBeVisible();
+    await expect(noMenu).toHaveAttribute('href', doSuporte);
+    await expect(noMenu).toHaveAttribute('target', '_blank');
+    expect(await texto(await noMenu.getAttribute('href'))).toBe(mensagem);
+    await page.screenshot({ path: `telas/${info.project.name}/suporte-menu.png` });
+
+    await page.goto('/configuracoes');
+    await pronta(page);
+    const ajuda = page.getByRole('region', { name: 'Precisa de ajuda?' });
+    await expect(ajuda.getByRole('link', { name: 'Falar com o suporte' })).toHaveAttribute('href', doSuporte);
+    await ajuda.scrollIntoViewIfNeeded();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/suporte-configuracoes.png` });
+
+    // tela 23: registro que não existe, com o suporte junto do "Ir para o Início"
+    await page.goto('/estoque/inventario/00000000-0000-4000-8000-000000000000');
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Não encontramos o que você abriu' })).toBeVisible();
+    const naTela = page.getByRole('main').getByRole('link', { name: 'Falar com o suporte' });
+    await expect(naTela).toHaveAttribute('href', doSuporte);
+    expect(await texto(await naTela.getAttribute('href'))).toBe(mensagem);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/suporte-nao-encontrada.png`, fullPage: true });
+  });
+
   await test.step('importar crediário em aberto de planilha colada: sem venda, direto no crediário', async () => {
     await page.goto('/financeiro/crediario');
     await pronta(page);
