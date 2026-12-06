@@ -49,7 +49,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
         <AbrirBusca onde="menu" />
         <LinksMenu itens={itensDoComputador(sessao.permissoes)} classe="item-menu" />
         {caixa ? <AvisoCaixa inicial={caixa} /> : null}
-        <BotaoSuporte classe="item-menu item-suporte" icone />
+        <BotaoSuporte classe="item-suporte" icone />
         <div className="usuario-menu">
           <span>
             <strong>{sessao.usuarioNome}</strong>
