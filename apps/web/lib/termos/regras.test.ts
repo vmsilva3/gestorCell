@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PERFIS_PADRAO } from '@gestorcell/core';
 import {
-  aceitouNoFormulario, ipDaRequisicao, lerAceiteGuardado, navegadorDaRequisicao, novoAceite, VERSAO_TERMOS,
+  aceitaPelaLoja, aceitouNoFormulario, faltaAceite, ipDaRequisicao, lerAceiteGuardado, navegadorDaRequisicao, novoAceite, VERSAO_TERMOS,
 } from './regras.ts';
 
 const agora = new Date('2026-12-04T15:00:00.000Z');
@@ -40,4 +41,17 @@ test('datas do aceite e da versão no formato brasileiro (horário de Brasília)
   const { dataDoAceite, versaoPorExtenso } = await import('./regras.ts');
   assert.equal(dataDoAceite('2026-12-04T02:00:00.000Z'), '03/12/2026');
   assert.equal(versaoPorExtenso('2026-12-04'), '04/12/2026');
+});
+
+test('próximo acesso: só quem cuida da assinatura aceita pela loja', () => {
+  assert.equal(aceitaPelaLoja(PERFIS_PADRAO.dono.permissoes), true);
+  for (const p of ['gerente', 'vendedor', 'tecnico'] as const) assert.equal(aceitaPelaLoja(PERFIS_PADRAO[p].permissoes), false, p);
+  assert.equal(aceitaPelaLoja(['inicio.ver', 'config.assinatura']), true);
+});
+
+test('falta aceite até a loja ter os dois documentos da versão em vigor', () => {
+  assert.equal(faltaAceite([]), true);
+  assert.equal(faltaAceite(['termos']), true);
+  assert.equal(faltaAceite(['privacidade']), true);
+  assert.equal(faltaAceite(['privacidade', 'termos']), false);
 });

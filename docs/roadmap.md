@@ -240,8 +240,8 @@ fica para depois. Uma parte por PR:
     sistema é operador, pela LGPD), aceite obrigatório no "Criar conta"
     gravado com data e versão (migração 0054) e links em Entrar, Criar conta
     e Configurações. Texto final depende das regras do beta e do advogado
-  - [ ] B2 · Quem já tem conta (ou a versão dos termos mudou) aceita no
-    próximo acesso
+  - [x] B2 · Quem já tem conta (ou a versão dos termos mudou) aceita no
+    próximo acesso (quem cuida da conta aceita pela loja)
   - [ ] B3 · Canal de suporte no app (WhatsApp por variável de ambiente)
   - [ ] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
     financeiro) num arquivo só, pelo dono da conta
