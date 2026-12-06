@@ -242,7 +242,11 @@ fica para depois. Uma parte por PR:
     e Configurações. Texto final depende das regras do beta e do advogado
   - [x] B2 · Quem já tem conta (ou a versão dos termos mudou) aceita no
     próximo acesso (quem cuida da conta aceita pela loja)
-  - [ ] B3 · Canal de suporte no app (WhatsApp por variável de ambiente)
+  - [x] B3 · Canal de suporte no app (WhatsApp por variável de ambiente
+    `SUPORTE_WHATSAPP`): "Falar com o suporte" no menu (computador e
+    celular), no Início, no fim das Configurações e nas telas de erro e de
+    página não encontrada, com mensagem pronta (loja, usuário e o código do
+    erro). Sem a variável, nenhum botão aparece
   - [ ] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
     financeiro) num arquivo só, pelo dono da conta
   - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois

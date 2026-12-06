@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { BotaoSuporte } from '@/components/Suporte.tsx';
 import { enviarErro } from '@/lib/erros/enviar.ts';
 
 // Erro inesperado numa tela da loja: o menu continua, para seguir trabalhando
@@ -17,6 +18,7 @@ export default function ErroNaLoja({ error, reset }: { error: Error & { digest?:
         <div className="sem-resultado-acoes tela-erro-acoes">
           <button type="button" className="botao-principal botao-pequeno" onClick={reset}>Tentar de novo</button>
           <Link href="/" className="botao-neutro botao-pequeno">Ir para o Início</Link>
+          <BotaoSuporte classe="botao-neutro botao-pequeno" codigo={error.digest} />
         </div>
       </section>
     </div>
