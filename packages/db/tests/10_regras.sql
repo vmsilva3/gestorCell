@@ -1809,4 +1809,64 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '59. liberação de loja nova: começa esperando, só quem administra aprova, a aplicação não muda a situação'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE v_n int; v_a uuid := current_setting('teste.emp_a')::uuid; v_b uuid := current_setting('teste.emp_b')::uuid;
+BEGIN
+  -- loja criada pelo cadastro espera a aprovação
+  IF sessao_por_auth('auth|a') ->> 'situacao' <> 'aguardando' THEN RAISE EXCEPTION 'loja nova devia começar aguardando'; END IF;
+  -- a aplicação muda os dados da loja, mas não a situação
+  UPDATE empresa SET nome = nome;
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET situacao = 'liberada'$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET situacao_em = now()$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT * FROM administrador_plataforma$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$INSERT INTO administrador_plataforma (email) VALUES ('eu@exemplo.com.br')$q$, 'permission denied');
+  -- ligar app.plataforma por conta própria não abre as outras empresas
+  PERFORM set_config('app.plataforma', 'sim', true);
+  IF (SELECT count(*) FROM empresa) <> 1 THEN RAISE EXCEPTION 'app.plataforma abriu outra empresa para a aplicação'; END IF;
+  UPDATE empresa SET nome = 'Invasão' WHERE id = v_b;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  IF v_n <> 0 THEN RAISE EXCEPTION 'app.plataforma deixou a aplicação mudar outra empresa'; END IF;
+END $$;
+DO $$
+DECLARE v_lista jsonb; v_a uuid := current_setting('teste.emp_a')::uuid; v_b uuid := current_setting('teste.emp_b')::uuid;
+BEGIN
+  PERFORM set_config('app.plataforma', '', true);
+  IF (SELECT nome FROM empresa WHERE id = v_b) IS NOT NULL THEN RAISE EXCEPTION 'empresa B visível para A'; END IF;
+  -- só quem administra vê e decide
+  PERFORM teste_esperar_erro($q$SELECT lojas_para_liberar('vitor@exemplo.com.br')$q$, 'SEM_PERMISSAO');
+  PERFORM teste_esperar_erro($q$SELECT lojas_para_liberar(NULL)$q$, 'SEM_PERMISSAO');
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('vitor@exemplo.com.br', %L, 'liberada')$q$, v_a), 'SEM_PERMISSAO');
+  IF eh_administrador_plataforma('vitor@exemplo.com.br') OR NOT eh_administrador_plataforma(' Plataforma@Exemplo.com.br ') THEN
+    RAISE EXCEPTION 'eh_administrador_plataforma errado';
+  END IF;
+  v_lista := lojas_para_liberar('plataforma@exemplo.com.br');
+  IF jsonb_array_length(v_lista) <> 2 THEN RAISE EXCEPTION 'lista devia ter as duas lojas esperando: %', v_lista; END IF;
+  IF NOT v_lista @> jsonb_build_array(jsonb_build_object('empresa_id', v_a, 'empresa', 'Mais iPhones', 'loja', 'Centro', 'dono', 'Vitor', 'email', 'vitor@exemplo.com.br', 'situacao', 'aguardando')) THEN
+    RAISE EXCEPTION 'lista sem os dados da loja A: %', v_lista;
+  END IF;
+  -- a função não deixa contexto para trás
+  IF empresa_atual() IS DISTINCT FROM v_a OR coalesce(current_setting('app.plataforma', true), '') <> '' THEN
+    RAISE EXCEPTION 'lojas_para_liberar mexeu no contexto de quem chamou';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'apagada')$q$, v_a), 'DECISAO_INVALIDA');
+  PERFORM teste_esperar_erro($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', gen_random_uuid(), 'liberada')$q$, 'LOJA_NAO_ENCONTRADA');
+  -- recusar e depois aprovar
+  PERFORM decidir_liberacao('plataforma@exemplo.com.br', v_b, 'recusada');
+  PERFORM decidir_liberacao('Plataforma@exemplo.com.br', v_a, 'liberada');
+  IF sessao_por_auth('auth|a') ->> 'situacao' <> 'liberada' THEN RAISE EXCEPTION 'loja A devia estar liberada'; END IF;
+  IF sessao_por_auth('auth|b') ->> 'situacao' <> 'recusada' THEN RAISE EXCEPTION 'loja B devia estar recusada'; END IF;
+  IF (SELECT situacao_por FROM empresa WHERE id = v_a) <> 'plataforma@exemplo.com.br' OR (SELECT situacao_em FROM empresa WHERE id = v_a) IS NULL THEN
+    RAISE EXCEPTION 'aprovação sem quem e quando';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'recusada')$q$, v_a), 'LOJA_JA_LIBERADA');
+  v_lista := lojas_para_liberar('plataforma@exemplo.com.br');
+  IF jsonb_array_length(v_lista) <> 1 OR v_lista -> 0 ->> 'situacao' <> 'recusada' THEN RAISE EXCEPTION 'lista devia ter só a recusada: %', v_lista; END IF;
+  PERFORM decidir_liberacao('plataforma@exemplo.com.br', v_b, 'liberada');
+  IF jsonb_array_length(lojas_para_liberar('plataforma@exemplo.com.br')) <> 0 THEN RAISE EXCEPTION 'recusada aprovada depois devia sair da lista'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

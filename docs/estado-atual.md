@@ -181,6 +181,24 @@ nothing`). O layout não roda em toda navegação: o pedido aparece ao entrar
 ou ao abrir uma tela da loja pelo endereço. Os termos prometem o
 exportar dados (B4), que ainda não existe: precisa entrar antes do beta.
 
+**B7 · Aprovação de lojas novas** (migração 0055): `empresa.situacao`
+(`aguardando`, padrão das novas; `liberada`, as que já existiam; `recusada`),
+com `situacao_em` e `situacao_por`. A aplicação perdeu o UPDATE da tabela
+inteira em `empresa` e ganhou UPDATE coluna por coluna (todas menos as da
+situação). `sessao_por_auth` devolve a situação; `exigirSessao` manda loja
+não liberada para `/aguardando-liberacao` (tela nova, visual das telas de
+entrada) e as rotas de API usam `sessaoLiberada`. Quem aprova: e-mails em
+`administrador_plataforma` (sem acesso da aplicação; a linha entra à mão,
+como dono do banco). `exigirPlataforma` (`lib/auth/sessao.ts`) confere o
+e-mail do login no banco (`eh_administrador_plataforma`); sem isso,
+`/aprovar-lojas` dá 404. As funções `lojas_para_liberar` e
+`decidir_liberacao` leem e decidem entre empresas por políticas só do dono
+das tabelas (`app.plataforma`, definido e limpo dentro delas). Teste do
+banco 59; ponta a ponta no fluxo da loja (`aprovarLoja` em `e2e/apoio.ts`;
+o job e2e põe `plataforma-e2e@exemplo.com.br` como quem administra).
+**Na produção**, depois da migração: incluir o e-mail do dono do produto em
+`administrador_plataforma` (com a autorização dele). Merge junto com o B6.
+
 Estados e mensagens (tela 23): `components/SemResultado.tsx` (busca sem
 resultado e lista vazia: título, dica e botões), `components/EsqueletoTabela.tsx`
 (`loading.tsx` das telas de lista), `app/(loja)/error.tsx` e `not-found.tsx`

@@ -1,8 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { pode, type Permissao } from '@gestorcell/core';
-import { buscarSessao, type ContextoBanco, type SessaoBanco } from '@/lib/db/index.ts';
+import { buscarSessao, ehAdministradorPlataforma, type ContextoBanco, type SessaoBanco } from '@/lib/db/index.ts';
 import { clienteAuth } from './supabase.ts';
 import { garantirPermissao } from './regras.ts';
 
@@ -40,14 +40,33 @@ export const obterSessao = cache(async (): Promise<Sessao | null> => {
 
 /**
  * Para toda página ou ação que precisa de loja. Sem login, vai para Entrar;
- * logado mas sem loja ligada ao login, vai para Concluir cadastro.
+ * logado mas sem loja ligada ao login, vai para Concluir cadastro; loja que
+ * ainda não foi aprovada (ou foi recusada), para a tela de espera.
  */
 export async function exigirSessao(): Promise<Sessao> {
   const authId = await lerAuthId();
   if (!authId) redirect('/entrar');
   const s = await obterSessao();
   if (!s) redirect('/concluir-cadastro');
+  if (s.situacao !== 'liberada') redirect('/aguardando-liberacao');
   return s;
+}
+
+/** Sessão de loja aprovada, ou null (para rotas de API, que respondem 401). */
+export async function sessaoLiberada(): Promise<Sessao | null> {
+  const s = await obterSessao();
+  return s && s.situacao === 'liberada' ? s : null;
+}
+
+/**
+ * Quem administra o GestorCell (aprova lojas novas). O e-mail vem do login
+ * conferido; o banco confere a lista. Sem isso, a página não existe (404).
+ */
+export async function exigirPlataforma(): Promise<Login> {
+  const login = await lerLogin();
+  if (!login) redirect('/entrar');
+  if (!login.email || !(await ehAdministradorPlataforma(login.email))) notFound();
+  return login;
 }
 
 /**

@@ -1667,3 +1667,16 @@ body:has(.documento-legal) { background: #f3f7f5; }
 .caixa-aceite { margin-top: 10px; }
 .caixa-aceite .opcao { align-items: flex-start; margin-top: 0 !important; }
 .caixa-aceite .opcao input { flex: none; margin-top: 2px; }
+
+/* B7 · Aguardando liberação e Aprovar lojas (telas novas, visual das telas de entrada) */
+.cartao-entrada a.botao-link { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
+.pagina-aprovar { max-width: 52rem; margin: 0 auto; padding: 24px 16px 48px; }
+.pagina-aprovar h2 { font-size: 18px; margin: 28px 0 12px; }
+.pagina-aprovar .aviso-ok, .pagina-aprovar .aviso-erro { margin-top: 16px; }
+.lista-aprovar { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.loja-aprovar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 16px; background: var(--superficie); border: 1px solid var(--linha); border-radius: 12px; }
+.loja-aprovar h3 { margin: 0 0 4px; font-size: 17px; }
+.loja-aprovar p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.acoes-aprovar { display: flex; gap: 8px; }
+.acoes-aprovar .botao-principal { margin-top: 0; }
+@media (max-width: 480px) { .acoes-aprovar, .acoes-aprovar form, .acoes-aprovar button { flex: 1; } .acoes-aprovar button { width: 100%; } }

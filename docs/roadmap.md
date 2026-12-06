@@ -247,6 +247,10 @@ fica para depois. Uma parte por PR:
     financeiro) num arquivo só, pelo dono da conta
   - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois
     do SMTP próprio)
+  - [x] B7 · Aprovação de lojas novas (migração 0055): a loja criada espera
+    o dono do produto aprovar em `/aprovar-lojas` antes de usar (decisão do
+    dono, 06/12/2026). Entra no ar junto com o B6 (página de venda em `/`).
+    Aviso por e-mail de loja nova fica para depois do SMTP próprio
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de

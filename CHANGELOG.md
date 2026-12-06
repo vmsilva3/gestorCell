@@ -7,6 +7,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Aprovação de lojas novas (B7, migração 0055). Decisão do dono do
+  produto: a loja criada pelo "Criar conta" espera a aprovação antes de usar
+  o sistema. Enquanto espera, vê a tela "Recebemos seu cadastro" (ou
+  "Cadastro não aprovado", se recusada) e nenhuma tela nem busca da loja
+  abre. Quem administra o GestorCell (e-mail na tabela
+  `administrador_plataforma`, incluído direto no banco) aprova ou recusa em
+  `/aprovar-lojas`, com nome, dono, e-mail e WhatsApp de cada loja; recusada
+  pode ser aprovada depois. Para os outros, a tela não existe. As lojas que
+  já existiam ficam liberadas, e a aplicação não consegue mudar a situação
+  da loja (só as funções da plataforma).
 - Aceite dos termos no próximo acesso (B2, sem migração). Enquanto a loja
   não aceitou a versão em vigor dos Termos de uso e da Política de
   privacidade (lojas criadas antes do B1, ou quando a versão mudar), quem

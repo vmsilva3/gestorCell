@@ -97,6 +97,8 @@ jobs:
             psql "$PGURL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$f"
           done
           psql "$PGURL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE gestorcell_web LOGIN PASSWORD 'e2e' IN ROLE gestorcell_app"
+          # quem aprova lojas novas no ponta a ponta (B7; e2e/apoio.ts)
+          psql "$PGURL" -X -q -v ON_ERROR_STOP=1 -c "INSERT INTO administrador_plataforma (email) VALUES ('plataforma-e2e@exemplo.com.br')"
       - name: Variáveis do app apontando para o Supabase local
         run: |
           supabase status -o env > /tmp/supabase.env
