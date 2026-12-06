@@ -247,6 +247,11 @@ fica para depois. Uma parte por PR:
     financeiro) num arquivo só, pelo dono da conta
   - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois
     do SMTP próprio)
+  - [x] B6 · Página de venda em `/` para quem não está logado ("Entrar" e
+    "Entrar no beta grátis", que leva ao Criar conta)
+  - [ ] B7 · Aprovação de lojas novas: a loja criada espera o dono do
+    produto aprovar antes de usar (decisão do dono, 06/12/2026). Entra no ar
+    junto com o B6
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de

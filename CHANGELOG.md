@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Página de venda no endereço principal (B6, sem migração). Quem não está
+  logado e abre `/` vê a página de venda aprovada pelo dono do produto
+  (versão F: fundo claro com degradê e cartões de vidro): cupom de venda
+  com troca e taxa da maquininha, as cinco situações em cartões que
+  deslizam, prints reais das telas com dados fictícios, cartão do plano com
+  tudo o que está incluso, "Grátis na fase beta" e desconto vitalício de
+  loja parceira, e dúvidas. "Entrar" leva ao login e "Entrar no beta
+  grátis" ao Criar conta. Quem está logado continua indo para o Início. É
+  um arquivo estático (`public/site`), mostrado pelo `proxy.ts`.
 - Aceite dos termos no próximo acesso (B2, sem migração). Enquanto a loja
   não aceitou a versão em vigor dos Termos de uso e da Política de
   privacidade (lojas criadas antes do B1, ou quando a versão mudar), quem
