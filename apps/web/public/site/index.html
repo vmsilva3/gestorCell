@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GestorCell · Sistema para loja de celular</title>
+<meta name="description" content="Estoque por IMEI, venda com troca, assistência técnica, caixa e a taxa da maquininha na conta. Feito para loja de celular. Beta grátis.">
+<meta name="theme-color" content="#0E6E55">
+<link rel="icon" href="/icon">
+<link rel="apple-touch-icon" href="/apple-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Página de venda do GestorCell. Quem não está logado vê esta página em "/" (proxy.ts);
+   quem está logado vai para o Início. Fundo claro com degradê e cartões de vidro. */
+:root{color-scheme:light dark;
+ --verde:light-dark(#0E6E55,#0B5A46);--verde-esc:light-dark(#0A5241,#08372C);
+ --bg:light-dark(#FFFFFF,#14181B);--nevoa:light-dark(#EEF1F0,#1B2024);
+ --ink:light-dark(#1E2328,#E9EDEB);--sub:light-dark(#4B555C,#A9B3B0);
+ --linha:light-dark(#D5DCDA,#2F373C);--papel:#FFFFFF;--tinta:#1E2328;
+ --etq:#FFD43B;--perda:light-dark(#B42318,#FF8A7A);--perda-p:#B42318;
+ --app-surface:light-dark(#FFFFFF,#20262A);--verde-txt:light-dark(#0E6E55,#6FD1B3);
+ --disp:"Archivo",system-ui,sans-serif;--txt:"Hanken Grotesk",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--txt);overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--etq);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}
+h1,h2,h3{font-family:var(--disp);font-stretch:72%;font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
+h2{font-size:clamp(34px,5vw,52px);max-width:18ch}
+h3{font-size:24px;font-stretch:85%;font-weight:700;line-height:1.15}
+p{margin:0}
+.lead{font-size:19px;color:var(--sub);max-width:60ch;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;border:0;font:700 17px var(--txt);text-decoration:none;cursor:pointer}
+.btn-etq{background:var(--etq);color:#1E2328}
+.btn-etq:hover{background:#FFDF6B}
+.btn-verde{background:var(--verde);color:#fff}
+.btn-verde:hover{background:var(--verde-esc)}
+
+/* topo */
+.nav{position:sticky;top:0;z-index:10;background:var(--verde);color:#fff;border-bottom:1px solid rgba(255,255,255,.14)}
+.nav .wrap{display:flex;align-items:center;gap:28px;padding:10px max(5vw,16px);min-height:64px}
+.marca{font:900 24px var(--disp);font-stretch:80%;text-decoration:none;display:flex;align-items:center;gap:8px}
+.marca svg{flex:none}
+.nav nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:16px}
+.nav nav a{text-decoration:none;opacity:.88}.nav nav a:hover{opacity:1;text-decoration:underline}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15px;white-space:nowrap}
+.curto{display:none}
+@media(max-width:760px){.nav nav{display:none}.nav .btn{margin-left:auto}.longo{display:none}.curto{display:inline}}
+
+/* hero */
+.hero{background:var(--verde);color:#fff;padding-bottom:0;position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,5vw,72px);align-items:start}
+.hero h1{font-size:clamp(46px,7.4vw,96px);font-stretch:66%;font-weight:900;line-height:.94;letter-spacing:-.005em}
+.hero .lead{color:#D9EDE6;font-size:clamp(18px,1.6vw,21px)}
+.acoes{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-top:30px}
+.acoes a.sec{font-weight:600;color:#fff}
+.vagas{margin-top:22px;font-size:15px;color:#BFE0D5;display:flex;gap:10px;align-items:center}
+.vagas b{white-space:nowrap;flex:none;background:var(--etq);color:#1E2328;padding:2px 10px;border-radius:4px;font-weight:700}
+.hero-txt{padding-bottom:clamp(48px,7vw,96px)}
+.impressora{position:relative;align-self:stretch;display:flex;flex-direction:column;align-items:center}
+.fenda{width:min(400px,100%);height:14px;border-radius:0 0 10px 10px;background:#062E25;box-shadow:inset 0 -4px 6px rgba(0,0,0,.4)}
+.cupom{width:min(372px,92%);background:var(--papel);color:var(--tinta);font:14px/1.5 var(--mono);padding:22px 22px 34px;margin-bottom:-120px;position:relative;z-index:2;
+ box-shadow:0 30px 50px -20px rgba(4,30,24,.55);
+ -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;
+ mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;
+ animation:imprime 1.4s cubic-bezier(.3,.7,.2,1) .2s both}
+@keyframes imprime{from{clip-path:inset(0 0 100% 0);transform:translateY(-30px)}to{clip-path:inset(0 0 0 0);transform:none}}
+.cupom .c{text-align:center}
+.cupom hr{border:0;border-top:1.5px dashed #9AA3A0;margin:12px 0}
+.ln{display:flex;justify-content:space-between;gap:12px}
+.ln span:last-child{white-space:nowrap;text-align:right}
+.cupom .menos{color:var(--perda-p)}
+.cupom small{font-size:13px;color:#5B6560}
+.parc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.parc button{flex:1 1 0;font:600 14px var(--mono);min-height:44px;min-width:44px;padding:0 10px;border:1.5px solid #1E2328;background:#fff;color:#1E2328;border-radius:6px;cursor:pointer}
+.parc button[aria-pressed=true]{background:#1E2328;color:#fff}
+.repasse{display:flex;gap:10px;align-items:center;margin:10px 0 2px;min-height:44px;cursor:pointer;font-weight:600}
+.repasse input{width:22px;height:22px;accent-color:#0E6E55}
+.lucro{background:#EEF1F0;margin:14px -10px 0;padding:12px 10px;border-radius:6px}
+.lucro .v{font:900 40px/1 var(--disp);font-stretch:70%;display:block;margin-top:4px;color:#0E6E55}
+.lucro .v.baixo{color:var(--perda-p)}
+.nota{font:13px/1.4 var(--txt);color:#5B6560;margin-top:12px}
+
+/* dores */
+.dores{background:var(--bg);padding-top:clamp(150px,16vw,190px)}
+.dor-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.setas{display:flex;align-items:center;gap:10px}
+.setas span{font:600 14px var(--mono);color:var(--sub);min-width:44px;text-align:center}
+.seta{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--linha);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.seta:hover:not(:disabled){border-color:var(--ink)}
+.seta:disabled{opacity:.35;cursor:default}
+.seta:focus-visible{outline:3px solid var(--etq);outline-offset:2px}
+.seta svg{width:20px;height:20px}
+.trilho{list-style:none;margin:32px 0 0;padding:4px 2px 18px;display:grid;grid-auto-flow:column;grid-auto-columns:max(270px,calc((100% - 60px)/3.3));gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.trilho::-webkit-scrollbar{display:none}
+.trilho:focus-visible{outline:3px solid var(--etq);outline-offset:4px;border-radius:20px}
+.caso{scroll-snap-align:start;background:var(--nevoa);border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px;min-height:300px}
+.caso .n{font:600 13px var(--mono);color:var(--sub)}
+.caso .perda{font:700 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--perda)}
+.caso h3{font:700 clamp(21px,2vw,24px)/1.2 var(--disp);font-stretch:85%;margin:0}
+.caso .sol{margin:auto 0 0;padding-top:16px;border-top:1px dashed var(--linha);color:var(--sub);font-size:15px}
+.caso .sol b{display:block;font:700 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--verde-txt);margin-bottom:8px}
+@media(max-width:700px){.trilho{grid-auto-columns:84%}.setas{display:none}}
+.cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(18px,4vw,56px);padding:12px 0;font-size:15px;font-weight:600;color:var(--sub)}
+@media(max-width:700px){.row,.cab{grid-template-columns:1fr;gap:10px}.cab{display:none}}
+
+/* dia na loja */
+.dia{background:var(--nevoa)}
+.passos{list-style:none;margin:44px 0 0;padding:0}
+.passo{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,40px);padding:32px 0;border-top:1px solid var(--linha);align-items:start}
+.hora{font:900 40px/1 var(--disp);font-stretch:68%;font-variant-numeric:tabular-nums;color:var(--verde-txt)}
+.passo p{color:var(--sub);margin-top:8px;max-width:52ch}
+@media(max-width:820px){.passo{grid-template-columns:72px minmax(0,1fr)}.passo>:last-child{grid-column:1/-1}.hora{font-size:30px}}
+
+
+/* telas reais */
+.abas{display:flex;gap:8px;flex-wrap:wrap;margin-top:32px}
+.abas button{font:600 17px var(--txt);min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid var(--linha);background:var(--bg);color:var(--ink);cursor:pointer}
+.abas button[aria-selected=true]{background:var(--verde);border-color:var(--verde);color:#fff}
+.painel{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:32px}
+.painel h3{font-size:clamp(26px,3vw,34px);font-stretch:80%;font-weight:800}
+.painel ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px;color:var(--sub)}
+.painel li{display:flex;gap:10px;align-items:flex-start}
+.painel li svg{flex:none;margin-top:4px}
+.janela{background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--linha);box-shadow:0 30px 60px -30px rgba(14,40,32,.45)}
+.barra{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#E4E8E6;border-bottom:1px solid #D2D8D5}
+.barra i{width:11px;height:11px;border-radius:50%;background:#C3CAC7;flex:none}
+.janela img{display:block;width:100%;height:auto}
+@media(max-width:820px){.painel{grid-template-columns:1fr}.painel .janela{order:-1}}
+
+/* telas desenhadas (mesma linguagem do app) */
+.tela{background:var(--app-surface);border:1px solid var(--linha);border-radius:14px;padding:16px;font:15px/1.4 "Hanken Grotesk",sans-serif;box-shadow:0 12px 28px -18px rgba(14,40,32,.35)}
+.tela .tt{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:12px}
+.chip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#DCEFE8;color:#0A5241;white-space:nowrap}
+.chip.am{background:#FFF1C2;color:#6B4E00}.chip.cz{background:#E6EAE9;color:#3B4449}
+.tl{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--linha)}
+.tl span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.tl .s{color:var(--sub);font-size:13px;display:block;font-weight:400}
+.quadro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.col{background:var(--nevoa);border-radius:10px;padding:8px}
+.col b{font-size:13px;display:block;margin-bottom:6px}
+.os{background:var(--app-surface);border-radius:8px;padding:8px;font-size:13px;margin-bottom:6px;border:1px solid var(--linha)}
+.etiquetas{display:flex;gap:14px;flex-wrap:wrap}
+.etq{background:var(--etq);color:#1E2328;border-radius:8px;padding:12px 12px 12px 14px;display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:10px;width:min(250px,100%);box-shadow:0 8px 16px -10px rgba(0,0,0,.4);transform:rotate(-1.5deg)}
+.etq:nth-child(2){transform:rotate(1.2deg)}
+.etq .m{font-weight:700;font-size:14px;line-height:1.2}
+.etq .p{font:900 26px/1 var(--disp);font-stretch:70%;margin-top:6px}
+.etq .x{font-size:12px}
+.etq svg{width:58px;height:58px;background:#fff;border-radius:4px;padding:3px}
+.zap{background:#E7F3EE;color:#1E2328;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14px;margin-top:10px;max-width:300px}
+
+/* pronto */
+.pronto dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,5vw,72px);margin:40px 0 0}
+.pronto dl div{padding:20px 0;border-top:1px solid var(--linha)}
+.pronto dt{font-weight:700;font-size:18px}
+.pronto dd{margin:4px 0 0;color:var(--sub)}
+@media(max-width:700px){.pronto dl{grid-template-columns:1fr}}
+.reserva{border:2px dashed var(--linha);border-radius:12px;padding:22px;margin-top:48px;color:var(--sub);display:grid;gap:6px}
+.reserva b{color:var(--ink)}
+
+/* preço */
+.preco{background:var(--nevoa)}
+.cartao{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);margin-top:40px;background:var(--bg);border:1px solid var(--linha);border-radius:20px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(14,40,32,.35)}
+.cartao-topo{background:var(--verde);color:#fff;padding:32px 28px;display:flex;flex-direction:column;gap:14px}
+.selo{align-self:flex-start;background:var(--etq);color:#1E2328;font:700 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:999px}
+.cartao-topo h3{font:800 22px/1.2 var(--disp);margin:0}
+.cartao-topo .vl{font:900 clamp(56px,7vw,76px)/.9 var(--disp);font-stretch:68%;margin:6px 0 0}
+.cartao-topo .vl small{display:block;font:600 16px/1.3 var(--txt);font-stretch:100%;opacity:.9;margin-top:8px}
+.cartao-topo p{margin:0;opacity:.92;font-size:15px}
+.cartao-topo .btn{margin-top:6px;justify-content:center;text-align:center}
+.depois{margin-top:auto;border-top:1px solid rgba(255,255,255,.25);padding-top:14px;font-size:14px}
+.inclui{padding:32px 32px 28px}
+.inclui>h3{font:800 18px/1.2 var(--disp);margin:0 0 22px}
+.inclui>p{margin:0 0 22px;color:var(--sub);font-size:15px}
+.grupos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 30px}
+.grupo h4{font:700 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--verde-txt);margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--etq)}
+.grupo ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.grupo li{display:grid;grid-template-columns:18px 1fr;gap:9px;font-size:15px;line-height:1.4}
+.grupo li svg{width:18px;height:18px;margin-top:1px;color:var(--verde-txt)}
+.inclui>.em-breve{margin:40px 0 0;padding:14px 16px;border-radius:12px;background:var(--nevoa);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:15px}
+.em-breve strong{font:700 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.ph{background:var(--etq);color:#1E2328;padding:0 6px;border-radius:4px;font-family:var(--mono);font-size:.85em;font-weight:600}
+@media(max-width:820px){.cartao{grid-template-columns:1fr}.inclui{padding:26px 20px}.cartao-topo{padding:28px 20px}}
+
+/* beta */
+.beta{background:var(--verde);color:#fff}
+.beta .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.beta .lead{color:#D9EDE6}
+.beta ul{margin:24px 0 0;padding-left:20px;color:#E8F4F0}
+.beta li{margin:8px 0}
+form{background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(20px,3vw,32px);display:grid;gap:16px}
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+input[type=text],input[type=tel],select{font:16px var(--txt);min-height:48px;padding:0 14px;border:1.5px solid var(--linha);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input:focus,select:focus{border-color:var(--verde);outline:3px solid #9FD9C6;outline-offset:0}
+.erro{color:var(--perda);font-size:14px;font-weight:600;min-height:0}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+form .btn{width:100%}
+.prot{font-size:13px;color:var(--sub)}
+.ok{display:none;text-align:center;padding:20px 0}
+.ok h3{font-size:32px}
+@media(max-width:820px){.beta .wrap{grid-template-columns:1fr}}
+@media(max-width:480px){.duas{grid-template-columns:1fr}}
+
+/* dúvidas */
+.faq details{border-top:1px solid var(--linha);max-width:820px}
+.faq details:last-child{border-bottom:1px solid var(--linha)}
+.faq summary{cursor:pointer;padding:20px 40px 20px 0;font-weight:700;font-size:18px;list-style:none;position:relative;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:6px;top:14px;font:400 30px var(--disp)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{padding:0 0 22px;color:var(--sub);max-width:64ch}
+footer{background:#1E2328;color:#C9D1CE;padding:40px max(5vw,16px);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
+
+@media(max-width:820px){
+ .hero .wrap{grid-template-columns:1fr}
+ .hero-txt{padding-bottom:28px}
+ .cupom{margin-bottom:-90px;width:100%;font-size:13px;padding:20px 16px 32px}
+ .lucro{margin-inline:-6px}
+ .dores{padding-top:140px}}
+@media(prefers-reduced-motion:reduce){.cupom{animation:none}html{scroll-behavior:auto}}
+
+/* ===== versão F: fundo claro, degradê leve e vidro ===== */
+:root{--vidro:light-dark(rgba(255,255,255,.58),rgba(30,38,42,.55));--vidro-borda:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.08));
+ --vidro-sombra:0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.04)) inset,0 20px 44px -28px light-dark(rgba(14,60,46,.35),rgba(0,0,0,.6));
+ --fundo:light-dark(#F5F9F7,#0E1315)}
+body{background:var(--fundo)}
+body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(42vmax 36vmax at 8% 6%,light-dark(rgba(110,209,170,.38),rgba(14,110,85,.32)),transparent 70%),
+  radial-gradient(38vmax 34vmax at 92% 18%,light-dark(rgba(255,212,59,.22),rgba(255,212,59,.07)),transparent 70%),
+  radial-gradient(46vmax 40vmax at 70% 92%,light-dark(rgba(120,190,220,.22),rgba(40,90,120,.18)),transparent 70%),
+  radial-gradient(36vmax 30vmax at 12% 78%,light-dark(rgba(110,209,170,.22),rgba(14,110,85,.16)),transparent 70%)}
+.vd,.nav,.caso,.cartao,.janela,form,.seta,.abas button,.inclui>.em-breve{-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+/* menu de vidro */
+.nav{background:light-dark(rgba(245,249,247,.66),rgba(14,19,21,.62));color:var(--ink);border-bottom:1px solid var(--vidro-borda);box-shadow:0 8px 24px -20px rgba(14,60,46,.4)}
+.nav .marca{color:var(--verde-txt)}
+/* seções transparentes, o degradê aparece por trás */
+.hero,.dores,.dia,.preco,.beta{background:transparent;color:var(--ink)}
+.hero h1{color:var(--ink)}
+.hero h1 strong{color:var(--verde-txt);font-weight:inherit}
+.hero .lead,.beta .lead{color:var(--sub)}
+.acoes a.sec{color:var(--verde-txt)}
+.vagas{color:var(--sub)}
+.fenda{background:light-dark(#CFDAD5,#2A3337);box-shadow:inset 0 -4px 6px rgba(0,0,0,.18)}
+.cupom{box-shadow:0 30px 50px -24px rgba(14,60,46,.35)}
+.btn-etq{box-shadow:0 10px 24px -14px rgba(160,120,0,.6)}
+.hero .btn-etq,.beta .btn-etq{background:var(--verde);color:#fff;box-shadow:0 12px 26px -14px rgba(14,110,85,.7)}
+.hero .btn-etq:hover,.beta .btn-etq:hover{background:var(--verde-esc)}
+.nav .btn-etq{background:var(--verde);color:#fff;box-shadow:none}
+/* cartões de vidro */
+.caso,.cartao,.janela,form{background:var(--vidro);border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra)}
+.caso{border-radius:22px}
+.seta,.abas button{background:var(--vidro);border-color:var(--vidro-borda)}
+.abas button[aria-selected=true]{background:var(--verde);border-color:var(--verde)}
+.janela{padding:0;border-radius:16px}
+.barra{background:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.04));border-bottom:1px solid var(--vidro-borda)}
+.cartao-topo{background:linear-gradient(150deg,#13896A,#0B5A46)}
+.cartao-topo .btn-etq{background:var(--etq);color:#1E2328}
+.inclui>.em-breve{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04));border:1px solid var(--vidro-borda)}
+/* beta: o formulário vira o cartão de vidro */
+.beta ul{color:var(--sub)}
+.beta .btn-verde{box-shadow:0 12px 26px -14px rgba(14,110,85,.7)}
+input[type=text],input[type=tel],select{background:light-dark(rgba(255,255,255,.75),rgba(0,0,0,.2))}
+.faq details{border-color:light-dark(rgba(30,35,40,.12),rgba(255,255,255,.1))}
+footer{background:light-dark(rgba(255,255,255,.5),rgba(0,0,0,.25));color:var(--sub);border-top:1px solid var(--vidro-borda)}
+footer b{color:var(--ink)!important}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.nav,.caso,.cartao,.janela,form{background:light-dark(#fff,#1B2226)}}
+/* links como botões, sem sublinhado */
+.nav nav{gap:4px}
+.nav nav a{text-decoration:none;opacity:1;padding:9px 16px;border-radius:999px;transition:background .15s,color .15s}
+.nav nav a:hover,.nav nav a:focus-visible{text-decoration:none;background:light-dark(rgba(14,110,85,.1),rgba(111,209,179,.13));color:var(--verde-txt)}
+.acoes a.sec{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:999px;text-decoration:none;font-weight:700;color:var(--verde-txt);
+ border:1.5px solid light-dark(rgba(14,110,85,.32),rgba(111,209,179,.32));background:var(--vidro);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:background .15s,border-color .15s}
+.acoes a.sec:hover{background:light-dark(rgba(14,110,85,.1),rgba(111,209,179,.14));border-color:var(--verde-txt)}
+/* loja parceira */
+.fundador{margin-top:auto;display:grid;gap:8px;padding:16px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,212,59,.55);font-size:14px}
+.medalha{display:inline-flex;align-items:center;gap:7px;font:700 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--etq)}
+.medalha svg{width:16px;height:16px}
+.cartao-topo .fundador p{opacity:1}
+.cartao-topo .depois-preco{opacity:.8;font-size:13px}
+/* página oficial: Entrar e chamada do beta */
+.nav .entrar{margin-left:4px;font-weight:700;font-size:16px;text-decoration:none;padding:9px 16px;border-radius:999px;color:var(--ink);white-space:nowrap}
+.nav .entrar:hover{background:light-dark(rgba(14,110,85,.1),rgba(111,209,179,.13));color:var(--verde-txt)}
+.chamada{background:var(--vidro);border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-radius:18px;padding:clamp(22px,3vw,34px);display:grid;gap:18px}
+.chamada h3{font-size:clamp(24px,2.6vw,30px)}
+.chamada ol{margin:0;padding-left:22px;display:grid;gap:8px;color:var(--sub)}
+.chamada .btn{width:100%}
+.chamada .prot{text-align:center;font-size:15px}
+.chamada .prot a{color:var(--verde-txt);font-weight:700}
+@media(max-width:760px){.nav .entrar{margin-left:auto;padding:9px 10px}.nav .entrar+.btn{margin-left:0}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+ <div class="wrap">
+  <a class="marca" href="#topo" aria-label="GestorCell, início">
+   <svg width="22" height="30" viewBox="0 0 22 30" aria-hidden="true"><rect x="1" y="1" width="20" height="28" rx="4" fill="none" stroke="#fff" stroke-width="2"/><rect x="5" y="7" width="12" height="2" fill="#FFD43B"/><rect x="5" y="11" width="9" height="2" fill="#fff"/><rect x="5" y="15" width="12" height="2" fill="#fff"/><rect x="8" y="23" width="6" height="2" rx="1" fill="#fff"/></svg>
+   GestorCell</a>
+  <nav aria-label="Seções"><a href="#como-funciona">Como funciona</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a></nav>
+  <a class="entrar" href="/entrar">Entrar</a>
+  <a class="btn btn-etq" href="/criar-conta"><span class="longo">Entrar no beta grátis</span><span class="curto">Beta grátis</span></a>
+ </div>
+</header>
+
+<main id="topo">
+<section class="band hero" aria-labelledby="t-hero">
+ <div class="wrap">
+  <div class="hero-txt">
+   <h1 id="t-hero">Cada aparelho pelo IMEI. <strong>Cada venda com o lucro de verdade.</strong></h1>
+   <p class="lead">Sistema para loja de celular: estoque por IMEI, venda com troca, assistência técnica, caixa e a taxa da maquininha já na conta. Funciona no computador e no celular do balcão.</p>
+   <div class="acoes">
+    <a class="btn btn-etq" href="/criar-conta">Entrar no beta grátis</a>
+    <a class="sec" href="#como-funciona">Ver as telas do sistema</a>
+   </div>
+   <p class="vagas"><b>Vagas limitadas</b> no beta, começando em janeiro de 2027.</p>
+  </div>
+
+  <div class="impressora">
+   <div class="fenda" aria-hidden="true"></div>
+   <div class="cupom" role="group" aria-labelledby="t-cupom">
+    <p class="c" id="t-cupom"><b>SIMULAÇÃO DE VENDA</b><br><small>toque nas parcelas</small></p>
+    <hr>
+    <div class="ln"><span>iPhone 13 128 GB<br><small>seminovo, IMEI conferido</small></span><span>R$ 2.899,00</span></div>
+    <div class="ln"><span>Troca: Galaxy A32<br><small>checklist e termo assinados</small></span><span class="menos">− R$ 450,00</span></div>
+    <hr>
+    <div class="ln"><b>Cliente paga</b><b id="o-paga">R$ 2.449,00</b></div>
+    <div class="parc" role="group" aria-label="Forma de pagamento"></div>
+    <label class="repasse"><input type="checkbox" id="repasse"> Repassar a taxa ao cliente</label>
+    <hr>
+    <div class="ln"><span id="o-desc-cob">Cobrar na maquininha</span><span id="o-cobra"></span></div>
+    <div class="ln"><span id="o-taxa-l">Taxa da maquininha</span><span class="menos" id="o-taxa"></span></div>
+    <div class="ln"><span>Você recebe</span><span id="o-recebe"></span></div>
+    <div class="ln"><span>Usado entra no estoque</span><span>+ R$ 450,00</span></div>
+    <div class="ln"><span>Custo do iPhone</span><span class="menos">− R$ 2.050,00</span></div>
+    <div class="lucro" aria-live="polite">
+     <span>Lucro desta venda</span>
+     <span class="v" id="o-lucro"></span>
+     <small id="o-compara"></small>
+    </div>
+    <p class="nota">Valores e taxas de exemplo. No sistema, você cadastra as taxas das suas maquininhas.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band dores" aria-labelledby="t-dores">
+ <div class="wrap">
+  <h2 id="t-dores">Onde o dinheiro da loja escapa sem ninguém ver</h2>
+   <div class="dor-topo">
+    <p class="lead">Caderno e planilha não entendem IMEI, troca nem taxa por parcela. Veja as cinco situações que mais custam caro.</p>
+    <div class="setas">
+     <button class="seta" type="button" data-dir="-1" aria-label="Situação anterior" aria-controls="trilho-dores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+     <span id="conta-dores" aria-live="polite">1 / 5</span>
+     <button class="seta" type="button" data-dir="1" aria-label="Próxima situação" aria-controls="trilho-dores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+   </div>
+   <ul class="trilho" id="trilho-dores" tabindex="0" aria-label="Situações em que a loja perde dinheiro">
+    <li class="caso" aria-roledescription="cartão" aria-label="1 de 5">
+     <span class="n">01</span>
+     <span class="perda">Aparelho perdido</span>
+     <h3>Sumiu e ninguém sabe se foi vendido, emprestado ou está no conserto.</h3>
+     <p class="sol"><b>No GestorCell</b>Cada aparelho entra pelo IMEI, com fotos e histórico. Sem IMEI, não sai vendido.</p>
+    </li>
+    <li class="caso" aria-roledescription="cartão" aria-label="2 de 5">
+     <span class="n">02</span>
+     <span class="perda">Troca mal avaliada</span>
+     <h3>Avaliada no olho, e o usado tinha defeito escondido.</h3>
+     <p class="sol"><b>No GestorCell</b>Checklist, fotos e termo assinado pelo cliente. O usado entra no estoque pelo valor pago.</p>
+    </li>
+    <li class="caso" aria-roledescription="cartão" aria-label="3 de 5">
+     <span class="n">03</span>
+     <span class="perda">Taxa comendo a margem</span>
+     <h3>Vendeu em 12x achando que lucrou, e a maquininha levou a margem.</h3>
+     <p class="sol"><b>No GestorCell</b>Na hora da venda você vê quanto vai receber e quanto cobrar para repassar a taxa.</p>
+    </li>
+    <li class="caso" aria-roledescription="cartão" aria-label="4 de 5">
+     <span class="n">04</span>
+     <span class="perda">Conserto sem controle</span>
+     <h3>O cliente liga três vezes por dia perguntando do celular.</h3>
+     <p class="sol"><b>No GestorCell</b>O cliente acompanha o conserto e aprova o orçamento por um link.</p>
+    </li>
+    <li class="caso" aria-roledescription="cartão" aria-label="5 de 5">
+     <span class="n">05</span>
+     <span class="perda">Caixa que não bate</span>
+     <h3>No fim do dia sobra ou falta dinheiro e ninguém explica.</h3>
+     <p class="sol"><b>No GestorCell</b>Abertura, sangria e fechamento conferidos, com o resumo no seu WhatsApp.</p>
+    </li>
+   </ul>
+ </div>
+</section>
+
+<section class="band dia" id="como-funciona" aria-labelledby="t-dia">
+ <div class="wrap">
+  <h2 id="t-dia">Veja como fica na sua loja</h2>
+  <p class="lead">Telas do sistema funcionando, com dados de exemplo.</p>
+  <div class="abas" role="tablist" aria-label="Telas do sistema"></div>
+  <div class="painel" id="painel" role="tabpanel" tabindex="0"></div>
+ </div>
+</section>
+
+<section class="band pronto" aria-labelledby="t-pronto">
+ <div class="wrap">
+  <h2 id="t-pronto">O que já vem pronto no primeiro dia</h2>
+   <dl>
+    <div><dt>Começa com dados de exemplo</dt><dd>Explore com aparelhos e vendas de mentira e apague tudo com um clique quando for usar de verdade.</dd></div>
+    <div><dt>Seu estoque vem da planilha</dt><dd>Importe aparelhos e acessórios de uma vez, sem cadastrar um por um.</dd></div>
+    <div><dt>Abre no celular</dt><dd>Funciona no navegador e instala na tela inicial. Não precisa baixar nada.</dd></div>
+    <div><dt>Cada funcionário vê o que pode</dt><dd>O vendedor vende, o técnico cuida dos consertos e só o dono cancela venda.</dd></div>
+   </dl>
+ </div>
+</section>
+
+<section class="band beta" id="beta" aria-labelledby="t-beta">
+ <div class="wrap">
+  <div>
+   <h2 id="t-beta">Entre no beta e use de graça</h2>
+   <p class="lead">Vagas limitadas para lojas de celular usarem o GestorCell no dia a dia, com acompanhamento de perto. Cada cadastro é conferido antes de liberar.</p>
+   <ul>
+    <li>Uso grátis durante todo o beta.</li>
+    <li><strong>Desconto de loja parceira:</strong> depois do beta, desconto vitalício enquanto você for cliente.</li>
+    <li>Seu estoque importado da planilha que você já tem.</li>
+    <li>Conversa direta com quem faz o sistema: o que faltar para a sua loja entra na lista.</li>
+   </ul>
+  </div>
+  <div class="chamada">
+   <h3>Crie a conta da sua loja</h3>
+   <ol>
+    <li>Preencha seus dados e os da loja.</li>
+    <li>Confirme o e-mail pelo link que enviamos.</li>
+    <li>Conferimos o cadastro e liberamos sua loja.</li>
+   </ol>
+   <a class="btn btn-verde" href="/criar-conta">Entrar no beta grátis</a>
+   <p class="prot">Já tem conta? <a href="/entrar">Entrar</a></p>
+  </div>
+ </div>
+</section>
+
+<section class="band faq" id="duvidas" aria-labelledby="t-faq">
+ <div class="wrap">
+  <h2 id="t-faq">Dúvidas de quem tem loja</h2>
+  <div style="margin-top:32px">
+   <details><summary>Preciso instalar alguma coisa?</summary><p>Não. O GestorCell abre no navegador do computador ou do celular. No celular, dá para colocar na tela inicial e usar como aplicativo.</p></details>
+   <details><summary>Consigo trazer o estoque que já tenho?</summary><p>Sim. Aparelhos e acessórios entram por planilha, e aparelho que ainda está sem IMEI pode ficar no estoque como "IMEI pendente" até você informar.</p></details>
+   <details><summary>Meus dados ficam seguros?</summary><p>Ficam em servidor no Brasil, em São Paulo. Cada loja só enxerga os próprios dados, e há cópia de segurança criptografada todo dia.</p></details>
+   <details><summary>Serve para assistência técnica também?</summary><p>Sim. Ordem de serviço com checklist, orçamento, sinal pelo Pix, fotos, garantia do reparo e link para o cliente acompanhar.</p></details>
+   <details><summary>Emite nota fiscal?</summary><p>Ainda não. A nota fiscal está nos planos para depois do beta.</p></details>
+   <details><summary>Quanto vai custar depois do beta?</summary><p>O preço ainda não foi definido. Durante o beta, o uso é grátis, e as lojas do beta viram lojas parceiras, com desconto vitalício enquanto forem clientes.</p></details>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <span><b style="color:#fff">GestorCell</b>, sistema para lojas de celular. Feito no Brasil.</span>
+  <span><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a></span>
+  <span>Já usa? <a href="/entrar">Entrar no sistema</a></span>
+ </div>
+</footer>
+
+<script>
+{
+ const brl=c=>(c<0?'− ':'')+'R$ '+(Math.abs(c)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ // centavos e pontos-base; taxas de exemplo
+ const formas=[{id:'pix',n:'Pix',p:1,bp:0},{id:'1x',n:'1x',p:1,bp:315},{id:'6x',n:'6x',p:6,bp:739},{id:'10x',n:'10x',p:10,bp:1049},{id:'12x',n:'12x',p:12,bp:1209}];
+ const PAGA=244900,TROCA=45000,CUSTO=205000;
+ let sel='10x';
+ const $=id=>document.getElementById(id);
+ const box=document.querySelector('.parc');
+ box.innerHTML=formas.map(f=>`<button type="button" data-f="${f.id}" aria-pressed="${f.id===sel}">${f.n}</button>`).join('');
+ const calc=()=>{
+  const f=formas.find(x=>x.id===sel),rep=$('repasse').checked&&f.bp>0;
+  const cobra=rep?Math.ceil(PAGA*10000/(10000-f.bp)):PAGA;
+  const taxa=Math.round(cobra*f.bp/10000),recebe=cobra-taxa;
+  const lucro=recebe+TROCA-CUSTO,lucroPix=PAGA+TROCA-CUSTO;
+  $('o-desc-cob').textContent=f.id==='pix'?'Recebido no Pix':'Cobrar na maquininha';
+  $('o-cobra').textContent=f.p>1?`${f.p}x de ${brl(Math.ceil(cobra/f.p))}`:brl(cobra);
+  $('o-taxa-l').textContent=f.bp?`Taxa da maquininha (${(f.bp/100).toLocaleString('pt-BR')}%)`:'Taxa';
+  $('o-taxa').textContent=taxa?'− '+brl(taxa):'R$ 0,00';
+  $('o-recebe').textContent=brl(recebe);
+  $('o-lucro').textContent=brl(lucro);
+  $('o-lucro').classList.toggle('baixo',lucro<lucroPix);
+  $('o-compara').textContent=lucro<lucroPix?`A taxa levou ${brl(lucroPix-lucro)} do seu lucro.`:rep?'Taxa repassada: o lucro fica igual ao do Pix.':'Sem taxa: esse é o lucro cheio.';
+  box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===sel));
+ };
+ box.addEventListener('click',e=>{const b=e.target.closest('button');if(b){sel=b.dataset.f;calc()}});
+ $('repasse').addEventListener('change',calc);
+ calc();
+
+
+ // telas reais do sistema
+ const ck='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const telas=[
+  {n:'Venda',img:'/site/prints/venda.webp',t:'O lucro certo antes de fechar',p:['Bipe o IMEI e o aparelho entra na venda.','Escolha a forma e as parcelas: a taxa da maquininha já sai do lucro.','Troca, desconto e calculadora na mesma tela.'],alt:'Tela de venda com um iPhone 13 de R$ 2.799,00 no crédito em 10x, taxa da maquininha de R$ 279,90 e lucro de R$ 419,10.'},
+  {n:'Estoque',img:'/site/prints/estoque.webp',t:'Cada aparelho pelo IMEI',p:['Situação de cada aparelho: disponível, em revisão, reservado, em conserto.','Custo e margem escondidos até você pedir.','Entrada por planilha e etiquetas na hora.'],alt:'Tela de estoque com aparelhos, IMEI, condição, bateria, preço e situação.'},
+  {n:'Assistência',img:'/site/prints/assistencia.webp',t:'Conserto no quadro',p:['Cada OS no seu passo: orçamento, em reparo, pronto.','Checklist de entrada e orçamento na ficha.','O cliente acompanha e aprova pelo link.'],alt:'Quadro da assistência com ordens de serviço e a ficha de uma OS com checklist de entrada e orçamento de R$ 200,00.'},
+  {n:'Etiquetas',img:'/site/prints/etiquetas.webp',t:'Etiqueta pronta para a vitrine',p:['Preço, condição, bateria e código de barras do IMEI.','QR Code que abre a ficha do aparelho.','Cinco tamanhos e impressão em lote.'],alt:'Tela de etiquetas com a prévia de uma etiqueta de iPhone 15 com preço e QR Code.'}
+ ];
+ const tabs=document.querySelector('.abas'),pn=document.getElementById('painel');
+ tabs.innerHTML=telas.map((a,i)=>`<button role="tab" id="aba${i}" aria-controls="painel" aria-selected="${i===0}" tabindex="${i?-1:0}">${a.n}</button>`).join('');
+ const mostra=(i,foco)=>{const a=telas[i];
+  tabs.querySelectorAll('button').forEach((b,k)=>{b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1});
+  pn.setAttribute('aria-labelledby','aba'+i);
+  pn.innerHTML=`<div><h3>${a.t}</h3><ul>${a.p.map(x=>`<li>${ck}<span>${x}</span></li>`).join('')}</ul></div><figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="${a.img}" width="1600" height="1000" alt="${a.alt}"></figure>`;
+  if(foco)tabs.children[i].focus()};
+ tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)mostra([...tabs.children].indexOf(b))});
+ tabs.addEventListener('keydown',e=>{const i=[...tabs.children].indexOf(document.activeElement);if(i<0)return;const k={ArrowRight:(i+1)%telas.length,ArrowLeft:(i+telas.length-1)%telas.length,Home:0,End:telas.length-1}[e.key];if(k!==undefined){e.preventDefault();mostra(k,1)}});
+ mostra(0);
+ telas.forEach(a=>{const im=new Image();im.src=a.img});
+ // QR desenhado (ilustrativo)
+ document.querySelectorAll('svg.qr').forEach((s,k)=>{
+  let r='',seed=7+k*13;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#1E2328"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#1E2328"/>`;
+  for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12);if(!f&&rnd()>.52)r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#1E2328"/>`}
+  s.innerHTML=r+fin(0,0)+fin(14,0)+fin(0,14);
+ });
+
+}
+</script>
+<script>
+(()=>{const t=document.getElementById('trilho-dores');if(!t)return;const c=document.getElementById('conta-dores');const bs=document.querySelectorAll('.seta');const cs=[...t.children];
+const passo=()=>cs[1].offsetLeft-cs[0].offsetLeft;
+const at=()=>{const i=Math.round(t.scrollLeft/passo());const fim=t.scrollLeft+t.clientWidth>=t.scrollWidth-4;c.textContent=(fim?cs.length:i+1)+' / '+cs.length;bs[0].disabled=t.scrollLeft<4;bs[1].disabled=fim};
+bs.forEach(b=>b.addEventListener('click',()=>t.scrollBy({left:passo()*+b.dataset.dir,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));
+t.addEventListener('scroll',()=>requestAnimationFrame(at),{passive:true});addEventListener('resize',at);at()})();
+</script>
+</body>
+</html>

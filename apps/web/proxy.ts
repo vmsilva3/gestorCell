@@ -30,6 +30,14 @@ export async function proxy(req: NextRequest) {
   const logado = typeof data?.claims?.sub === 'string';
   const caminho = req.nextUrl.pathname;
 
+  // Quem não está logado e abre o endereço principal vê a página de venda
+  // (arquivo estático em public/site). Logado, "/" é o Início da loja.
+  if (!logado && caminho === '/') {
+    const r = NextResponse.rewrite(new URL('/site/index.html', req.url));
+    for (const c of resposta.cookies.getAll()) r.cookies.set(c);
+    return r;
+  }
+
   if (!logado && !ehRotaPublica(caminho)) {
     const destino = req.nextUrl.clone();
     destino.pathname = '/entrar';

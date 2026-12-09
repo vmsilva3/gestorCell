@@ -259,6 +259,17 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <ConfigAvaliacao link={avaliacao} />
           </section>
 
+          {pode(s.permissoes, 'dados.exportar') ? (
+            <section className="painel" aria-labelledby="t-exportar">
+              <h2 id="t-exportar">Exportar dados da loja</h2>
+              <p className="discreto">Um arquivo .zip com uma planilha por assunto: clientes e fornecedores, aparelhos, produtos, serviços, vendas, ordens de serviço e financeiro. Abre no Excel. As fotos não vão no arquivo.</p>
+              <p className="discreto">O arquivo tem dados pessoais dos seus clientes, como CPF e WhatsApp. Guarde com cuidado e não compartilhe.</p>
+              <div className="acoes-pronto">
+                <a href="/configuracoes/exportar" className="botao-neutro" download>Baixar todos os dados (.zip)</a>
+              </div>
+            </section>
+          ) : null}
+
           {dispensados.length ? (
             <section className="painel" aria-labelledby="t-dispensados">
               <h2 id="t-dispensados">Passos dispensados</h2>

@@ -2,7 +2,7 @@ import 'server-only';
 import { criarAcesso, type Acesso } from './acesso.ts';
 import { criarCliente } from './conexao.ts';
 
-export type { AceiteCadastro, ContextoBanco, EmpresaCriada, EntregaPublica, NovaEmpresa, OrcamentoPublico, OrcamentoVendaPublico, OsPublica, ReciboPublico, SessaoBanco, Transacao } from './acesso.ts';
+export type { AceiteCadastro, ContextoBanco, EmpresaCriada, EntregaPublica, LojaParaLiberar, NovaEmpresa, OrcamentoPublico, OrcamentoVendaPublico, OsPublica, ReciboPublico, SessaoBanco, SituacaoLoja, Transacao } from './acesso.ts';
 export { ErroBancoInesperado } from './erros.ts';
 
 // Uma conexão compartilhada por processo, criada no primeiro uso. A URL é a do
@@ -24,6 +24,9 @@ export const comEmpresa: Acesso['comEmpresa'] = (contexto, fn) => obterAcesso().
 
 export const buscarSessao: Acesso['buscarSessao'] = (authId) => obterAcesso().buscarSessao(authId);
 export const criarEmpresa: Acesso['criarEmpresa'] = (dados) => obterAcesso().criarEmpresa(dados);
+export const ehAdministradorPlataforma: Acesso['ehAdministradorPlataforma'] = (email) => obterAcesso().ehAdministradorPlataforma(email);
+export const lojasParaLiberar: Acesso['lojasParaLiberar'] = (email) => obterAcesso().lojasParaLiberar(email);
+export const decidirLiberacao: Acesso['decidirLiberacao'] = (email, empresaId, decisao) => obterAcesso().decidirLiberacao(email, empresaId, decisao);
 export const registrarErroCliente: Acesso['registrarErroCliente'] = (r) => obterAcesso().registrarErroCliente(r);
 
 export const lerReciboPublico: Acesso['lerReciboPublico'] = (token) => obterAcesso().lerReciboPublico(token);

@@ -85,10 +85,28 @@ export interface ContextoBanco {
 
 export type Transacao = TransactionSql;
 
+/** Loja nova espera a aprovação de quem administra o GestorCell (0055). */
+export type SituacaoLoja = 'aguardando' | 'liberada' | 'recusada';
+
+/** Loja esperando aprovação (ou recusada), como lojas_para_liberar devolve. */
+export interface LojaParaLiberar {
+  empresa_id: string;
+  empresa: string;
+  loja: string | null;
+  dono: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  criado_em: string;
+  situacao: Exclude<SituacaoLoja, 'liberada'>;
+  situacao_em: string | null;
+}
+
 /** Quem é o usuário logado, como o banco o conhece. */
 export interface SessaoBanco {
   empresaId: string;
   empresaNome: string;
+  /** Só 'liberada' usa o sistema; as outras vão para a tela de espera. */
+  situacao: SituacaoLoja;
   usuarioId: string;
   usuarioNome: string;
   email: string;
@@ -124,6 +142,7 @@ export interface EmpresaCriada {
 interface SessaoJson {
   empresa_id: string;
   empresa_nome: string;
+  situacao?: SituacaoLoja;
   usuario_id: string;
   usuario_nome: string;
   email: string;
@@ -175,6 +194,8 @@ export function criarAcesso(sql: Cliente) {
       return {
         empresaId: s.empresa_id,
         empresaNome: s.empresa_nome,
+        // sem a coluna (banco antes da 0055), a loja segue liberada como sempre
+        situacao: s.situacao ?? 'liberada',
         usuarioId: s.usuario_id,
         usuarioNome: s.usuario_nome,
         email: s.email,
@@ -279,7 +300,39 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico };
+  /**
+   * Plataforma (quem administra o GestorCell): o e-mail vem do login conferido
+   * no servidor e o banco confere se ele está em administrador_plataforma.
+   */
+  async function ehAdministradorPlataforma(email: string): Promise<boolean> {
+    if (!email.trim()) return false;
+    try {
+      const [linha] = await sql<{ ok: boolean }[]>`select eh_administrador_plataforma(${email}) as ok`;
+      return linha?.ok === true;
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  async function lojasParaLiberar(email: string): Promise<LojaParaLiberar[]> {
+    try {
+      const [linha] = await sql<{ r: LojaParaLiberar[] }[]>`select lojas_para_liberar(${email}) as r`;
+      return linha?.r ?? [];
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  async function decidirLiberacao(email: string, empresaId: string, decisao: 'liberada' | 'recusada'): Promise<void> {
+    if (!UUID.test(empresaId)) throw new ErroDominio('LOJA_NAO_ENCONTRADA', 'Esta loja não existe mais. Atualize a lista.');
+    try {
+      await sql.begin(async (tx) => { await tx`select decidir_liberacao(${email}, ${empresaId}, ${decisao})`; });
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  return { comEmpresa, buscarSessao, criarEmpresa, ehAdministradorPlataforma, lojasParaLiberar, decidirLiberacao, registrarErroCliente, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

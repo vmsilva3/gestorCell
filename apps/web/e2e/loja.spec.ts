@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
+import { readFile } from 'node:fs/promises';
+import { lerZip } from '../lib/exportar/zip.ts';
+import { aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -60,6 +62,30 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('checkbox', { name: /Li e aceito/ })).toHaveCount(0);
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
+  });
+
+  await test.step('loja nova espera a aprovação; quem administra aprova e o sistema abre (B7)', async () => {
+    await expect(page.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
+    await expect(page.getByText(/^A loja Loja E2E foi criada\./)).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/aguardando-liberacao.png`, fullPage: true });
+    // enquanto espera, nenhuma tela da loja abre nem a busca responde
+    await page.goto('/estoque');
+    await expect(page).toHaveURL(/\/aguardando-liberacao$/);
+    expect((await page.request.post('/api/busca', { data: { texto: 'iphone' } })).status()).toBe(401);
+    // quem não administra não vê a tela de aprovação
+    expect((await page.goto('/aprovar-lojas'))?.status()).toBe(404);
+    // ainda esperando: o link volta para a mesma tela
+    await page.goto('/aguardando-liberacao');
+    await page.getByRole('link', { name: 'Ver se já foi liberada' }).click();
+    await expect(page).toHaveURL(/\/aguardando-liberacao$/);
+    const plataforma = await aprovarLoja(browser, dono, page.viewportSize());
+    await semRolagemLateral(plataforma);
+    await plataforma.screenshot({ path: `telas/${info.project.name}/aprovar-lojas.png`, fullPage: true });
+    await plataforma.context().close();
+    // aprovada: a tela de espera manda direto para o Início
+    await page.goto('/aguardando-liberacao');
+    await expect(page).toHaveURL(/\/$/);
     // primeiro acesso: boas-vindas no lugar do "Bom dia" até a loja fazer os passos
     await expect(page.getByRole('heading', { name: 'Bem-vindo, Dona' })).toBeVisible();
     await expect(page.getByText(/^Sua loja já vem com dados de exemplo para você ver o sistema funcionando\. Faltam [56] passos para começar de verdade\.$/)).toBeVisible();
@@ -316,6 +342,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(outra.getByRole('link', { name: 'iPhone 13 128 GB Estelar' })).toHaveCount(1);
     // vendedor não vê custo nem margem
     await expect(outra.getByRole('button', { name: /Mostrar custo/ })).toHaveCount(0);
+    // exportar todos os dados (B4): só quem tem "Exportar dados" (por padrão, só o Dono)
+    const exportar = await outra.request.get('/configuracoes/exportar');
+    expect(exportar.status()).toBe(403);
+    expect(await exportar.text()).toContain('Peça ao dono da loja para liberar');
     await semRolagemLateral(outra);
     await contexto.close();
   });
@@ -1886,6 +1916,27 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await aba.goto(link);
     await expect(aba.getByText('Este orçamento foi cancelado. Fale com a loja.')).toBeVisible();
     await cliente.close();
+  });
+
+  await test.step('exportar dados da loja (B4): .zip com uma planilha por assunto, baixado pelo dono', async () => {
+    await page.goto('/configuracoes?aba=loja');
+    await pronta(page);
+    const painel = page.getByRole('region', { name: 'Exportar dados da loja' });
+    await expect(painel.getByText(/CPF e WhatsApp\. Guarde com cuidado/)).toBeVisible();
+    await semRolagemLateral(page);
+    const [baixado] = await Promise.all([page.waitForEvent('download'), painel.getByRole('link', { name: 'Baixar todos os dados (.zip)' }).click()]);
+    expect(baixado.suggestedFilename()).toMatch(/^gestorcell-loja-e2e-\d{4}-\d{2}-\d{2}\.zip$/);
+    const zip = lerZip(await readFile(await baixado.path()));
+    expect([...zip.keys()]).toEqual(expect.arrayContaining(['LEIA-ME.txt', 'clientes-e-fornecedores.csv', 'aparelhos.csv', 'produtos.csv', 'vendas.csv',
+      'vendas-itens.csv', 'vendas-pagamentos.csv', 'ordens-de-servico.csv', 'financeiro-contas.csv', 'financeiro-movimentos-do-caixa.csv']));
+    expect(zip.get('LEIA-ME.txt')).toContain('Dados da loja Loja E2E');
+    expect(zip.get('clientes-e-fornecedores.csv')).toContain('Maria Souza;Cliente');
+    expect(zip.get('aparelhos.csv')).toContain(imei);
+    expect(zip.get('vendas.csv')).toMatch(/VD 000001;\d{2}\/\d{2}\/\d{4} \d{2}:\d{2};/);
+    expect(zip.get('vendas-pagamentos.csv')).toContain(';Pix;');
+    expect(zip.get('ordens-de-servico.csv')).toContain('OS 000001;');
+    expect(zip.get('ordens-de-servico.csv')).not.toMatch(/senha_cifrada|Senha/);
+    expect(zip.get('produtos.csv')).toContain('Capinha iPhone 13;Acessório');
   });
 
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
