@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Página de venda: sexta aba "Crediário", com print da tela (clientes com
+  valor em aberto, dias de atraso e próximo vencimento, dados de exemplo).
+  Só a página pública muda (`public/site`), sem migração.
+
+
 - Página de venda: volta a seção "Quanto custa" da versão F aprovada (o link
   "Preço" do menu apontava para uma seção que não estava na página). Cartão
   do plano beta, "Grátis na fase beta", desconto vitalício de loja parceira
