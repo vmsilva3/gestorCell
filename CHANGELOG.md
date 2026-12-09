@@ -7,6 +7,26 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Venda sem internet no Vender (migração 0057, tela 23). Quando a conexão
+  cai, o Vender continua: a busca usa uma cópia do estoque e dos clientes
+  baixada com a tela aberta, e "Finalizar sem internet" guarda a venda neste
+  aparelho, mostra o comprovante provisório (sem número, para imprimir) e
+  limpa o carrinho para a próxima. Quando a internet volta, a venda é
+  enviada sozinha e o banco confere tudo de novo, como na venda com
+  internet. Decisões do dono do produto: vale dinheiro, cartão, Pix (com
+  aviso para conferir o Pix no celular) e crediário; troca, orçamento,
+  espera, cliente novo e IMEI pendente só com internet; a venda pode ficar
+  guardada até 3 dias, com aviso a partir de 24 horas; se der problema ao
+  enviar (aparelho já vendido em outro caixa, caixa da venda fechado, preço
+  mudado, prazo vencido), ela fica em "Vendas aguardando envio" com o motivo,
+  e quem vendeu abre no Vender para acertar (entra no caixa aberto agora) ou
+  descarta, com confirmação. Toda venda nova do Vender leva uma chave gerada
+  no aparelho (tabela `venda_envio`, só inclusão): a mesma chave não grava
+  duas vezes, nem quando a conexão cai no meio do envio. O detalhe da venda
+  mostra "feita sem internet às …". Cada usuário vê só as próprias vendas
+  guardadas. Sem internet, a página não pode ser recarregada (ainda não há
+  modo offline instalado no navegador).
+
 - Página de venda: sexta aba "Crediário", com print da tela (clientes com
   valor em aberto, dias de atraso e próximo vencimento, dados de exemplo).
   Só a página pública muda (`public/site`), sem migração.

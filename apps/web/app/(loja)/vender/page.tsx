@@ -17,7 +17,7 @@ import { descartarEsperaAcao } from '@/lib/vendas/acoes.ts';
 import { formatarReais } from '@gestorcell/core';
 import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
-import { Pdv } from './Pdv.tsx';
+import { VenderComEnvio } from './VenderComEnvio.tsx';
 
 export const metadata: Metadata = { title: 'Vender · GestorCell' };
 
@@ -87,8 +87,12 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           <Link href="/caixa" className="botao-principal botao-pequeno">Abrir caixa</Link>
         </section>
       ) : (
-        <Pdv
+        <VenderComEnvio
           key={dados.doOrcamento?.id ?? dados.retomada?.id ?? (dados.preparada ? `preparada:${aparelho ?? ''}:${cliente ?? ''}` : 'nova')}
+          chavePdv={dados.doOrcamento?.id ?? dados.retomada?.id ?? 'nova'}
+          empresaId={s.empresaId}
+          usuarioId={s.usuarioId}
+          caixaId={dados.caixa}
           inicial={dados.doOrcamento ?? dados.retomada ?? dados.preparada}
           orcamentoId={dados.doOrcamento?.id ?? null}
           maquininhas={dados.maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao, prazoDebitoDias: m.prazoDebitoDias, prazoCreditoDias: m.prazoCreditoDias }))}

@@ -1966,6 +1966,33 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     expect(zip.get('produtos.csv')).toContain('Capinha iPhone 13;Acessório');
   });
 
+  await test.step('venda sem internet (tela 23): guarda no aparelho, comprovante provisório e envia quando a conexão volta', async () => {
+    await page.goto('/vender');
+    await pronta(page);
+    // a cópia do estoque para buscar sem internet chega logo depois de abrir
+    await page.waitForLoadState('networkidle');
+    await page.context().setOffline(true);
+    await expect(page.getByRole('alert').filter({ hasText: 'Sem internet.' })).toContainText('Você pode continuar vendendo');
+    await page.getByLabel('Buscar aparelho ou produto').fill('Película');
+    await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
+    await expect(page.getByRole('button', { name: 'Adicionar troca' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Dinheiro', exact: true }).click();
+    await page.getByRole('button', { name: 'Finalizar sem internet' }).click();
+    await expect(page.getByRole('heading', { name: 'Comprovante provisório' })).toBeVisible();
+    await expect(page.locator('.comprovante-provisorio')).toContainText('R$ 19,90');
+    await expect(page.getByRole('heading', { name: '1 venda aguardando envio' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Sem internet.' })).toContainText('1 venda está guardada neste aparelho');
+    // carrinho novo para a próxima venda
+    await expect(page.getByText('Nenhum item ainda.', { exact: false })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-sem-internet.png`, fullPage: true });
+    await page.context().setOffline(false);
+    await expect(page.getByRole('heading', { name: '1 venda aguardando envio' })).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByText('Venda guardada enviada.')).toBeVisible();
+    await page.goto('/vendas');
+    await expect(page.getByRole('row').filter({ hasText: 'R$ 19,90' }).first()).toBeVisible();
+  });
+
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
     // Fotos guardadas pelo CI (artefato "telas"); não conferem nada, só registram.
     const projeto = info.project.name;
