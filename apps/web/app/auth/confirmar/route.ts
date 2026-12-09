@@ -1,35 +1,54 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { EmailOtpType } from '@supabase/supabase-js';
 import { clienteAuth } from '@/lib/auth/supabase.ts';
-
-const TIPOS: readonly EmailOtpType[] = ['signup', 'email', 'invite', 'magiclink', 'recovery', 'email_change'];
+import { destinoDoLink, tipoDeLink, tokenValido } from '@/lib/auth/aceite-link.ts';
 
 /**
- * Volta do link de confirmação do e-mail. Aceita os dois formatos do Supabase:
- * `?code=` (PKCE, padrão do @supabase/ssr) e `?token_hash=&type=`.
- * Deu certo: segue para Concluir cadastro (que vai ao Início se a loja já existe).
+ * GET: links antigos (`?code=` do cadastro) ainda funcionam. Link com
+ * `token_hash` vai para a tela "Aceitar" (B5), sem gastar o token: quem abre o
+ * link sozinho (antivírus, leitor de e-mail) não consome o convite.
  */
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
-  const code = p.get('code');
-  const tokenHash = p.get('token_hash');
-  const tipo = p.get('type') as EmailOtpType | null;
-  const supabase = await clienteAuth();
-
-  let ok = false;
-  if (code) {
-    ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
-  } else if (tokenHash && tipo && TIPOS.includes(tipo)) {
-    ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo })).error;
-  }
-
   const destino = req.nextUrl.clone();
+  const code = p.get('code');
+  if (code) {
+    const { error } = await (await clienteAuth()).auth.exchangeCodeForSession(code);
+    destino.search = '';
+    destino.pathname = error ? '/entrar' : '/concluir-cadastro';
+    if (error) destino.searchParams.set('aviso', 'link');
+    return NextResponse.redirect(destino);
+  }
+  const hash = p.get('token_hash');
+  const tipo = tipoDeLink(p.get('type'));
   destino.search = '';
-  if (ok) {
-    destino.pathname = '/concluir-cadastro';
+  if (tokenValido(hash) && tipo) {
+    destino.pathname = '/auth/aceitar';
+    destino.searchParams.set('token_hash', hash);
+    destino.searchParams.set('type', tipo);
   } else {
     destino.pathname = '/entrar';
     destino.searchParams.set('aviso', 'link');
   }
   return NextResponse.redirect(destino);
+}
+
+/** POST do botão "Aceitar": só aqui o token é gasto e a sessão nasce. */
+export async function POST(req: NextRequest) {
+  const form = await req.formData();
+  const hash = form.get('token_hash');
+  const tipo = tipoDeLink(form.get('type'));
+  const destino = req.nextUrl.clone();
+  destino.search = '';
+  let ok = false;
+  if (tokenValido(hash) && tipo) {
+    ok = !(await (await clienteAuth()).auth.verifyOtp({ token_hash: hash, type: tipo })).error;
+  }
+  if (ok && tipo) {
+    destino.pathname = destinoDoLink(tipo);
+  } else {
+    destino.pathname = '/entrar';
+    destino.searchParams.set('aviso', 'link');
+  }
+  // 303: depois do POST o navegador abre o destino com GET
+  return NextResponse.redirect(destino, 303);
 }

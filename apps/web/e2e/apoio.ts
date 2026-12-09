@@ -9,8 +9,8 @@ export function emailUnico(prefixo: string): string {
   return `${prefixo}-${randomUUID().slice(0, 8)}@exemplo.com.br`;
 }
 
-/** Espera o e-mail chegar para o endereço e devolve o primeiro link do Supabase. */
-export async function linkDoEmail(para: string, contem = '/auth/v1/verify'): Promise<string> {
+/** Espera o e-mail chegar para o endereço e devolve o link da tela "Aceitar" (B5). */
+export async function linkDoEmail(para: string, contem = '/auth/aceitar'): Promise<string> {
   for (let tentativa = 0; tentativa < 30; tentativa++) {
     const r = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${para}"`)}`);
     if (r.ok) {
@@ -26,6 +26,13 @@ export async function linkDoEmail(para: string, contem = '/auth/v1/verify'): Pro
     await new Promise((ok) => setTimeout(ok, 1000));
   }
   throw new Error(`nenhum e-mail com link para ${para}`);
+}
+
+/** Abre o link do e-mail e toca em "Aceitar" (o link sozinho não gasta o token). */
+export async function aceitarLink(page: Page, link: string, botao: string | RegExp): Promise<void> {
+  await page.goto(link);
+  await pronta(page);
+  await page.getByRole('button', { name: botao }).click();
 }
 
 /** Nenhuma tela pode ter rolagem para o lado (responsividade). */

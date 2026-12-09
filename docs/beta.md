@@ -25,7 +25,7 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 
 | Item | Quem resolve | Custo aproximado | Bloqueia o beta? |
 |---|---|---|---|
-| **SMTP próprio** no Supabase (ex.: Resend, Brevo): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura; código ajusta os links depois (B5) | Grátis até uns 3 mil e-mails/mês | **Sim.** Sem ele, lojista de fora pode não receber o link para confirmar a conta |
+| **SMTP próprio** no Supabase (ex.: Resend, Brevo): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura. Links prontos (B5): cole os 3 modelos de `supabase/templates/` (convite, confirmação, recuperação) em Authentication > Emails no painel, depois do SMTP, e confira que o Site URL é o endereço do app | Grátis até uns 3 mil e-mails/mês | **Sim.** Sem ele, lojista de fora pode não receber o link para confirmar a conta |
 | **Supabase Pro** e proteção contra senhas vazadas | Dono | US$ 25/mês | **Sim, antes de dado real de loja.** No plano grátis o projeto pausa se ficar parado e não tem backup próprio do Supabase (o nosso backup diário continua) |
 | **Vercel Pro** | Dono | US$ 20/mês | Não para o beta grátis; **sim antes de cobrar** (o plano Hobby é para uso não comercial) |
 | **Nome e domínio** (Bipa ou Margem; .com.br) | Dono | ~R$ 40/ano | Não, mas trocar o endereço depois do beta incomoda as lojas. Melhor decidir antes |

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
+import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -53,7 +53,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   });
 
   await test.step('confirmar o e-mail e criar a loja', async () => {
-    await page.goto(await linkDoEmail(dono));
+    await aceitarLink(page, await linkDoEmail(dono), 'Confirmar e-mail');
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
@@ -322,7 +322,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   await test.step('a vendedora aceita, cria a senha e só vê o que pode', async () => {
     const contexto = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
     const outra = await contexto.newPage();
-    await outra.goto(await linkDoEmail(vendedora));
+    await aceitarLink(outra, await linkDoEmail(vendedora), 'Aceitar convite');
     await expect(outra.getByRole('heading', { name: 'Bem-vindo à Loja E2E' })).toBeVisible();
     await pronta(outra);
     await outra.getByLabel('Senha', { exact: true }).fill(SENHA);
