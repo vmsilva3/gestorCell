@@ -208,8 +208,10 @@ e-mail do login no banco (`eh_administrador_plataforma`); sem isso,
 das tabelas (`app.plataforma`, definido e limpo dentro delas). Teste do
 banco 59; ponta a ponta no fluxo da loja (`aprovarLoja` em `e2e/apoio.ts`;
 o job e2e põe `plataforma-e2e@exemplo.com.br` como quem administra).
-**Na produção**, depois da migração: incluir o e-mail do dono do produto em
-`administrador_plataforma` (com a autorização dele). Merge junto com o B6.
+**Na produção** (09/12/2026): migração 0055 aplicada (as 2 lojas existentes
+ficaram `liberada`; só os avisos de desempenho das políticas novas e do índice
+novo ainda sem uso apareceram) e o e-mail do dono do produto incluído em
+`administrador_plataforma`. Merge junto com o B6.
 
 **B3 · Canal de suporte** (sem migração): a variável `SUPORTE_WHATSAPP`
 (DDD + número, só dígitos, já configurada na Vercel pelo dono) liga o
