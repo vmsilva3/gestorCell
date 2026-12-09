@@ -27,6 +27,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   guardadas. Sem internet, a página não pode ser recarregada (ainda não há
   modo offline instalado no navegador).
 
+- Página de venda: volta a seção "Quanto custa" da versão F aprovada (o link
+  "Preço" do menu apontava para uma seção que não estava na página). Cartão
+  do plano beta, "Grátis na fase beta", desconto vitalício de loja parceira
+  e "O que está incluso" em seis grupos, com "Em breve: nota fiscal". O texto
+  do beta segue o aprovado no PR 129 (lojas selecionadas, sem garantir vaga)
+  e o botão leva ao Criar conta. Só a página pública muda, sem preço e sem
+  migração.
+
 
 - Revisão final das telas (A13), sem migração. As 24 telas do protótipo
   (sem a cotação) foram comparadas com as fotos do CI no celular e no
