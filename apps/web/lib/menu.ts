@@ -12,12 +12,12 @@ export interface ItemMenu {
   celular: boolean;
 }
 
-/** Em ordem. Telas novas entram aqui quando ficam prontas. */
+/** Em ordem (a barra do celular segue o protótipo, tela 9: Início, Vender, Estoque, Assistência). Telas novas entram aqui quando ficam prontas. */
 export const MENU: readonly ItemMenu[] = [
   { rotulo: 'Início', href: '/', permissao: 'inicio.ver', icone: 'inicio', celular: true },
   { rotulo: 'Vender', href: '/vender', permissao: 'venda.criar', icone: 'vender', celular: true },
-  { rotulo: 'Assistência', href: '/assistencia', permissao: 'os.ver', icone: 'assistencia', celular: true },
   { rotulo: 'Estoque', href: '/estoque', permissao: 'estoque.ver', icone: 'estoque', celular: true },
+  { rotulo: 'Assistência', href: '/assistencia', permissao: 'os.ver', icone: 'assistencia', celular: true },
   { rotulo: 'Caixa', href: '/caixa', permissao: 'venda.criar', icone: 'caixa', celular: false },
   { rotulo: 'Clientes', href: '/clientes', permissao: 'clientes.ver', icone: 'clientes', celular: false },
   { rotulo: 'Financeiro', href: '/financeiro', permissao: 'financeiro.ver', icone: 'financeiro', celular: false },

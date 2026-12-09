@@ -575,6 +575,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const conferencia = page.locator('.tabela-conferencia');
     await expect(conferencia.getByText('Revisar')).toHaveCount(1);
     await expect(page.getByText('1 linha precisa de atenção', { exact: false })).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-importar.png`, fullPage: true });
     await page.getByLabel('“iPhone 13 128 GB Midnight” (1 aparelho)').fill('iPhone 13 128 GB Meia-noite');
     await expect(page.getByText('2 aparelhos prontos para a entrada.')).toBeVisible();
     await expect(conferencia.getByText('ok', { exact: true })).toHaveCount(2);
@@ -939,7 +940,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(painel.locator('.nota-troca')).toContainText(/preço sugerido de R\$ 1\.600,00 pela margem-alvo de usados/);
     await expect(painel.getByText('O termo sai impresso junto com o recibo da venda, para o cliente assinar.')).toBeVisible();
     await semRolagemLateral(page);
-    await page.screenshot({ path: `telas/${info.project.name}/vender-troca.png`, fullPage: true });
+    // painel fixo na altura da tela: a foto de página inteira mostraria a página por baixo dele
+    await page.screenshot({ path: `telas/${info.project.name}/vender-troca.png` });
     await painel.getByRole('button', { name: /^Confirmar troca/ }).click();
     await expect(painel).toBeHidden();
     await expect(page.getByRole('button', { name: 'Remover troca iPhone 11 64 GB Preto' })).toBeVisible();
@@ -1993,6 +1995,18 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.locator('.link-aparelho').first().click();
     await pronta(page);
     await page.screenshot({ path: `telas/${projeto}/aparelho.png`, fullPage: true });
+    // entrada de aparelhos em duas colunas só cabe a partir de ~1400 px (tela de notebook grande)
+    if (projeto === 'computador') {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/estoque/entrada');
+      await pronta(page);
+      const principal = await page.locator('.entrada-principal').boundingBox();
+      const resumo = await page.locator('.entrada-resumo').boundingBox();
+      expect(resumo!.x, 'resumo ao lado do formulário').toBeGreaterThan(principal!.x + principal!.width - 1);
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `telas/${projeto}/estoque-entrada-1440.png`, fullPage: true });
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
     // telas sem login
     const anonimo = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
     const aba = await anonimo.newPage();
