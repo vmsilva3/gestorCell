@@ -36,7 +36,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 
 ### Banco de produção
 
-- Migrações 0001 a 0043 aplicadas e registradas em `controle.migracao`. Esse
+- Migrações 0001 a 0048 aplicadas e registradas em `controle.migracao`. Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
