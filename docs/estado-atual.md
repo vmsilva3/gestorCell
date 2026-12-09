@@ -186,7 +186,9 @@ do produto (protótipo "versão F", artefato privado dele) mora em
 `apps/web/public/site` (`index.html` e `prints/*.webp`, prints reais da conta
 de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
 (rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
-`/site` é rota pública (`regras.ts`). Textos de preço: "Grátis na fase beta"
+`/site` é rota pública (`regras.ts`). A seção "Quanto custa" (`#preco`, a que o link "Preço" do menu abre) tinha ficado de fora e
+voltou depois: cartão do plano beta e "O que está incluso", conferido contra o
+que o sistema tem. Textos de preço: "Grátis na fase beta"
 e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
 Os prints são cinco (venda, estoque com custo e margem à vista, assistência,
 etiquetas e financeiro). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o

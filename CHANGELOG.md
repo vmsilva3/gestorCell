@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Página de venda: volta a seção "Quanto custa" da versão F aprovada (o link
+  "Preço" do menu apontava para uma seção que não estava na página). Cartão
+  do plano beta, "Grátis na fase beta", desconto vitalício de loja parceira
+  e "O que está incluso" em seis grupos, com "Em breve: nota fiscal". O texto
+  do beta segue o aprovado no PR 129 (lojas selecionadas, sem garantir vaga)
+  e o botão leva ao Criar conta. Só a página pública muda, sem preço e sem
+  migração.
+
 - Página de venda: o print do Estoque agora mostra custo, markup e margem
   (o texto da aba deixou de dizer que ficam escondidos) e entrou uma quinta
   aba, "Financeiro", com contas a pagar, a receber e saldos de exemplo.
