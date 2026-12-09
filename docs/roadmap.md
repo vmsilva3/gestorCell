@@ -247,8 +247,9 @@ fica para depois. Uma parte por PR:
     celular), no Início, no fim das Configurações e nas telas de erro e de
     página não encontrada, com mensagem pronta (loja, usuário e o código do
     erro). Sem a variável, nenhum botão aparece
-  - [ ] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
-    financeiro) num arquivo só, pelo dono da conta
+  - [x] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
+    financeiro) num arquivo só, pelo dono da conta (.zip com um CSV por
+    assunto, em Configurações > Loja, sem migração)
   - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois
     do SMTP próprio)
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API

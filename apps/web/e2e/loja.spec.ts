@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { lerZip } from '../lib/exportar/zip.ts';
 import { emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
@@ -316,6 +318,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(outra.getByRole('link', { name: 'iPhone 13 128 GB Estelar' })).toHaveCount(1);
     // vendedor não vê custo nem margem
     await expect(outra.getByRole('button', { name: /Mostrar custo/ })).toHaveCount(0);
+    // exportar todos os dados (B4): só quem tem "Exportar dados" (por padrão, só o Dono)
+    const exportar = await outra.request.get('/configuracoes/exportar');
+    expect(exportar.status()).toBe(403);
+    expect(await exportar.text()).toContain('Peça ao dono da loja para liberar');
     await semRolagemLateral(outra);
     await contexto.close();
   });
@@ -1886,6 +1892,27 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await aba.goto(link);
     await expect(aba.getByText('Este orçamento foi cancelado. Fale com a loja.')).toBeVisible();
     await cliente.close();
+  });
+
+  await test.step('exportar dados da loja (B4): .zip com uma planilha por assunto, baixado pelo dono', async () => {
+    await page.goto('/configuracoes?aba=loja');
+    await pronta(page);
+    const painel = page.getByRole('region', { name: 'Exportar dados da loja' });
+    await expect(painel.getByText(/CPF e WhatsApp\. Guarde com cuidado/)).toBeVisible();
+    await semRolagemLateral(page);
+    const [baixado] = await Promise.all([page.waitForEvent('download'), painel.getByRole('link', { name: 'Baixar todos os dados (.zip)' }).click()]);
+    expect(baixado.suggestedFilename()).toMatch(/^gestorcell-loja-e2e-\d{4}-\d{2}-\d{2}\.zip$/);
+    const zip = lerZip(await readFile(await baixado.path()));
+    expect([...zip.keys()]).toEqual(expect.arrayContaining(['LEIA-ME.txt', 'clientes-e-fornecedores.csv', 'aparelhos.csv', 'produtos.csv', 'vendas.csv',
+      'vendas-itens.csv', 'vendas-pagamentos.csv', 'ordens-de-servico.csv', 'financeiro-contas.csv', 'financeiro-movimentos-do-caixa.csv']));
+    expect(zip.get('LEIA-ME.txt')).toContain('Dados da loja Loja E2E');
+    expect(zip.get('clientes-e-fornecedores.csv')).toContain('Maria Souza;Cliente');
+    expect(zip.get('aparelhos.csv')).toContain(imei);
+    expect(zip.get('vendas.csv')).toMatch(/VD 000001;\d{2}\/\d{2}\/\d{4} \d{2}:\d{2};/);
+    expect(zip.get('vendas-pagamentos.csv')).toContain(';Pix;');
+    expect(zip.get('ordens-de-servico.csv')).toContain('OS 000001;');
+    expect(zip.get('ordens-de-servico.csv')).not.toMatch(/senha_cifrada|Senha/);
+    expect(zip.get('produtos.csv')).toContain('Capinha iPhone 13;Acessório');
   });
 
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {
