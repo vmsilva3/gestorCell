@@ -258,10 +258,15 @@ fica para depois. Uma parte por PR:
   cobrança (decisão do dono do produto)
 
 Ideias que ficaram para depois das telas (decididas com o dono em 04/12, no
-A12): **venda sem internet** no Vender (guardar no aparelho e enviar quando a
-conexão voltar, como mostra a tela 23) e **estornar baixa** (o Dono devolve
-ao estoque um aparelho baixado por engano, com motivo, como uma movimentação
-nova no histórico).
+A12):
+
+- [ ] **Venda sem internet** no Vender (guardar no aparelho e enviar quando a
+  conexão voltar, como mostra a tela 23).
+- [x] **Estornar baixa** (migração 0055): o Dono devolve ao estoque, como
+  "Em revisão", um aparelho baixado por engano, com motivo, como uma
+  movimentação nova no histórico. Sem prazo; não vale para a baixa feita
+  pelo sistema nem para IMEI que já voltou ao estoque.
+- [ ] **Valor sugerido na troca** por tabela de avaliação por modelo.
 
 Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
 produto (fornecedores, preços e planos a decidir com calma). Antes delas,

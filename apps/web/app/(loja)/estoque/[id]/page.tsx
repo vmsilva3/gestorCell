@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { abaixoDaMargemAlvo, ehCategoriaMargem, formatarImei, formatarReais, hojeNoFuso, lucroDoItem, margemBps, markupBps, pode, progressoGarantia, ROTULO_STATUS } from '@gestorcell/core';
+import { abaixoDaMargemAlvo, baixaDoSistema, ehCategoriaMargem, formatarImei, formatarReais, hojeNoFuso, lucroDoItem, margemBps, markupBps, pode, progressoGarantia, ROTULO_STATUS } from '@gestorcell/core';
 import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { lerFicha, marcadoresDaLoja } from '@/lib/aparelho/ficha.ts';
@@ -13,7 +13,7 @@ import { armazemSupabase } from '@/lib/fotos/armazem.ts';
 import { assinarFotos, listarFotos } from '@/lib/fotos/dados.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
-import { AlterarPreco, DarBaixa, InformarImei, Marcadores, MudarSituacao } from './AcoesAparelho.tsx';
+import { AlterarPreco, DarBaixa, EstornarBaixa, InformarImei, Marcadores, MudarSituacao } from './AcoesAparelho.tsx';
 import { Fotos } from '@/components/Fotos.tsx';
 
 export const metadata: Metadata = { title: 'Ficha do aparelho · GestorCell' };
@@ -169,6 +169,20 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
           <h2 id="t-baixa">Baixa de estoque</h2>
           <p className="discreto">Para aparelho que saiu sem venda. Fica no relatório de baixas.</p>
           <DarBaixa id={f.id} motivos={motivos} aparelho={nome} custo={verCusto && custoTotal !== null ? formatarReais(custoTotal) : null} />
+        </section>
+      ) : null}
+
+      {f.status === 'baixado' && pode(s.permissoes, 'estoque.estornar_baixa') ? (
+        <section className="painel" aria-labelledby="t-estorno">
+          <h2 id="t-estorno">Estornar baixa</h2>
+          {baixaDoSistema(f.motivoBaixa) ? (
+            <p className="discreto">Esta baixa foi feita pelo sistema: o aparelho voltou ao cliente. Para trazê-lo de volta, faça uma entrada nova.</p>
+          ) : (
+            <>
+              <p className="discreto">Para baixa feita por engano. O aparelho volta ao estoque como &quot;Em revisão&quot; e a baixa continua no histórico.</p>
+              <EstornarBaixa id={f.id} aparelho={nome} />
+            </>
+          )}
         </section>
       ) : null}
 
