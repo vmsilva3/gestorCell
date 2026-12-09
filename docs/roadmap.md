@@ -271,8 +271,10 @@ fica para depois. Uma parte por PR:
   - [x] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
     financeiro) num arquivo só, pelo dono da conta (.zip com um CSV por
     assunto, em Configurações > Loja, sem migração)
-  - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois
-    do SMTP próprio)
+  - [x] B5 · Convite, confirmação e nova senha com `token_hash` e botão
+    "Aceitar" (`/auth/aceitar`; modelos em `supabase/templates/`). Falta só do
+    dono: colar os modelos no painel do Supabase e contratar o SMTP próprio
+    (`docs/beta.md`)
   - [x] B6 · Página de venda em `/` para quem não está logado ("Entrar" e
     "Entrar no beta grátis", que leva ao Criar conta)
   - [x] B7 · Aprovação de lojas novas (migração 0055): a loja criada espera

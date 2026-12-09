@@ -154,9 +154,11 @@ mensagens** (tela 23, sem migração) e **A13 · Revisão final** (telas lado a
 lado com o protótipo, ajustes visuais e o teste do dia da loja, sem
 migração; lista em `docs/revisao-a13.md`), feitas. As telas do protótipo
 estão terminadas; o que muda o fluxo ficou anotado no roadmap
-("Pendências do protótipo"). O código do beta já tem B1 a B4, B6 e B7
-feitos (abaixo). **Próximo: B5 · Convite com botão "Aceitar"** (depende do
-e-mail próprio, SMTP) e então abrir o beta.
+("Pendências do protótipo"). O código do beta já tem B1 a B7
+feitos (abaixo). **Próximo, do dono:** colar os 3 modelos de e-mail de
+`supabase/templates/` no painel do Supabase (Authentication > Emails),
+contratar o SMTP próprio e então abrir o beta. B5: o link dos e-mails abre
+`/auth/aceitar` e só o botão "Aceitar" gasta o token.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
 
 Revisão final (A13): o teste `e2e/dia-da-loja.spec.ts` faz o dia inteiro

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
+import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
 
 // A13 · o dia completo de uma loja, do caixa aberto ao caixa fechado, numa loja nova.
 // Dinheiro na gaveta no fim: troco R$ 100 + OS entregue em dinheiro R$ 250 +
@@ -21,7 +21,7 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await page.getByRole('checkbox', { name: /Li e aceito os Termos de uso e a Política de privacidade/ }).check();
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
-    await page.goto(await linkDoEmail(dono));
+    await aceitarLink(page, await linkDoEmail(dono), 'Confirmar e-mail');
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
