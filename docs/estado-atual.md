@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 05/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 09/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Como chegamos aqui
@@ -179,7 +179,7 @@ entrada com `CaixaAceite`). A ação `aceitarTermos` (`lib/termos/acoes.ts`,
 navegador (`registrarAceiteAcesso`, `lib/termos/dados.ts`, `on conflict do
 nothing`). O layout não roda em toda navegação: o pedido aparece ao entrar
 ou ao abrir uma tela da loja pelo endereço. Os termos prometem o
-exportar dados (B4), que ainda não existe: precisa entrar antes do beta.
+exportar dados, que entrou no B4.
 
 **B3 · Canal de suporte** (sem migração): a variável `SUPORTE_WHATSAPP`
 (DDD + número, só dígitos, já configurada na Vercel pelo dono) liga o
@@ -195,6 +195,25 @@ passa o número para `components/Suporte.tsx` (`SuporteDaLoja`,
 ou com número fora do formato, nenhum botão aparece. O protótipo só tem o
 suporte no Primeiro acesso; os outros lugares vieram do pedido do B3. No
 job e2e do CI a variável tem um número de teste (`11900000000`).
+
+**B4 · Exportar dados da loja** (sem migração): painel "Exportar dados
+da loja" em Configurações > Loja (fora do protótipo, que só tem a permissão;
+lugar autorizado pelo dono do produto) com o link para
+`/configuracoes/exportar` (rota `GET`, `exigirPermissao('dados.exportar')`,
+403 com a mensagem para quem não pode). Decisões do dono do produto: .zip com
+um CSV por assunto; permissão "Exportar dados" (lojas novas: só o Dono, como
+no protótipo; as que já existem ficam como estão); dados pessoais dos
+clientes entram; fotos ficam de fora (as planilhas dizem quantas há). A
+senha do aparelho da OS nunca é lida. Leitura em `lib/exportar/dados.ts`
+(`lerDadosExportacao`, dentro de `comEmpresa`, com a RLS), montagem das 14
+planilhas e do LEIA-ME em `lib/exportar/regras.ts` (puras, com teste;
+`gerarCsv` do core, dinheiro com "(R$)" no cabeçalho) e o .zip em
+`lib/exportar/zip.ts` (sem biblioteca: deflate e CRC32 do próprio Node;
+`lerZip` só para os testes). Cada exportação grava `exportar_dados` na
+auditoria, com a contagem de linhas por assunto. Tudo vai na memória: a
+Vercel limita a resposta a 4,5 MB, o que dá folga para uma loja pequena
+(dezenas de milhares de vendas comprimem bem); se uma loja grande passar
+disso, gerar o arquivo no Storage e mandar o link.
 
 Estados e mensagens (tela 23): `components/SemResultado.tsx` (busca sem
 resultado e lista vazia: título, dica e botões), `components/EsqueletoTabela.tsx`
