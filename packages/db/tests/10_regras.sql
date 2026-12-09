@@ -1936,4 +1936,51 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '61. venda guardada sem internet: a mesma chave não grava duas vezes, até 3 dias, só inclusão, usuário da sessão, cada empresa o seu'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_dono uuid := (SELECT id FROM usuario ORDER BY criado_em LIMIT 1);
+  v_cx uuid; v_item uuid; v_r jsonb; v_venda uuid; v_chave uuid := gen_random_uuid();
+BEGIN
+  PERFORM set_config('app.usuario_id', v_dono::text, true);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), v_cx, 'abertura', 'dinheiro', 10000);
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, preco)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000025', 'seminovo', 150000, 260000) RETURNING id INTO v_item;
+  v_r := registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 260000, 'desconto', 0, 'total', 260000,
+    'itens', jsonb_build_array(jsonb_build_object('item_id', v_item, 'quantidade', 1, 'preco_unitario', 260000, 'desconto', 0, 'total', 260000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'dinheiro', 'valor', 260000))));
+  v_venda := (v_r ->> 'venda_id')::uuid;
+  INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), v_chave, v_venda, now() - interval '2 hours');
+  IF (SELECT usuario_id FROM venda_envio WHERE chave = v_chave) <> v_dono THEN RAISE EXCEPTION 'venda guardada devia ficar com o usuário da sessão'; END IF;
+  -- a mesma chave não grava duas vezes, nem a mesma venda com outra chave
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), %L, %L, now())$q$, v_chave, v_venda), 'duplicate key');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, now())$q$, v_venda), 'duplicate key');
+  -- só inclusão
+  PERFORM teste_esperar_erro(format($q$UPDATE venda_envio SET vendida_em = now() WHERE chave = %L$q$, v_chave), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$DELETE FROM venda_envio WHERE chave = %L$q$, v_chave), 'permission denied');
+  -- venda que não existe não entra
+  PERFORM teste_esperar_erro($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), gen_random_uuid(), now())$q$, 'foreign key');
+END $$;
+-- prazo e relógio (a venda acima serve de alvo: a recusa vem antes da chave única)
+DO $$
+DECLARE v_venda uuid := (SELECT venda_id FROM venda_envio LIMIT 1); v_dono uuid := (SELECT id FROM usuario ORDER BY criado_em LIMIT 1);
+BEGIN
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, now() - interval '3 days 1 minute')$q$, v_venda), 'check constraint');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, now() + interval '6 minutes')$q$, v_venda), 'check constraint');
+  -- ninguém envia em nome de outro usuário
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, usuario_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, %L, now())$q$, v_venda, v_dono), 'permission denied');
+  -- nem na outra empresa
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (%L, gen_random_uuid(), %L, now())$q$, current_setting('teste.emp_b', true), v_venda), 'row-level security');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM venda_envio) THEN RAISE EXCEPTION 'venda guardada vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

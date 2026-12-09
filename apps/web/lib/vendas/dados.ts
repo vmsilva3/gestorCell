@@ -23,6 +23,11 @@ export interface ItemParaVenda {
   status: string | null;
   /** Aparelho com IMEI pendente: o PDV pede o IMEI antes de pôr na venda. */
   pendente: boolean;
+  /** Só no retrato para vender sem internet: o que a busca local compara. */
+  imei1?: string | null;
+  imei2?: string | null;
+  serial?: string | null;
+  codigo?: string | null;
 }
 
 /** IMEI, série, código de barras ou nome. IMEI ou código exato vem primeiro. */
@@ -51,6 +56,39 @@ export async function buscarParaVenda(tx: Transacao, texto: string, verCusto: bo
      order by (p.codigo_barras = ${codigo}) desc, lower(p.nome)
      limit 20`;
   return [...aparelhos, ...produtos].map((i) => ({ ...i, custo: verCusto ? i.custo : null }));
+}
+
+/** Limite do retrato: uma loja de celular raramente passa disso à venda. */
+export const LIMITE_RETRATO = 3000;
+
+export interface RetratoParaVenda { itens: ItemParaVenda[]; clientes: ClienteNaVenda[]; em: string }
+
+/**
+ * Cópia do que está à venda e dos clientes, para o PDV buscar sem internet
+ * (fica só na memória da tela). Mesmo formato da busca; custo só para quem pode ver.
+ */
+export async function retratoParaVenda(tx: Transacao, verCusto: boolean): Promise<RetratoParaVenda> {
+  const aparelhos = await tx<(ItemParaVenda & { custo: number })[]>`
+    select 'aparelho' as tipo, i.id, m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '') as descricao,
+           coalesce('IMEI ' || i.imei1, 'Série ' || i.serial, 'IMEI pendente') || ' · ' || i.condicao || coalesce(' · bateria ' || i.bateria || '%', '') as detalhe,
+           i.preco, (i.custo + i.custo_extra) as custo, null::int as saldo, i.status, (i.imei1 is null and i.serial is null) as pendente,
+           i.imei1, i.imei2, i.serial, null::text as codigo
+      from item_serializado i join modelo m on m.id = i.modelo_id
+     where i.status in ('disponivel', 'reservado')
+     order by i.criado_em limit ${LIMITE_RETRATO}`;
+  const produtos = await tx<(ItemParaVenda & { custo: number })[]>`
+    select 'produto' as tipo, p.id, p.nome as descricao, coalesce('Código ' || p.codigo_barras, 'Sem código') as detalhe,
+           p.preco, p.custo_medio as custo, coalesce((select sum(quantidade) from produto_saldo s where s.produto_id = p.id), 0)::int as saldo,
+           null as status, false as pendente, null::text as imei1, null::text as imei2, null::text as serial, p.codigo_barras as codigo
+      from produto p where p.ativo
+     order by lower(p.nome) limit ${LIMITE_RETRATO}`;
+  const clientes = await tx<ClienteNaVenda[]>`
+    select id, nome, whatsapp, origem from pessoa where eh_cliente order by criado_em desc limit ${LIMITE_RETRATO}`;
+  return {
+    itens: [...aparelhos, ...produtos].map((i) => ({ ...i, custo: verCusto ? Number(i.custo) : null, preco: i.preco === null ? null : Number(i.preco) })),
+    clientes: [...clientes],
+    em: new Date().toISOString(),
+  };
 }
 
 export async function configVenda(tx: Transacao): Promise<ConfigVenda> {
@@ -119,12 +157,13 @@ export async function maquininhasTaxas(tx: Transacao): Promise<MaquininhaTaxas[]
 export interface VendaRegistrada { vendaId: string; numero: number }
 
 /** Confere tudo de novo no servidor e grava pela registrar_venda (que confere mais uma vez no banco). */
-export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes, esperaId: string | null = null, orcamentoId: string | null = null): Promise<VendaRegistrada> {
+/** `hoje`: dia da venda (a garantia conta dele); a venda guardada sem internet passa o dia em que foi feita. */
+export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes, esperaId: string | null = null, orcamentoId: string | null = null, hoje: string = hojeNoFuso()): Promise<VendaRegistrada> {
   const caixaId = await caixaAbertoId(tx);
   if (!caixaId) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa antes de vender.');
   const lojaId = await lojaPrincipal(tx);
   const [itens, maquininhas, config] = [await itensDoBanco(tx, carrinho.linhas), await maquininhasTaxas(tx), await configVenda(tx)];
-  const { corpo } = montarVenda(carrinho, itens, maquininhas, config, pode, hojeNoFuso(), { lojaId, caixaId });
+  const { corpo } = montarVenda(carrinho, itens, maquininhas, config, pode, hoje, { lojaId, caixaId });
   if (carrinho.trocas.length > 0) {
     const ids = [...new Set(carrinho.trocas.map((t) => t.modeloId))];
     const achados = await tx<{ id: string }[]>`select id from modelo where id = any(${ids}::text[]) and ativo`;
