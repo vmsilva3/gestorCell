@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Segurança
+
+- Preparo para abrir o código: `docs/estado-atual.md` não traz mais o
+  identificador do projeto de produção nem e-mails pessoais, e o teste de
+  restauração do backup não roda mais em PR.
+
 ### Adicionado
 
 - Canal de suporte no app (B3, sem migração). "Falar com o suporte" abre o
