@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- B5 · Link dos e-mails com botão "Aceitar": convite de funcionário,
+  confirmação do cadastro e nova senha agora levam a `/auth/aceitar`
+  (`token_hash`), que só mostra o botão. O token é gasto quando a pessoa toca
+  nele (POST em `/auth/confirmar`), então antivírus e leitores de e-mail que
+  abrem links sozinhos não consomem o convite. Modelos de e-mail em português
+  em `supabase/templates/` (usados no Supabase local e no CI). Links antigos
+  (`?code=` e `/auth/convite`) continuam funcionando. Sem migração.
+
 - Página de venda: o print da aba "Crediário" agora mostra a lista de clientes
   e, ao lado, as parcelas de um cliente (vencimento, valor, situação e botão
   Receber), com dados de exemplo. Só a página pública muda, sem migração.
