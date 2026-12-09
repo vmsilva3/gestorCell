@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { perfisParaCadastro } from '@gestorcell/core';
 import { criarCliente } from '../lib/db/conexao.ts';
-import { emailUnico, pronta, semRolagemLateral } from './apoio.ts';
+import { aprovarLoja, emailUnico, pronta, semRolagemLateral } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -28,9 +28,11 @@ async function lojaSemAceite(email: string): Promise<void> {
   }
 }
 
-test('conta sem aceite dos termos: o dono vê a tela, aceita e entra', async ({ page }, info) => {
+test('conta sem aceite dos termos: o dono vê a tela, aceita e entra', async ({ browser, page }, info) => {
   const email = emailUnico(`antiga-${info.project.name}`);
   await lojaSemAceite(email);
+  // loja antiga já estava liberada (B7): aprova antes de entrar
+  await (await aprovarLoja(browser, email, page.viewportSize())).context().close();
 
   await test.step('entrar leva à tela de aceite', async () => {
     await page.goto('/entrar');

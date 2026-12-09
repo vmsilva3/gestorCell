@@ -121,6 +121,15 @@ test('buscarSessao acha empresa, usuário e permissões pelo login', async () =>
   assert.equal(s.usuarioNome, 'Carla');
   assert.equal(s.perfilNome, 'Dono');
   assert.deepEqual([...s.permissoes].sort(), [...PERFIS_PADRAO.dono.permissoes].sort());
+  // loja nova espera a aprovação de quem administra o GestorCell (0055)
+  assert.equal(s.situacao, 'aguardando');
+});
+
+test('a aplicação não aprova loja: só quem está em administrador_plataforma', async () => {
+  const acesso = criarAcesso(sql);
+  assert.equal(await acesso.ehAdministradorPlataforma('carla@exemplo.com.br'), false);
+  await assert.rejects(() => acesso.lojasParaLiberar('carla@exemplo.com.br'), (e: unknown) => e instanceof ErroDominio && e.codigo === 'SEM_PERMISSAO');
+  await assert.rejects(() => acesso.decidirLiberacao('carla@exemplo.com.br', randomUUID(), 'liberada'), (e: unknown) => e instanceof ErroDominio && e.codigo === 'SEM_PERMISSAO');
 });
 
 test('buscarSessao devolve null para login sem usuário', async () => {

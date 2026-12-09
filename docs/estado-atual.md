@@ -181,6 +181,38 @@ nothing`). O layout não roda em toda navegação: o pedido aparece ao entrar
 ou ao abrir uma tela da loja pelo endereço. Os termos prometem o
 exportar dados, que entrou no B4.
 
+**B6 · Página de venda em `/`** (sem migração): a página aprovada pelo dono
+do produto (protótipo "versão F", artefato privado dele) mora em
+`apps/web/public/site` (`index.html` e `prints/*.webp`, prints reais da conta
+de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
+(rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
+`/site` é rota pública (`regras.ts`). Textos de preço: "Grátis na fase beta"
+e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
+Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
+merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja
+criada fica esperando até o dono aprovar), para a página não trazer lojas
+sem aprovação.
+
+**B7 · Aprovação de lojas novas** (migração 0055): `empresa.situacao`
+(`aguardando`, padrão das novas; `liberada`, as que já existiam; `recusada`),
+com `situacao_em` e `situacao_por`. A aplicação perdeu o UPDATE da tabela
+inteira em `empresa` e ganhou UPDATE coluna por coluna (todas menos as da
+situação). `sessao_por_auth` devolve a situação; `exigirSessao` manda loja
+não liberada para `/aguardando-liberacao` (tela nova, visual das telas de
+entrada) e as rotas de API usam `sessaoLiberada`. Quem aprova: e-mails em
+`administrador_plataforma` (sem acesso da aplicação; a linha entra à mão,
+como dono do banco). `exigirPlataforma` (`lib/auth/sessao.ts`) confere o
+e-mail do login no banco (`eh_administrador_plataforma`); sem isso,
+`/aprovar-lojas` dá 404. As funções `lojas_para_liberar` e
+`decidir_liberacao` leem e decidem entre empresas por políticas só do dono
+das tabelas (`app.plataforma`, definido e limpo dentro delas). Teste do
+banco 59; ponta a ponta no fluxo da loja (`aprovarLoja` em `e2e/apoio.ts`;
+o job e2e põe `plataforma-e2e@exemplo.com.br` como quem administra).
+**Na produção** (09/12/2026): migração 0055 aplicada (as 2 lojas existentes
+ficaram `liberada`; só os avisos de desempenho das políticas novas e do índice
+novo ainda sem uso apareceram) e o e-mail do dono do produto incluído em
+`administrador_plataforma`. Merge junto com o B6.
+
 **B3 · Canal de suporte** (sem migração): a variável `SUPORTE_WHATSAPP`
 (DDD + número, só dígitos, já configurada na Vercel pelo dono) liga o
 "Falar com o suporte" no menu lateral do computador, na folha "Mais" do

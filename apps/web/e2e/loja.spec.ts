@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
+import { aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -62,6 +62,30 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('checkbox', { name: /Li e aceito/ })).toHaveCount(0);
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
+  });
+
+  await test.step('loja nova espera a aprovação; quem administra aprova e o sistema abre (B7)', async () => {
+    await expect(page.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
+    await expect(page.getByText(/^A loja Loja E2E foi criada\./)).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/aguardando-liberacao.png`, fullPage: true });
+    // enquanto espera, nenhuma tela da loja abre nem a busca responde
+    await page.goto('/estoque');
+    await expect(page).toHaveURL(/\/aguardando-liberacao$/);
+    expect((await page.request.post('/api/busca', { data: { texto: 'iphone' } })).status()).toBe(401);
+    // quem não administra não vê a tela de aprovação
+    expect((await page.goto('/aprovar-lojas'))?.status()).toBe(404);
+    // ainda esperando: o link volta para a mesma tela
+    await page.goto('/aguardando-liberacao');
+    await page.getByRole('link', { name: 'Ver se já foi liberada' }).click();
+    await expect(page).toHaveURL(/\/aguardando-liberacao$/);
+    const plataforma = await aprovarLoja(browser, dono, page.viewportSize());
+    await semRolagemLateral(plataforma);
+    await plataforma.screenshot({ path: `telas/${info.project.name}/aprovar-lojas.png`, fullPage: true });
+    await plataforma.context().close();
+    // aprovada: a tela de espera manda direto para o Início
+    await page.goto('/aguardando-liberacao');
+    await expect(page).toHaveURL(/\/$/);
     // primeiro acesso: boas-vindas no lugar do "Bom dia" até a loja fazer os passos
     await expect(page.getByRole('heading', { name: 'Bem-vindo, Dona' })).toBeVisible();
     await expect(page.getByText(/^Sua loja já vem com dados de exemplo para você ver o sistema funcionando\. Faltam [56] passos para começar de verdade\.$/)).toBeVisible();

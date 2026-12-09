@@ -7,6 +7,25 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Aprovação de lojas novas (B7, migração 0055). Decisão do dono do
+  produto: a loja criada pelo "Criar conta" espera a aprovação antes de usar
+  o sistema. Enquanto espera, vê a tela "Recebemos seu cadastro" (ou
+  "Cadastro não aprovado", se recusada) e nenhuma tela nem busca da loja
+  abre. Quem administra o GestorCell (e-mail na tabela
+  `administrador_plataforma`, incluído direto no banco) aprova ou recusa em
+  `/aprovar-lojas`, com nome, dono, e-mail e WhatsApp de cada loja; recusada
+  pode ser aprovada depois. Para os outros, a tela não existe. As lojas que
+  já existiam ficam liberadas, e a aplicação não consegue mudar a situação
+  da loja (só as funções da plataforma).
+- Página de venda no endereço principal (B6, sem migração). Quem não está
+  logado e abre `/` vê a página de venda aprovada pelo dono do produto
+  (versão F: fundo claro com degradê e cartões de vidro): cupom de venda
+  com troca e taxa da maquininha, as cinco situações em cartões que
+  deslizam, prints reais das telas com dados fictícios, cartão do plano com
+  tudo o que está incluso, "Grátis na fase beta" e desconto vitalício de
+  loja parceira, e dúvidas. "Entrar" leva ao login e "Entrar no beta
+  grátis" ao Criar conta. Quem está logado continua indo para o Início. É
+  um arquivo estático (`public/site`), mostrado pelo `proxy.ts`.
 - Exportar todos os dados da loja (B4, sem migração). Em Configurações >
   Loja, "Baixar todos os dados (.zip)" gera um arquivo com o LEIA-ME e uma
   planilha CSV por assunto (clientes e fornecedores, aparelhos, produtos,

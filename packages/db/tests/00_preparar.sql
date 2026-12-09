@@ -16,3 +16,7 @@ BEGIN
 END
 $$;
 GRANT EXECUTE ON FUNCTION teste_esperar_erro(text, text) TO PUBLIC;
+
+-- Quem aprova lojas novas (0055). A tabela não tem acesso da aplicação:
+-- a linha entra pelo dono, como na produção.
+INSERT INTO administrador_plataforma (email) VALUES ('plataforma@exemplo.com.br');
