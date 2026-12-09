@@ -182,6 +182,11 @@ navegador) na mesma transação que cria a empresa (`criarEmpresa`). Sem aceite
 guardado da versão em vigor, a caixa aparece no Concluir cadastro. Versão em
 `VERSAO_TERMOS` (`lib/termos/regras.ts`): mudou o texto, troque a versão.
 Links em Entrar, Criar conta e no fim das Configurações.
+Texto com as regras do beta (versão 09/12/2026, decisões do dono listadas em
+`docs/beta.md`). Ainda "A definir": empresa e CNPJ, e-mail de contato,
+encarregado, fornecedor de e-mail e valor máximo da responsabilidade. O dono
+leva o texto ao advogado. O valor sugerido na troca ficou para depois do beta
+(decisão do dono, 09/12/2026).
 
 **B2 · Aceite no próximo acesso** (sem migração): o layout da loja confere,
 para quem tem `config.assinatura` (por padrão só o Dono; decisão do dono do

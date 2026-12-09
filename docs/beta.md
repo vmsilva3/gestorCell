@@ -37,7 +37,21 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 | **Testes de impressora e leitor** (etiqueta A4 6180 e térmica 50 × 30 mm, recibo 80 mm, leitor de código de barras) | Dono testa; código corrige | Grátis, com os aparelhos | Não: pode entrar no beta como "em teste" |
 | **Regras do beta**: quanto dura, quantas lojas, o que acontece no fim (vira pago, preço de quem testou, em quantos dias os dados são apagados se a loja não seguir) | Dono decide; o texto vai para os termos (B1) | — | **Sim**: sem elas não dá para fechar os termos |
 
-## Perguntas para o dono antes do B1
+## Regras do beta decididas (09/12/2026, já nos termos)
+
+- Duração: 3 meses desde a criação da conta da loja, prorrogáveis com aviso.
+- Lojas: número limitado, por convite (o dono pensa em umas 10).
+- No fim: a loja escolhe se continua; ninguém é cobrado sem aceitar antes;
+  quem testou ganha desconto vitalício.
+- Dados: 30 dias para exportar depois do fim da conta, depois são apagados.
+  Registros de acesso: 6 meses.
+- Foro: Valinhos (SP).
+- Ainda "A definir" nos termos: empresa e CNPJ (o dono abre a empresa
+  quando tiver clientes), e-mail de contato, encarregado de dados,
+  fornecedor de e-mail (SMTP) e valor máximo da responsabilidade (com o
+  advogado). Quando chegarem, troque o texto e a `VERSAO_TERMOS`.
+
+## Perguntas para o dono antes do B1 (histórico)
 
 - Duração do beta e se há data para acabar.
 - No fim: a loja vira pagante automaticamente ou precisa escolher? Tem

@@ -7,6 +7,20 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Termos de uso e Política de privacidade com as regras do beta, decididas
+  pelo dono do produto em 09/12/2026: o beta dura 3 meses desde a criação da
+  conta (pode ser prorrogado, com aviso); entra um número limitado de lojas,
+  por convite; no fim, a loja escolhe se continua, ninguém é cobrado sem
+  aceitar antes, e quem testou ganha desconto vitalício. Os dados ficam 30
+  dias para exportar depois do fim da conta e depois são apagados. Os
+  registros de acesso ficam guardados por 6 meses (Marco Civil). O foro é
+  Valinhos (SP). Continuam "A definir": a empresa que assina (o CNPJ ainda
+  será aberto), o e-mail de contato, o fornecedor de e-mail, o encarregado
+  de dados e o valor máximo da responsabilidade (a ser escrito com o
+  advogado). A versão dos termos passou para 09/12/2026, então o dono de
+  cada loja aceita de novo no próximo acesso. Sem migração. O texto ainda
+  passa por advogado.
+
 - Página de venda: o print da aba "Crediário" agora mostra a lista de clientes
   e, ao lado, as parcelas de um cliente (vencimento, valor, situação e botão
   Receber), com dados de exemplo. Só a página pública muda, sem migração.

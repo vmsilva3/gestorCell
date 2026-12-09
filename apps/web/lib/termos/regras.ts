@@ -7,7 +7,7 @@ import type { Permissao } from '@gestorcell/core';
  * publicação). Mudou o texto de um dos dois? Troque a versão: quem aceitou a
  * anterior precisa aceitar de novo (o banco guarda cada aceite com a versão).
  */
-export const VERSAO_TERMOS = '2026-12-04';
+export const VERSAO_TERMOS = '2026-12-09';
 
 /** Os dois documentos aceitos juntos no cadastro. */
 export const DOCUMENTOS_ACEITOS = ['termos', 'privacidade'] as const;

@@ -257,7 +257,10 @@ fica para depois. Uma parte por PR:
     revisão jurídica; a loja é controladora dos dados dos clientes dela e o
     sistema é operador, pela LGPD), aceite obrigatório no "Criar conta"
     gravado com data e versão (migração 0054) e links em Entrar, Criar conta
-    e Configurações. Texto final depende das regras do beta e do advogado
+    e Configurações. Regras do beta no texto (versão 09/12/2026: 3 meses,
+    lojas por convite, desconto vitalício, 30 dias para exportar, foro
+    Valinhos-SP). Falta: empresa e CNPJ, e-mail, encarregado, fornecedor de
+    e-mail, valor máximo da responsabilidade e a revisão do advogado
   - [x] B2 · Quem já tem conta (ou a versão dos termos mudou) aceita no
     próximo acesso (quem cuida da conta aceita pela loja)
   - [x] B3 · Canal de suporte no app (WhatsApp por variável de ambiente
@@ -293,7 +296,8 @@ A12):
   "Em revisão", um aparelho baixado por engano, com motivo, como uma
   movimentação nova no histórico. Sem prazo; não vale para a baixa feita
   pelo sistema nem para IMEI que já voltou ao estoque.
-- [ ] **Valor sugerido na troca** por tabela de avaliação por modelo.
+- [ ] **Valor sugerido na troca** por tabela de avaliação por modelo:
+  **depois do beta** (decisão do dono do produto em 09/12/2026).
 
 Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
 produto (fornecedores, preços e planos a decidir com calma). Antes delas,
