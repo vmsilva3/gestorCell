@@ -27,6 +27,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   guardadas. Sem internet, a página não pode ser recarregada (ainda não há
   modo offline instalado no navegador).
 
+- Página de venda: o print do Estoque agora mostra custo, markup e margem
+  (o texto da aba deixou de dizer que ficam escondidos) e entrou uma quinta
+  aba, "Financeiro", com contas a pagar, a receber e saldos de exemplo.
+  Só a página pública muda (`public/site`), sem migração.
+
 - Estornar baixa (migração 0056). Na ficha de um aparelho baixado por
   engano, o quadro "Estornar baixa" pede o motivo e confirma; o aparelho
   volta ao estoque como "Em revisão", com o preço que tinha. Nada se apaga:
