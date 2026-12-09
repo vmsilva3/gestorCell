@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Página de venda: o print da aba "Crediário" agora mostra a lista de clientes
+  e, ao lado, as parcelas de um cliente (vencimento, valor, situação e botão
+  Receber), com dados de exemplo. Só a página pública muda, sem migração.
+
 - Página de venda: sexta aba "Crediário", com print da tela (clientes com
   valor em aberto, dias de atraso e próximo vencimento, dados de exemplo).
   Só a página pública muda (`public/site`), sem migração.
