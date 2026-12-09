@@ -36,7 +36,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 
 ### Banco de produção
 
-- Migrações 0001 a 0056 aplicadas e registradas em `controle.migracao` (a 0056, do estorno de baixa, entrou com o PR #128 em 09/12/2026; a 0057, da venda sem internet, espera o merge do PR dela). Esse
+- Migrações 0001 a 0057 aplicadas e registradas em `controle.migracao` (a 0056, do estorno de baixa, entrou com o PR #128 em 09/12/2026; a 0057, da venda sem internet, aplicada em 09/12/2026 antes do merge do PR #131). Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
@@ -204,8 +204,8 @@ de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
 voltou depois: cartão do plano beta e "O que está incluso", conferido contra o
 que o sistema tem. Textos de preço: "Grátis na fase beta"
 e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
-Os prints são cinco (venda, estoque com custo e margem à vista, assistência,
-etiquetas e financeiro). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
+Os prints são seis (venda, estoque com custo e margem à vista, assistência,
+etiquetas, financeiro e crediário). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
 merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja
 criada fica esperando até o dono aprovar), para a página não trazer lojas
 sem aprovação.
