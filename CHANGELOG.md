@@ -38,6 +38,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Página de venda: deixa claro que o beta é só para lojas selecionadas.
+  "Beta com lojas selecionadas" no topo, e na seção do beta e no passo 3 do
+  cadastro o texto diz que pedir o cadastro não garante vaga: cada pedido é
+  analisado e a loja é avisada se foi selecionada. Só textos.
 - Lojas novas: a permissão "Exportar dados" vem só no perfil Dono, como no
   protótipo (antes vinha também no Gerente). Lojas que já existem continuam
   como estão; o Dono muda em Usuários e permissões.
