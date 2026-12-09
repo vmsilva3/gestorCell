@@ -23,7 +23,7 @@ export const STATUS_EM_ESTOQUE: readonly StatusItem[] = ['em_revisao', 'disponiv
 
 /**
  * Transições permitidas. A mesma tabela existe no banco (migração 0001 e as
- * que acrescentam linhas, como a 0055) e o teste `estoque.test.ts` confere
+ * que acrescentam linhas, como a 0056) e o teste `estoque.test.ts` confere
  * que as duas não divergem. Baixado → Em revisão é o estorno da baixa: só
  * pela função `estornar_baixa`, com motivo (o banco recusa o UPDATE direto).
  */
@@ -69,7 +69,7 @@ export function validarTransicao(de: StatusItem, para: StatusItem, motivo?: stri
  * a troca devolvida ao cliente no cancelamento da venda (0022 e 0031) e a
  * compra de cliente desfeita (0048). Essas não se estornam: o aparelho está
  * com o cliente e o dinheiro já foi acertado. A função do banco
- * `estornar_baixa` (0055) confere os mesmos começos de motivo.
+ * `estornar_baixa` (0056) confere os mesmos começos de motivo.
  */
 export const INICIO_BAIXA_DO_SISTEMA = ['Devolvido ao cliente:', 'Compra desfeita:'] as const;
 

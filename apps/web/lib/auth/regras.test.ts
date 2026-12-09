@@ -38,6 +38,9 @@ test('rotas públicas', () => {
   assert.ok(!ehRotaPublica('/definir-senha'));
   assert.ok(!ehRotaPublica('/concluir-cadastro'));
   assert.ok(!ehRotaPublica('/'));
+  // a página de venda (public/site) abre sem login; "/" a mostra pelo proxy
+  assert.ok(ehRotaPublica('/site/index.html'));
+  assert.ok(!ehRotaPublica('/sites'));
   assert.ok(!ehRotaPublica('/entrarx'));
   assert.ok(!ehRotaPublica('/estoque'));
 });

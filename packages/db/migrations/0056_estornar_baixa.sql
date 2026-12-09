@@ -1,4 +1,4 @@
--- 0055 · Estornar baixa (aparelho baixado por engano volta ao estoque).
+-- 0056 · Estornar baixa (aparelho baixado por engano volta ao estoque).
 -- Decisões do dono do produto (09/12/2026): só o perfil Dono por padrão
 -- (permissão estoque.estornar_baixa, conferida pelo servidor), o aparelho
 -- volta "Em revisão", sem prazo. Nada se apaga: a baixa continua no
@@ -116,7 +116,7 @@ ALTER TABLE perfil FORCE ROW LEVEL SECURITY;
 DO $$
 BEGIN
   IF to_regclass('controle.migracao') IS NOT NULL THEN
-    INSERT INTO controle.migracao (versao) VALUES ('0055_estornar_baixa') ON CONFLICT DO NOTHING;
+    INSERT INTO controle.migracao (versao) VALUES ('0056_estornar_baixa') ON CONFLICT DO NOTHING;
   END IF;
 END
 $$;

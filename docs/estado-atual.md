@@ -28,7 +28,7 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 | Parte | Situação |
 |---|---|
 | `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro), troca (checklist, termo), OS (checklist de entrada, desenho, transições do quadro, termo de entrada), orçamento (itens, total, situação), entrega (laudo, garantia e termo do reparo) e Pix (copia e cola com CRC16, chave, sinal). |
-| `packages/db` | Migrações 0001 a 0055. Testes do banco numerados de 1 a 59 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta, WhatsApp do dono, checklist de entrada e margens-alvo, apagar exemplos com cliente em uso, apagar exemplos usados na assistência, aceite dos termos, estornar baixa). |
+| `packages/db` | Migrações 0001 a 0056. Testes do banco numerados de 1 a 60 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta, WhatsApp do dono, checklist de entrada e margens-alvo, apagar exemplos com cliente em uso, apagar exemplos usados na assistência, aceite dos termos, liberação de loja nova, estornar baixa). |
 | `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta (com o aceite dos termos), Concluir cadastro, Aceitar termos (próximo acesso, só quem cuida da conta), Termos de uso e Política de privacidade (`/termos` e `/privacidade`, públicas, rascunho), Esqueci minha senha, Início ("Bem-vindo" e "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente e "O que já vem pronto" com apagar exemplos e suporte; depois, saudação, atalhos, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa e contas como no protótipo (abrir; cartões do topo; fechamento na mesma tela contando só o dinheiro, com Pix e cartões já conferidos; sangria, suprimento; resumo do fechamento no WhatsApp do dono; onde está o dinheiro, com o a receber das maquininhas), Calculadora de cobrança (página e painel no Vender com "Usar na venda"), Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos e "Estornar baixa"), Ficha do produto, Importar acessórios, Etiquetas (modelos da loja com prévia, QR Code que abre a ficha, logo, preço parcelado pela maquininha padrão, 5 tamanhos e impressão em lote), Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Checklist de entrada, Margens-alvo, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). Estados e mensagens da tela 23 em todas as telas: busca sem resultado e lista vazia com o que fazer (`SemResultado`), esqueleto de tabela ao carregar (`CarregandoLista`), erro e página não encontrada dentro da loja com o menu, confirmação só para o que não volta (`Confirmar`, janela com a ação no botão) e aviso com Desfazer por 8 segundos (`mostrarAviso`, em preço e situação da OS); aviso de sem internet no Vender. PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
@@ -181,6 +181,38 @@ nothing`). O layout não roda em toda navegação: o pedido aparece ao entrar
 ou ao abrir uma tela da loja pelo endereço. Os termos prometem o
 exportar dados, que entrou no B4.
 
+**B6 · Página de venda em `/`** (sem migração): a página aprovada pelo dono
+do produto (protótipo "versão F", artefato privado dele) mora em
+`apps/web/public/site` (`index.html` e `prints/*.webp`, prints reais da conta
+de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
+(rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
+`/site` é rota pública (`regras.ts`). Textos de preço: "Grátis na fase beta"
+e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
+Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
+merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja
+criada fica esperando até o dono aprovar), para a página não trazer lojas
+sem aprovação.
+
+**B7 · Aprovação de lojas novas** (migração 0055): `empresa.situacao`
+(`aguardando`, padrão das novas; `liberada`, as que já existiam; `recusada`),
+com `situacao_em` e `situacao_por`. A aplicação perdeu o UPDATE da tabela
+inteira em `empresa` e ganhou UPDATE coluna por coluna (todas menos as da
+situação). `sessao_por_auth` devolve a situação; `exigirSessao` manda loja
+não liberada para `/aguardando-liberacao` (tela nova, visual das telas de
+entrada) e as rotas de API usam `sessaoLiberada`. Quem aprova: e-mails em
+`administrador_plataforma` (sem acesso da aplicação; a linha entra à mão,
+como dono do banco). `exigirPlataforma` (`lib/auth/sessao.ts`) confere o
+e-mail do login no banco (`eh_administrador_plataforma`); sem isso,
+`/aprovar-lojas` dá 404. As funções `lojas_para_liberar` e
+`decidir_liberacao` leem e decidem entre empresas por políticas só do dono
+das tabelas (`app.plataforma`, definido e limpo dentro delas). Teste do
+banco 59; ponta a ponta no fluxo da loja (`aprovarLoja` em `e2e/apoio.ts`;
+o job e2e põe `plataforma-e2e@exemplo.com.br` como quem administra).
+**Na produção** (09/12/2026): migração 0055 aplicada (as 2 lojas existentes
+ficaram `liberada`; só os avisos de desempenho das políticas novas e do índice
+novo ainda sem uso apareceram) e o e-mail do dono do produto incluído em
+`administrador_plataforma`. Merge junto com o B6.
+
 **B3 · Canal de suporte** (sem migração): a variável `SUPORTE_WHATSAPP`
 (DDD + número, só dígitos, já configurada na Vercel pelo dono) liga o
 "Falar com o suporte" no menu lateral do computador, na folha "Mais" do
@@ -226,13 +258,13 @@ quando `podeMudarOs` deixa voltar) e `components/SemInternet.tsx` (só aviso;
 venda sem internet ficou para depois, decisão do dono em 04/12; o estorno
 de baixa entrou em 09/12).
 
-**Estornar baixa** (migração 0055, PR em `feat/estornar-baixa`): decisões do
+**Estornar baixa** (migração 0056, PR em `feat/estornar-baixa`): decisões do
 dono do produto em 09/12: só o perfil Dono por padrão (permissão
 `estoque.estornar_baixa`), volta "Em revisão", sem prazo; a tela (quadro
 "Estornar baixa" na ficha, no lugar do quadro de baixa) foi aprovada numa
 prévia, porque o protótipo só tem a baixa. O core tem a transição
 `baixado → em_revisao` (`TRANSICOES`) e `validarEstornoBaixa`; o banco tem a
-mesma linha em `transicao_status` (a 0055 acrescenta um bloco
+mesma linha em `transicao_status` (a 0056 acrescenta um bloco
 `transicoes:inicio/fim`; o `estoque.test.ts` agora lê os blocos de todas as
 migrações) e o gatilho `item_checar_status` só deixa sair de "baixado" dentro
 da `estornar_baixa` (`SECURITY DEFINER`, marca `gestorcell.estornando_baixa`).

@@ -189,7 +189,7 @@ export async function darBaixa(tx: Transacao, id: string, motivo: string, q: Que
 
 /**
  * Estorno da baixa feita por engano: volta "Em revisão" pela função
- * `estornar_baixa` do banco (0055), que confere tudo de novo, grava o motivo
+ * `estornar_baixa` do banco (0056), que confere tudo de novo, grava o motivo
  * no histórico e na auditoria. A baixa continua no histórico.
  */
 export async function estornarBaixa(tx: Transacao, id: string, motivo: unknown): Promise<void> {
