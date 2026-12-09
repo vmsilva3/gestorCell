@@ -15,6 +15,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   em `supabase/templates/` (usados no Supabase local e no CI). Links antigos
   (`?code=` e `/auth/convite`) continuam funcionando. Sem migração.
 
+- Página de venda: o print da aba "Crediário" agora mostra a lista de clientes
+  e, ao lado, as parcelas de um cliente (vencimento, valor, situação e botão
+  Receber), com dados de exemplo. Só a página pública muda, sem migração.
+
 - Venda sem internet no Vender (migração 0057, tela 23). Quando a conexão
   cai, o Vender continua: a busca usa uma cópia do estoque e dos clientes
   baixada com a tela aberta, e "Finalizar sem internet" guarda a venda neste
