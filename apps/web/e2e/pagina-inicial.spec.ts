@@ -18,6 +18,8 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   // cartões das perdas e abas das telas funcionam
   await page.getByRole('tab', { name: 'Assistência' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('Conserto no quadro');
+  await page.getByRole('tab', { name: 'Financeiro' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('Quanto entra e quanto sai');
 
   await page.screenshot({ path: `telas/${info.project.name}/pagina-de-venda.png`, fullPage: true });
 
