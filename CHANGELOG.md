@@ -7,6 +7,17 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Estornar baixa (migração 0056). Na ficha de um aparelho baixado por
+  engano, o quadro "Estornar baixa" pede o motivo e confirma; o aparelho
+  volta ao estoque como "Em revisão", com o preço que tinha. Nada se apaga:
+  a baixa continua no histórico e o estorno entra como linha nova ("Baixa
+  estornada → Em revisão · motivo"), com quem fez, e na auditoria. Sem
+  prazo. Permissão nova "Estornar baixa", só no perfil Dono por padrão (a
+  migração liga nos perfis Dono que já existem). Não estorna a baixa feita
+  pelo próprio sistema (troca devolvida ao cliente no cancelamento, compra
+  desfeita) nem aparelho cujo IMEI já voltou ao estoque em outro registro.
+  O banco só aceita sair da baixa pela função `estornar_baixa`.
+
 - Aprovação de lojas novas (B7, migração 0055). Decisão do dono do
   produto: a loja criada pelo "Criar conta" espera a aprovação antes de usar
   o sistema. Enquanto espera, vê a tela "Recebemos seu cadastro" (ou

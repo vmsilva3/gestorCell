@@ -1869,4 +1869,71 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '60. estornar baixa: só pela função, com motivo, volta em revisão; baixa do sistema e IMEI já em estoque recusados; histórico e auditoria só crescem'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_dono uuid := (SELECT id FROM usuario ORDER BY criado_em LIMIT 1);
+  v_a uuid; v_b uuid; v_c uuid;
+BEGIN
+  PERFORM set_config('app.usuario_id', v_dono::text, true);
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, preco)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000017', 'seminovo', 150000, 260000) RETURNING id INTO v_a;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Perda: caiu na bancada' WHERE id = v_a;
+  -- a aplicação não tira da baixa sozinha, nem para em revisão
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'disponivel' WHERE id = %L$q$, v_a), 'TRANSICAO_INVALIDA');
+  -- nem marcando a variável por conta própria (fora da função o usuário corrente é o da conexão)
+  PERFORM set_config('gestorcell.estornando_baixa', 'on', true);
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  PERFORM set_config('gestorcell.estornando_baixa', '', true);
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, '   ')$q$, v_a), 'MOTIVO_OBRIGATORIO');
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'x')$q$, gen_random_uuid()), 'APARELHO_NAO_ENCONTRADO');
+  PERFORM estornar_baixa(v_a, '  Achado   no balcão ');
+  IF (SELECT status || '|' || coalesce(motivo_baixa, '-') || '|' || preco FROM item_serializado WHERE id = v_a) <> 'em_revisao|-|260000' THEN
+    RAISE EXCEPTION 'estorno devia voltar em revisão, sem motivo de baixa e com o preço';
+  END IF;
+  IF (SELECT string_agg(coalesce(de_status, '-') || '>' || para_status || ':' || coalesce(motivo, '-') || ':' || (usuario_id = v_dono), ',' ORDER BY id)
+        FROM movimento_estoque WHERE item_id = v_a)
+     <> '->disponivel:-:true,disponivel>baixado:Perda: caiu na bancada:true,baixado>em_revisao:Achado no balcão:true' THEN
+    RAISE EXCEPTION 'histórico do estorno incorreto';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE entidade = 'aparelho' AND entidade_id = v_a::text AND acao = 'estornar_baixa'
+                 AND dados ->> 'motivo' = 'Achado no balcão' AND dados ->> 'motivo_baixa' = 'Perda: caiu na bancada' AND usuario_id = v_dono) THEN
+    RAISE EXCEPTION 'estorno fora da auditoria';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'de novo')$q$, v_a), 'APARELHO_NAO_BAIXADO');
+  -- a marca não fica ligada depois da função: baixar de novo e tirar direto continua recusado
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Uso interno' WHERE id = v_a;
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  -- baixa feita pelo sistema (troca devolvida ao cliente, compra desfeita) não se estorna
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000025', 'usado', 90000) RETURNING id INTO v_b;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Devolvido ao cliente: cancelamento da venda #7' WHERE id = v_b;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_b), 'BAIXA_DO_SISTEMA');
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000033', 'usado', 90000) RETURNING id INTO v_c;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Compra desfeita: valor errado' WHERE id = v_c;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_c), 'BAIXA_DO_SISTEMA');
+  -- o mesmo IMEI já voltou ao estoque em outro registro (troca): recusa com mensagem clara
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, status)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000017', 'seminovo', 140000, 'em_revisao');
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_a), 'IMEI_EM_ESTOQUE');
+  IF (SELECT status FROM item_serializado WHERE id = v_a) <> 'baixado' THEN RAISE EXCEPTION 'estorno recusado mudou o aparelho'; END IF;
+  -- histórico só cresce
+  PERFORM teste_esperar_erro(format($q$DELETE FROM movimento_estoque WHERE item_id = %L$q$, v_a), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$UPDATE movimento_estoque SET motivo = 'x' WHERE item_id = %L$q$, v_a), 'permission denied');
+  PERFORM set_config('teste.item_estorno', v_a::text, true);
+END $$;
+-- outra empresa não estorna o aparelho desta
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, current_setting('teste.item_estorno')), 'APARELHO_NAO_ENCONTRADO');
+
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

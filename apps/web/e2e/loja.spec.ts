@@ -401,14 +401,39 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.locator('label.pilula-radio', { hasText: 'Garantia do fornecedor' }).click();
     await expect(page.getByLabel('Garantia do fornecedor')).toBeChecked();
     await page.getByLabel('Observação').fill('voltou para troca');
-    // confirmação só para o que não volta (tela 23): a janela diz o aparelho e que não dá para desfazer
+    // confirmação só para o que não volta (tela 23): a janela diz o aparelho e quem pode estornar
     await page.getByRole('button', { name: 'Registrar baixa' }).click();
-    await expect(page.getByRole('alertdialog').getByText('Não dá para desfazer a baixa.')).toBeVisible();
+    await expect(page.getByRole('alertdialog').getByText('só quem pode estornar a baixa')).toBeVisible();
     await page.screenshot({ path: `telas/${info.project.name}/confirmar-baixa.png` });
     await page.getByRole('alertdialog').getByRole('button', { name: 'Registrar baixa' }).click();
     await expect(page.locator('.faixa-aparelho')).toContainText('Baixado');
     await expect(page.getByText('Motivo da baixa: Garantia do fornecedor: voltou para troca')).toBeVisible();
     await semRolagemLateral(page);
+  });
+
+  await test.step('estornar baixa: o Dono devolve ao estoque com motivo, como movimentação nova', async () => {
+    const estorno = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Estornar baixa' }) });
+    await expect(estorno).toBeVisible();
+    // sem motivo não abre a confirmação
+    await estorno.getByRole('button', { name: 'Estornar baixa' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await page.getByLabel('Motivo do estorno').fill('Achado no balcão, baixa por engano');
+    await estorno.getByRole('button', { name: 'Estornar baixa' }).click();
+    await expect(page.getByRole('alertdialog').getByText('volta ao estoque como "Em revisão"')).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/confirmar-estorno-baixa.png` });
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Estornar baixa' }).click();
+    await expect(page.locator('.faixa-aparelho')).toContainText('Em revisão');
+    await expect(page.getByText('Baixa estornada → Em revisão · Achado no balcão, baixa por engano')).toBeVisible();
+    await expect(page.getByText('Garantia do fornecedor: voltou para troca').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Estornar baixa' })).toHaveCount(0);
+    await page.screenshot({ path: `telas/${info.project.name}/estorno-baixa.png`, fullPage: true });
+    await semRolagemLateral(page);
+    // baixa de novo (o inventário adiante confere um aparelho baixado bipado na loja)
+    await page.locator('label.pilula-radio', { hasText: 'Perda' }).click();
+    await page.getByRole('button', { name: 'Registrar baixa' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Registrar baixa' }).click();
+    await expect(page.locator('.faixa-aparelho')).toContainText('Baixado');
+    await expect(page.getByText('Situação: Em revisão → Baixado · Perda')).toBeVisible();
   });
 
   await test.step('acessório por quantidade: cadastro, baixa, contagem e alerta de mínimo', async () => {

@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { ROTULO_STATUS, type StatusItem } from '@gestorcell/core';
-import { alterarPrecoAcao, darBaixaAcao, informarImeiAcao, marcadorAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
+import { alterarPrecoAcao, darBaixaAcao, estornarBaixaAcao, informarImeiAcao, marcadorAcao, mudarSituacaoAcao, type EstadoAcao } from '@/lib/aparelho/acoes.ts';
 import { mostrarAviso } from '@/components/AvisoFeito.tsx';
 import { Confirmar } from '@/components/Confirmar.tsx';
 import { Formulario } from '@/components/Formulario.tsx';
@@ -90,7 +90,32 @@ export function DarBaixa({ id, motivos, aparelho, custo }: { id: string; motivos
       <div className="linha-acao">
         <Confirmar rotulo="Registrar baixa" titulo="Registrar a baixa deste aparelho?" classeBotao="botao-neutro" enviando={enviando} textoEnviando="Registrando…">
           <p>{aparelho} sai do estoque{custo ? ` e o custo de ${custo} entra como perda no mês` : ''}. Fica no histórico e no relatório de baixas.</p>
-          <p>Não dá para desfazer a baixa.</p>
+          <p>Se for engano, só quem pode estornar a baixa (por padrão, o Dono) devolve o aparelho ao estoque.</p>
+        </Confirmar>
+      </div>
+      <Retorno estado={estado} />
+    </Formulario>
+  );
+}
+
+/** Estorno da baixa feita por engano: motivo e confirmação; o aparelho volta "Em revisão". */
+export function EstornarBaixa({ id, aparelho }: { id: string; aparelho: string }) {
+  // o quadro some quando o aparelho sai da baixa: o aviso aparece por cima da ficha
+  const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(async (anterior, dados) => {
+    const r = await estornarBaixaAcao(anterior, dados);
+    if (r.ok) mostrarAviso({ mensagem: r.ok });
+    return r;
+  }, {});
+  return (
+    <Formulario action={acao} estado={estado} className="formulario-acao sem-borda">
+      <input type="hidden" name="id" value={id} />
+      <div className="campo">
+        <label htmlFor="motivo-estorno">Motivo do estorno</label>
+        <textarea id="motivo-estorno" name="motivo" required maxLength={300} placeholder="Ex.: aparelho achado no balcão, baixa por engano" />
+      </div>
+      <div className="linha-acao">
+        <Confirmar rotulo="Estornar baixa" titulo="Estornar a baixa deste aparelho?" classeBotao="botao-neutro" enviando={enviando} textoEnviando="Estornando…">
+          <p>{aparelho} volta ao estoque como &quot;Em revisão&quot;. A baixa e o estorno ficam no histórico com o seu nome.</p>
         </Confirmar>
       </div>
       <Retorno estado={estado} />
