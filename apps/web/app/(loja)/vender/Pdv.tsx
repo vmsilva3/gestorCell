@@ -1,18 +1,19 @@
 'use client';
 
-import { SemInternet } from '@/components/SemInternet.tsx';
 import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
-  calcularVenda, ErroDominio, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, repassarTaxaNoPreco, ROTULO_FORMA, taxaDaForma, vendaFechada,
+  calcularVenda, ErroDominio, motivoParaNaoGuardar, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, repassarTaxaNoPreco, ROTULO_FORMA, taxaDaForma, vendaFechada,
   VALIDADES_ORCAMENTO, type ItemChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
-import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
+import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, enviarVendaGuardadaAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
 import { salvarOrcamentoAcao } from '@/lib/orcamentos/acoes.ts';
 import { informarImeiAcao } from '@/lib/aparelho/acoes.ts';
 import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
-import type { ClienteNaVenda, ItemParaVenda } from '@/lib/vendas/dados.ts';
+import type { ClienteNaVenda, ItemParaVenda, RetratoParaVenda } from '@/lib/vendas/dados.ts';
+import { buscarClientesNoRetrato, buscarNoRetrato, ehFaltaDeConexao, type VendaGuardada } from '@/lib/vendas/sem-internet.ts';
 import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
@@ -41,6 +42,21 @@ interface Props {
   checklistTroca: ItemChecklist[];
   /** Margens-alvo de seminovo e usado: preço sugerido do aparelho da troca. */
   margensTroca: { seminovo: number; usado: number };
+  /** Vender sem internet (tela 23): conexão, retrato do estoque e onde guardar a venda. */
+  semInternet: SemInternetPdv;
+  /** Venda guardada pendente aberta no Vender: finaliza com a mesma chave. */
+  chaveEnvio?: string | null;
+}
+
+export interface SemInternetPdv {
+  online: boolean;
+  retrato: RetratoParaVenda | null;
+  caixaId: string;
+  /** Guarda neste aparelho; false quando o navegador não deixa guardar. */
+  guardar: (g: VendaGuardada) => boolean;
+  /** A venda com esta chave entrou no banco: sai das guardadas. */
+  enviada: (chave: string) => void;
+  aviso: ReactNode;
 }
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
@@ -70,7 +86,11 @@ function EtiquetaImei({ texto }: { texto: string }) {
   return <span className="etiqueta-imei"><span aria-hidden="true" className="barras-imei" />{texto}</span>;
 }
 
-export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null, checklistTroca, margensTroca }: Props) {
+export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null, checklistTroca, margensTroca, semInternet, chaveEnvio = null }: Props) {
+  const { online, retrato } = semInternet;
+  const router = useRouter();
+  // chave da venda: a mesma não grava duas vezes, nem se a conexão cair no meio do envio
+  const [chave] = useState(() => chaveEnvio ?? crypto.randomUUID());
   const padrao = maquininhas.find((m) => m.padrao)?.id ?? maquininhas[0]?.id ?? '';
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ItemParaVenda[] | null>(null);
@@ -104,22 +124,40 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   const [enviando, iniciar] = useTransition();
   const campoBusca = useRef<HTMLInputElement>(null);
 
+  // sem internet, a busca é no retrato do estoque baixado com a tela aberta
+  async function buscarItens(t: string): Promise<ItemParaVenda[]> {
+    if (!online) return retrato ? buscarNoRetrato(retrato.itens, t) : [];
+    try { return await buscarParaVendaAcao(t); } catch (e) {
+      if (ehFaltaDeConexao(e)) return retrato ? buscarNoRetrato(retrato.itens, t) : [];
+      throw e;
+    }
+  }
+  async function buscarClientes(t: string): Promise<ClienteNaVenda[]> {
+    if (!online) return retrato ? buscarClientesNoRetrato(retrato.clientes, t) : [];
+    try { return await buscarClientesAcao(t); } catch (e) {
+      if (ehFaltaDeConexao(e)) return retrato ? buscarClientesNoRetrato(retrato.clientes, t) : [];
+      throw e;
+    }
+  }
+
   // busca com pequena espera enquanto digita
   useEffect(() => {
     const t = busca.trim();
     if (t.length < 2) { setResultados(null); return; }
     let vale = true;
-    const h = setTimeout(() => { void buscarParaVendaAcao(t).then((r) => { if (vale) setResultados(r); }); }, 250);
+    const h = setTimeout(() => { void buscarItens(t).then((r) => { if (vale) setResultados(r); }); }, 250);
     return () => { vale = false; clearTimeout(h); };
-  }, [busca]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busca, online, retrato]);
 
   useEffect(() => {
     const t = buscaCliente.trim();
     if (t.length < 2) { setClientes(null); return; }
     let vale = true;
-    const h = setTimeout(() => { void buscarClientesAcao(t).then((r) => { if (vale) setClientes(r); }); }, 250);
+    const h = setTimeout(() => { void buscarClientes(t).then((r) => { if (vale) setClientes(r); }); }, 250);
     return () => { vale = false; clearTimeout(h); };
-  }, [buscaCliente]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buscaCliente, online, retrato]);
 
   // F2 já no Vender: põe o cursor no campo de bipar (em outra tela, a busca geral abre o Vender).
   useEffect(() => {
@@ -154,6 +192,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
     const item = pedirImei;
     if (!item) return;
     const t = imeiTexto.trim();
+    if (!online) { setErroImei('Sem internet não dá para salvar o IMEI. Tire o aparelho da venda ou espere a conexão voltar.'); return; }
     const pareceImei = /^[\d\s.-]{14,}$/.test(t);
     iniciarImei(async () => {
       const r = await informarImeiAcao(item.id, pareceImei ? t : '', pareceImei ? '' : t);
@@ -194,7 +233,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   async function buscarEnter(codigo?: string) {
     const t = (codigo ?? busca).trim();
     if (t.length < 2) return;
-    const r = await buscarParaVendaAcao(t);
+    const r = await buscarItens(t);
     if (r.length === 1) adicionar(r[0]!);
     else setResultados(r);
   }
@@ -316,6 +355,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   async function cadastrarCliente() {
     if (!novoCliente) return;
     setErro('');
+    if (!online) { setErro('Sem internet não dá para cadastrar cliente novo. Busque um cliente já cadastrado ou venda sem cliente.'); return; }
     const r = await criarClienteAcao(novoCliente);
     if (r.erro) { setErro(r.erro); return; }
     if (r.cliente) { setCliente(r.cliente); setNovoCliente(null); setBuscaCliente(''); }
@@ -346,10 +386,52 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
       })),
       observacao,
     };
+    // venda retomada da espera ou do orçamento: o caminho de antes (some da lista junto com a venda)
+    if (orcamentoId || inicial?.id) {
+      if (!online) { setErro('Venda retomada da espera ou do orçamento só finaliza com internet. Espere a conexão voltar.'); return; }
+      iniciar(async () => {
+        try {
+          const r = await finalizarVendaAcao(carrinho, orcamentoId ? null : inicial?.id || null, orcamentoId);
+          if (r?.erro) setErro(r.erro);
+        } catch (e) {
+          if (!ehFaltaDeConexao(e)) throw e;
+          setErro('A conexão caiu. Confira em Vendas se a venda entrou antes de tentar de novo.');
+        }
+      });
+      return;
+    }
+    if (!online) { guardarNoAparelho(carrinho); return; }
     iniciar(async () => {
-      const r = await finalizarVendaAcao(carrinho, orcamentoId ? null : inicial?.id || null, orcamentoId);
-      if (r?.erro) setErro(r.erro);
+      try {
+        const r = await enviarVendaGuardadaAcao(chave, carrinho, null, null);
+        if (r.ok) { semInternet.enviada(chave); router.push(`/vendas/${r.vendaId}?nova=1`); return; }
+        setErro(r.erro);
+      } catch (e) {
+        if (!ehFaltaDeConexao(e)) throw e;
+        if (chaveEnvio) { setErro('Sem internet: a venda continua pendente neste aparelho. Tente quando a conexão voltar.'); return; }
+        guardarNoAparelho(carrinho);
+      }
     });
+  }
+
+  /** Sem internet: a venda fica neste aparelho e vai para o banco quando a conexão voltar (mesma chave). */
+  function guardarNoAparelho(carrinho: { linhas: { tipo: 'aparelho' | 'produto'; id: string; quantidade: number }[]; pagamentos: { forma: string; valor: number | null; parcelas?: number }[] }) {
+    if (!venda) return;
+    if (chaveEnvio) { setErro('Sem internet: a venda continua pendente neste aparelho. Tente quando a conexão voltar.'); return; }
+    const motivo = motivoParaNaoGuardar({ trocas: trocas.length, imeiPendente });
+    if (motivo) { setErro(motivo); return; }
+    const ok = semInternet.guardar({
+      chave, vendidaEm: new Date().toISOString(), caixaId: semInternet.caixaId, carrinho,
+      estado: estadoDoPdv(),
+      itens: linhas.map(({ chave: _c, quantidade: _q, precoTexto: _p, ...i }) => i),
+      resumo: {
+        total: venda.total, troco: venda.troco, cliente: cliente?.nome ?? null,
+        itens: linhas.map((l, n) => ({ descricao: l.descricao, detalhe: l.detalhe, quantidade: l.quantidade, total: venda.itens[n]?.total ?? 0 })),
+        pagamentos: carrinho.pagamentos.map((p) => ({ forma: p.forma, valor: p.valor ?? 0, ...(p.parcelas ? { parcelas: p.parcelas } : {}) })),
+      },
+      situacao: 'aguardando', erro: null,
+    });
+    if (!ok) setErro('Este navegador não deixou guardar a venda. Não entregue o produto: anote a venda e lance quando a internet voltar.');
   }
 
   const estadoDoPdv = () => ({
@@ -455,7 +537,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   return (
     <div className="pdv">
       {orcamentoId ? null : (
-        <button type="button" className="guardar-celular" aria-label="Guardar venda para depois" disabled={linhas.length === 0 || enviando} onClick={guardar}>
+        <button type="button" className="guardar-celular" aria-label="Guardar venda para depois" disabled={linhas.length === 0 || enviando || !online} onClick={guardar}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
         </button>
       )}
@@ -471,7 +553,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
             onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void buscarEnter(); } }} />
           <kbd className="tecla-atalho">F2</kbd>
         </div>
-        <SemInternet />
+        {semInternet.aviso}
         {aviso ? <p className="ajuda" role="status" aria-live="polite">{aviso}</p> : <p className="visualmente-oculto" role="status" aria-live="polite" />}
         {pedirImei ? (
           <div className="aviso pedir-imei" role="group" aria-label="Informar o IMEI">
@@ -593,14 +675,14 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           ) : null}
 
           <div className="acoes-venda">
-            <button type="button" className="botao-venda" onClick={() => { setErroTroca(''); setTrocaAberta(trocaVazia(checklistTroca)); }} disabled={linhas.length === 0}>Adicionar troca</button>
+            <button type="button" className="botao-venda" onClick={() => { setErroTroca(''); setTrocaAberta(trocaVazia(checklistTroca)); }} disabled={linhas.length === 0 || !online} title={online ? undefined : 'Troca só com internet'}>Adicionar troca</button>
             <button type="button" className="botao-venda so-celular" onClick={() => document.getElementById(cliente ? 't-cliente' : 'busca-cliente')?.focus()}>Cliente</button>
             <button type="button" className="botao-venda" aria-expanded={descAberto} onClick={() => setDescAberto((a) => !a)}>Desconto</button>
             {maquininhas.length > 0
               ? <button type="button" className="botao-venda" onClick={() => setCalcAberta(true)}>Calculadora</button>
               : <Link href="/calculadora" className="botao-venda">Calculadora</Link>}
             {orcamentoId ? null : (
-              <button type="button" className="botao-venda so-computador-venda" disabled={linhas.length === 0 || enviando} onClick={guardar}>Guardar para depois</button>
+              <button type="button" className="botao-venda so-computador-venda" disabled={linhas.length === 0 || enviando || !online} onClick={guardar}>Guardar para depois</button>
             )}
           </div>
         </section>
@@ -683,6 +765,8 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           ))}
         </div>
         <p className="nota-forma">{nota}</p>
+        {!online && pagamentosEfetivos.some((p) => p.forma === 'pix') ? <p className="aviso" role="status">Sem internet: confira o Pix no seu celular antes de entregar o produto.</p> : null}
+        {!online && trocas.length > 0 ? <p className="erro">Sem internet não dá para fazer troca. Tire a troca ou espere a conexão voltar.</p> : null}
 
         {modo === 'unico' && unico ? (
           <div className="campos-forma">
@@ -751,7 +835,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
         </div>
         {erro ? <p className="erro" role="alert">{erro}</p> : null}
         <button ref={botaoFinalizar} type="button" className="botao-principal botao-finalizar" disabled={!pronta || enviando} onClick={finalizar}>
-          {enviando ? 'Finalizando…' : 'Finalizar venda'}
+          {enviando ? 'Finalizando…' : online ? 'Finalizar venda' : 'Finalizar sem internet'}
           {enviando ? null : <kbd className="tecla-finalizar" aria-hidden="true">F12</kbd>}
         </button>
         {orcamentoId ? null : (
@@ -762,7 +846,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                 {VALIDADES_ORCAMENTO.map((d) => <option key={d} value={d}>{d} dias</option>)}
               </select>
             </div>
-            <button type="button" className="botao-neutro botao-pequeno" disabled={!venda || acimaDoLimite || enviando} onClick={salvarOrcamento}>
+            <button type="button" className="botao-neutro botao-pequeno" disabled={!venda || acimaDoLimite || enviando || !online} onClick={salvarOrcamento}>
               Salvar como orçamento
             </button>
           </div>

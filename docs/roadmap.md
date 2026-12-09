@@ -284,8 +284,11 @@ fica para depois. Uma parte por PR:
 Ideias que ficaram para depois das telas (decididas com o dono em 04/12, no
 A12):
 
-- [ ] **Venda sem internet** no Vender (guardar no aparelho e enviar quando a
-  conexão voltar, como mostra a tela 23).
+- [x] **Venda sem internet** no Vender (migração 0057): guarda no aparelho,
+  comprovante provisório e envio quando a conexão volta, sem gravar duas
+  vezes; dinheiro, cartão, Pix e crediário; troca só com internet; até 3
+  dias; o que der problema fica pendente. Depois: abrir o Vender sem
+  internet mesmo recarregando a página (service worker).
 - [x] **Estornar baixa** (migração 0056): o Dono devolve ao estoque, como
   "Em revisão", um aparelho baixado por engano, com motivo, como uma
   movimentação nova no histórico. Sem prazo; não vale para a baixa feita
