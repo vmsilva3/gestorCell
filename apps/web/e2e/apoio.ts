@@ -83,7 +83,7 @@ async function entrarNaPlataforma(p: Page): Promise<void> {
   await p.getByRole('checkbox', { name: /Li e aceito/ }).check();
   await p.getByRole('button', { name: 'Criar conta da loja' }).click();
   await expect(p.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
-  await p.goto(await linkDoEmail(EMAIL_PLATAFORMA));
+  await aceitarLink(p, await linkDoEmail(EMAIL_PLATAFORMA), 'Confirmar e-mail');
   await pronta(p);
   await p.getByRole('button', { name: 'Criar minha loja' }).click();
   await expect(p.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
