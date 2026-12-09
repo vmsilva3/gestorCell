@@ -15,6 +15,26 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   e o botão leva ao Criar conta. Só a página pública muda, sem preço e sem
   migração.
 
+
+- Revisão final das telas (A13), sem migração. As 24 telas do protótipo
+  (sem a cotação) foram comparadas com as fotos do CI no celular e no
+  computador; a lista do que mudou e do que ficou está em
+  `docs/revisao-a13.md`. Campos de arquivo em português ("Escolher
+  planilha", "Escolher imagem" e o nome do arquivo, no lugar do "Choose
+  File" do navegador). Barra de baixo do celular na ordem do protótipo:
+  Início, Vender, Estoque, Assistência, Mais. F12 finaliza a venda no
+  computador. Entrada de aparelhos em duas colunas em telas a partir de
+  1.400 px, com o resumo e o Salvar fixos à direita. "Fechar" dos campos de
+  novo item em cor neutra. Filtros da Assistência e do Financeiro quebram
+  linha no tablet e no computador em vez de rolar de lado; barra de rolagem
+  do menu lateral só com o mouse em cima; blocos lado a lado não esticam mais
+  até a altura do vizinho (crediário, ficha do aparelho, Começar a usar,
+  perfis e etiquetas). Teste de ponta a ponta do dia da loja (abrir
+  caixa, entrada, venda com troca, OS com aprovação pelo link, crediário com
+  parcela recebida no caixa e fechar caixa sem diferença) em celular,
+  tablet e computador. CI guarda as fotos por 3 dias e o relatório de erro
+  por 1 dia, para não lotar a cota de artefatos do GitHub. Decidido com o
+  dono (04/12): o que muda o fluxo ficou para depois, no roadmap.
 - Página de venda: o print do Estoque agora mostra custo, markup e margem
   (o texto da aba deixou de dizer que ficam escondidos) e entrou uma quinta
   aba, "Financeiro", com contas a pagar, a receber e saldos de exemplo.

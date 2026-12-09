@@ -132,6 +132,19 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
     return () => window.removeEventListener('keydown', tecla);
   }, []);
 
+  // F12 finaliza a venda (protótipo, tela 2), só quando o botão está liberado.
+  const botaoFinalizar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== 'F12' || document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      const b = botaoFinalizar.current;
+      if (b && !b.disabled) b.click();
+    }
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
+
   // Aparelho com IMEI pendente: pede o IMEI (bipado ou digitado) antes de pôr na venda.
   const [pedirImei, setPedirImei] = useState<ItemParaVenda | null>(null);
   const [imeiTexto, setImeiTexto] = useState('');
@@ -737,8 +750,9 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           <input id="obs-venda" maxLength={500} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
         </div>
         {erro ? <p className="erro" role="alert">{erro}</p> : null}
-        <button type="button" className="botao-principal botao-finalizar" disabled={!pronta || enviando} onClick={finalizar}>
+        <button ref={botaoFinalizar} type="button" className="botao-principal botao-finalizar" disabled={!pronta || enviando} onClick={finalizar}>
           {enviando ? 'Finalizando…' : 'Finalizar venda'}
+          {enviando ? null : <kbd className="tecla-finalizar" aria-hidden="true">F12</kbd>}
         </button>
         {orcamentoId ? null : (
           <div className="salvar-orcamento">

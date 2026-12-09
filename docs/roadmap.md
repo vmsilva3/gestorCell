@@ -215,9 +215,27 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   Desfazer (desfazer é "Cancelar venda", com confirmação); sem internet no
   Vender, só o aviso (a venda sem internet fica para depois); a janela da
   baixa diz que ela não volta (não há desfazer em 24 horas)
-- [ ] **A13 · Revisão final**: as 25 fotos do CI (celular e computador) lado
+- [x] **A13 · Revisão final**: as fotos do CI (celular e computador) lado
   a lado com o protótipo, e um teste de ponta a ponta do dia da loja
-  (abrir caixa, entrada, venda com troca, OS, crediário, fechar caixa)
+  (abrir caixa, entrada, venda com troca, OS, crediário, fechar caixa).
+  Feito (sem migração). Lista completa em `docs/revisao-a13.md`. Decidido
+  com o dono (04/12): corrigir os ajustes visuais (arquivo em português,
+  barra do celular na ordem do protótipo, F12, entrada em duas colunas) e
+  deixar o que muda o fluxo para depois (abaixo). Também em 04/12: guarda
+  dos artefatos do CI em 3 dias (fotos) e 1 dia (relatório de erro), e os
+  artefatos antigos apagados, porque a cota do GitHub tinha lotado.
+
+Pendências do protótipo que mudam o fluxo, achadas no A13 e deixadas para
+depois pelo dono (04/12), uma parte por PR quando forem priorizadas:
+troca com fotos do aparelho, foto do documento, assinatura na tela e a conta
+do valor pela tabela da loja (tela 11); anexar a nota do fornecedor na
+entrada (7); "enviar recibo e garantia no WhatsApp" ao finalizar a venda (2);
+sete relatórios (lucro por venda, origem dos clientes, trocas recebidas,
+baixas, defeitos mais comuns, retornos em garantia, fluxo de caixa) (21);
+fotos dentro da Nova OS (17); vídeo de boas-vindas (10); consulta de
+restrição do IMEI (13); inventário com a lista completa (16); pós-venda e
+aniversariantes na mesma página de Clientes (20); escolher a maquininha na
+calculadora (12).
 
 A tela 6 (cotação de fornecedores) fica de fora: o Robô de Listas é um
 produto à parte do dono do produto e a integração vem depois.
