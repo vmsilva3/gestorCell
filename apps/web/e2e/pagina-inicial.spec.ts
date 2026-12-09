@@ -23,6 +23,11 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await page.getByRole('tab', { name: 'Crediário' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('Quem deve e quanto falta');
 
+  // seção de preço: plano beta grátis e o que está incluso (o link "Preço" do menu leva até ela)
+  await expect(page.getByRole('heading', { name: 'Quanto custa' })).toBeAttached();
+  await expect(page.getByRole('heading', { name: 'O que está incluso' })).toBeAttached();
+  await expect(page.locator('#preco')).toContainText('Grátis');
+
   await page.screenshot({ path: `telas/${info.project.name}/pagina-de-venda.png`, fullPage: true });
 
   await page.getByRole('banner').getByRole('link', { name: 'Entrar', exact: true }).click();
