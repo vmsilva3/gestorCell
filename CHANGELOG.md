@@ -26,6 +26,22 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   loja parceira, e dúvidas. "Entrar" leva ao login e "Entrar no beta
   grátis" ao Criar conta. Quem está logado continua indo para o Início. É
   um arquivo estático (`public/site`), mostrado pelo `proxy.ts`.
+- Exportar todos os dados da loja (B4, sem migração). Em Configurações >
+  Loja, "Baixar todos os dados (.zip)" gera um arquivo com o LEIA-ME e uma
+  planilha CSV por assunto (clientes e fornecedores, aparelhos, produtos,
+  serviços, vendas com itens, pagamentos e devoluções, ordens de serviço com
+  o orçamento, contas a pagar e a receber, caixas, movimentos do caixa e das
+  contas). Abre no Excel; dinheiro em reais com vírgula. Leva os dados
+  pessoais dos clientes (a loja é a dona deles), mas não as fotos nem a
+  senha do aparelho da OS. Só quem tem "Exportar dados" baixa; cada
+  exportação fica na auditoria, só com a contagem de linhas.
+
+### Alterado
+
+- Lojas novas: a permissão "Exportar dados" vem só no perfil Dono, como no
+  protótipo (antes vinha também no Gerente). Lojas que já existem continuam
+  como estão; o Dono muda em Usuários e permissões.
+
 - Canal de suporte no app (B3, sem migração). "Falar com o suporte" abre o
   WhatsApp do suporte (variável `SUPORTE_WHATSAPP`) com a mensagem pronta,
   dizendo a loja e quem está pedindo ajuda. Fica no menu (computador e
