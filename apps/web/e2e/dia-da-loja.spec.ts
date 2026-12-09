@@ -18,6 +18,7 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await page.getByLabel('Seu nome').fill('Dono Dia');
     await page.getByLabel('E-mail').fill(dono);
     await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+    await page.getByRole('checkbox', { name: /Li e aceito os Termos de uso e a Política de privacidade/ }).check();
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
     await page.goto(await linkDoEmail(dono));
