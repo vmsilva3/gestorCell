@@ -1809,4 +1809,131 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '59. liberação de loja nova: começa esperando, só quem administra aprova, a aplicação não muda a situação'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE v_n int; v_a uuid := current_setting('teste.emp_a')::uuid; v_b uuid := current_setting('teste.emp_b')::uuid;
+BEGIN
+  -- loja criada pelo cadastro espera a aprovação
+  IF sessao_por_auth('auth|a') ->> 'situacao' <> 'aguardando' THEN RAISE EXCEPTION 'loja nova devia começar aguardando'; END IF;
+  -- a aplicação muda os dados da loja, mas não a situação
+  UPDATE empresa SET nome = nome;
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET situacao = 'liberada'$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE empresa SET situacao_em = now()$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT * FROM administrador_plataforma$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$INSERT INTO administrador_plataforma (email) VALUES ('eu@exemplo.com.br')$q$, 'permission denied');
+  -- ligar app.plataforma por conta própria não abre as outras empresas
+  PERFORM set_config('app.plataforma', 'sim', true);
+  IF (SELECT count(*) FROM empresa) <> 1 THEN RAISE EXCEPTION 'app.plataforma abriu outra empresa para a aplicação'; END IF;
+  UPDATE empresa SET nome = 'Invasão' WHERE id = v_b;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  IF v_n <> 0 THEN RAISE EXCEPTION 'app.plataforma deixou a aplicação mudar outra empresa'; END IF;
+END $$;
+DO $$
+DECLARE v_lista jsonb; v_a uuid := current_setting('teste.emp_a')::uuid; v_b uuid := current_setting('teste.emp_b')::uuid;
+BEGIN
+  PERFORM set_config('app.plataforma', '', true);
+  IF (SELECT nome FROM empresa WHERE id = v_b) IS NOT NULL THEN RAISE EXCEPTION 'empresa B visível para A'; END IF;
+  -- só quem administra vê e decide
+  PERFORM teste_esperar_erro($q$SELECT lojas_para_liberar('vitor@exemplo.com.br')$q$, 'SEM_PERMISSAO');
+  PERFORM teste_esperar_erro($q$SELECT lojas_para_liberar(NULL)$q$, 'SEM_PERMISSAO');
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('vitor@exemplo.com.br', %L, 'liberada')$q$, v_a), 'SEM_PERMISSAO');
+  IF eh_administrador_plataforma('vitor@exemplo.com.br') OR NOT eh_administrador_plataforma(' Plataforma@Exemplo.com.br ') THEN
+    RAISE EXCEPTION 'eh_administrador_plataforma errado';
+  END IF;
+  v_lista := lojas_para_liberar('plataforma@exemplo.com.br');
+  IF jsonb_array_length(v_lista) <> 2 THEN RAISE EXCEPTION 'lista devia ter as duas lojas esperando: %', v_lista; END IF;
+  IF NOT v_lista @> jsonb_build_array(jsonb_build_object('empresa_id', v_a, 'empresa', 'Mais iPhones', 'loja', 'Centro', 'dono', 'Vitor', 'email', 'vitor@exemplo.com.br', 'situacao', 'aguardando')) THEN
+    RAISE EXCEPTION 'lista sem os dados da loja A: %', v_lista;
+  END IF;
+  -- a função não deixa contexto para trás
+  IF empresa_atual() IS DISTINCT FROM v_a OR coalesce(current_setting('app.plataforma', true), '') <> '' THEN
+    RAISE EXCEPTION 'lojas_para_liberar mexeu no contexto de quem chamou';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'apagada')$q$, v_a), 'DECISAO_INVALIDA');
+  PERFORM teste_esperar_erro($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', gen_random_uuid(), 'liberada')$q$, 'LOJA_NAO_ENCONTRADA');
+  -- recusar e depois aprovar
+  PERFORM decidir_liberacao('plataforma@exemplo.com.br', v_b, 'recusada');
+  PERFORM decidir_liberacao('Plataforma@exemplo.com.br', v_a, 'liberada');
+  IF sessao_por_auth('auth|a') ->> 'situacao' <> 'liberada' THEN RAISE EXCEPTION 'loja A devia estar liberada'; END IF;
+  IF sessao_por_auth('auth|b') ->> 'situacao' <> 'recusada' THEN RAISE EXCEPTION 'loja B devia estar recusada'; END IF;
+  IF (SELECT situacao_por FROM empresa WHERE id = v_a) <> 'plataforma@exemplo.com.br' OR (SELECT situacao_em FROM empresa WHERE id = v_a) IS NULL THEN
+    RAISE EXCEPTION 'aprovação sem quem e quando';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'recusada')$q$, v_a), 'LOJA_JA_LIBERADA');
+  v_lista := lojas_para_liberar('plataforma@exemplo.com.br');
+  IF jsonb_array_length(v_lista) <> 1 OR v_lista -> 0 ->> 'situacao' <> 'recusada' THEN RAISE EXCEPTION 'lista devia ter só a recusada: %', v_lista; END IF;
+  PERFORM decidir_liberacao('plataforma@exemplo.com.br', v_b, 'liberada');
+  IF jsonb_array_length(lojas_para_liberar('plataforma@exemplo.com.br')) <> 0 THEN RAISE EXCEPTION 'recusada aprovada depois devia sair da lista'; END IF;
+END $$;
+ROLLBACK;
+
+\echo '60. estornar baixa: só pela função, com motivo, volta em revisão; baixa do sistema e IMEI já em estoque recusados; histórico e auditoria só crescem'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_dono uuid := (SELECT id FROM usuario ORDER BY criado_em LIMIT 1);
+  v_a uuid; v_b uuid; v_c uuid;
+BEGIN
+  PERFORM set_config('app.usuario_id', v_dono::text, true);
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, preco)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000017', 'seminovo', 150000, 260000) RETURNING id INTO v_a;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Perda: caiu na bancada' WHERE id = v_a;
+  -- a aplicação não tira da baixa sozinha, nem para em revisão
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'disponivel' WHERE id = %L$q$, v_a), 'TRANSICAO_INVALIDA');
+  -- nem marcando a variável por conta própria (fora da função o usuário corrente é o da conexão)
+  PERFORM set_config('gestorcell.estornando_baixa', 'on', true);
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  PERFORM set_config('gestorcell.estornando_baixa', '', true);
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, '   ')$q$, v_a), 'MOTIVO_OBRIGATORIO');
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'x')$q$, gen_random_uuid()), 'APARELHO_NAO_ENCONTRADO');
+  PERFORM estornar_baixa(v_a, '  Achado   no balcão ');
+  IF (SELECT status || '|' || coalesce(motivo_baixa, '-') || '|' || preco FROM item_serializado WHERE id = v_a) <> 'em_revisao|-|260000' THEN
+    RAISE EXCEPTION 'estorno devia voltar em revisão, sem motivo de baixa e com o preço';
+  END IF;
+  IF (SELECT string_agg(coalesce(de_status, '-') || '>' || para_status || ':' || coalesce(motivo, '-') || ':' || (usuario_id = v_dono), ',' ORDER BY id)
+        FROM movimento_estoque WHERE item_id = v_a)
+     <> '->disponivel:-:true,disponivel>baixado:Perda: caiu na bancada:true,baixado>em_revisao:Achado no balcão:true' THEN
+    RAISE EXCEPTION 'histórico do estorno incorreto';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE entidade = 'aparelho' AND entidade_id = v_a::text AND acao = 'estornar_baixa'
+                 AND dados ->> 'motivo' = 'Achado no balcão' AND dados ->> 'motivo_baixa' = 'Perda: caiu na bancada' AND usuario_id = v_dono) THEN
+    RAISE EXCEPTION 'estorno fora da auditoria';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'de novo')$q$, v_a), 'APARELHO_NAO_BAIXADO');
+  -- a marca não fica ligada depois da função: baixar de novo e tirar direto continua recusado
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Uso interno' WHERE id = v_a;
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  -- baixa feita pelo sistema (troca devolvida ao cliente, compra desfeita) não se estorna
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000025', 'usado', 90000) RETURNING id INTO v_b;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Devolvido ao cliente: cancelamento da venda #7' WHERE id = v_b;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_b), 'BAIXA_DO_SISTEMA');
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000033', 'usado', 90000) RETURNING id INTO v_c;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Compra desfeita: valor errado' WHERE id = v_c;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_c), 'BAIXA_DO_SISTEMA');
+  -- o mesmo IMEI já voltou ao estoque em outro registro (troca): recusa com mensagem clara
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, status)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000017', 'seminovo', 140000, 'em_revisao');
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_a), 'IMEI_EM_ESTOQUE');
+  IF (SELECT status FROM item_serializado WHERE id = v_a) <> 'baixado' THEN RAISE EXCEPTION 'estorno recusado mudou o aparelho'; END IF;
+  -- histórico só cresce
+  PERFORM teste_esperar_erro(format($q$DELETE FROM movimento_estoque WHERE item_id = %L$q$, v_a), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$UPDATE movimento_estoque SET motivo = 'x' WHERE item_id = %L$q$, v_a), 'permission denied');
+  PERFORM set_config('teste.item_estorno', v_a::text, true);
+END $$;
+-- outra empresa não estorna o aparelho desta
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, current_setting('teste.item_estorno')), 'APARELHO_NAO_ENCONTRADO');
+
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

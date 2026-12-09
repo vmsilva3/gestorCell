@@ -19,11 +19,14 @@ test('perfisParaCadastro devolve cópias: mexer na lista não muda o padrão', (
   assert.equal(perfisParaCadastro()[0]?.permissoes.length, TODAS_PERMISSOES.length);
 });
 
-test('gerente não gerencia assinatura, não exclui definitivamente nem cancela OS', () => {
+test('gerente não gerencia assinatura, não exclui definitivamente, não cancela OS nem exporta os dados', () => {
   const gerente = PERFIS_PADRAO.gerente.permissoes;
   assert.ok(!pode(gerente, 'config.assinatura'));
   assert.ok(!pode(gerente, 'dados.excluir_definitivo'));
   assert.ok(!pode(gerente, 'os.cancelar')); // cancelar OS: só o Dono, por padrão
+  assert.ok(!pode(gerente, 'dados.exportar')); // exportar todos os dados (B4): só o Dono, como no protótipo
   assert.ok(pode(PERFIS_PADRAO.dono.permissoes, 'os.cancelar'));
+  assert.ok(!pode(gerente, 'estoque.estornar_baixa')); // estornar baixa: só o Dono, por padrão
+  assert.ok(pode(PERFIS_PADRAO.dono.permissoes, 'estoque.estornar_baixa'));
   assert.ok(pode(gerente, 'estoque.entrada'));
 });

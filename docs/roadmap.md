@@ -265,20 +265,32 @@ fica para depois. Uma parte por PR:
     celular), no Início, no fim das Configurações e nas telas de erro e de
     página não encontrada, com mensagem pronta (loja, usuário e o código do
     erro). Sem a variável, nenhum botão aparece
-  - [ ] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
-    financeiro) num arquivo só, pelo dono da conta
+  - [x] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
+    financeiro) num arquivo só, pelo dono da conta (.zip com um CSV por
+    assunto, em Configurações > Loja, sem migração)
   - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois
     do SMTP próprio)
+  - [x] B6 · Página de venda em `/` para quem não está logado ("Entrar" e
+    "Entrar no beta grátis", que leva ao Criar conta)
+  - [x] B7 · Aprovação de lojas novas (migração 0055): a loja criada espera
+    o dono do produto aprovar em `/aprovar-lojas` antes de usar (decisão do
+    dono, 06/12/2026). Entra no ar junto com o B6 (página de venda em `/`).
+    Aviso por e-mail de loja nova fica para depois do SMTP próprio
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de
   cobrança (decisão do dono do produto)
 
 Ideias que ficaram para depois das telas (decididas com o dono em 04/12, no
-A12): **venda sem internet** no Vender (guardar no aparelho e enviar quando a
-conexão voltar, como mostra a tela 23) e **estornar baixa** (o Dono devolve
-ao estoque um aparelho baixado por engano, com motivo, como uma movimentação
-nova no histórico).
+A12):
+
+- [ ] **Venda sem internet** no Vender (guardar no aparelho e enviar quando a
+  conexão voltar, como mostra a tela 23).
+- [x] **Estornar baixa** (migração 0056): o Dono devolve ao estoque, como
+  "Em revisão", um aparelho baixado por engano, com motivo, como uma
+  movimentação nova no histórico. Sem prazo; não vale para a baixa feita
+  pelo sistema nem para IMEI que já voltou ao estoque.
+- [ ] **Valor sugerido na troca** por tabela de avaliação por modelo.
 
 Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
 produto (fornecedores, preços e planos a decidir com calma). Antes delas,

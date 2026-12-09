@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { digitoLuhn } from '@gestorcell/core';
 
@@ -47,4 +47,52 @@ export function imeiAleatorio(): string {
 /** Espera a página terminar de carregar (formulários já interativos). */
 export async function pronta(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
+}
+
+/**
+ * Quem administra o GestorCell no CI (o job e2e põe este e-mail em
+ * administrador_plataforma). A conta é criada no primeiro uso e reaproveitada
+ * nas outras larguras, que rodam no mesmo banco.
+ */
+export const EMAIL_PLATAFORMA = 'plataforma-e2e@exemplo.com.br';
+const SENHA_PLATAFORMA = 'senha-da-plataforma-e2e-123';
+
+async function entrarNaPlataforma(p: Page): Promise<void> {
+  await p.goto('/entrar');
+  await pronta(p);
+  await p.getByLabel('E-mail').fill(EMAIL_PLATAFORMA);
+  await p.getByLabel('Senha', { exact: true }).fill(SENHA_PLATAFORMA);
+  await p.getByRole('button', { name: 'Entrar' }).click();
+  const naoExiste = p.getByText('E-mail ou senha não conferem. Confira e tente de novo.');
+  // a loja da própria plataforma nunca é aprovada: entrando, cai na tela de espera
+  await expect(naoExiste.or(p.getByRole('heading', { name: 'Recebemos seu cadastro' }))).toBeVisible();
+  if (!(await naoExiste.isVisible())) return;
+  await p.goto('/criar-conta');
+  await pronta(p);
+  await p.getByLabel('Nome da loja').fill('Plataforma E2E');
+  await p.getByLabel('Seu nome').fill('Plataforma');
+  await p.getByLabel('E-mail').fill(EMAIL_PLATAFORMA);
+  await p.getByLabel('Senha', { exact: true }).fill(SENHA_PLATAFORMA);
+  await p.getByRole('checkbox', { name: /Li e aceito/ }).check();
+  await p.getByRole('button', { name: 'Criar conta da loja' }).click();
+  await expect(p.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  await p.goto(await linkDoEmail(EMAIL_PLATAFORMA));
+  await pronta(p);
+  await p.getByRole('button', { name: 'Criar minha loja' }).click();
+  await expect(p.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
+}
+
+/** Quem administra o GestorCell aprova a loja do dono `email` (B7). */
+export async function aprovarLoja(browser: Browser, email: string, viewport: { width: number; height: number } | null): Promise<Page> {
+  const contexto = await browser.newContext({ baseURL: 'http://localhost:3000', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport });
+  const p = await contexto.newPage();
+  await entrarNaPlataforma(p);
+  await p.goto('/aprovar-lojas');
+  await expect(p.getByRole('heading', { level: 1, name: 'Aprovar lojas' })).toBeVisible();
+  const loja = p.getByRole('listitem').filter({ hasText: email });
+  await expect(loja).toHaveCount(1);
+  await loja.getByRole('button', { name: 'Aprovar' }).click();
+  await expect(p.getByText('Loja aprovada. No próximo acesso, o sistema abre para ela.')).toBeVisible();
+  await expect(p.getByRole('listitem').filter({ hasText: email })).toHaveCount(0);
+  return p;
 }

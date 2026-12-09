@@ -26,6 +26,56 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   tablet e computador. CI guarda as fotos por 3 dias e o relatório de erro
   por 1 dia, para não lotar a cota de artefatos do GitHub. Decidido com o
   dono (04/12): o que muda o fluxo ficou para depois, no roadmap.
+- Estornar baixa (migração 0056). Na ficha de um aparelho baixado por
+  engano, o quadro "Estornar baixa" pede o motivo e confirma; o aparelho
+  volta ao estoque como "Em revisão", com o preço que tinha. Nada se apaga:
+  a baixa continua no histórico e o estorno entra como linha nova ("Baixa
+  estornada → Em revisão · motivo"), com quem fez, e na auditoria. Sem
+  prazo. Permissão nova "Estornar baixa", só no perfil Dono por padrão (a
+  migração liga nos perfis Dono que já existem). Não estorna a baixa feita
+  pelo próprio sistema (troca devolvida ao cliente no cancelamento, compra
+  desfeita) nem aparelho cujo IMEI já voltou ao estoque em outro registro.
+  O banco só aceita sair da baixa pela função `estornar_baixa`.
+
+- Aprovação de lojas novas (B7, migração 0055). Decisão do dono do
+  produto: a loja criada pelo "Criar conta" espera a aprovação antes de usar
+  o sistema. Enquanto espera, vê a tela "Recebemos seu cadastro" (ou
+  "Cadastro não aprovado", se recusada) e nenhuma tela nem busca da loja
+  abre. Quem administra o GestorCell (e-mail na tabela
+  `administrador_plataforma`, incluído direto no banco) aprova ou recusa em
+  `/aprovar-lojas`, com nome, dono, e-mail e WhatsApp de cada loja; recusada
+  pode ser aprovada depois. Para os outros, a tela não existe. As lojas que
+  já existiam ficam liberadas, e a aplicação não consegue mudar a situação
+  da loja (só as funções da plataforma).
+- Página de venda no endereço principal (B6, sem migração). Quem não está
+  logado e abre `/` vê a página de venda aprovada pelo dono do produto
+  (versão F: fundo claro com degradê e cartões de vidro): cupom de venda
+  com troca e taxa da maquininha, as cinco situações em cartões que
+  deslizam, prints reais das telas com dados fictícios, cartão do plano com
+  tudo o que está incluso, "Grátis na fase beta" e desconto vitalício de
+  loja parceira, e dúvidas. "Entrar" leva ao login e "Entrar no beta
+  grátis" ao Criar conta. Quem está logado continua indo para o Início. É
+  um arquivo estático (`public/site`), mostrado pelo `proxy.ts`.
+- Exportar todos os dados da loja (B4, sem migração). Em Configurações >
+  Loja, "Baixar todos os dados (.zip)" gera um arquivo com o LEIA-ME e uma
+  planilha CSV por assunto (clientes e fornecedores, aparelhos, produtos,
+  serviços, vendas com itens, pagamentos e devoluções, ordens de serviço com
+  o orçamento, contas a pagar e a receber, caixas, movimentos do caixa e das
+  contas). Abre no Excel; dinheiro em reais com vírgula. Leva os dados
+  pessoais dos clientes (a loja é a dona deles), mas não as fotos nem a
+  senha do aparelho da OS. Só quem tem "Exportar dados" baixa; cada
+  exportação fica na auditoria, só com a contagem de linhas.
+
+### Alterado
+
+- Página de venda: deixa claro que o beta é só para lojas selecionadas.
+  "Beta com lojas selecionadas" no topo, e na seção do beta e no passo 3 do
+  cadastro o texto diz que pedir o cadastro não garante vaga: cada pedido é
+  analisado e a loja é avisada se foi selecionada. Só textos.
+- Lojas novas: a permissão "Exportar dados" vem só no perfil Dono, como no
+  protótipo (antes vinha também no Gerente). Lojas que já existem continuam
+  como estão; o Dono muda em Usuários e permissões.
+
 - Canal de suporte no app (B3, sem migração). "Falar com o suporte" abre o
   WhatsApp do suporte (variável `SUPORTE_WHATSAPP`) com a mensagem pronta,
   dizendo a loja e quem está pedindo ajuda. Fica no menu (computador e

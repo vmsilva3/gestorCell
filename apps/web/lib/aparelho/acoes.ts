@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { ErroDominio, lerIdentificacao, pode, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissao, exigirSessao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado, type Transacao } from '@/lib/db/index.ts';
-import { alterarPreco, darBaixa, informarIdentificacao, mudarMarcador, mudarSituacao, type Quem } from './ficha.ts';
+import { alterarPreco, darBaixa, estornarBaixa, informarIdentificacao, mudarMarcador, mudarSituacao, type Quem } from './ficha.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { lerPrecoNovo, lerStatusManual, montarMotivoBaixa } from './regras.ts';
 
@@ -50,6 +50,11 @@ export async function darBaixaAcao(_a: EstadoAcao, form: FormData): Promise<Esta
     const motivos = await opcoesAtivas(tx, 'motivo_baixa');
     await darBaixa(tx, id, montarMotivoBaixa(form.get('motivo'), form.get('observacao'), motivos), q);
   });
+}
+
+export async function estornarBaixaAcao(_a: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  return executar('estoque.estornar_baixa', form, 'Baixa estornada: o aparelho voltou ao estoque como "Em revisão".', (tx, id) =>
+    estornarBaixa(tx, id, form.get('motivo')));
 }
 
 export type RespostaImei = { ok: true; detalhe: string } | { ok: false; erro: string };

@@ -13,6 +13,7 @@ export const PERMISSOES = {
   'estoque.entrada': 'Fazer entrada no estoque',
   'estoque.editar': 'Editar itens e ajustar estoque',
   'estoque.baixa': 'Dar baixa no estoque',
+  'estoque.estornar_baixa': 'Estornar baixa',
   'estoque.inventario': 'Fazer inventário',
   'os.ver': 'Ver ordens de serviço',
   'os.criar': 'Abrir e editar OS',
@@ -35,7 +36,7 @@ export type Permissao = keyof typeof PERMISSOES;
 export const TODAS_PERMISSOES = Object.keys(PERMISSOES) as Permissao[];
 
 // só o Dono, por padrão (a loja pode dar a outro perfil em Configurações)
-const SEM = new Set<Permissao>(['config.assinatura', 'dados.excluir_definitivo', 'os.cancelar']);
+const SEM = new Set<Permissao>(['config.assinatura', 'dados.excluir_definitivo', 'dados.exportar', 'os.cancelar', 'estoque.estornar_baixa']);
 
 export const PERFIS_PADRAO: Readonly<Record<'dono' | 'gerente' | 'vendedor' | 'tecnico', { nome: string; permissoes: readonly Permissao[] }>> = {
   dono: { nome: 'Dono', permissoes: TODAS_PERMISSOES },
