@@ -20,6 +20,8 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await expect(page.getByRole('tabpanel')).toContainText('Conserto no quadro');
   await page.getByRole('tab', { name: 'Financeiro' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('Quanto entra e quanto sai');
+  await page.getByRole('tab', { name: 'Crediário' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('Quem deve e quanto falta');
 
   await page.screenshot({ path: `telas/${info.project.name}/pagina-de-venda.png`, fullPage: true });
 

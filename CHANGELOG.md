@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Página de venda: sexta aba "Crediário", com print da tela (clientes com
+  valor em aberto, dias de atraso e próximo vencimento, dados de exemplo).
+  Só a página pública muda (`public/site`), sem migração.
+
 - Página de venda: o print do Estoque agora mostra custo, markup e margem
   (o texto da aba deixou de dizer que ficam escondidos) e entrou uma quinta
   aba, "Financeiro", com contas a pagar, a receber e saldos de exemplo.

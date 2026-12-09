@@ -188,8 +188,8 @@ de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
 (rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
 `/site` é rota pública (`regras.ts`). Textos de preço: "Grátis na fase beta"
 e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
-Os prints são cinco (venda, estoque com custo e margem à vista, assistência,
-etiquetas e financeiro). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
+Os prints são seis (venda, estoque com custo e margem à vista, assistência,
+etiquetas, financeiro e crediário). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
 merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja
 criada fica esperando até o dono aprovar), para a página não trazer lojas
 sem aprovação.
