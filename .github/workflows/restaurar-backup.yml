@@ -4,17 +4,13 @@ name: Teste de restauração do backup
 # que ela volta inteira: estrutura sem erro, tabelas principais presentes e,
 # quando a cópia traz a contagem, as mesmas linhas em cada tabela. Se falhar,
 # abre um aviso (issue). Backup que nunca foi restaurado não conta.
-# Roda também quando este arquivo muda num PR, para provar que funciona.
+# Não roda em PR: com o repositório público, PR de fora não deve tocar nas cópias.
 # Ver docs/backup.md.
 
 on:
   schedule:
     - cron: '40 7 2 * *' # dia 2 de cada mês, 04:40 em Brasília (depois da cópia mensal do dia 1º)
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/restaurar-backup.yml'
-      - '.github/workflows/backup.yml'
 
 permissions:
   contents: read
@@ -107,7 +103,7 @@ jobs:
 
   alerta:
     needs: restaurar
-    if: failure() && github.event_name != 'pull_request'
+    if: failure()
     runs-on: ubuntu-latest
     permissions:
       issues: write

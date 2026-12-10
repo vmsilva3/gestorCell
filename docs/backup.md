@@ -24,7 +24,7 @@ cópia. Segue as boas práticas de mercado para um SaaS com dados de clientes.
 3. **Teste de restauração mensal** (`.github/workflows/restaurar-backup.yml`),
    no dia 2: restaura a cópia mais recente num Postgres 17 descartável, exige
    restauração sem erro, as tabelas principais e as mesmas linhas da contagem
-   do dia da cópia. Roda também em todo PR que mexe nos dois arquivos.
+   do dia da cópia. Não roda em PR (repositório público).
 4. **Alerta**: se a cópia ou o teste falhar, abre um aviso (issue) no
    repositório, e o GitHub avisa o dono por e-mail e no app.
 

@@ -5,6 +5,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Segurança
+
+- Preparo para abrir o código: `docs/estado-atual.md` não traz mais o
+  identificador do projeto de produção nem e-mails pessoais, e o teste de
+  restauração do backup não roda mais em PR.
+
 ### Adicionado
 
 - Tema escuro no sistema (pedido do dono do produto; o protótipo de telas não
