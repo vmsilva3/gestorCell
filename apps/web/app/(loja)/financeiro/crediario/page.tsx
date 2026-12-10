@@ -6,7 +6,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { contaPadraoDaBaixa, listarContasFinanceiras } from '@/lib/financeiro/contas.ts';
 import { clientesComLimite, configCrediario, crediarioEmAberto, fichaCrediario, recebidoNoMes } from '@/lib/financeiro/crediario.ts';
 import {
-  agruparCrediarios, linhaCliente, numeroParcela, primeiraAberta, resumirClientes, rotuloCrediario, rotuloSituacao, situacaoParcela, textoEncargos, tomAtraso,
+  agruparCrediarios, linhaCliente, nomeParcela, numeroParcela, primeiraAberta, resumirClientes, rotuloCrediario, rotuloSituacao, situacaoParcela, textoEncargos, tomAtraso,
   type CrediarioDaFicha, type SituacaoParcela,
 } from '@/lib/financeiro/crediario-regras.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
@@ -51,6 +51,10 @@ export default async function Crediario({ searchParams }: { searchParams: Promis
     parcelas: (cobrar.length ? cobrar : proxima ? [proxima] : []).map(({ p }) => ({ vencimento: data(p.vencimento), valor: p.valor - p.valorPago })),
   })) : null;
 
+  // Com mais de um crediário, o botão único do fim da ficha só alcançava a parcela
+  // mais antiga: a baixa parcial vai para a linha de cada parcela que pode receber.
+  const parcialNaLinha = crediarios.length > 1;
+
   const tabelaParcelas = (g: CrediarioDaFicha) => {
     const primeira = primeiraAberta(g);
     return (
@@ -75,7 +79,12 @@ export default async function Crediario({ searchParams }: { searchParams: Promis
                   <td data-rotulo="Situação"><Selo s={situacaoParcela(p, hoje)} /></td>
                   <td data-rotulo="" className="direita celula-acao">
                     {podeEditar && primeira?.id === p.id ? (
-                      <Link href={`${urlFicha({ receber: p.id })}#receber`} className="botao-principal botao-pequeno">Receber<span className="visualmente-oculto"> parcela {n} de {ficha!.nome}</span></Link>
+                      <div className="acoes-parcela">
+                        {parcialNaLinha ? (
+                          <Link href={`${urlFicha({ receber: p.id, parcial: '1' })}#receber`} className="botao-neutro botao-pequeno">Baixa parcial<span className="visualmente-oculto"> da {nomeParcela(p)} de {ficha!.nome}</span></Link>
+                        ) : null}
+                        <Link href={`${urlFicha({ receber: p.id })}#receber`} className="botao-principal botao-pequeno">Receber<span className="visualmente-oculto"> {nomeParcela(p)} de {ficha!.nome}</span></Link>
+                      </div>
                     ) : null}
                   </td>
                 </tr>
@@ -155,14 +164,14 @@ export default async function Crediario({ searchParams }: { searchParams: Promis
             {abertas.length ? (
               <div className="linha-acao">
                 {zap ? <a href={zap} target="_blank" rel="noreferrer" className="botao-neutro">Abrir WhatsApp para cobrar</a> : <span className="discreto">Cliente sem WhatsApp no cadastro.</span>}
-                {podeEditar && proxima ? <Link href={`${urlFicha({ receber: proxima.p.id, parcial: '1' })}#receber`} className="botao-neutro">Baixa parcial</Link> : null}
+                {podeEditar && proxima && !parcialNaLinha ? <Link href={`${urlFicha({ receber: proxima.p.id, parcial: '1' })}#receber`} className="botao-neutro">Baixa parcial</Link> : null}
               </div>
             ) : null}
             {receber ? (
               <ReceberParcela
                 key={`${receber.p.id}-${q.parcial ? 'p' : 't'}`}
                 id={receber.p.id}
-                titulo={`${q.parcial ? 'Baixa parcial' : 'Receber'} · parcela ${numeroParcela(receber.p)}${crediarios.length > 1 ? ` · ${rotuloCrediario(receber.g)}` : ''}`}
+                titulo={`${q.parcial ? 'Baixa parcial' : 'Receber'} · ${nomeParcela(receber.p)}${crediarios.length > 1 ? ` · ${rotuloCrediario(receber.g)}` : ''}`}
                 parcial={Boolean(q.parcial)}
                 falta={receber.p.valor - receber.p.valorPago}
                 encargos={encargosDe(receber.p)}

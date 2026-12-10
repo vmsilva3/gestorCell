@@ -5,6 +5,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Corrigido
+
+- Crediário: cliente com mais de uma compra em aberto só conseguia fazer
+  "Baixa parcial" na parcela mais antiga. Agora cada linha que tem "Receber"
+  tem também "Baixa parcial" (o botão do fim da ficha continua só para quem
+  tem uma compra, como no protótipo; ajuste autorizado pelo dono do produto).
+  O título do formulário não repete mais "parcela Parcela". Sem migração.
+
 ### Adicionado
 
 - Tema escuro no sistema (pedido do dono do produto; o protótipo de telas não

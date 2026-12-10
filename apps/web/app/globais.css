@@ -762,6 +762,8 @@ fieldset.campo > legend + * { margin-top: 0; }
 .selo-cred-leve { background: var(--atencao-suave); color: var(--atencao-texto); }
 .selo-cred-paga { background: var(--verde-suave); color: var(--verde-texto); }
 .crediario-ficha .linha-acao { gap: 10px; align-items: center; }
+.acoes-parcela { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.acoes-parcela a { white-space: nowrap; }
 .receber-parcela { border-top: 1px solid var(--linha); padding-top: 14px; }
 .receber-parcela .linha-acao .botao-principal { margin-top: 0; }
 @media (max-width: 899px) {
@@ -771,7 +773,7 @@ fieldset.campo > legend + * { margin-top: 0; }
   .colunas-crediario .tabela td { border: 0; padding: 4px 0; }
   .colunas-crediario .tabela td.celula-acao:empty, .colunas-crediario .tabela td.celula-acao:not(:has(a)) { display: none; }
   .colunas-crediario .tabela td.celula-acao::before { content: none; }
-  .colunas-crediario .tabela td.celula-acao a { flex: 1; }
+  .colunas-crediario .tabela td.celula-acao a, .acoes-parcela { flex: 1; }
   .crediario-ficha .linha-acao > a { flex: 1 1 200px; }
 }
 .dre .subtotal { border-top: 1px solid var(--linha); padding-top: 8px; font-weight: 600; }
