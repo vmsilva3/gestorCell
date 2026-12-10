@@ -405,8 +405,9 @@ antigo); Receber e Baixa parcial abrem o formulário abaixo da tabela por
 `?receber=<parcela>` (`&parcial=1`). Quitada a parcela, a ação redireciona com
 `?quitada=<encargos>`. Os endereços `/financeiro/crediario` e
 `/financeiro?tipo=pagar&busca=...` do Início continuam valendo. Com mais de um
-crediário em aberto, "Baixa parcial" fica na linha de cada parcela que tem
-"Receber"; com um só, é o botão do fim da ficha, como no protótipo (autorizado
+crediário em aberto, "Baixa parcial" e "Receber" ficam numa linha própria
+abaixo de cada parcela que pode receber (dois botões numa coluna faziam a
+tabela rolar de lado); com um só, é o botão do fim da ficha, como no protótipo (autorizado
 pelo dono do produto em 10/12/2026).
 
 Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|crediario`
