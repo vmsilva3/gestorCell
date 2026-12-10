@@ -7,6 +7,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Testes
 
+- Web: trava os limites de tamanho das listas importadas e do envio, o formato
+  dos links de cliente e o aviso de "espere" quando o login recusa por excesso
+  de pedidos. Sem mudança no sistema.
 - Banco, teste 62: reprova o CI quando uma tabela nasce sem `empresa_id`, sem
   RLS ligada e forçada ou sem política, quando uma política não filtra pela
   empresa da sessão, ou quando uma visão passa por cima da RLS. O dono do banco
