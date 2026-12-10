@@ -35,8 +35,92 @@ export async function aceitarLink(page: Page, link: string, botao: string | RegE
   await page.getByRole('button', { name: botao }).click();
 }
 
-/** Nenhuma tela pode ter rolagem para o lado (responsividade). */
+/**
+ * Troca para o tema escuro, roda `fazer` e volta ao que estava. Sem transições,
+ * para não ler uma cor no meio do caminho.
+ */
+async function noEscuro<T>(page: Page, fazer: () => Promise<T>): Promise<T> {
+  const antes = await page.evaluate(() => {
+    const estilo = document.createElement('style');
+    estilo.id = 'sem-transicao';
+    estilo.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+    document.head.appendChild(estilo);
+    const tema = document.documentElement.getAttribute('data-tema');
+    document.documentElement.setAttribute('data-tema', 'escuro');
+    return tema;
+  });
+  try {
+    return await fazer();
+  } finally {
+    await page.evaluate((tema) => {
+      document.documentElement.setAttribute('data-tema', tema ?? 'claro');
+      document.getElementById('sem-transicao')?.remove();
+    }, antes);
+  }
+}
+
+/**
+ * Todo texto visível precisa ser legível no tema escuro: contraste de 4,5 para
+ * texto comum e 3 para texto grande (WCAG AA). Campo desabilitado fica de fora.
+ */
+export async function legivelNoEscuro(page: Page): Promise<void> {
+  // a página de venda (public/site) não é do app: não tem este tema
+  if ((await page.locator('html[data-tema]').count()) === 0) return;
+  const ruins = await noEscuro(page, () => page.evaluate(() => {
+    type Cor = [number, number, number, number];
+    const ler = (c: string): Cor => {
+      const n = (c.match(/[\d.]+/g) ?? []).map(Number);
+      return [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0, n[3] ?? 1];
+    };
+    const sobre = (c: Cor, f: Cor): Cor => [0, 1, 2].map((i) => c[i]! * c[3] + f[i]! * (1 - c[3])).concat(1) as Cor;
+    const luz = (c: Cor) => [0, 1, 2]
+      .map((i) => { const v = c[i]! / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const fundoDe = (el: Element): Cor => {
+      const camadas: Cor[] = [];
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const c = ler(getComputedStyle(e).backgroundColor);
+        if (c[3] > 0) camadas.push(c);
+        if (c[3] >= 1) break;
+      }
+      return camadas.reverse().reduce((f, c) => sobre(c, f), [17, 21, 20, 1] as Cor);
+    };
+    const achados = new Set<string>();
+    for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+      const campo = el.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select, textarea');
+      const temTexto = campo || [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+      if (!temTexto || el.closest('svg, option, .visualmente-oculto, :disabled, [aria-disabled=true], nextjs-portal')) continue;
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.getClientRects().length === 0) continue;
+      const caixa = el.getBoundingClientRect();
+      if (caixa.width < 2 || caixa.right < 0) continue;
+      let opaco = true;
+      for (let e: Element | null = el; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 1) opaco = false;
+      if (!opaco) continue;
+      const estilo = getComputedStyle(el);
+      const fundo = fundoDe(el);
+      const texto = sobre(ler(estilo.color), fundo);
+      const [a, b] = [luz(texto), luz(fundo)].sort((x, y) => y - x);
+      const contraste = (a! + 0.05) / (b! + 0.05);
+      const px = parseFloat(estilo.fontSize);
+      const grande = px >= 24 || (px >= 18.66 && Number(estilo.fontWeight) >= 700);
+      if (contraste < (grande ? 3 : 4.5)) {
+        const quem = `${el.tagName.toLowerCase()}.${el.className} em .${el.parentElement?.className}`;
+        achados.add(`${quem} · ${estilo.color} sobre rgb(${fundo.slice(0, 3).map(Math.round)}) = ${contraste.toFixed(2)} · "${(el.textContent ?? '').trim().slice(0, 30)}"`);
+      }
+    }
+    return [...achados];
+  }));
+  expect.soft(ruins, `texto ilegível no tema escuro em ${page.url()}`).toEqual([]);
+}
+
+/** Foto da tela no tema escuro, para o dono revisar (artefato "telas"). */
+export async function fotoEscura(page: Page, caminho: string): Promise<void> {
+  await noEscuro(page, () => page.screenshot({ path: caminho, fullPage: true, type: 'jpeg', quality: 70, scale: 'css' }));
+}
+
+/** Nenhuma tela pode ter rolagem para o lado (responsividade) nem texto ilegível no escuro. */
 export async function semRolagemLateral(page: Page): Promise<void> {
+  await legivelNoEscuro(page);
   const larguras = await page.evaluate(() => ({ conteudo: document.documentElement.scrollWidth, tela: window.innerWidth }));
   expect(larguras.conteudo, `rolagem lateral em ${page.url()}`).toBeLessThanOrEqual(larguras.tela);
 }

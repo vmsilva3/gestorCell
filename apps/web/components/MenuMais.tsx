@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { itemAtivo, type ItemMenu } from '@/lib/menu.ts';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
+import { SeletorTema } from './SeletorTema.tsx';
 import { BotaoSuporte } from './Suporte.tsx';
 
 /**
@@ -37,6 +38,7 @@ export function MenuMais({ itens, loja, usuario, perfil, sair }: {
             <LinksMenu itens={itens} classe="item-folha" aoNavegar={fechar} />
           </nav>
           <BotaoSuporte classe="item-folha item-folha-linha" icone />
+          <SeletorTema />
           <form action={sair}>
             <button type="submit" className="item-folha item-sair"><Icone nome="sair" /><span className="rotulo-menu">Sair</span></button>
           </form>
