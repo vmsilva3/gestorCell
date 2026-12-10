@@ -379,7 +379,10 @@ que é "papel" (`.recibo`, menos o orçamento do link, `.etq`,
 `.folha-etiquetas`, `.moldura-previa`) recebe de novo as cores claras. No
 ponta a ponta, `semRolagemLateral` também confere o contraste de todo texto
 no escuro (`legivelNoEscuro`), e a galeria salva as fotos em
-`telas/<largura>/escuro/`.
+`telas/<largura>/escuro/`. O seletor virou uma pílula de ícones no computador
+e três cartões no "Mais" (o mesmo componente; o CSS decide), e
+`components/MenuLateral.tsx` mostra a barra de rolagem do menu só enquanto
+rola.
 
 ## Etapa 5 (fiscal, cotação e lançamento)
 

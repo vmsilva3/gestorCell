@@ -16,6 +16,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   QR Code, código de barras e tudo o que é impresso continuam claros. O tema
   claro não mudou. Sem migração.
 
+### Alterado
+
+- Seletor de tema com ícones (proposta A, escolhida pelo dono do produto):
+  pílula de três ícones no menu do computador e três cartões com ícone e nome
+  no "Mais" do celular. No menu do computador, a barra de rolagem só aparece
+  enquanto ele rola.
+
 - Termos de uso e Política de privacidade com as regras do beta, decididas
   pelo dono do produto em 09/12/2026: o beta dura 3 meses desde a criação da
   conta (pode ser prorrogado, com aviso); entra um número limitado de lojas,

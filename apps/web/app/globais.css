@@ -1191,7 +1191,8 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 
 /* Menu do computador (medidas e cores do protótipo) */
 .menu-lateral { overflow-y: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
-.menu-lateral:hover, .menu-lateral:focus-within { scrollbar-color: var(--rolagem) transparent; }
+/* a barra de rolagem só aparece enquanto o menu rola (MenuLateral) */
+.menu-lateral.rolando { scrollbar-color: var(--rolagem) transparent; }
 .menu-lateral .marca-loja { margin-bottom: 12px; border-radius: 10px; text-decoration: none; color: var(--grafite); }
 a.marca-loja:hover { background: var(--hover); }
 .menu-lateral .logo { font-size: 16px; }
@@ -1806,19 +1807,31 @@ body:has(.documento-legal) { background: var(--fundo-relevo); }
 @media (max-width: 480px) { .acoes-aprovar, .acoes-aprovar form, .acoes-aprovar button { flex: 1; } .acoes-aprovar button { width: 100%; } }
 
 /* Seletor de tema (Automático, Claro, Escuro): no menu lateral, no "Mais" e no topo do celular */
-.seletor-tema { border: 0; margin: 0; padding: 0; min-width: 0; }
-.seletor-tema legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--discreto); }
-.opcoes-tema { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2px; padding: 3px; border: 1px solid var(--linha); border-radius: 10px; background: var(--superficie); }
+.seletor-tema { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.titulo-tema { font-size: 15px; font-weight: 500; color: var(--texto-2); }
+.opcoes-tema { position: relative; display: grid; grid-template-columns: repeat(3, 40px); padding: 3px; border: 1px solid var(--linha); border-radius: 999px; background: var(--superficie); }
+/* a bolinha que desliza até a opção marcada */
+.opcoes-tema > i { position: absolute; top: 3px; left: 3px; width: 40px; height: 34px; border-radius: 999px; background: var(--verde-suave); transition: transform 0.2s ease; }
+.opcoes-tema[data-atual='claro'] > i { transform: translateX(40px); }
+.opcoes-tema[data-atual='escuro'] > i { transform: translateX(80px); }
 .opcoes-tema label { position: relative; cursor: pointer; }
-.opcoes-tema input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.opcoes-tema span { display: flex; align-items: center; justify-content: center; min-height: 32px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--discreto); }
-.opcoes-tema input:checked + span { background: var(--verde-suave); color: var(--verde-escuro); }
+.opcoes-tema input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.opcoes-tema span { position: relative; display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 999px; color: var(--discreto); }
+.opcoes-tema svg { width: 18px; height: 18px; }
+.opcoes-tema em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-style: normal; }
+.opcoes-tema input:checked + span { color: var(--verde-escuro); }
 .opcoes-tema input:focus-visible + span { outline: 2px solid var(--verde); }
-.menu-lateral .seletor-tema { flex: none; margin: auto 8px 0; }
+.menu-lateral .seletor-tema { flex: none; margin: auto 8px 0; padding-left: 4px; }
 .menu-lateral .item-suporte ~ .seletor-tema { margin-top: 8px; }
 .menu-lateral .seletor-tema + .usuario-menu { margin-top: 12px; }
+/* no "Mais": três cartões com ícone e nome */
+.folha-mais .titulo-tema, .folha-mais .opcoes-tema > i { display: none; }
+.folha-mais .opcoes-tema { flex: 1; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
+.folha-mais .opcoes-tema span { flex-direction: column; gap: 6px; height: auto; padding: 12px 4px; border: 1px solid var(--linha); border-radius: 12px; font-size: 13px; font-weight: 600; }
+.folha-mais .opcoes-tema svg { width: 22px; height: 22px; }
+.folha-mais .opcoes-tema em { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.folha-mais .opcoes-tema input:checked + span { border-color: var(--verde); background: var(--verde-suave); }
 .tema-compacto { min-height: 44px; padding: 0 8px; border: 1px solid var(--linha); border-radius: 10px; background: var(--superficie); color: var(--grafite); font: inherit; font-weight: 600; }
-@media (max-width: 899px) { .opcoes-tema span { min-height: 38px; font-size: 13px; } }
 @media print { .seletor-tema { display: none; } }
 
 /* ───────── Tema escuro ─────────
