@@ -7,6 +7,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 
+- Entrar: o servidor repassa ao Supabase o endereço de quem está tentando, para
+  o limite de tentativas contar por pessoa. Vale depois de ligar "IP Address
+  Forwarding" no painel do Supabase. Sem migração.
 - Registro de erros do navegador: no máximo 60 por hora e 2.000 guardados, e os
   de mais de 30 dias são apagados. Migração 0058.
 
