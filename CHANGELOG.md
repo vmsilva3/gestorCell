@@ -5,6 +5,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Segurança
+
+- Registro de erros do navegador: no máximo 60 por hora e 2.000 guardados, e os
+  de mais de 30 dias são apagados. Migração 0058.
+
 ### Testes
 
 - Banco, teste 62: reprova o CI quando uma tabela nasce sem `empresa_id`, sem
