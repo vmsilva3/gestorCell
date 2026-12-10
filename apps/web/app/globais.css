@@ -764,6 +764,9 @@ fieldset.campo > legend + * { margin-top: 0; }
 .crediario-ficha .linha-acao { gap: 10px; align-items: center; }
 .acoes-parcela { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .acoes-parcela a { white-space: nowrap; }
+/* Valor, juros e "de R$" quebram entre si quando falta largura, nunca no meio */
+.tabela .valor-parcela { white-space: normal; }
+.valor-parcela > span { white-space: nowrap; }
 /* Os botões da parcela ficam logo abaixo dela, sem risco entre as duas linhas */
 .colunas-crediario .tabela tr.parcela-com-acoes td { border-bottom: 0; padding-bottom: 4px; }
 .colunas-crediario .tabela tr.linha-acoes-parcela td { padding-top: 4px; }

@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { digitoLuhn } from '@gestorcell/core';
 
@@ -186,4 +186,17 @@ export async function aprovarLoja(browser: Browser, email: string, viewport: { w
   await expect(p.getByText('Loja aprovada. No próximo acesso, o sistema abre para ela.')).toBeVisible();
   await expect(p.getByRole('listitem').filter({ hasText: email })).toHaveCount(0);
   return p;
+}
+
+/**
+ * A tabela dentro do quadro também não pode rolar de lado (a checagem da página
+ * não enxerga). No computador, confere em 1440 px, com os quadros lado a lado.
+ */
+export async function tabelasSemRolagem(page: Page, quadro: Locator): Promise<void> {
+  const tela = page.viewportSize()!;
+  if (tela.width >= 1000) await page.setViewportSize({ width: 1440, height: tela.height });
+  for (const t of await quadro.locator('.tabela-rolavel').all()) {
+    expect(await t.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize(tela);
 }

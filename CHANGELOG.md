@@ -8,12 +8,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 ### Corrigido
 
 - Crediário: cliente com mais de uma compra em aberto só conseguia fazer
-  "Baixa parcial" na parcela mais antiga. Agora cada linha que tem "Receber"
-  tem também "Baixa parcial" (o botão do fim da ficha continua só para quem
-  tem uma compra, como no protótipo; ajuste autorizado pelo dono do produto).
-  O título do formulário não repete mais "parcela Parcela". Os dois botões
-  ficam numa linha própria abaixo da parcela, para a tabela não rolar de lado
-  quando a ficha está ao lado da lista. Sem migração.
+  "Baixa parcial" na parcela mais antiga. Agora cada parcela que tem "Receber"
+  tem também "Baixa parcial" (ajuste de protótipo autorizado pelo dono do
+  produto).
+  O título do formulário não repete mais "parcela Parcela". Sem migração.
+- Crediário: a tabela de parcelas não rola mais de lado quando a ficha está ao
+  lado da lista. Para todo cliente, "Baixa parcial" e "Receber" ficam numa linha
+  própria abaixo da parcela (o botão solto do fim da ficha saiu), e valor,
+  juros e "de R$" quebram em linhas quando falta largura.
 
 ### Adicionado
 
