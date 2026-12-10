@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral } from './apoio.ts';
+import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -1487,6 +1487,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await credito.getByRole('button', { name: 'Registrar recebimento' }).click();
     await expect(credito.getByText('Pagamento parcial registrado.')).toBeVisible();
     await expect(credito.getByRole('row', { name: /1 de 2.*de R\$ 9,95/ })).toBeVisible();
+    await tabelasSemRolagem(page, credito); // com "(de R$ ...)", a linha mais larga
     // receber o resto: quitada, a linha fica como paga e o botão passa para a 2 de 2
     await credito.getByRole('link', { name: 'Receber parcela 1 de 2 de Maria Souza' }).click();
     await credito.getByRole('button', { name: 'Registrar recebimento' }).click();
@@ -1840,13 +1841,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(ficha.getByRole('link', { name: /^Baixa parcial da parcela/ })).toHaveCount(2);
     await expect(ficha.getByRole('link', { name: 'Baixa parcial', exact: true })).toHaveCount(0);
     await semRolagemLateral(page);
-    // a tabela também não pode rolar de lado, nem com a ficha ao lado da lista (tela larga)
-    const tela = page.viewportSize()!;
-    if (tela.width >= 1000) await page.setViewportSize({ width: 1440, height: tela.height });
-    for (const t of await ficha.locator('.tabela-rolavel').all()) {
-      expect(await t.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
-    }
-    await page.setViewportSize(tela);
+    await tabelasSemRolagem(page, ficha);
     await ficha.getByRole('link', { name: /^Baixa parcial da parcela/ }).nth(1).click();
     await expect(ficha.getByRole('heading', { name: /^Baixa parcial · parcela .*Moto G84/ })).toBeVisible();
     await expect(ficha.getByLabel('Valor recebido agora (R$)')).toHaveAttribute('placeholder', 'até 80,00');
