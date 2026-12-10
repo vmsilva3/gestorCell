@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Tema escuro no sistema (pedido do dono do produto; o protótipo de telas não
+  tem). Escolha "Automático / Claro / Escuro" lembrada em cada aparelho: no
+  menu lateral do computador, dentro do "Mais" no celular (quem não tem "Mais"
+  vê uma lista no topo). "Automático" segue o aparelho, e a tela já abre na
+  cor certa, sem piscar clara. Vale nas telas da loja, nas de entrada e
+  cadastro e nos links do cliente. Recibo, comprovante, termos, etiquetas,
+  QR Code, código de barras e tudo o que é impresso continuam claros. O tema
+  claro não mudou. Sem migração.
+
 - Termos de uso e Política de privacidade com as regras do beta, decididas
   pelo dono do produto em 09/12/2026: o beta dura 3 meses desde a criação da
   conta (pode ser prorrogado, com aviso); entra um número limitado de lojas,

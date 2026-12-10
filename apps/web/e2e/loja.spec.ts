@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
+import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -1724,6 +1724,49 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('tema escuro: segue o aparelho, escolha lembrada e impressão clara', async () => {
+    const html = page.locator('html');
+    const abrirSeletor = async () => {
+      if ((page.viewportSize()?.width ?? 1280) >= 900) return page.getByRole('navigation', { name: 'Menu principal', exact: true });
+      await page.getByRole('navigation', { name: 'Menu principal no celular' }).getByRole('button', { name: 'Mais' }).click();
+      return page.getByRole('dialog', { name: 'Mais telas' });
+    };
+    await page.goto('/');
+    await pronta(page);
+    await expect(html).toHaveAttribute('data-tema', 'claro');
+    await page.emulateMedia({ colorScheme: 'dark' }); // "Automático" acompanha o aparelho
+    await expect(html).toHaveAttribute('data-tema', 'escuro');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(html).toHaveAttribute('data-tema', 'claro');
+    const seletor = await abrirSeletor();
+    await expect(seletor.getByRole('radio', { name: 'Automático' })).toBeChecked();
+    await seletor.getByRole('radio', { name: 'Escuro' }).check();
+    await expect(html).toHaveAttribute('data-tema', 'escuro');
+    // com o menu aberto: confere o contraste e fotografa sem a transição de cor
+    await legivelNoEscuro(page);
+    await fotoEscura(page, `telas/${info.project.name}/escuro/seletor.jpg`);
+    await page.reload();
+    await pronta(page);
+    await expect(html).toHaveAttribute('data-tema', 'escuro');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#111514');
+    // o recibo é papel: claro na tela escura e na impressão
+    await page.goto('/vendas');
+    await page.getByRole('link', { name: 'VD 000001' }).click();
+    await page.getByRole('link', { name: 'Imprimir recibo (A4)' }).click();
+    const recibo = page.locator('.recibo');
+    await expect(recibo).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(recibo).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await semRolagemLateral(page);
+    await fotoEscura(page, `telas/${info.project.name}/escuro/recibo.jpg`);
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.impressao')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await page.emulateMedia({ media: 'screen' });
+    await page.goto('/');
+    await pronta(page);
+    await (await abrirSeletor()).getByRole('radio', { name: 'Automático' }).check();
+    await expect(html).toHaveAttribute('data-tema', 'claro');
+  });
+
   await test.step('suporte (B3): WhatsApp de SUPORTE_WHATSAPP no menu, nas Configurações e na tela de erro', async () => {
     // número de teste do job e2e do CI; mensagem pronta com loja e usuário
     const doSuporte = /^https:\/\/wa\.me\/5511900000000\?text=/;
@@ -2008,20 +2051,28 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await page.goto(url);
       await pronta(page);
       await page.screenshot({ path: `telas/${projeto}/${nome}.png`, fullPage: true });
+      await legivelNoEscuro(page);
+      await fotoEscura(page, `telas/${projeto}/escuro/${nome}.jpg`);
     }
     // fichas: a primeira de cada lista
     await page.goto('/vendas');
     await page.getByRole('link', { name: /^VD / }).first().click();
     await pronta(page);
     await page.screenshot({ path: `telas/${projeto}/venda.png`, fullPage: true });
+    await legivelNoEscuro(page);
+    await fotoEscura(page, `telas/${projeto}/escuro/venda.jpg`);
     await page.goto('/assistencia?status=todas');
     await page.getByRole('link', { name: /^OS / }).first().click();
     await pronta(page);
     await page.screenshot({ path: `telas/${projeto}/os.png`, fullPage: true });
+    await legivelNoEscuro(page);
+    await fotoEscura(page, `telas/${projeto}/escuro/os.jpg`);
     await page.goto('/estoque');
     await page.locator('.link-aparelho').first().click();
     await pronta(page);
     await page.screenshot({ path: `telas/${projeto}/aparelho.png`, fullPage: true });
+    await legivelNoEscuro(page);
+    await fotoEscura(page, `telas/${projeto}/escuro/aparelho.jpg`);
     // entrada de aparelhos em duas colunas só cabe a partir de ~1400 px (tela de notebook grande)
     if (projeto === 'computador') {
       await page.setViewportSize({ width: 1440, height: 900 });

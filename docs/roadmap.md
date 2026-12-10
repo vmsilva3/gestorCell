@@ -237,6 +237,11 @@ restrição do IMEI (13); inventário com a lista completa (16); pós-venda e
 aniversariantes na mesma página de Clientes (20); escolher a maquininha na
 calculadora (12).
 
+**Tema escuro** (pedido do dono, fora do protótipo; proposta "liso" aprovada
+numa prévia): feito. Pendência: a página de venda (`apps/web/public/site`)
+não mudou. Ela já segue o claro ou escuro do aparelho por conta própria, mas
+não lê a escolha feita no sistema.
+
 A tela 6 (cotação de fornecedores) fica de fora: o Robô de Listas é um
 produto à parte do dono do produto e a integração vem depois.
 

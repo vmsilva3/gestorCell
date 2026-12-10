@@ -367,6 +367,20 @@ outros obrigatórios o servidor confere (`conferirTroca`,
 `margem-alvo.ts`): sem linha, vale `MARGENS_ALVO_PADRAO`; a Entrada usa
 `margemPorCondicao` quando o campo de margem fica vazio.
 
+**Tema escuro** (sem migração; pedido do dono do produto, que escolheu numa
+prévia a versão lisa, sem efeito de vidro): `lib/tema/regras.ts` tem o
+`SCRIPT_TEMA`, posto no `<head>` (`app/layout.tsx` e `global-error.tsx`), que
+grava `data-tema` no `<html>` antes da primeira pintura e cuida da cor da barra
+(`theme-color`); `components/SeletorTema.tsx` é o seletor (escolha em
+`localStorage`, por aparelho). Cores: **toda cor nova em `globais.css` é uma
+variável**, com o valor claro no primeiro bloco e o escuro no bloco "Tema
+escuro" no fim (que fica em `@media screen`, para a impressão sair clara). O
+que é "papel" (`.recibo`, menos o orçamento do link, `.etq`,
+`.folha-etiquetas`, `.moldura-previa`) recebe de novo as cores claras. No
+ponta a ponta, `semRolagemLateral` também confere o contraste de todo texto
+no escuro (`legivelNoEscuro`), e a galeria salva as fotos em
+`telas/<largura>/escuro/`.
+
 ## Etapa 5 (fiscal, cotação e lançamento)
 
 Ver `docs/roadmap.md`: NFC-e/NF-e via API fiscal, Robô de Listas (cotação),
