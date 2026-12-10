@@ -1825,14 +1825,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Ou cole as células copiadas da planilha').fill(
       'Cliente\tCelular\tProduto\tParcela\tVencimento\tValor\n'
       + 'Rita Caderno\t(11) 97777-1234\tiPhone 11\t2/3\t10/11/2026\t300,00\n'
-      + 'Rita Caderno\t(11) 97777-1234\tiPhone 11\t3/3\t10/12/2026\t300,00\n');
+      + 'Rita Caderno\t(11) 97777-1234\tiPhone 11\t3/3\t10/12/2026\t300,00\n'
+      + 'Rita Caderno\t(11) 97777-1234\tMoto G84\t1/1\t15/12/2026\t80,00\n');
     await page.getByRole('button', { name: 'Ler células coladas' }).click();
-    await expect(page.getByText('2 parcelas prontas de 1 cliente, somando R$ 600,00.')).toBeVisible();
+    await expect(page.getByText('3 parcelas prontas de 1 cliente, somando R$ 680,00.')).toBeVisible();
     await semRolagemLateral(page);
-    await page.getByRole('button', { name: 'Importar 2 parcelas' }).click();
+    await page.getByRole('button', { name: 'Importar 3 parcelas' }).click();
     await expect(page.getByText('Importação concluída.')).toBeVisible();
     await page.getByRole('link', { name: 'Ver o crediário' }).click();
     await expect(page.getByText('Rita Caderno').first()).toBeVisible();
+    // duas compras: a baixa parcial é escolhida na linha, não só na parcela mais antiga
+    await page.getByRole('region', { name: 'Clientes com crediário' }).getByRole('link', { name: 'Rita Caderno' }).click();
+    const ficha = page.getByRole('region', { name: 'Rita Caderno', exact: true });
+    await expect(ficha.getByRole('link', { name: /^Baixa parcial da parcela/ })).toHaveCount(2);
+    await expect(ficha.getByRole('link', { name: 'Baixa parcial', exact: true })).toHaveCount(0);
+    await semRolagemLateral(page);
+    await ficha.getByRole('link', { name: /^Baixa parcial da parcela/ }).nth(1).click();
+    await expect(ficha.getByRole('heading', { name: /^Baixa parcial · parcela .*Moto G84/ })).toBeVisible();
+    await expect(ficha.getByLabel('Valor recebido agora (R$)')).toHaveAttribute('placeholder', 'até 80,00');
   });
 
   await test.step('IMEI pendente: aparelho entra sem IMEI e o IMEI é informado na ficha', async () => {

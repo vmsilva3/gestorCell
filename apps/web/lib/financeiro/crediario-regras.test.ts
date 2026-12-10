@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agruparCrediarios, linhaCliente, numeroParcela, resumirClientes, rotuloCrediario, rotuloSituacao, situacaoParcela, textoEncargos, type ParcelaFicha } from './crediario-regras.ts';
+import { agruparCrediarios, linhaCliente, nomeParcela, numeroParcela, resumirClientes, rotuloCrediario, rotuloSituacao, situacaoParcela, textoEncargos, type ParcelaFicha } from './crediario-regras.ts';
 
 const hoje = '2026-11-21';
 
@@ -35,6 +35,12 @@ test('número da parcela como no protótipo', () => {
   assert.equal(numeroParcela({ descricao: 'Venda VD 000001 · Crediário 3/6', parcela: 3, parcelas: 6 }), '3 de 6');
   assert.equal(numeroParcela({ descricao: 'iPhone 11 · parcela 2', parcela: null, parcelas: null }), 'Parcela 2');
   assert.equal(numeroParcela({ descricao: 'Caderno', parcela: null, parcelas: null }), 'Parcela');
+});
+
+test('parcela dentro de uma frase não repete a palavra', () => {
+  assert.equal(nomeParcela({ descricao: 'Venda VD 000001 · Crediário 3/6', parcela: 3, parcelas: 6 }), 'parcela 3 de 6');
+  assert.equal(nomeParcela({ descricao: 'iPhone 11 · parcela 2', parcela: null, parcelas: null }), 'parcela 2');
+  assert.equal(nomeParcela({ descricao: 'Caderno', parcela: null, parcelas: null }), 'parcela');
 });
 
 const p = (o: Partial<ParcelaFicha>): ParcelaFicha => ({

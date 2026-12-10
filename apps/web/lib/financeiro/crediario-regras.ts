@@ -69,6 +69,11 @@ export function numeroParcela(p: { descricao: string; parcela: number | null; pa
   return importada ? `Parcela ${importada[1]}` : 'Parcela';
 }
 
+/** Dentro de uma frase, sem repetir a palavra: "parcela 1 de 6", "parcela 2". */
+export function nomeParcela(p: Parameters<typeof numeroParcela>[0]): string {
+  return `parcela ${numeroParcela(p).replace(/^Parcela ?/, '')}`.trim();
+}
+
 export interface ParcelaFicha {
   id: string; descricao: string; parcela: number | null; parcelas: number | null; vencimento: string;
   valor: Centavos; valorPago: Centavos; pagoEm: string | null; grupoId: string | null;
