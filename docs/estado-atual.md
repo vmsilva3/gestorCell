@@ -68,7 +68,8 @@ conversa onde o projeto começou não fica disponível para outras sessões.
   session_user`). A entrega gera a venda pela `registrar_venda`, que aceita
   linha de serviço e pagamento "sinal" só dentro dela (marca
   `gestorcell.faturando_os`). Sinal: `registrar_sinal_os` e
-  `devolver_sinal_os`. Link do cliente: `os_publica(token)` e
+  `devolver_sinal_os` (na aplicação, as duas pedem `venda.criar` e
+  `os.criar`: sinal é dinheiro no caixa). Link do cliente: `os_publica(token)` e
   `decidir_orcamento_publico`.
 - Orçamento de venda: link `orcamento_publico(token)` e
   `aceitar_orcamento_publico`. São as duas gravações sem login do sistema
