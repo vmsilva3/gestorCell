@@ -7,6 +7,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Testes
 
+- Web: reprova o CI quando uma tela da loja, ação do servidor ou rota nova não
+  confere login e permissão (as que abrem sem login ficam numa lista no teste).
+  Sem mudança no uso do sistema.
 - Banco, teste 62: reprova o CI quando uma tabela nasce sem `empresa_id`, sem
   RLS ligada e forçada ou sem política, quando uma política não filtra pela
   empresa da sessão, ou quando uma visão passa por cima da RLS. O dono do banco
