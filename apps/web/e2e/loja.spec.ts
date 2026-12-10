@@ -1745,6 +1745,17 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     // com o menu aberto: confere o contraste e fotografa sem a transição de cor
     await legivelNoEscuro(page);
     await fotoEscura(page, `telas/${info.project.name}/escuro/seletor.jpg`);
+    // a barra de rolagem do menu do computador só aparece enquanto ele rola
+    if ((page.viewportSize()?.width ?? 1280) >= 900) {
+      const altura = page.viewportSize()!;
+      await page.setViewportSize({ width: altura.width, height: 400 });
+      const semBarra = /^rgba\(0, 0, 0, 0\) /;
+      await expect(seletor).toHaveCSS('scrollbar-color', semBarra);
+      await seletor.evaluate((menu) => menu.scrollBy(0, 200));
+      await expect(seletor).toHaveClass(/rolando/);
+      await expect(seletor).not.toHaveClass(/rolando/);
+      await page.setViewportSize(altura);
+    }
     await page.reload();
     await pronta(page);
     await expect(html).toHaveAttribute('data-tema', 'escuro');

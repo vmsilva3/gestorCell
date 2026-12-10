@@ -11,6 +11,7 @@ import { AvisoCaixa } from './AvisoCaixa.tsx';
 import { AvisoFeitoArea } from './AvisoFeito.tsx';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
+import { MenuLateral } from './MenuLateral.tsx';
 import { MenuMais } from './MenuMais.tsx';
 import { SeletorTema } from './SeletorTema.tsx';
 import { BotaoSuporte, SuporteDaLoja } from './Suporte.tsx';
@@ -37,7 +38,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
     <SuporteDaLoja numero={numeroSuporte(process.env.SUPORTE_WHATSAPP)} loja={sessao.empresaNome} usuario={sessao.usuarioNome}>
     <div className="casca">
       <a href="#conteudo" className="pular">Pular para o conteúdo</a>
-      <nav className="menu-lateral" aria-label="Menu principal">
+      <MenuLateral>
         {pode(sessao.permissoes, 'config.loja') ? (
           <Link href="/configuracoes" className="marca-loja" title="Configurações da loja">
             <Marca loja={`${sessao.empresaNome} · Configurações`} />
@@ -61,7 +62,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
             <button type="submit" className="botao-neutro botao-pequeno">Sair</button>
           </form>
         </div>
-      </nav>
+      </MenuLateral>
       <header className="topo-celular">
         <span className="logo" aria-hidden="true">G</span>
         <strong>{sessao.empresaNome}</strong>
