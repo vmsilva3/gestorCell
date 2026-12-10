@@ -764,13 +764,18 @@ fieldset.campo > legend + * { margin-top: 0; }
 .crediario-ficha .linha-acao { gap: 10px; align-items: center; }
 .acoes-parcela { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .acoes-parcela a { white-space: nowrap; }
+/* Os botões da parcela ficam logo abaixo dela, sem risco entre as duas linhas */
+.colunas-crediario .tabela tr.parcela-com-acoes td { border-bottom: 0; padding-bottom: 4px; }
+.colunas-crediario .tabela tr.linha-acoes-parcela td { padding-top: 4px; }
 .receber-parcela { border-top: 1px solid var(--linha); padding-top: 14px; }
 .receber-parcela .linha-acao .botao-principal { margin-top: 0; }
 @media (max-width: 899px) {
   .cartoes-crediario { gap: 10px; }
   .cartoes-crediario .cartao-numero { flex: 1 1 calc(50% - 5px); padding: 12px; }
   .cartoes-crediario .cartao-numero strong { font-size: 20px; }
-  .colunas-crediario .tabela td { border: 0; padding: 4px 0; }
+  .colunas-crediario .tabela td, .colunas-crediario .tabela tr.parcela-com-acoes td { border: 0; padding: 4px 0; }
+  .colunas-crediario .tabela tr.parcela-com-acoes { padding-bottom: 4px; }
+  .colunas-crediario .tabela tr.linha-acoes-parcela { border-top: 0; padding-top: 0; }
   .colunas-crediario .tabela td.celula-acao:empty, .colunas-crediario .tabela td.celula-acao:not(:has(a)) { display: none; }
   .colunas-crediario .tabela td.celula-acao::before { content: none; }
   .colunas-crediario .tabela td.celula-acao a, .acoes-parcela { flex: 1; }

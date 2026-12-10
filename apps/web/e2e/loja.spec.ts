@@ -1840,6 +1840,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(ficha.getByRole('link', { name: /^Baixa parcial da parcela/ })).toHaveCount(2);
     await expect(ficha.getByRole('link', { name: 'Baixa parcial', exact: true })).toHaveCount(0);
     await semRolagemLateral(page);
+    // a tabela também não pode rolar de lado, nem com a ficha ao lado da lista (tela larga)
+    const tela = page.viewportSize()!;
+    if (tela.width >= 1000) await page.setViewportSize({ width: 1440, height: tela.height });
+    for (const t of await ficha.locator('.tabela-rolavel').all()) {
+      expect(await t.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize(tela);
     await ficha.getByRole('link', { name: /^Baixa parcial da parcela/ }).nth(1).click();
     await expect(ficha.getByRole('heading', { name: /^Baixa parcial · parcela .*Moto G84/ })).toBeVisible();
     await expect(ficha.getByLabel('Valor recebido agora (R$)')).toHaveAttribute('placeholder', 'até 80,00');
