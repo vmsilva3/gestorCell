@@ -1467,7 +1467,7 @@ a.marca-loja:hover { background: var(--hover); }
 .caixa-bipar { display: flex; align-items: center; gap: 12px; border: 2px solid var(--verde); border-radius: 12px; padding: 0 16px; background: var(--superficie); }
 .caixa-bipar:focus-within { outline: 2px solid var(--verde); outline-offset: 2px; }
 .caixa-bipar input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 18px; min-height: 52px; padding: 0; }
-.icone-barras { flex: none; width: 26px; height: 20px; background: repeating-linear-gradient(90deg, var(--camera) 0 2px, transparent 2px 5px); }
+.icone-barras { flex: none; width: 26px; height: 20px; background: repeating-linear-gradient(90deg, var(--grafite) 0 2px, transparent 2px 5px); }
 .atalho-f2 { font: inherit; font-size: 13px; color: var(--texto-3); }
 .pagina-inventario .retorno-bipe { border-radius: 12px; font-weight: 500; font-size: 15px; }
 .pagina-inventario .retorno-bipe.ok { background: var(--verde-suave); color: var(--verde-texto); }

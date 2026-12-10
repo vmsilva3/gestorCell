@@ -1742,7 +1742,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(seletor.getByRole('radio', { name: 'Automático' })).toBeChecked();
     await seletor.getByRole('radio', { name: 'Escuro' }).check();
     await expect(html).toHaveAttribute('data-tema', 'escuro');
-    await page.screenshot({ path: `telas/${info.project.name}/escuro/seletor.jpg`, type: 'jpeg', quality: 70, scale: 'css' });
+    // com o menu aberto: confere o contraste e fotografa sem a transição de cor
+    await legivelNoEscuro(page);
+    await fotoEscura(page, `telas/${info.project.name}/escuro/seletor.jpg`);
     await page.reload();
     await pronta(page);
     await expect(html).toHaveAttribute('data-tema', 'escuro');
