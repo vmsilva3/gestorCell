@@ -38,3 +38,15 @@ test('nenhuma resposta nossa é liberada para outro site ler', () => {
 test('o servidor não anuncia a tecnologia usada', () => {
   assert.match(ler('next.config.ts'), /poweredByHeader:\s*false/);
 });
+
+test('cabeçalhos de proteção valem para todas as respostas', () => {
+  const c = ler('next.config.ts');
+  assert.match(c, /source: '\/:path\*'/);
+  for (const t of ["frame-ancestors 'none'", 'nosniff', 'Referrer-Policy', 'camera=(self)']) assert.ok(c.includes(t), t);
+});
+
+test('todo cliente de login marca o cookie como só HTTPS', () => {
+  const sem = ['app', 'lib', 'components'].flatMap(arquivos).concat('proxy.ts')
+    .filter((a) => /create(Server|Browser)Client\(/.test(ler(a)) && !/cookieOptions: \{ secure:/.test(ler(a)));
+  assert.deepEqual(sem, []);
+});

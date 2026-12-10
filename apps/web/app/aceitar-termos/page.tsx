@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { sair } from '@/lib/auth/acoes.ts';
+import { FormSair } from '@/components/FormSair.tsx';
 import { contexto, exigirSessao } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { documentosAceitos } from '@/lib/termos/dados.ts';
@@ -26,9 +26,9 @@ export default async function AceitarTermos() {
       </p>
       <FormularioAceitar />
       <div className="separador" />
-      <form action={sair}>
+      <FormSair>
         <button type="submit" className="botao-neutro">Sair</button>
-      </form>
+      </FormSair>
     </main>
   );
 }

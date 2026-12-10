@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { itemAtivo, type ItemMenu } from '@/lib/menu.ts';
+import { FormSair } from './FormSair.tsx';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
 import { SeletorTema } from './SeletorTema.tsx';
@@ -13,8 +14,8 @@ import { BotaoSuporte } from './Suporte.tsx';
  * telas e o Sair, como nos aplicativos grandes. <dialog> nativo: fecha no
  * Esc, no fundo escuro e ao escolher uma tela.
  */
-export function MenuMais({ itens, loja, usuario, perfil, sair }: {
-  itens: ItemMenu[]; loja: string; usuario: string; perfil: string; sair: () => Promise<void>;
+export function MenuMais({ itens, loja, usuario, perfil }: {
+  itens: ItemMenu[]; loja: string; usuario: string; perfil: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const caminho = usePathname();
@@ -39,9 +40,9 @@ export function MenuMais({ itens, loja, usuario, perfil, sair }: {
           </nav>
           <BotaoSuporte classe="item-folha item-folha-linha" icone />
           <SeletorTema />
-          <form action={sair}>
+          <FormSair>
             <button type="submit" className="item-folha item-sair"><Icone nome="sair" /><span className="rotulo-menu">Sair</span></button>
-          </form>
+          </FormSair>
           <button type="button" className="botao-neutro folha-fechar" onClick={fechar}>Fechar</button>
         </div>
       </dialog>

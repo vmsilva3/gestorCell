@@ -27,7 +27,7 @@ export default function AceitarConvite() {
     }
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
     const chave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
-    const supabase = createBrowserClient(url, chave);
+    const supabase = createBrowserClient(url, chave, { cookieOptions: { secure: window.location.protocol === 'https:' } });
     supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }).then(({ error }) => {
       if (error) setErro('Este link não vale mais. Peça um novo, ou use "Esqueci minha senha" na tela Entrar.');
       else window.location.replace('/definir-senha');

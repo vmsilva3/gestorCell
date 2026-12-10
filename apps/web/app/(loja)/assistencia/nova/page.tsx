@@ -34,6 +34,7 @@ export default async function PaginaNovaOs({ searchParams }: { searchParams: Pro
         <p className="discreto">Três passos, sem sair da tela. Campos com * são obrigatórios; o resto pode ficar para depois.</p>
       </header>
       <NovaOs
+        empresaId={s.empresaId} usuarioId={s.usuarioId}
         modelos={d.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
         defeitos={d.defeitos} origens={d.origens} tecnicos={d.tecnicos} servicos={d.servicos} hoje={hojeNoFuso()}
         inicial={d.inicial} checklistItens={d.checklist}

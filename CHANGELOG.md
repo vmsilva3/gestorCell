@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 
+- Proteções do navegador reforçadas (cabeçalhos, cookie do login e botão
+  "Aceitar" dos e-mails). Sem migração.
+- Nova OS: o rascunho passa a ser de cada usuário e é apagado ao Sair. Um
+  rascunho começado antes desta versão é descartado.
+
+### Segurança
+
 - Registro de erros do navegador: no máximo 60 por hora e 2.000 guardados, e os
   de mais de 30 dias são apagados. Migração 0058.
 

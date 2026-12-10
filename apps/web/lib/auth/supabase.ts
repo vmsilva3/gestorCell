@@ -20,6 +20,8 @@ export async function clienteAuth() {
   const loja = await cookies();
   const { url, chave } = configSupabase();
   return createServerClient(url, chave, {
+    // na Vercel (sempre HTTPS) o cookie do login nunca vai por HTTP
+    cookieOptions: { secure: process.env.VERCEL === '1' },
     cookies: {
       getAll: () => loja.getAll(),
       setAll: (lista) => {

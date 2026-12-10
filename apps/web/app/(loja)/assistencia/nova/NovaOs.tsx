@@ -10,8 +10,12 @@ import { buscarPecasAcao } from '@/lib/os/acoesOrcamento.ts';
 import type { AparelhoConhecido, InicioOsAparelho } from '@/lib/os/dados.ts';
 import type { PecaParaOrcamento, Servico } from '@/lib/os/orcamento.ts';
 import type { ClienteNaVenda } from '@/lib/vendas/dados.ts';
+import { CHAVE_RASCUNHO_ANTIGA, chaveDoRascunho } from '@/lib/os/rascunho.ts';
 
 interface Props {
+  /** Dono do rascunho guardado neste aparelho. */
+  empresaId: string;
+  usuarioId: string;
   modelos: { id: string; rotulo: string }[];
   defeitos: string[];
   origens: string[];
@@ -34,7 +38,6 @@ interface Rascunho {
   previsao: string; tecnicoId: string; itens: ItemNaTela[]; salvoEm: string;
 }
 
-const CHAVE_RASCUNHO = 'gestorcell.nova-os.rascunho';
 const DEIXOU_JUNTO = ['Chip', 'Capinha', 'Carregador', 'Cartão de memória'] as const;
 const ESTADO: Record<EstadoChecklistOs, string> = { ok: 'Ok', problema: 'Problema', nao_testado: 'Não testado' };
 const PASSOS = ['Aparelho e defeito', 'Checklist de entrada', 'Orçamento'] as const;
@@ -44,8 +47,9 @@ function centavos(texto: string): number | null {
   try { return texto.trim() ? lerReais(texto) : null; } catch { return null; }
 }
 
-export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, inicial = null, checklistItens }: Props) {
+export function NovaOs({ empresaId, usuarioId, modelos, defeitos, origens, tecnicos, servicos, hoje, inicial = null, checklistItens }: Props) {
   const checklistVazio = (): Checklist => Object.fromEntries(checklistItens.map((i) => [i.chave, 'nao_testado']));
+  const chaveRascunho = chaveDoRascunho(empresaId, usuarioId);
   const [passo, setPasso] = useState(1);
   const [cliente, setCliente] = useState<ClienteNaVenda | null>(inicial?.cliente ?? null);
   const [buscaCliente, setBuscaCliente] = useState('');
@@ -76,9 +80,10 @@ export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, i
 
   // rascunho: volta o que ficou do último preenchimento (a OS da ficha do aparelho começa limpa)
   useEffect(() => {
+    try { localStorage.removeItem(CHAVE_RASCUNHO_ANTIGA); } catch { /* nada */ }
     if (!inicial) {
       try {
-        const r = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) ?? 'null') as Rascunho | null;
+        const r = JSON.parse(localStorage.getItem(chaveRascunho) ?? 'null') as Rascunho | null;
         if (r && typeof r === 'object') {
           setPasso(r.passo === 2 || r.passo === 3 ? r.passo : 1); setCliente(r.cliente ?? null); setCodigo(r.codigo ?? ''); setAparelho(r.aparelho ?? '');
           setTipo(r.tipo === 'garantia' ? 'garantia' : 'nova'); setOrigemNumero(r.origemNumero ?? ''); setMarcados(Array.isArray(r.marcados) ? r.marcados : []);
@@ -99,13 +104,13 @@ export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, i
     const h = setTimeout(() => {
       const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       const r: Rascunho = { passo, cliente, codigo, aparelho, tipo, origemNumero, marcados, relato, checklist, junto, acessorios, riscos, risco, previsao, tecnicoId, itens, salvoEm: agora };
-      try { localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r)); setSalvoEm(agora); } catch { /* navegador sem espaço: segue sem rascunho */ }
+      try { localStorage.setItem(chaveRascunho, JSON.stringify(r)); setSalvoEm(agora); } catch { /* navegador sem espaço: segue sem rascunho */ }
     }, 600);
     return () => clearTimeout(h);
   }, [passo, cliente, codigo, aparelho, tipo, origemNumero, marcados, relato, checklist, junto, acessorios, riscos, risco, previsao, tecnicoId, itens, temConteudo]);
 
   function descartarRascunho() {
-    try { localStorage.removeItem(CHAVE_RASCUNHO); } catch { /* nada */ }
+    try { localStorage.removeItem(chaveRascunho); } catch { /* nada */ }
     setPasso(1); setCliente(null); setCodigo(''); setAparelho(''); setTipo('nova'); setOrigemNumero(''); setMarcados([]); setRelato('');
     setChecklist(checklistVazio()); setJunto([]); setAcessorios(''); setSenhaTipo('nenhuma'); setSenhaValor(''); setRiscos([]); setRisco('');
     setPrevisao(''); setTecnicoId(''); setItens([]); setSalvoEm(''); setErro('');
@@ -168,7 +173,7 @@ export function NovaOs({ modelos, defeitos, origens, tecnicos, servicos, hoje, i
     const ehImei = /^\d{15}$/.test(so);
     const deixou = [...DEIXOU_JUNTO.filter((j) => junto.includes(j)), ...(acessorios.trim() ? [acessorios.trim()] : [])].join(', ');
     iniciar(async () => {
-      try { localStorage.removeItem(CHAVE_RASCUNHO); } catch { /* nada */ }
+      try { localStorage.removeItem(chaveRascunho); } catch { /* nada */ }
       const r = await abrirOsAcao({
         tipo, osOrigemNumero: tipo === 'garantia' ? Number(origemNumero) || null : null,
         clienteId: cliente?.id ?? '',
