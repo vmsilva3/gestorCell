@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Cria um banco descartável, aplica as migrações como um dono comum (não
-# superusuário, como no Neon/Supabase) e roda os testes como o papel da
-# aplicação. Usa as variáveis padrão do psql: PGHOST, PGPORT, PGUSER, PGPASSWORD
+# Cria um banco descartável, aplica as migrações como um dono que não é
+# superusuário, mas ignora a RLS (como o postgres do Supabase), e roda os
+# testes como o papel da aplicação. Usa as variáveis padrão do psql: PGHOST, PGPORT, PGUSER, PGPASSWORD
 # (de um superusuário só para criar o banco e os papéis de teste).
 set -euo pipefail
 
@@ -24,6 +24,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DONO') THEN
     CREATE ROLE $DONO LOGIN CREATEROLE PASSWORD '$SENHA';
   END IF;
+  -- Como o postgres do Supabase, o dono ignora a RLS: função SECURITY DEFINER
+  -- que não filtrar a empresa vaza aqui também, e o teste pega.
+  ALTER ROLE $DONO BYPASSRLS;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$APP') THEN
     CREATE ROLE $APP LOGIN PASSWORD '$SENHA';
   END IF;
@@ -58,6 +61,7 @@ done
 PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/00_preparar.sql
 PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -c "GRANT gestorcell_app TO $APP"
 PGUSER="$APP" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/10_regras.sql
+PGUSER="$APP" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/30_isolamento.sql
 PGUSER="$ANON" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/20_api_supabase.sql
 
 # Testes de integração da camada de acesso do apps/web (lib/db), como o papel

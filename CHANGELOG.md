@@ -5,6 +5,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Testes
+
+- Banco, teste 62: reprova o CI quando uma tabela nasce sem `empresa_id`, sem
+  RLS ligada e forçada ou sem política, quando uma política não filtra pela
+  empresa da sessão, ou quando uma visão passa por cima da RLS. O dono do banco
+  de teste agora ignora a RLS, como o `postgres` do Supabase. Sem migração.
+
 ### Corrigido
 
 - Crediário: cliente com mais de uma compra em aberto só conseguia fazer
