@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { pode } from '@gestorcell/core';
 import type { ReactNode } from 'react';
-import { sair } from '@/lib/auth/acoes.ts';
 import type { Sessao } from '@/lib/auth/sessao.ts';
 import { dividirCelular, itensDoComputador, itensDoMenu } from '@/lib/menu.ts';
 import type { AvisoCaixa as DadosCaixa } from '@/lib/caixa/dados.ts';
 import { AbrirBusca } from './AbrirBusca.tsx';
 import { BuscaGeral } from './BuscaGeral.tsx';
+import { FormSair } from './FormSair.tsx';
 import { AvisoCaixa } from './AvisoCaixa.tsx';
 import { AvisoFeitoArea } from './AvisoFeito.tsx';
 import { Icone } from './Icone.tsx';
@@ -58,9 +58,9 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
             <strong>{sessao.usuarioNome}</strong>
             <span className="discreto">{sessao.perfilNome}</span>
           </span>
-          <form action={sair}>
+          <FormSair>
             <button type="submit" className="botao-neutro botao-pequeno">Sair</button>
-          </form>
+          </FormSair>
         </div>
       </MenuLateral>
       <header className="topo-celular">
@@ -69,9 +69,9 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
         {mais.length === 0 ? <SeletorTema compacto /> : null}
         {mais.length === 0 ? <BotaoSuporte classe="botao-icone topo-suporte" soIcone /> : null}
         {mais.length === 0 ? (
-          <form action={sair}>
+          <FormSair>
             <button type="submit" className="botao-icone" aria-label="Sair"><Icone nome="sair" /></button>
-          </form>
+          </FormSair>
         ) : null}
       </header>
       <main id="conteudo" className="conteudo">{children}</main>
@@ -80,7 +80,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
       {itens.length > 1 ? (
         <nav className="barra-inferior" aria-label="Menu principal no celular">
           <LinksMenu itens={barra} classe="item-barra" />
-          {mais.length ? <MenuMais itens={mais} loja={sessao.empresaNome} usuario={sessao.usuarioNome} perfil={sessao.perfilNome} sair={sair} /> : null}
+          {mais.length ? <MenuMais itens={mais} loja={sessao.empresaNome} usuario={sessao.usuarioNome} perfil={sessao.perfilNome} /> : null}
         </nav>
       ) : null}
     </div>

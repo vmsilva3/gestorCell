@@ -36,6 +36,8 @@ export async function clienteDoLogin() {
 
 function criar(loja: Awaited<ReturnType<typeof cookies>>, url: string, chave: string, extras: Record<string, string>) {
   return createServerClient(url, chave, {
+    // na Vercel (sempre HTTPS) o cookie do login nunca vai por HTTP
+    cookieOptions: { secure: process.env.VERCEL === '1' },
     global: { headers: extras },
     cookies: {
       getAll: () => loja.getAll(),

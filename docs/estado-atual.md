@@ -3,6 +3,11 @@
 Atualizado em 09/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
+O teste `apps/web/lib/auth/regra-navegador.test.ts` guarda as regras de
+proteção do navegador (rotas, ações do servidor, cabeçalhos e cookie do
+login). Os cabeçalhos ficam em `apps/web/next.config.ts`; ao usar algo novo do
+navegador (microfone, localização, tela embutida), ajuste ali.
+
 ## Como chegamos aqui
 
 1. Estudo de mercado e de viabilidade de um sistema para lojas de celular.
