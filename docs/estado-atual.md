@@ -41,8 +41,7 @@ navegador (microfone, localização, tela embutida), ajuste ali.
 
 ### Banco de produção
 
-- Migração 0059 (fornecedores de contas) ainda **não aplicada**: aplicar depois do CI verde e antes do merge do PR dela, com autorização do dono.
-- Migrações 0001 a 0057 aplicadas e registradas em `controle.migracao` (a 0056, do estorno de baixa, entrou com o PR #128 em 09/12/2026; a 0057, da venda sem internet, aplicada em 09/12/2026 antes do merge do PR #131). Esse
+- Migrações 0001 a 0059 aplicadas e registradas em `controle.migracao` (a 0056, do estorno de baixa, entrou com o PR #128 em 09/12/2026; a 0057, da venda sem internet, aplicada em 09/12/2026 antes do merge do PR #131; a 0058 e a 0059, dos fornecedores de contas, também registradas, a 0059 aplicada em 11/12/2026 antes do merge do PR #149). Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
