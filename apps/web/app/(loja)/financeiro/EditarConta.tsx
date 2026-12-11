@@ -63,8 +63,8 @@ export function EditarConta({ conta, campos, travado, temProximas, podeCancelar,
         {temProximas ? (
           <fieldset className="campo">
             <legend>Mudar</legend>
-            <label className="opcao-alcance"><input type="radio" name="alcance" value="esta" defaultChecked /> Só esta</label>
-            <label className="opcao-alcance"><input type="radio" name="alcance" value="proximas" /> Esta e as próximas em aberto</label>
+            <label className="opcao"><input type="radio" name="alcance" value="esta" defaultChecked /> Só esta</label>
+            <label className="opcao"><input type="radio" name="alcance" value="proximas" /> Esta e as próximas em aberto</label>
             <p className="ajuda">Só o que você mudar vai para as próximas; o vencimento anda um mês em cada uma.</p>
           </fieldset>
         ) : null}
