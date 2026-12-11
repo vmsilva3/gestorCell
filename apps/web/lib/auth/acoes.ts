@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { clienteAuth } from './supabase.ts';
+import { clienteAuth, clienteDoLogin } from './supabase.ts';
 import { caminhoSeguro, mensagemErroLogin } from './regras.ts';
 
 export interface EstadoEntrar {
@@ -15,7 +15,7 @@ export async function entrar(_anterior: EstadoEntrar, dados: FormData): Promise<
   if (!email || !senha) {
     return { erro: 'Preencha o e-mail e a senha.', email };
   }
-  const supabase = await clienteAuth();
+  const supabase = await clienteDoLogin();
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) {
     return { erro: mensagemErroLogin(error.code), email };

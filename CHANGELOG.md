@@ -11,6 +11,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   "Aceitar" dos e-mails). Sem migração.
 - Nova OS: o rascunho passa a ser de cada usuário e é apagado ao Sair. Um
   rascunho começado antes desta versão é descartado.
+- Entrar: o servidor repassa ao Supabase o endereço de quem está tentando, para
+  o limite de tentativas contar por pessoa. Vale depois de ligar "IP Address
+  Forwarding" no painel do Supabase. Sem migração.
 - Sinal da OS: registrar e devolver agora pedem a permissão "Vender", além de
   "Abrir e editar OS". Quem não vende vê o sinal já recebido, sem os botões.
   Sem migração.
