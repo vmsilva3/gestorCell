@@ -7,6 +7,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 
+- Entrar: o servidor repassa ao Supabase o endereço de quem está tentando, para
+  o limite de tentativas contar por pessoa. Vale depois de ligar "IP Address
+  Forwarding" no painel do Supabase. Sem migração.
 - Sinal da OS: registrar e devolver agora pedem a permissão "Vender", além de
   "Abrir e editar OS". Quem não vende vê o sinal já recebido, sem os botões.
   Sem migração.
