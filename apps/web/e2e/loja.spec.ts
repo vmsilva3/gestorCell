@@ -1446,6 +1446,37 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('fornecedor na conta: nome novo, lista de contas e Configurações', async () => {
+    await page.goto('/financeiro/nova');
+    await pronta(page);
+    await page.getByLabel('Descrição').fill('Conta de luz');
+    await page.getByLabel('Valor (R$)').fill('90,00');
+    await page.getByLabel('Fornecedor (opcional)').fill('Companhia de Energia');
+    await page.getByRole('radio', { name: 'A receber' }).click();
+    await expect(page.getByLabel('Cliente (opcional)')).toHaveValue('');
+    await page.getByRole('radio', { name: 'A pagar' }).click();
+    await expect(page.getByLabel('Fornecedor (opcional)')).toHaveValue('Companhia de Energia');
+    await semRolagemLateral(page);
+    await page.getByRole('button', { name: 'Lançar conta' }).click();
+    await expect(page.getByText('Conta lançada.')).toBeVisible();
+    await expect(page.getByRole('cell', { name: /Conta de luz\s*Companhia de Energia/ })).toBeVisible();
+    await semRolagemLateral(page);
+
+    await page.goto('/configuracoes?aba=listas');
+    await pronta(page);
+    const lista = (titulo: string) => page.locator('.lista-editavel').filter({ has: page.getByRole('heading', { name: titulo }) });
+    const contas = lista('Fornecedores de contas');
+    await expect(contas.getByText('Companhia de Energia', { exact: true })).toBeVisible();
+    await expect(lista('Fornecedores de aparelhos').getByText('Companhia de Energia')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Adicionar em Fornecedores de contas' }).click();
+    await page.getByLabel('Novo item em Fornecedores de contas').fill('Internet da loja');
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(contas.getByText('Internet da loja', { exact: true })).toBeVisible();
+    await contas.getByRole('button', { name: 'Desativar Internet da loja' }).click();
+    await expect(contas.getByText('Desativados (1)')).toBeVisible();
+    await semRolagemLateral(page);
+  });
+
   await test.step('crediário: limite da cliente, venda em 2x no PDV e recebimento da parcela', async () => {
     await page.goto('/financeiro/crediario');
     await pronta(page);

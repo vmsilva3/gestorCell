@@ -106,7 +106,12 @@ export default async function Financeiro({ searchParams }: {
                   return (
                     <tr key={c.id} aria-current={baixar?.id === c.id ? 'true' : undefined}>
                       <td data-rotulo="Vencimento" className="numero">{diaMes(c.vencimento)}</td>
-                      <td data-rotulo="Descrição" className="forte">{descricao}</td>
+                      <td data-rotulo="Descrição" className="forte">
+                        <span>
+                          {descricao}
+                          {aba !== 'crediario' && c.pessoa ? <span className="falta-conta">{c.pessoa}</span> : null}
+                        </span>
+                      </td>
                       <td data-rotulo="Categoria" className="discreto">{c.categoria ?? '—'}</td>
                       <td data-rotulo="Origem" className="discreto">{origemConta(c, aba)}</td>
                       <td data-rotulo="Valor" className="direita numero forte">
@@ -130,7 +135,7 @@ export default async function Financeiro({ searchParams }: {
           </div>
         )}
         {baixar ? (
-          <BaixarConta key={baixar.id} id={baixar.id} descricao={baixar.descricao} falta={baixar.valor - baixar.valorPago} hoje={hoje} verbo={verbo}
+          <BaixarConta key={baixar.id} id={baixar.id} descricao={baixar.pessoa && aba !== 'crediario' ? `${baixar.descricao} · ${baixar.pessoa}` : baixar.descricao} falta={baixar.valor - baixar.valorPago} hoje={hoje} verbo={verbo}
             podeCancelar={baixar.origem === 'manual' && baixar.valorPago === 0} contas={opcoesConta} contaPadrao={contaPadrao ?? opcoesConta[0]?.id ?? ''}
             voltar={url()} />
         ) : null}

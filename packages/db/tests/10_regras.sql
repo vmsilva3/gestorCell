@@ -1983,4 +1983,20 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '65. fornecedores: aparelhos e contas no mesmo cadastro; toda pessoa tem pelo menos um papel'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_id uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_fornecedor_conta) VALUES (empresa_atual(), 'Companhia de energia', true) RETURNING id INTO v_id;
+  IF (SELECT eh_fornecedor OR eh_cliente OR NOT fornecedor_ativo OR NOT fornecedor_conta_ativo FROM pessoa WHERE id = v_id) THEN
+    RAISE EXCEPTION 'fornecedor de contas não entra nas outras listas, e nasce ativo';
+  END IF;
+  UPDATE pessoa SET eh_fornecedor = true, fornecedor_conta_ativo = false WHERE id = v_id;
+  PERFORM teste_esperar_erro(format($q$UPDATE pessoa SET eh_fornecedor = false, eh_fornecedor_conta = false WHERE id = %L$q$, v_id), 'check constraint');
+  PERFORM teste_esperar_erro($q$INSERT INTO pessoa (empresa_id, nome) VALUES (empresa_atual(), 'Ninguém')$q$, 'check constraint');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

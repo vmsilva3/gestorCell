@@ -33,6 +33,7 @@ export async function criarContaAcao(_a: EstadoConta, f: FormData): Promise<Esta
       natureza: natureza === 'fixa' || natureza === 'variavel' ? natureza : null,
       valor: lerReais(txt(f, 'valor')), vencimento: txt(f, 'vencimento'), repeticao,
       observacao: txt(f, 'observacao').trim().slice(0, 300) || null,
+      pessoa: { id: txt(f, 'pessoaId'), nome: txt(f, 'pessoa') },
     }, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
   } catch (e) {
     return { erro: mensagem(e) };
