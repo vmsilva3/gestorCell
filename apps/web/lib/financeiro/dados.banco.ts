@@ -6,7 +6,8 @@ import { hojeNoFuso } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { listarContasFinanceiras } from './contas.ts';
-import { baixarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
+import { definirAtivoFornecedor, lerFornecedores, opcoesDePessoa } from '../fornecedores/dados.ts';
+import { baixarConta, criarContas, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -40,6 +41,37 @@ before(async () => {
   });
 });
 after(async () => { await sql.end(); });
+
+test('fornecedor e cliente da conta: opcional, reaproveita o nome, cria o novo e vale para as parcelas', async () => {
+  // loja própria: o teste da planilha conta com a "outra" sem nenhuma conta
+  const quem = await empresa('Financeiro fornecedores (teste web)');
+  await acesso.comEmpresa(quem, async (tx) => {
+    const base = { categoria: null, natureza: null, valor: 30000, vencimento: hoje, observacao: null, repeticao: { tipo: 'unica' } as const };
+    const [dist] = await tx<{ id: string }[]>`insert into pessoa (empresa_id, nome, eh_fornecedor) values (${quem.empresaId}, 'Distribuidora Y', true) returning id`;
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Energia', repeticao: { tipo: 'parcelas', vezes: 3 }, pessoa: { id: '', nome: ' Companhia  de energia ' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Energia extra', pessoa: { id: '', nome: 'companhia de energia' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Peças avulsas', pessoa: { id: '', nome: 'Distribuidora Y' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Sem nome', pessoa: { id: '', nome: '   ' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'receber', descricao: 'Serviço', pessoa: { id: '', nome: 'Ana Lima' } }, quem);
+
+    const pagar = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    assert.deepEqual(Object.fromEntries(pagar.map((c) => [c.descricao, c.pessoa])), {
+      'Energia (1/3)': 'Companhia de energia', 'Energia (2/3)': 'Companhia de energia', 'Energia (3/3)': 'Companhia de energia',
+      'Energia extra': 'Companhia de energia', 'Peças avulsas': 'Distribuidora Y', 'Sem nome': null,
+    });
+    // a distribuidora é um cadastro só nas duas listas; a de energia não vai para a entrada
+    const listas = await lerFornecedores(tx);
+    assert.deepEqual(listas.aparelhos.map((f) => f.nome), ['Distribuidora Y']);
+    assert.deepEqual(listas.contas.map((f) => f.nome), ['Companhia de energia', 'Distribuidora Y']);
+    assert.equal(listas.contas[1]!.id, dist!.id);
+
+    await definirAtivoFornecedor(tx, 'contas', dist!.id, false);
+    const opcoes = await opcoesDePessoa(tx);
+    assert.deepEqual(opcoes.pagar.map((o) => o.rotulo), ['Companhia de energia']);
+    assert.deepEqual(opcoes.receber.map((o) => o.rotulo), ['Ana Lima']);
+    assert.equal((await lerFornecedores(tx)).aparelhos[0]!.ativo, true);
+  });
+});
 
 test('abas: a receber sem o crediário; crediário com o WhatsApp do cliente', async () => {
   await acesso.comEmpresa(ctx, async (tx) => {

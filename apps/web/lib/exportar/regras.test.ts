@@ -12,7 +12,7 @@ const vazio: DadosExportacao = {
 };
 
 const cliente = {
-  nome: 'Maria Souza', ehCliente: true, ehFornecedor: false, tipoPessoa: 'PF', documento: '52998224725', whatsapp: '11987654321',
+  nome: 'Maria Souza', ehCliente: true, ehFornecedor: false, ehFornecedorConta: false, tipoPessoa: 'PF', documento: '52998224725', whatsapp: '11987654321',
   email: 'maria@exemplo.com.br', endereco: 'Rua A, 1', aniversario: '15/03', origem: 'Instagram', indicadoPor: null,
   limiteCrediario: 150000, observacao: null, exemplo: false, criadoEm: '01/12/2026',
 };

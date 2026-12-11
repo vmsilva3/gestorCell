@@ -5,6 +5,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Novidades
+
+- Contas a pagar e a receber: campo opcional "Fornecedor" (ou "Cliente", em A
+  receber). Dá para escolher da lista ou digitar um nome novo; o nome aparece
+  embaixo da descrição no Financeiro, inclusive nas contas geradas pela entrada
+  de aparelhos.
+- Configurações, "Listas e numeração": listas "Fornecedores de aparelhos" e
+  "Fornecedores de contas", separadas, com adicionar e desativar. Quem é as
+  duas coisas fica num cadastro só. Migração 0059.
+
 ### Segurança
 
 - Proteções do navegador reforçadas (cabeçalhos, cookie do login e botão

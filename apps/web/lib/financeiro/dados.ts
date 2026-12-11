@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { ErroDominio, ocorrencias, type Centavos, type Natureza, type Repeticao, type TipoLancamento } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
+import { pessoaDaConta, type PessoaInformada } from '../fornecedores/dados.ts';
 
 export interface Quem { empresaId: string; usuarioId: string }
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -95,6 +96,8 @@ export async function movimentosDoPeriodo(tx: Transacao, de: string, ate: string
 export interface NovaConta {
   tipo: TipoLancamento; descricao: string; categoria: string | null; natureza: Natureza | null;
   valor: Centavos; vencimento: string; repeticao: Repeticao; observacao: string | null;
+  /** Fornecedor (a pagar) ou cliente (a receber); opcional. */
+  pessoa?: PessoaInformada | null;
 }
 
 /** Grava a conta (ou as parcelas/meses) numa transação só. */
@@ -103,10 +106,11 @@ export async function criarContas(tx: Transacao, n: NovaConta, q: Quem): Promise
   if (descricao.length < 2 || descricao.length > 150) throw new ErroDominio('DESCRICAO_INVALIDA', 'Descreva a conta (2 a 150 letras).');
   const lista = ocorrencias(n.valor, n.vencimento, n.repeticao);
   const grupo = lista.length > 1 ? randomUUID() : null;
+  const pessoaId = await pessoaDaConta(tx, n.tipo, n.pessoa ?? null, q.empresaId);
   for (const o of lista) {
-    await tx`insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, categoria, natureza, grupo_id, parcela, parcelas, observacao)
+    await tx`insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, categoria, natureza, grupo_id, parcela, parcelas, observacao, pessoa_id)
              values (${q.empresaId}, ${n.tipo}, ${lista.length > 1 ? `${descricao} (${o.parcela}/${o.de})` : descricao}, ${o.valor}, ${o.vencimento},
-                     'manual', ${n.categoria}, ${n.natureza}, ${grupo}, ${lista.length > 1 ? o.parcela : null}, ${lista.length > 1 ? o.de : null}, ${n.observacao})`;
+                     'manual', ${n.categoria}, ${n.natureza}, ${grupo}, ${lista.length > 1 ? o.parcela : null}, ${lista.length > 1 ? o.de : null}, ${n.observacao}, ${pessoaId})`;
   }
   await tx`insert into auditoria (empresa_id, usuario_id, acao, entidade, entidade_id, dados)
            values (${q.empresaId}, ${q.usuarioId}, 'criar', 'lancamento', ${grupo}, ${tx.json({ tipo: n.tipo, descricao, valor: n.valor, vezes: lista.length })})`;

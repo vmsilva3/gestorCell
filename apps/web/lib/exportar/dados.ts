@@ -10,7 +10,7 @@ import type {
 
 export async function lerDadosExportacao(tx: Transacao): Promise<DadosExportacao> {
   const clientes = await tx<ClienteExp[]>`
-    select p.nome, p.eh_cliente as "ehCliente", p.eh_fornecedor as "ehFornecedor", p.tipo_pessoa as "tipoPessoa", p.documento, p.whatsapp,
+    select p.nome, p.eh_cliente as "ehCliente", p.eh_fornecedor as "ehFornecedor", p.eh_fornecedor_conta as "ehFornecedorConta", p.tipo_pessoa as "tipoPessoa", p.documento, p.whatsapp,
            p.email, p.endereco, to_char(p.aniversario, 'DD/MM') as aniversario, p.origem, i.nome as "indicadoPor",
            p.limite_crediario as "limiteCrediario", p.observacao, p.exemplo,
            to_char(p.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as "criadoEm"
