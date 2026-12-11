@@ -81,3 +81,31 @@ export function lerBaixa(texto: string, falta: Centavos): Centavos {
   if (v > falta) throw new ErroDominio('BAIXA_MAIOR', 'A baixa passa do que falta pagar nesta conta.');
   return v;
 }
+
+export type OrigemLancamento = 'manual' | 'entrada' | 'venda' | 'os' | 'migracao';
+export type CampoConta = 'descricao' | 'valor' | 'vencimento' | 'pessoa_id' | 'categoria' | 'natureza' | 'observacao';
+
+interface ContaParaEditar { origem: OrigemLancamento; crediario: boolean; pagoEm: DataISO | null; canceladoEm: string | null }
+
+const digitadaNaLoja = (origem: OrigemLancamento) => origem === 'manual' || origem === 'migracao';
+
+/**
+ * O que pode mudar numa conta (o banco confere igual, em editar_lancamento).
+ * Digitada na loja (à mão ou importada): tudo, menos valor e vencimento depois
+ * de paga. Gerada por entrada, venda ou OS: valor, nome e descrição se corrigem
+ * na origem. Parcela de crediário de uma venda e conta cancelada: nada.
+ */
+export function camposEditaveis(c: ContaParaEditar): CampoConta[] {
+  if (c.canceladoEm) return [];
+  if (digitadaNaLoja(c.origem)) {
+    const textos: CampoConta[] = ['descricao', 'pessoa_id', 'categoria', 'natureza', 'observacao'];
+    return c.pagoEm ? textos : [...textos, 'valor', 'vencimento'];
+  }
+  if (c.crediario) return [];
+  return c.pagoEm ? ['categoria', 'observacao'] : ['vencimento', 'categoria', 'observacao'];
+}
+
+/** Cancela só conta digitada na loja (à mão ou importada) que ainda não teve baixa. */
+export function podeCancelarLancamento(c: { origem: OrigemLancamento; valorPago: Centavos; canceladoEm: string | null }): boolean {
+  return digitadaNaLoja(c.origem) && c.valorPago === 0 && !c.canceladoEm;
+}

@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarReais, hojeNoFuso, mensagemCobranca, pode, situacaoLancamento } from '@gestorcell/core';
+import { camposEditaveis, formatarReais, hojeNoFuso, mensagemCobranca, pode, podeCancelarLancamento, situacaoLancamento } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { contaPadraoDaBaixa, listarContasFinanceiras } from '@/lib/financeiro/contas.ts';
 import { descricaoConta, lerAba, origemConta, SITUACAO_CONTA } from '@/lib/financeiro/contas-regras.ts';
-import { listarContas, resumoFinanceiro, type AbaContas, type FiltroContas } from '@/lib/financeiro/dados.ts';
+import { listarContas, resumoFinanceiro, type AbaContas, type ContaNaLista, type FiltroContas } from '@/lib/financeiro/dados.ts';
+import { descricaoBase } from '@/lib/financeiro/edicao.ts';
+import { opcoesDePessoa } from '@/lib/fornecedores/dados.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { BaixarConta } from './AcoesConta.tsx';
+import { EditarConta } from './EditarConta.tsx';
 
 export const metadata: Metadata = { title: 'Financeiro · GestorCell' };
 
@@ -16,8 +19,14 @@ const FILTROS: [FiltroContas, string][] = [['abertas', 'Em aberto'], ['vencidas'
 const data = (iso: string) => iso.split('-').reverse().join('/');
 const diaMes = (iso: string) => data(iso).slice(0, 5);
 
+/** Explica os campos que não aparecem no formulário de editar. */
+function travadoNaConta(c: ContaNaLista): string | null {
+  if (c.origem !== 'manual' && c.origem !== 'migracao') return `Esta conta veio de ${{ entrada: 'uma entrada de aparelhos', venda: 'uma venda', os: 'uma OS' }[c.origem]}: valor e nome se corrigem por lá.`;
+  return c.pagoEm ? 'Conta paga: valor e vencimento não mudam.' : null;
+}
+
 export default async function Financeiro({ searchParams }: {
-  searchParams: Promise<{ tipo?: string; filtro?: string; busca?: string; criada?: string; baixar?: string; quitada?: string; cancelada?: string }>;
+  searchParams: Promise<{ tipo?: string; filtro?: string; busca?: string; criada?: string; baixar?: string; editar?: string; editada?: string; quitada?: string; cancelada?: string }>;
 }) {
   const s = await exigirPermissaoTela('financeiro.ver');
   const q = await searchParams;
@@ -35,7 +44,9 @@ export default async function Financeiro({ searchParams }: {
   const lista = { tipo: aba, filtro, ...(busca ? { busca } : {}) };
   const url = (m: Record<string, string> = {}) => `/financeiro?${new URLSearchParams({ ...lista, ...m })}`;
   const verbo = aba === 'pagar' ? 'pagar' : 'receber';
-  const baixar = podeEditar && q.baixar ? contas.find((c) => c.id === q.baixar && !c.pagoEm && !c.canceladoEm) ?? null : null;
+  const editar = podeEditar && q.editar ? contas.find((c) => c.id === q.editar && camposEditaveis(c).length > 0) ?? null : null;
+  const pessoas = editar ? (await comEmpresa(contexto(s), (tx) => opcoesDePessoa(tx)))[editar.tipo] : [];
+  const baixar = !editar && podeEditar && q.baixar ? contas.find((c) => c.id === q.baixar && !c.pagoEm && !c.canceladoEm) ?? null : null;
 
   return (
     <div className="pagina pagina-financeiro">
@@ -81,6 +92,7 @@ export default async function Financeiro({ searchParams }: {
             <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
           </form>
         </div>
+        {q.editada ? <p className="aviso-ok" role="status">Conta alterada.</p> : null}
         {q.quitada ? <p className="aviso-ok" role="status">Conta quitada.</p> : null}
         {q.cancelada ? <p className="aviso-ok" role="status">Conta cancelada.</p> : null}
         {contas.length === 0 ? (
@@ -104,7 +116,7 @@ export default async function Financeiro({ searchParams }: {
                     ? linkWhatsapp(c.whatsapp, mensagemCobranca({ cliente: c.pessoa, loja: s.empresaNome, formatar: formatarReais, parcelas: [{ vencimento: data(c.vencimento), valor: falta }] }))
                     : null;
                   return (
-                    <tr key={c.id} aria-current={baixar?.id === c.id ? 'true' : undefined}>
+                    <tr key={c.id} aria-current={baixar?.id === c.id || editar?.id === c.id ? 'true' : undefined}>
                       <td data-rotulo="Vencimento" className="numero">{diaMes(c.vencimento)}</td>
                       <td data-rotulo="Descrição" className="forte">
                         <span>
@@ -122,10 +134,15 @@ export default async function Financeiro({ searchParams }: {
                       </td>
                       <td data-rotulo="Situação"><span className={`situacao situacao-conta-${sit}`}>{SITUACAO_CONTA[sit]}</span></td>
                       <td data-rotulo="" className="direita celula-acao">
-                        {zap ? <a href={zap} target="_blank" rel="noreferrer" className="botao-linha">Cobrar<span className="visualmente-oculto"> {descricao}</span></a>
-                          : podeEditar && aberta && aba !== 'crediario' ? (
-                            <Link href={`${url({ baixar: c.id })}#baixar`} className="botao-linha">{aba === 'pagar' ? 'Pagar' : 'Receber'}<span className="visualmente-oculto"> {descricao}</span></Link>
+                        <span className="acoes-conta">
+                          {zap ? <a href={zap} target="_blank" rel="noreferrer" className="botao-linha">Cobrar<span className="visualmente-oculto"> {descricao}</span></a>
+                            : podeEditar && aberta && aba !== 'crediario' ? (
+                              <Link href={`${url({ baixar: c.id })}#baixar`} className="botao-linha">{aba === 'pagar' ? 'Pagar' : 'Receber'}<span className="visualmente-oculto"> {descricao}</span></Link>
+                            ) : null}
+                          {podeEditar && camposEditaveis(c).length > 0 ? (
+                            <Link href={`${url({ editar: c.id })}#editar`} className="botao-linha">Editar<span className="visualmente-oculto"> {descricao}</span></Link>
                           ) : null}
+                        </span>
                       </td>
                     </tr>
                   );
@@ -136,8 +153,16 @@ export default async function Financeiro({ searchParams }: {
         )}
         {baixar ? (
           <BaixarConta key={baixar.id} id={baixar.id} descricao={baixar.pessoa && aba !== 'crediario' ? `${baixar.descricao} · ${baixar.pessoa}` : baixar.descricao} falta={baixar.valor - baixar.valorPago} hoje={hoje} verbo={verbo}
-            podeCancelar={baixar.origem === 'manual' && baixar.valorPago === 0} contas={opcoesConta} contaPadrao={contaPadrao ?? opcoesConta[0]?.id ?? ''}
+            podeCancelar={podeCancelarLancamento(baixar)} contas={opcoesConta} contaPadrao={contaPadrao ?? opcoesConta[0]?.id ?? ''}
             voltar={url()} />
+        ) : null}
+        {editar ? (
+          <EditarConta key={editar.id} campos={camposEditaveis(editar)} travado={travadoNaConta(editar)} voltar={url()} pessoas={pessoas}
+            podeCancelar={podeCancelarLancamento(editar)} temProximas={editar.origem === 'manual' && editar.grupoId !== null}
+            conta={{
+              id: editar.id, tipo: editar.tipo, descricao: descricaoBase(editar), valor: editar.valor, vencimento: editar.vencimento,
+              pessoa: editar.pessoa ?? '', pessoaId: editar.pessoaId ?? '', categoria: editar.categoria ?? '', natureza: editar.natureza ?? '', observacao: editar.observacao ?? '',
+            }} />
         ) : null}
         {aba === 'crediario' ? <p className="discreto nota-aba">Para receber parcela, abra o <Link href="/financeiro/crediario">Crediário</Link>.</p> : null}
       </section>

@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { ErroDominio, formatarReais, hojeNoFuso, lerBaixa, lerPercentual, lerReais, type Repeticao } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
-import { baixarConta, cancelarConta, criarContas, faltaDaConta } from './dados.ts';
+import { baixarConta, cancelarConta, criarContas, editarConta, faltaDaConta } from './dados.ts';
 import { criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
 import { buscarClientesCrediario, definirLimite, receberParcela, salvarConfigCrediario } from './crediario.ts';
 
@@ -47,7 +47,7 @@ function voltarAoFinanceiro(f: FormData, aviso: string): never {
   const v = txt(f, 'voltar');
   const base = /^\/financeiro\?[\w=&%.+-]*$/.test(v) ? v : '/financeiro?';
   const u = new URLSearchParams(base.slice('/financeiro?'.length));
-  u.delete('baixar'); u.delete('quitada'); u.delete('cancelada'); u.delete('criada');
+  u.delete('baixar'); u.delete('editar'); u.delete('editada'); u.delete('quitada'); u.delete('cancelada'); u.delete('criada');
   u.set(aviso, '1');
   redirect(`/financeiro?${u}`);
 }
@@ -81,6 +81,25 @@ export async function cancelarContaAcao(_a: EstadoConta, f: FormData): Promise<E
   }
   revalidatePath('/financeiro');
   voltarAoFinanceiro(f, 'cancelada');
+}
+
+export async function editarContaAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
+  const s = await exigirPermissao('financeiro.editar');
+  let mudou: number;
+  try {
+    // campo travado nem aparece no formulário: o que não veio não muda
+    const campo = (k: string) => (f.has(k) ? txt(f, k) : undefined);
+    mudou = await comEmpresa(contexto(s), (tx) => editarConta(tx, txt(f, 'id'), {
+      descricao: campo('descricao'), valor: campo('valor'), vencimento: campo('vencimento'), categoria: campo('categoria'),
+      natureza: campo('natureza'), observacao: campo('observacao'),
+      pessoa: f.has('pessoa') ? { id: txt(f, 'pessoaId'), nome: txt(f, 'pessoa') } : undefined,
+    }, f.get('alcance') === 'proximas', { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  if (!mudou) return { ok: 'Nada mudou.' };
+  revalidatePath('/financeiro');
+  voltarAoFinanceiro(f, 'editada');
 }
 
 export async function criarContaFinanceiraAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
