@@ -1999,4 +1999,80 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '66. editar conta: só o que a origem deixa, valor acima do já pago, próximas em aberto, auditoria; cancela importada'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_g uuid := gen_random_uuid();
+  v_cli uuid;
+  v_1 uuid;
+  v_2 uuid;
+  v_3 uuid;
+  v_l uuid;
+BEGIN
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (1/3)', 100000, DATE '2027-01-31', 'manual', v_g, 1, 3) RETURNING id INTO v_1;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (2/3)', 100000, DATE '2027-02-28', 'manual', v_g, 2, 3) RETURNING id INTO v_2;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (3/3)', 100000, DATE '2027-03-31', 'manual', v_g, 3, 3) RETURNING id INTO v_3;
+
+  -- com baixa parcial: o valor novo precisa passar do que já foi pago
+  PERFORM baixar_lancamento(v_1, 40000, v_hoje, null);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 40000}')$q$, v_1), 'VALOR_MENOR_QUE_PAGO');
+  IF editar_lancamento(v_1, '{"valor": 50000}') <> 1 THEN RAISE EXCEPTION 'devia mudar uma'; END IF;
+
+  -- esta e as próximas em aberto; a que teve baixa fica
+  PERFORM baixar_lancamento(v_3, 100, v_hoje, null);
+  IF editar_lancamento(v_1, '{"descricao": "Aluguel da loja", "vencimento": "2027-01-31"}', true) <> 2 THEN
+    RAISE EXCEPTION 'próximas: devia mudar a primeira e a segunda';
+  END IF;
+  IF (SELECT descricao FROM lancamento WHERE id = v_2) <> 'Aluguel da loja (2/3)'
+     OR (SELECT vencimento FROM lancamento WHERE id = v_2) <> DATE '2027-02-28'
+     OR (SELECT descricao FROM lancamento WHERE id = v_3) <> 'Aluguel (3/3)' THEN
+    RAISE EXCEPTION 'próximas erradas';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'editar' AND entidade_id = v_1::text
+                    AND dados -> 'antes' ->> 'valor' = '100000' AND dados -> 'depois' ->> 'valor' = '50000') THEN
+    RAISE EXCEPTION 'auditoria sem o antes e o depois';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor_pago": 0}')$q$, v_2), 'LANCAMENTO_CAMPO_TRAVADO');
+
+  -- paga: valor e vencimento ficam
+  PERFORM baixar_lancamento(v_2, 100000, v_hoje, null);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_2), 'LANCAMENTO_CAMPO_TRAVADO');
+  PERFORM editar_lancamento(v_2, '{"categoria": "Aluguel"}');
+
+  -- gerada por entrada: só vencimento, categoria e observação; não cancela
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+  VALUES (empresa_atual(), 'pagar', 'Entrada', 9000, v_hoje, 'entrada') RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_l), 'LANCAMENTO_CAMPO_TRAVADO');
+  PERFORM editar_lancamento(v_l, '{"vencimento": "2027-05-10", "observacao": "Prorrogada"}');
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"observacao": "x"}', true)$q$, v_l), 'LANCAMENTO_SEM_PROXIMAS');
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_lancamento(%L)$q$, v_l), 'LANCAMENTO_AUTOMATICO');
+
+  -- crediário importado errado: corrige e cancela
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente importado', true) RETURNING id INTO v_cli;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario, parcela, parcelas)
+  VALUES (empresa_atual(), 'receber', 'Crediário', v_cli, 5000, v_hoje, 'migracao', true, 1, 2) RETURNING id INTO v_l;
+  PERFORM editar_lancamento(v_l, '{"valor": 6000, "descricao": "Crediário antigo"}');
+  IF (SELECT descricao FROM lancamento WHERE id = v_l) <> 'Crediário antigo' THEN RAISE EXCEPTION 'importada não ganha sufixo'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"pessoa_id": null}')$q$, v_l), 'LANCAMENTO_SEM_CLIENTE');
+  PERFORM cancelar_lancamento(v_l);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_l), 'LANCAMENTO_CANCELADO');
+
+  -- parcela de crediário de uma venda não se edita aqui
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario)
+  VALUES (empresa_atual(), 'receber', 'Venda · Crediário 1/1', v_cli, 5000, v_hoje, 'venda', true) RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"vencimento": "2027-01-01"}')$q$, v_l), 'LANCAMENTO_AUTOMATICO');
+END $$;
+-- a conta de uma loja não é achada pela outra
+INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+VALUES (empresa_atual(), 'pagar', 'Só da loja A', 100, current_date, 'manual') RETURNING id AS conta_a \gset
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+SELECT teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, :'conta_a'), 'LANCAMENTO_NAO_ENCONTRADO');
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Financeiro: botão "Editar" nas contas a pagar e a receber. Conta lançada à
+  mão ou importada deixa corrigir tudo (paga, não muda valor nem vencimento);
+  a que veio de entrada, venda ou OS, só vencimento, categoria e observação.
+  Parcelada ou mensal: "só esta" ou "esta e as próximas em aberto". Parcela de
+  crediário de uma venda continua se corrigindo pela venda. A auditoria guarda
+  o antes e o depois. Migração 0060.
+- "Cancelar esta conta" também fica no "Editar", pede confirmação e passa a
+  valer para o crediário importado sem pagamento.
 - Contas a pagar e a receber: campo opcional "Fornecedor" (ou "Cliente", em A
   receber). Dá para escolher da lista ou digitar um nome novo; o nome aparece
   embaixo da descrição no Financeiro, inclusive nas contas geradas pela entrada

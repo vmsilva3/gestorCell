@@ -1,9 +1,10 @@
 // Contas a pagar e a receber, na transação do comEmpresa.
 import { randomUUID } from 'node:crypto';
-import { ErroDominio, ocorrencias, type Centavos, type Natureza, type Repeticao, type TipoLancamento } from '@gestorcell/core';
+import { ErroDominio, ocorrencias, type Centavos, type Natureza, type OrigemLancamento, type Repeticao, type TipoLancamento } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 import { pessoaDaConta, type PessoaInformada } from '../fornecedores/dados.ts';
+import { mudancasDaConta, type ContaDigitada } from './edicao.ts';
 
 export interface Quem { empresaId: string; usuarioId: string }
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -15,7 +16,8 @@ export type AbaContas = 'pagar' | 'receber' | 'crediario';
 export interface ContaNaLista {
   id: string; tipo: TipoLancamento; descricao: string; categoria: string | null; natureza: Natureza | null;
   pessoa: string | null; whatsapp: string | null; valor: Centavos; valorPago: Centavos; vencimento: string; pagoEm: string | null;
-  canceladoEm: string | null; origem: 'manual' | 'entrada' | 'venda' | 'os' | 'migracao'; parcela: number | null; parcelas: number | null;
+  canceladoEm: string | null; origem: OrigemLancamento; parcela: number | null; parcelas: number | null;
+  observacao: string | null; pessoaId: string | null; crediario: boolean; grupoId: string | null;
 }
 
 export async function listarContas(tx: Transacao, aba: AbaContas, filtro: FiltroContas, hoje: string, busca: string): Promise<ContaNaLista[]> {
@@ -25,7 +27,8 @@ export async function listarContas(tx: Transacao, aba: AbaContas, filtro: Filtro
   const linhas = await tx<ContaNaLista[]>`
     select l.id, l.tipo, l.descricao, l.categoria, l.natureza, p.nome as pessoa, p.whatsapp, l.valor::int as valor, l.valor_pago::int as "valorPago",
            to_char(l.vencimento, 'YYYY-MM-DD') as vencimento, to_char(l.pago_em, 'YYYY-MM-DD') as "pagoEm",
-           l.cancelado_em::text as "canceladoEm", l.origem, l.parcela, l.parcelas
+           l.cancelado_em::text as "canceladoEm", l.origem, l.parcela, l.parcelas,
+           l.observacao, l.pessoa_id as "pessoaId", l.crediario, l.grupo_id as "grupoId"
       from lancamento l left join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
      where l.tipo = ${tipo}
        and (${aba} = 'pagar' or l.crediario = (${aba} = 'crediario'))
@@ -139,4 +142,27 @@ export async function receberNoCaixa(tx: Transacao, id: string, valor: Centavos,
 export async function cancelarConta(tx: Transacao, id: string): Promise<void> {
   if (!UUID.test(id)) throw new ErroDominio('LANCAMENTO_NAO_ENCONTRADO', 'Conta não encontrada.');
   await tx`select cancelar_lancamento(${id})`;
+}
+
+/**
+ * Grava só o que mudou na conta (e, se pedido, nas próximas parcelas ou meses
+ * em aberto). O banco confere de novo o que cada conta deixa mudar e registra
+ * o antes e o depois. Devolve quantas contas mudaram.
+ */
+export async function editarConta(tx: Transacao, id: string, d: ContaDigitada, proximas: boolean, q: Quem): Promise<number> {
+  if (!UUID.test(id)) throw new ErroDominio('LANCAMENTO_NAO_ENCONTRADO', 'Conta não encontrada.');
+  const [atual] = await tx<(Parameters<typeof mudancasDaConta>[0] & { tipo: TipoLancamento })[]>`
+    select l.tipo, l.descricao, l.valor::int as valor, to_char(l.vencimento, 'YYYY-MM-DD') as vencimento, l.categoria, l.natureza,
+           l.observacao, p.nome as pessoa, l.pessoa_id as "pessoaId", l.grupo_id as "grupoId", l.parcela, l.parcelas
+      from lancamento l left join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
+     where l.id = ${id}`;
+  if (!atual) throw new ErroDominio('LANCAMENTO_NAO_ENCONTRADO', 'Conta não encontrada.');
+  const { mudancas, pessoa } = mudancasDaConta(atual, d);
+  if (pessoa) {
+    const pessoaId = await pessoaDaConta(tx, atual.tipo, pessoa, q.empresaId);
+    if (pessoaId !== atual.pessoaId) mudancas.pessoa_id = pessoaId;
+  }
+  if (Object.keys(mudancas).length === 0) return 0;
+  const [r] = await tx<{ n: number }[]>`select editar_lancamento(${id}, ${tx.json(mudancas)}, ${proximas}) as n`;
+  return r?.n ?? 0;
 }

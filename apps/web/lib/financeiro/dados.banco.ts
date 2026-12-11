@@ -7,7 +7,7 @@ import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { listarContasFinanceiras } from './contas.ts';
 import { definirAtivoFornecedor, lerFornecedores, opcoesDePessoa } from '../fornecedores/dados.ts';
-import { baixarConta, criarContas, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
+import { baixarConta, criarContas, editarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -108,5 +108,19 @@ test('planilha do contador: baixas e contas já pagas do período, com CNPJ de e
   await acesso.comEmpresa(outra, async (tx) => {
     assert.deepEqual(await movimentosDoPeriodo(tx, inicioMes, hoje), []);
     assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 0, aPagar: 0, taxasMes: 0 });
+  });
+});
+
+test('editar conta: grava só o que mudou, nas próximas também, e o fornecedor novo entra no cadastro', async () => {
+  const quem = await empresa('Financeiro editar (teste web)');
+  await acesso.comEmpresa(quem, async (tx) => {
+    await criarContas(tx, { tipo: 'pagar', descricao: 'Internet', categoria: null, natureza: null, valor: 10000, vencimento: hoje, observacao: null, repeticao: { tipo: 'mensal', vezes: 3 } }, quem);
+    const [primeira] = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    assert.equal(await editarConta(tx, primeira!.id, { descricao: 'Internet', valor: '100,00' }, true, quem), 0);
+    assert.equal(await editarConta(tx, primeira!.id, { valor: '120,00', pessoa: { id: '', nome: 'Provedor Novo' } }, true, quem), 3);
+    const depois = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    assert.deepEqual(depois.map((c) => [c.descricao, c.valor, c.pessoa]), [
+      ['Internet (1/3)', 12000, 'Provedor Novo'], ['Internet (2/3)', 12000, 'Provedor Novo'], ['Internet (3/3)', 12000, 'Provedor Novo'],
+    ]);
   });
 });

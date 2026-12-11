@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lerBaixa, ocorrencias, situacaoLancamento, somarMeses } from './financeiro.ts';
+import { lerBaixa, ocorrencias, situacaoLancamento, somarMeses, camposEditaveis, podeCancelarLancamento } from './financeiro.ts';
 import { ErroDominio } from './erros.ts';
 
 test('somar meses: mesmo dia, ou o último dia do mês curto', () => {
@@ -39,4 +39,28 @@ test('baixa: vazio é o que falta; não passa do que falta', () => {
   assert.equal(lerBaixa('20', 5000), 2000);
   assert.throws(() => lerBaixa('60', 5000), (e: unknown) => e instanceof ErroDominio && e.codigo === 'BAIXA_MAIOR');
   assert.throws(() => lerBaixa('0', 5000), ErroDominio);
+});
+
+test('o que dá para editar em cada conta', () => {
+  const base = { crediario: false, pagoEm: null, canceladoEm: null };
+  const tudo = ['categoria', 'descricao', 'natureza', 'observacao', 'pessoa_id', 'valor', 'vencimento'];
+  assert.deepEqual(camposEditaveis({ ...base, origem: 'manual' }).sort(), tudo);
+  // crediário importado errado também se corrige
+  assert.deepEqual(camposEditaveis({ ...base, origem: 'migracao', crediario: true }).sort(), tudo);
+  assert.deepEqual(camposEditaveis({ ...base, origem: 'manual', pagoEm: '2026-12-01' }).sort(), ['categoria', 'descricao', 'natureza', 'observacao', 'pessoa_id']);
+  for (const origem of ['entrada', 'venda', 'os'] as const) {
+    assert.deepEqual(camposEditaveis({ ...base, origem }).sort(), ['categoria', 'observacao', 'vencimento']);
+    assert.deepEqual(camposEditaveis({ ...base, origem, pagoEm: '2026-12-01' }), ['categoria', 'observacao']);
+  }
+  assert.deepEqual(camposEditaveis({ ...base, origem: 'venda', crediario: true }), []);
+  assert.deepEqual(camposEditaveis({ ...base, origem: 'manual', canceladoEm: '2026-12-01' }), []);
+});
+
+test('cancela só conta digitada na loja e sem baixa', () => {
+  const base = { valorPago: 0, canceladoEm: null };
+  assert.equal(podeCancelarLancamento({ ...base, origem: 'manual' }), true);
+  assert.equal(podeCancelarLancamento({ ...base, origem: 'migracao' }), true);
+  assert.equal(podeCancelarLancamento({ ...base, origem: 'entrada' }), false);
+  assert.equal(podeCancelarLancamento({ ...base, origem: 'manual', valorPago: 1 }), false);
+  assert.equal(podeCancelarLancamento({ ...base, origem: 'manual', canceladoEm: '2026-12-01' }), false);
 });

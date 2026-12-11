@@ -1446,6 +1446,36 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
+  await test.step('financeiro: editar conta (só esta e as próximas) e cancelar', async () => {
+    await page.goto('/financeiro/nova');
+    await pronta(page);
+    await page.getByLabel('Descrição').fill('Internet');
+    await page.getByLabel('Valor (R$)').fill('100,00');
+    await page.getByRole('radio', { name: 'Todo mês' }).click();
+    await page.getByLabel('Quantos meses').fill('3');
+    await page.getByRole('button', { name: 'Lançar conta' }).click();
+    await expect(page.getByText('Conta lançada.')).toBeVisible();
+    await page.getByRole('link', { name: 'Editar Internet (1/3)' }).click();
+    await pronta(page);
+    await expect(page.getByLabel('Descrição')).toHaveValue('Internet');
+    await page.getByLabel('Descrição').fill('Internet da loja');
+    await page.getByLabel('Valor (R$)').fill('120,00');
+    await page.getByLabel('Esta e as próximas em aberto').check();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-editar.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText('Conta alterada.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Internet da loja \(3\/3\).*R\$\s120,00/ })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Editar Internet da loja (3/3)' }).click();
+    await pronta(page);
+    await page.getByRole('button', { name: 'Cancelar esta conta' }).click();
+    await page.getByRole('button', { name: 'Cancelar conta', exact: true }).click();
+    await expect(page.getByText('Conta cancelada.')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Internet da loja (3/3)', exact: true })).toHaveCount(0);
+    await semRolagemLateral(page);
+  });
+
   await test.step('fornecedor na conta: nome novo, lista de contas e Configurações', async () => {
     await page.goto('/financeiro/nova');
     await pronta(page);
