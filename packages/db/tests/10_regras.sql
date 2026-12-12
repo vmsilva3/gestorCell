@@ -2101,7 +2101,7 @@ BEGIN
 END $$;
 SELECT id AS conta_a FROM conta_financeira WHERE empresa_id = :'emp_a' LIMIT 1 \gset
 SELECT set_config('app.empresa_id', :'emp_b', true) \gset
-SELECT teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, current_date, 'Invasão')$q$, :'conta_a'), 'CONTA_NAO_ENCONTRADA');
+SELECT teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Invasão')$q$, :'conta_a'), 'CONTA_NAO_ENCONTRADA');
 ROLLBACK;
 
 \echo 'ok: todos os testes do banco passaram'
