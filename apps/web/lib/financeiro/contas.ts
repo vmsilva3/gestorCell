@@ -64,3 +64,8 @@ export async function mudarAtivaConta(tx: Transacao, id: string, ativa: boolean)
   }
   await tx`update conta_financeira set ativa = ${ativa} where id = ${id}`;
 }
+
+export async function ajustarSaldo(tx: Transacao, conta: string, valor: Centavos, data: string, motivo: string): Promise<void> {
+  if (!UUID.test(conta)) throw new ErroDominio('CONTA_NAO_ENCONTRADA', 'Escolha a conta.');
+  await tx`select ajustar_saldo_conta(${conta}, ${valor}, ${data}::date, ${motivo})`;
+}

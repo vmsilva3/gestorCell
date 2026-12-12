@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Contas e saldos: "Ajustar saldo". Lança uma entrada ou saída avulsa numa conta,
+  com motivo, para acertar o saldo com o que existe de verdade (por exemplo, o
+  dinheiro que a loja já tinha antes do sistema). Aparece no extrato como
+  "Ajuste de saldo" e fica na auditoria. Migração 0061.
 - Financeiro: botão "Editar" nas contas a pagar e a receber. Conta lançada à
   mão ou importada deixa corrigir tudo (paga, não muda valor nem vencimento);
   a que veio de entrada, venda ou OS, só vencimento, categoria e observação.

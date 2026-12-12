@@ -109,3 +109,14 @@ export function camposEditaveis(c: ContaParaEditar): CampoConta[] {
 export function podeCancelarLancamento(c: { origem: OrigemLancamento; valorPago: Centavos; canceladoEm: string | null }): boolean {
   return digitadaNaLoja(c.origem) && c.valorPago === 0 && !c.canceladoEm;
 }
+
+export type SentidoAjuste = 'entrada' | 'saida';
+
+/** Ajuste de saldo de uma conta: valor maior que zero e o sentido; devolve o valor com sinal (saída é negativa). */
+export function lerAjuste(sentido: string, texto: string): Centavos {
+  if (sentido !== 'entrada' && sentido !== 'saida') throw new ErroDominio('AJUSTE_SENTIDO', 'Escolha se o saldo aumenta ou diminui.');
+  if (!texto.trim()) throw new ErroDominio('AJUSTE_VALOR', 'Informe o valor do ajuste.');
+  const v = lerReais(texto);
+  if (v <= 0) throw new ErroDominio('AJUSTE_VALOR', 'O valor do ajuste precisa ser maior que zero.');
+  return sentido === 'entrada' ? v : -v;
+}

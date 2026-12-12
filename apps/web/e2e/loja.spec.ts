@@ -1433,7 +1433,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await expect(page.getByRole('heading', { name: 'Contas e saldos' })).toBeVisible();
     await expect(page.getByLabel('De', { exact: true })).toHaveValue(/.+/);
-    await page.getByLabel('Valor (R$)').fill('100');
+    await page.getByLabel('Valor (R$)').first().fill('100');
     await page.getByRole('button', { name: 'Transferir' }).click();
     await expect(page.getByText('Transferência registrada.')).toBeVisible();
     await semRolagemLateral(page);
@@ -1443,6 +1443,20 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Transferência de Caixa da loja')).toBeVisible();
     await expect(page.getByRole('cell', { name: /Aluguel da loja \(1\/12\)/ })).toBeVisible();
     await expect(page.getByText('-R$ 500,00')).toBeVisible();
+    await semRolagemLateral(page);
+
+    // ajustar saldo: dinheiro que a loja já tinha antes do sistema entra na conta do caixa
+    await page.goto('/financeiro/contas');
+    await pronta(page);
+    await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Caixa da loja' });
+    await page.getByLabel('Valor (R$)').last().fill('250,00');
+    await page.getByLabel('Motivo').fill('Dinheiro que já existia');
+    await page.getByRole('button', { name: 'Ajustar saldo' }).click();
+    await expect(page.getByText('Saldo ajustado.')).toBeVisible();
+    await page.locator('.lista-contas').getByRole('link', { name: 'Caixa da loja' }).click();
+    await pronta(page);
+    await expect(page.getByRole('cell', { name: 'Ajuste: Dinheiro que já existia' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Ajuste de saldo' })).toBeVisible();
     await semRolagemLateral(page);
   });
 
