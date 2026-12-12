@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lerBaixa, ocorrencias, situacaoLancamento, somarMeses, camposEditaveis, podeCancelarLancamento } from './financeiro.ts';
+import { lerBaixa, ocorrencias, situacaoLancamento, somarMeses, camposEditaveis, lerAjuste, podeCancelarLancamento } from './financeiro.ts';
 import { ErroDominio } from './erros.ts';
 
 test('somar meses: mesmo dia, ou o último dia do mês curto', () => {
@@ -63,4 +63,12 @@ test('cancela só conta digitada na loja e sem baixa', () => {
   assert.equal(podeCancelarLancamento({ ...base, origem: 'entrada' }), false);
   assert.equal(podeCancelarLancamento({ ...base, origem: 'manual', valorPago: 1 }), false);
   assert.equal(podeCancelarLancamento({ ...base, origem: 'manual', canceladoEm: '2026-12-01' }), false);
+});
+
+test('ajuste de saldo: entrada soma, saída subtrai, valor e sentido obrigatórios', () => {
+  assert.equal(lerAjuste('entrada', '6.264,13'), 626413);
+  assert.equal(lerAjuste('saida', '10'), -1000);
+  assert.throws(() => lerAjuste('entrada', ''), /Informe o valor/);
+  assert.throws(() => lerAjuste('entrada', '0'), /maior que zero/);
+  assert.throws(() => lerAjuste('', '10'), /aumenta ou diminui/);
 });

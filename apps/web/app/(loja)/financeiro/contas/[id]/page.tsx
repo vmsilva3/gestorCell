@@ -7,7 +7,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { extratoDaConta, ROTULO_TIPO_CONTA } from '@/lib/financeiro/contas.ts';
 
 export const metadata: Metadata = { title: 'Extrato · GestorCell' };
-const ORIGEM: Record<string, string> = { saldo_inicial: 'Saldo inicial', baixa: 'Conta paga/recebida', transferencia: 'Transferência', caixa: 'Fechamento do caixa' };
+const ORIGEM: Record<string, string> = { saldo_inicial: 'Saldo inicial', baixa: 'Conta paga/recebida', transferencia: 'Transferência', caixa: 'Fechamento do caixa', ajuste: 'Ajuste de saldo' };
 
 export default async function Extrato({ params }: { params: Promise<{ id: string }> }) {
   const s = await exigirPermissaoTela('financeiro.ver');

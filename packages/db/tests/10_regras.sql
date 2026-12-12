@@ -2075,4 +2075,33 @@ SELECT set_config('app.empresa_id', :'emp_b', true) \gset
 SELECT teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, :'conta_a'), 'LANCAMENTO_NAO_ENCONTRADO');
 ROLLBACK;
 
+\echo '67. ajustar saldo da conta: entrada ou saída com motivo, extrato e auditoria; só conta ativa da própria loja'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_conta uuid := (SELECT conta_dinheiro_id FROM empresa);
+  v_antes bigint := (SELECT coalesce(sum(valor), 0) FROM conta_movimento WHERE conta_id = (SELECT conta_dinheiro_id FROM empresa));
+BEGIN
+  PERFORM ajustar_saldo_conta(v_conta, 626413, v_hoje, '  Dinheiro que a loja já tinha  antes do sistema ');
+  PERFORM ajustar_saldo_conta(v_conta, -1000, v_hoje, 'Troco perdido');
+  IF (SELECT sum(valor) FROM conta_movimento WHERE conta_id = v_conta) <> v_antes + 625413 THEN RAISE EXCEPTION 'saldo errado depois dos ajustes'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM conta_movimento WHERE conta_id = v_conta AND origem = 'ajuste' AND descricao = 'Ajuste: Dinheiro que a loja já tinha antes do sistema') THEN
+    RAISE EXCEPTION 'extrato sem o ajuste';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'ajustar_saldo' AND entidade_id = v_conta::text AND (dados ->> 'valor')::bigint = 626413) THEN
+    RAISE EXCEPTION 'auditoria sem o ajuste';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 0, %L, 'Motivo')$q$, v_conta, v_hoje), 'AJUSTE_VALOR');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, '  ')$q$, v_conta, v_hoje), 'AJUSTE_MOTIVO');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, 'Motivo')$q$, v_conta, v_hoje + 1), 'AJUSTE_DATA');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, 'Motivo')$q$, gen_random_uuid(), v_hoje), 'CONTA_NAO_ENCONTRADA');
+  PERFORM teste_esperar_erro($q$UPDATE conta_movimento SET valor = 1 WHERE origem = 'ajuste'$q$, 'permission denied');
+END $$;
+SELECT id AS conta_a FROM conta_financeira WHERE empresa_id = :'emp_a' LIMIT 1 \gset
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+SELECT teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Invasão')$q$, :'conta_a'), 'CONTA_NAO_ENCONTRADA');
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { hojeNoFuso } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { listarContasFinanceiras } from './contas.ts';
+import { ajustarSaldo, extratoDaConta, listarContasFinanceiras } from './contas.ts';
 import { definirAtivoFornecedor, lerFornecedores, opcoesDePessoa } from '../fornecedores/dados.ts';
 import { baixarConta, criarContas, editarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
@@ -122,5 +122,19 @@ test('editar conta: grava só o que mudou, nas próximas também, e o fornecedor
     assert.deepEqual(depois.map((c) => [c.descricao, c.valor, c.pessoa]), [
       ['Internet (1/3)', 12000, 'Provedor Novo'], ['Internet (2/3)', 12000, 'Provedor Novo'], ['Internet (3/3)', 12000, 'Provedor Novo'],
     ]);
+  });
+});
+
+test('ajustar saldo: entra no extrato da conta, soma no saldo e exige motivo', async () => {
+  const quem = await empresa('Financeiro ajuste (teste web)');
+  const caixaId = await acesso.comEmpresa(quem, async (tx) => (await listarContasFinanceiras(tx)).filter((c) => c.padraoDinheiro)[0]!.id);
+  // o erro derruba a transação: fica numa chamada à parte
+  await assert.rejects(acesso.comEmpresa(quem, (tx) => ajustarSaldo(tx, caixaId, 100, hoje, ' ')), /Diga o motivo do ajuste/);
+  await acesso.comEmpresa(quem, async (tx) => {
+    const caixa = { id: caixaId };
+    await ajustarSaldo(tx, caixa.id, 626413, hoje, 'Dinheiro que já existia');
+    const extrato = await extratoDaConta(tx, caixa.id);
+    assert.equal(extrato!.conta.saldo, 626413);
+    assert.deepEqual(extrato!.movimentos.map((m) => [m.origem, m.valor, m.descricao]), [['ajuste', 626413, 'Ajuste: Dinheiro que já existia']]);
   });
 });

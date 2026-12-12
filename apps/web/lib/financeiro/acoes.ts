@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ErroDominio, formatarReais, hojeNoFuso, lerBaixa, lerPercentual, lerReais, type Repeticao } from '@gestorcell/core';
+import { ErroDominio, formatarReais, hojeNoFuso, lerAjuste, lerBaixa, lerPercentual, lerReais, type Repeticao } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { baixarConta, cancelarConta, criarContas, editarConta, faltaDaConta } from './dados.ts';
-import { criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
+import { ajustarSaldo, criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
 import { buscarClientesCrediario, definirLimite, receberParcela, salvarConfigCrediario } from './crediario.ts';
 
 export interface EstadoConta { ok?: string; erro?: string }
@@ -126,6 +126,20 @@ export async function transferirAcao(_a: EstadoConta, f: FormData): Promise<Esta
   }
   revalidatePath('/financeiro/contas');
   return { ok: 'Transferência registrada.' };
+}
+
+export async function ajustarSaldoAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
+  const s = await exigirPermissao('financeiro.editar');
+  try {
+    const valor = lerAjuste(txt(f, 'sentido'), txt(f, 'valor'));
+    const data = txt(f, 'data') || hojeNoFuso();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ErroDominio('AJUSTE_DATA', 'Data do ajuste inválida.');
+    await comEmpresa(contexto(s), (tx) => ajustarSaldo(tx, txt(f, 'conta'), valor, data, txt(f, 'motivo')));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/financeiro/contas');
+  return { ok: 'Saldo ajustado.' };
 }
 
 export async function contasPadraoAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
