@@ -41,12 +41,12 @@ navegador (microfone, localização, tela embutida), ajuste ali.
 
 ### Banco de produção
 
-- **Ajustar saldo (migração 0061): no PR, ainda não está na produção.** Aplicar
-  a migração depois do CI verde e antes do merge, só com autorização do dono.
+- Ajustar saldo (PR #151): seção em Contas e saldos. A migração 0061 foi
+  aplicada em 12/12/2026 antes do merge, com autorização do dono.
 - Editar conta (PR #150): botão "Editar" no Financeiro, fora do protótipo com
   autorização do dono. A migração 0060 foi aplicada em 11/12/2026 antes do
   merge, também com autorização.
-- Migrações 0001 a 0060 aplicadas e registradas em `controle.migracao` (a 0056, do estorno de baixa, entrou com o PR #128 em 09/12/2026; a 0057, da venda sem internet, aplicada em 09/12/2026 antes do merge do PR #131; a 0058 e a 0059, dos fornecedores de contas, também registradas, a 0059 aplicada em 11/12/2026 antes do merge do PR #149; a 0060 idem, antes do merge do PR #150). Esse
+- Migrações 0001 a 0061 aplicadas e registradas em `controle.migracao` (a 0056, do estorno de baixa, entrou com o PR #128 em 09/12/2026; a 0057, da venda sem internet, aplicada em 09/12/2026 antes do merge do PR #131; a 0058 e a 0059, dos fornecedores de contas, também registradas, a 0059 aplicada em 11/12/2026 antes do merge do PR #149; a 0060 idem, antes do merge do PR #150; a 0061 idem, antes do merge do PR #151). Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
