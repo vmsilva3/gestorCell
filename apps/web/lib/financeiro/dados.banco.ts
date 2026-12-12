@@ -127,11 +127,13 @@ test('editar conta: grava só o que mudou, nas próximas também, e o fornecedor
 
 test('ajustar saldo: entra no extrato da conta, soma no saldo e exige motivo', async () => {
   const quem = await empresa('Financeiro ajuste (teste web)');
+  const caixaId = await acesso.comEmpresa(quem, async (tx) => (await listarContasFinanceiras(tx)).filter((c) => c.padraoDinheiro)[0]!.id);
+  // o erro derruba a transação: fica numa chamada à parte
+  await assert.rejects(acesso.comEmpresa(quem, (tx) => ajustarSaldo(tx, caixaId, 100, hoje, ' ')), /Diga o motivo do ajuste/);
   await acesso.comEmpresa(quem, async (tx) => {
-    const [caixa] = (await listarContasFinanceiras(tx)).filter((c) => c.padraoDinheiro);
-    await ajustarSaldo(tx, caixa!.id, 626413, hoje, 'Dinheiro que já existia');
-    await assert.rejects(ajustarSaldo(tx, caixa!.id, 100, hoje, ' '), /AJUSTE_MOTIVO/);
-    const extrato = await extratoDaConta(tx, caixa!.id);
+    const caixa = { id: caixaId };
+    await ajustarSaldo(tx, caixa.id, 626413, hoje, 'Dinheiro que já existia');
+    const extrato = await extratoDaConta(tx, caixa.id);
     assert.equal(extrato!.conta.saldo, 626413);
     assert.deepEqual(extrato!.movimentos.map((m) => [m.origem, m.valor, m.descricao]), [['ajuste', 626413, 'Ajuste: Dinheiro que já existia']]);
   });
