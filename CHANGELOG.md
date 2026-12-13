@@ -44,6 +44,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Testes
 
+- Web: trava os limites de tamanho das listas importadas e do envio, o formato
+  dos links de cliente e o aviso de "espere" quando o login recusa por excesso
+  de pedidos. Sem mudança no sistema.
 - Web: o CI passa a travar regras de proteção do navegador que já valiam
   (respostas com dado de loja sem cache, ações só do próprio site). Sem
   mudança no sistema.
