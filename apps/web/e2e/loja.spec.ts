@@ -1401,7 +1401,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     // ⓘ dos cartões: explica o total e separa o que já venceu
     await page.getByLabel('O que é o valor A receber').click();
     await expect(page.getByText('O que ainda falta entrar')).toBeVisible();
-    await expect(page.getByText('Já vencido:')).toBeVisible();
+    await expect(page.locator('.cartao-com-ajuda', { hasText: 'O que ainda falta entrar' }).getByText('Já vencido:')).toBeVisible();
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/financeiro-ajuda.png` });
     await page.getByLabel('O que é o valor A receber').click();
