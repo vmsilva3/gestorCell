@@ -696,6 +696,10 @@ fieldset.campo > legend + * { margin-top: 0; }
 .cartoes-financeiro { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .cartoes-financeiro .cartao-numero { border: 1px solid var(--borda); padding: 16px; }
 .cartoes-financeiro .cartao-numero strong { font-size: 22px; font-weight: 700; }
+.cartoes-financeiro .cartao-com-ajuda { position: relative; }
+.ajuda-cartao > summary { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; list-style: none; cursor: pointer; font-size: 18px; color: var(--verde-escuro); }
+.ajuda-cartao > summary::-webkit-details-marker { display: none; }
+.ajuda-cartao p { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
 .valor-entrada { color: var(--ok-texto-3); }
 .valor-saida { color: var(--erro-texto-4); }
 .painel-contas { border: 1px solid var(--borda); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
