@@ -18,7 +18,7 @@ O app (`apps/web`) roda na Vercel, perto do banco (Supabase em São Paulo).
 | `NEXT_PUBLIC_SUPABASE_URL` | todos | `https://<ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | todos | chave pública (`sb_publishable_…`) |
 | `DATABASE_URL` | só Production, Sensitive | pooler em modo transação (porta 6543), usuário `gestorcell_web` |
-| `SUPABASE_SECRET_KEY` | só Production, Sensitive | chave secreta (`sb_secret_…`), usada para convidar a equipe e para as fotos (Storage) |
+| `SUPABASE_SECRET_KEY` | só Production, Sensitive | chave secreta (`sb_secret_…`), usada para convidar a equipe, para as fotos (Storage) e no Entrar (para o limite de tentativas contar por pessoa; ligar "IP Address Forwarding" em Authentication › Rate Limits do Supabase) |
 | `APP_URL` | só Production | endereço público do app, sem barra no fim |
 | `SUPORTE_WHATSAPP` | Production (opcional) | WhatsApp do suporte, DDD + número, só dígitos, sem o 55; liga o "Falar com o suporte" (sem ela, o botão não aparece) |
 

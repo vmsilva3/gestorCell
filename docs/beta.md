@@ -25,7 +25,7 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 
 | Item | Quem resolve | Custo aproximado | Bloqueia o beta? |
 |---|---|---|---|
-| **SMTP próprio** no Supabase (ex.: Resend, Brevo): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura; código ajusta os links depois (B5) | Grátis até uns 3 mil e-mails/mês | **Sim.** Sem ele, lojista de fora pode não receber o link para confirmar a conta |
+| **SMTP próprio** no Supabase (ex.: Resend, Brevo): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura. Links prontos (B5): cole os 3 modelos de `supabase/templates/` (convite, confirmação, recuperação) em Authentication > Emails no painel, depois do SMTP, e confira que o Site URL é o endereço do app | Grátis até uns 3 mil e-mails/mês | **Sim.** Sem ele, lojista de fora pode não receber o link para confirmar a conta |
 | **Supabase Pro** e proteção contra senhas vazadas | Dono | US$ 25/mês | **Sim, antes de dado real de loja.** No plano grátis o projeto pausa se ficar parado e não tem backup próprio do Supabase (o nosso backup diário continua) |
 | **Vercel Pro** | Dono | US$ 20/mês | Não para o beta grátis; **sim antes de cobrar** (o plano Hobby é para uso não comercial) |
 | **Nome e domínio** (Bipa ou Margem; .com.br) | Dono | ~R$ 40/ano | Não, mas trocar o endereço depois do beta incomoda as lojas. Melhor decidir antes |
@@ -37,7 +37,21 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 | **Testes de impressora e leitor** (etiqueta A4 6180 e térmica 50 × 30 mm, recibo 80 mm, leitor de código de barras) | Dono testa; código corrige | Grátis, com os aparelhos | Não: pode entrar no beta como "em teste" |
 | **Regras do beta**: quanto dura, quantas lojas, o que acontece no fim (vira pago, preço de quem testou, em quantos dias os dados são apagados se a loja não seguir) | Dono decide; o texto vai para os termos (B1) | — | **Sim**: sem elas não dá para fechar os termos |
 
-## Perguntas para o dono antes do B1
+## Regras do beta decididas (09/12/2026, já nos termos)
+
+- Duração: 3 meses desde a criação da conta da loja, prorrogáveis com aviso.
+- Lojas: número limitado, por convite (o dono pensa em umas 10).
+- No fim: a loja escolhe se continua; ninguém é cobrado sem aceitar antes;
+  quem testou ganha desconto vitalício.
+- Dados: 30 dias para exportar depois do fim da conta, depois são apagados.
+  Registros de acesso: 6 meses.
+- Foro: Valinhos (SP).
+- Ainda "A definir" nos termos: empresa e CNPJ (o dono abre a empresa
+  quando tiver clientes), e-mail de contato, encarregado de dados,
+  fornecedor de e-mail (SMTP) e valor máximo da responsabilidade (com o
+  advogado). Quando chegarem, troque o texto e a `VERSAO_TERMOS`.
+
+## Perguntas para o dono antes do B1 (histórico)
 
 - Duração do beta e se há data para acabar.
 - No fim: a loja vira pagante automaticamente ou precisa escolher? Tem

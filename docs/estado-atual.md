@@ -3,6 +3,11 @@
 Atualizado em 09/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
+O teste `apps/web/lib/auth/regra-navegador.test.ts` guarda as regras de
+proteção do navegador (rotas, ações do servidor, cabeçalhos e cookie do
+login). Os cabeçalhos ficam em `apps/web/next.config.ts`; ao usar algo novo do
+navegador (microfone, localização, tela embutida), ajuste ali.
+
 ## Como chegamos aqui
 
 1. Estudo de mercado e de viabilidade de um sistema para lojas de celular.
@@ -28,15 +33,20 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 | Parte | Situação |
 |---|---|
 | `packages/core` | Dinheiro, percentual, IMEI, CPF, CNPJ (numérico e alfanumérico), WhatsApp, taxas e calculadora de cobrança (`simularCobranca`), preço e margem, status do aparelho, cálculo de entrada, permissões, garantia e termo padrão, listas padrão, produtos, caixa (esperado, conferência, sangria), venda (`calcularVenda`: desconto rateado, troco, taxas, lucro), troca (checklist, termo), OS (checklist de entrada, desenho, transições do quadro, termo de entrada), orçamento (itens, total, situação), entrega (laudo, garantia e termo do reparo) e Pix (copia e cola com CRC16, chave, sinal). |
-| `packages/db` | Migrações 0001 a 0054. Testes do banco numerados de 1 a 58 (RLS, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta, WhatsApp do dono, checklist de entrada e margens-alvo, apagar exemplos com cliente em uso, apagar exemplos usados na assistência, aceite dos termos). |
-| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta (com o aceite dos termos), Concluir cadastro, Aceitar termos (próximo acesso, só quem cuida da conta), Termos de uso e Política de privacidade (`/termos` e `/privacidade`, públicas, rascunho), Esqueci minha senha, Início ("Bem-vindo" e "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente e "O que já vem pronto" com apagar exemplos e suporte; depois, saudação, atalhos, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa e contas como no protótipo (abrir; cartões do topo; fechamento na mesma tela contando só o dinheiro, com Pix e cartões já conferidos; sangria, suprimento; resumo do fechamento no WhatsApp do dono; onde está o dinheiro, com o a receber das maquininhas), Calculadora de cobrança (página e painel no Vender com "Usar na venda"), Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos), Ficha do produto, Importar acessórios, Etiquetas (modelos da loja com prévia, QR Code que abre a ficha, logo, preço parcelado pela maquininha padrão, 5 tamanhos e impressão em lote), Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Checklist de entrada, Margens-alvo, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). Estados e mensagens da tela 23 em todas as telas: busca sem resultado e lista vazia com o que fazer (`SemResultado`), esqueleto de tabela ao carregar (`CarregandoLista`), erro e página não encontrada dentro da loja com o menu, confirmação só para o que não volta (`Confirmar`, janela com a ação no botão) e aviso com Desfazer por 8 segundos (`mostrarAviso`, em preço e situação da OS); aviso de sem internet no Vender. PWA instalável. |
+| `packages/db` | Migrações 0001 a 0061. Testes do banco numerados de 1 a 67 (RLS, isolamento de toda tabela por loja, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta, WhatsApp do dono, checklist de entrada e margens-alvo, apagar exemplos com cliente em uso, apagar exemplos usados na assistência, aceite dos termos, liberação de loja nova, estornar baixa, venda guardada sem internet, teto do registro de erros, fornecedores de aparelhos e de contas, editar conta, ajustar saldo). |
+| `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth; o Entrar repassa o endereço de quem tenta, o que depende de "IP Address Forwarding" ligado no painel), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta (com o aceite dos termos), Concluir cadastro, Aceitar termos (próximo acesso, só quem cuida da conta), Termos de uso e Política de privacidade (`/termos` e `/privacidade`, públicas, rascunho), Esqueci minha senha, Início ("Bem-vindo" e "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente e "O que já vem pronto" com apagar exemplos e suporte; depois, saudação, atalhos, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa e contas como no protótipo (abrir; cartões do topo; fechamento na mesma tela contando só o dinheiro, com Pix e cartões já conferidos; sangria, suprimento; resumo do fechamento no WhatsApp do dono; onde está o dinheiro, com o a receber das maquininhas), Calculadora de cobrança (página e painel no Vender com "Usar na venda"), Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos e "Estornar baixa"), Ficha do produto, Importar acessórios, Etiquetas (modelos da loja com prévia, QR Code que abre a ficha, logo, preço parcelado pela maquininha padrão, 5 tamanhos e impressão em lote), Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Checklist de entrada, Margens-alvo, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). Estados e mensagens da tela 23 em todas as telas: busca sem resultado e lista vazia com o que fazer (`SemResultado`), esqueleto de tabela ao carregar (`CarregandoLista`), erro e página não encontrada dentro da loja com o menu, confirmação só para o que não volta (`Confirmar`, janela com a ação no botão) e aviso com Desfazer por 8 segundos (`mostrarAviso`, em preço e situação da OS); venda sem internet no Vender (guarda no aparelho, comprovante provisório e envio quando a conexão volta). PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade, build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. |
 | Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
-| Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell**, projeto no painel do Supabase (o identificador fica só no painel), São Paulo (`sa-east-1`), Postgres 17, plano Free. |
+| Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell** (o identificador fica só no painel do Supabase), São Paulo (`sa-east-1`), Postgres 17, plano Free. |
 
 ### Banco de produção
 
-- Migrações 0001 a 0043 aplicadas e registradas em `controle.migracao`. Esse
+- Ajustar saldo (PR #151): seção em Contas e saldos. A migração 0061 foi
+  aplicada em 12/12/2026 antes do merge, com autorização do dono.
+- Editar conta (PR #150): botão "Editar" no Financeiro, fora do protótipo com
+  autorização do dono. A migração 0060 foi aplicada em 11/12/2026 antes do
+  merge, também com autorização.
+- Migrações 0001 a 0061 aplicadas e registradas em `controle.migracao` (a 0056, do estorno de baixa, entrou com o PR #128 em 09/12/2026; a 0057, da venda sem internet, aplicada em 09/12/2026 antes do merge do PR #131; a 0058 e a 0059, dos fornecedores de contas, também registradas, a 0059 aplicada em 11/12/2026 antes do merge do PR #149; a 0060 idem, antes do merge do PR #150; a 0061 idem, antes do merge do PR #151). Esse
   schema foi criado pelo pacote de instalação inicial e não existe nos bancos
   de teste.
 - Migração nova: aplicar pelo conector do Supabase (`apply_migration`)
@@ -68,7 +78,8 @@ conversa onde o projeto começou não fica disponível para outras sessões.
   session_user`). A entrega gera a venda pela `registrar_venda`, que aceita
   linha de serviço e pagamento "sinal" só dentro dela (marca
   `gestorcell.faturando_os`). Sinal: `registrar_sinal_os` e
-  `devolver_sinal_os`. Link do cliente: `os_publica(token)` e
+  `devolver_sinal_os` (na aplicação, as duas pedem `venda.criar` e
+  `os.criar`: sinal é dinheiro no caixa). Link do cliente: `os_publica(token)` e
   `decidir_orcamento_publico`.
 - Orçamento de venda: link `orcamento_publico(token)` e
   `aceitar_orcamento_publico`. São as duas gravações sem login do sistema
@@ -85,8 +96,9 @@ conversa onde o projeto começou não fica disponível para outras sessões.
   `gestorcell_app`, sem superusuário nem bypass de RLS). A senha está com o
   dono do produto, nunca no repositório.
 - Tabelas e funções pertencem a `postgres`. Funções `SECURITY DEFINER`
-  continuam sujeitas à RLS forçada (o dono não é superusuário) e mesmo assim
-  filtram a empresa explicitamente, porque nos testes o dono é superusuário.
+  **não** são protegidas pela RLS (o `postgres` do Supabase a ignora): toda
+  função assim precisa filtrar a empresa explicitamente. O banco de teste
+  imita isso (dono com `BYPASSRLS`).
 - Erros do navegador ficam em `erro_cliente` (só o suporte lê, pelo painel ou
   `execute_sql`). A linha 1 é um teste do deploy.
 - Segredos do GitHub Actions: `SUPABASE_DB_URL` (session pooler, usuário
@@ -126,8 +138,8 @@ conversa onde o projeto começou não fica disponível para outras sessões.
 
 ## Dados de teste na produção
 
-Loja Teste, da conta e-mail do dono (guardado só no painel) (Dono), com o
-Vendedor Teste (e-mail de teste (guardado só no painel)). Entradas EN 000001
+Loja Teste, com a conta de teste do Dono e um Vendedor Teste (os e-mails ficam
+só no painel do Supabase). Entradas EN 000001
 (2 aparelhos de exemplo, um deles baixado) e EN 000002 (Fornecedor Teste).
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
@@ -150,10 +162,26 @@ venda", sem migração) e **A10 · Troca com termo e Vender no celular**
 (preço sugerido no aparelho da troca, câmera no Vender do celular, sem
 migração) e **A11 · Primeiro acesso com dados de exemplo** (boas-vindas,
 6 passos, clientes de exemplo, migração 0052) e **A12 · Estados e
-mensagens** (tela 23, sem migração), feitas; próxima: **A13 · Revisão
-final**),
-depois o código do beta (B1 a B5) e então abrir o beta.
+mensagens** (tela 23, sem migração) e **A13 · Revisão final** (telas lado a
+lado com o protótipo, ajustes visuais e o teste do dia da loja, sem
+migração; lista em `docs/revisao-a13.md`), feitas. As telas do protótipo
+estão terminadas; o que muda o fluxo ficou anotado no roadmap
+("Pendências do protótipo"). O código do beta já tem B1 a B7
+feitos (abaixo). **Próximo, do dono:** colar os 3 modelos de e-mail de
+`supabase/templates/` no painel do Supabase (Authentication > Emails),
+contratar o SMTP próprio e então abrir o beta. B5: o link dos e-mails abre
+`/auth/aceitar` e só o botão "Aceitar" gasta o token.
 Checklist do lançamento, com o que é do dono e o que custa: `docs/beta.md`.
+
+Revisão final (A13): o teste `e2e/dia-da-loja.spec.ts` faz o dia inteiro
+numa loja nova (caixa, entrada, venda com troca, OS, crediário, fechamento)
+nas três larguras. Campo de arquivo novo usa `components/CampoArquivo.tsx`
+(botão e nome em português; o campo do navegador fica oculto). A Entrada de
+aparelhos fica em duas colunas a partir de 1.400 px (CSS no fim de
+`globais.css`). CI: artefatos guardados 3 dias (fotos `telas`) e 1 dia
+(relatório de erro). Se a cota do GitHub lotar, o passo "Fotos das telas"
+avisa "Artifact storage quota has been hit" mas não reprova o CI (#120); as
+fotos voltam quando a cota for recalculada no ciclo de cobrança.
 
 **B1 · Termos e privacidade** (migração 0054): páginas públicas `/termos` e
 `/privacidade` (`components/DocumentoLegal.tsx`), rascunho com faixa "em
@@ -168,6 +196,11 @@ navegador) na mesma transação que cria a empresa (`criarEmpresa`). Sem aceite
 guardado da versão em vigor, a caixa aparece no Concluir cadastro. Versão em
 `VERSAO_TERMOS` (`lib/termos/regras.ts`): mudou o texto, troque a versão.
 Links em Entrar, Criar conta e no fim das Configurações.
+Texto com as regras do beta (versão 09/12/2026, decisões do dono listadas em
+`docs/beta.md`). Ainda "A definir": empresa e CNPJ, e-mail de contato,
+encarregado, fornecedor de e-mail e valor máximo da responsabilidade. O dono
+leva o texto ao advogado. O valor sugerido na troca ficou para depois do beta
+(decisão do dono, 09/12/2026).
 
 **B2 · Aceite no próximo acesso** (sem migração): o layout da loja confere,
 para quem tem `config.assinatura` (por padrão só o Dono; decisão do dono do
@@ -186,9 +219,12 @@ do produto (protótipo "versão F", artefato privado dele) mora em
 `apps/web/public/site` (`index.html` e `prints/*.webp`, prints reais da conta
 de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
 (rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
-`/site` é rota pública (`regras.ts`). Textos de preço: "Grátis na fase beta"
+`/site` é rota pública (`regras.ts`). A seção "Quanto custa" (`#preco`, a que o link "Preço" do menu abre) tinha ficado de fora e
+voltou depois: cartão do plano beta e "O que está incluso", conferido contra o
+que o sistema tem. Textos de preço: "Grátis na fase beta"
 e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
-Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
+Os prints são seis (venda, estoque com custo e margem à vista, assistência,
+etiquetas, financeiro e crediário). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
 merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja
 criada fica esperando até o dono aprovar), para a página não trazer lojas
 sem aprovação.
@@ -254,9 +290,44 @@ resultado e lista vazia: título, dica e botões), `components/EsqueletoTabela.t
 só baixa, cancelar venda, devolver, apagar exemplos e fechar caixa com
 diferença), `components/AvisoFeito.tsx` (`mostrarAviso`, aviso de 8 s na
 casca; Desfazer em preço e em situação da OS por `lib/os/aviso.ts`, só
-quando `podeMudarOs` deixa voltar) e `components/SemInternet.tsx` (só aviso;
-venda sem internet e estorno de baixa ficaram para depois, decisão do dono
-em 04/12).
+quando `podeMudarOs` deixa voltar) e `components/SemInternet.tsx` (hook
+`useOnline`).
+
+**Venda sem internet** (migração 0057): decisões do dono do produto em
+09/12: dinheiro, cartão, Pix e crediário valem; troca bloqueada; até 3 dias
+guardada (aviso a partir de 24 h, `venda-guardada.ts` no core); problema ao
+enviar fica pendente; comprovante provisório. `app/(loja)/vender/VenderComEnvio.tsx`
+guarda no `localStorage` (chave por empresa e usuário, `lib/vendas/sem-internet.ts`),
+envia ao voltar a conexão e a cada minuto, e mostra a lista "Vendas
+aguardando envio" e o comprovante (impresso sozinho, `@media print`). A
+busca sem internet usa o retrato (`retratoParaVenda`, até 3.000 itens e
+clientes, renovado a cada 10 minutos, só na memória da tela). Toda venda
+nova do Vender passa por `enviarVendaGuardada` (`lib/vendas/guardada.ts`):
+trava pela chave (`pg_advisory_xact_lock`), devolve a venda se a chave já
+existe, confere prazo e caixa, grava pela `registrar_venda` e liga a chave
+em `venda_envio` na mesma transação. Venda retomada da espera ou do
+orçamento segue pelo caminho de antes (só com internet). A lista de
+pendentes e o comprovante não estão no protótipo (decididos pelo dono nas
+perguntas). Falta (melhoria futura): service worker para abrir o Vender
+sem internet depois de recarregar a página.
+
+**Estornar baixa** (migração 0056, PR em `feat/estornar-baixa`): decisões do
+dono do produto em 09/12: só o perfil Dono por padrão (permissão
+`estoque.estornar_baixa`), volta "Em revisão", sem prazo; a tela (quadro
+"Estornar baixa" na ficha, no lugar do quadro de baixa) foi aprovada numa
+prévia, porque o protótipo só tem a baixa. O core tem a transição
+`baixado → em_revisao` (`TRANSICOES`) e `validarEstornoBaixa`; o banco tem a
+mesma linha em `transicao_status` (a 0056 acrescenta um bloco
+`transicoes:inicio/fim`; o `estoque.test.ts` agora lê os blocos de todas as
+migrações) e o gatilho `item_checar_status` só deixa sair de "baixado" dentro
+da `estornar_baixa` (`SECURITY DEFINER`, marca `gestorcell.estornando_baixa`).
+A movimentação do estorno leva o motivo (`gestorcell.motivo_estorno`), a
+auditoria grava `estornar_baixa` com o motivo da baixa e o do estorno.
+Recusa: baixa do sistema (motivo começando por "Devolvido ao cliente:" ou
+"Compra desfeita:", `INICIO_BAIXA_DO_SISTEMA` no core, igual na função) e
+IMEI que já voltou ao estoque em outro registro (`IMEI_EM_ESTOQUE`). Ainda
+não existe relatório de baixas: quando existir, conte o estorno (a baixa
+estornada não é perda).
 
 Primeiro acesso (`lib/inicio/passos.ts`, `components/ComecarAUsar.tsx`):
 enquanto falta passo, o topo do Início é "Bem-vindo" (`subtituloBoasVindas`)
@@ -308,6 +379,23 @@ outros obrigatórios o servidor confere (`conferirTroca`,
 `margem-alvo.ts`): sem linha, vale `MARGENS_ALVO_PADRAO`; a Entrada usa
 `margemPorCondicao` quando o campo de margem fica vazio.
 
+**Tema escuro** (sem migração; pedido do dono do produto, que escolheu numa
+prévia a versão lisa, sem efeito de vidro): `lib/tema/regras.ts` tem o
+`SCRIPT_TEMA`, posto no `<head>` (`app/layout.tsx` e `global-error.tsx`), que
+grava `data-tema` no `<html>` antes da primeira pintura e cuida da cor da barra
+(`theme-color`); `components/SeletorTema.tsx` é o seletor (escolha em
+`localStorage`, por aparelho). Cores: **toda cor nova em `globais.css` é uma
+variável**, com o valor claro no primeiro bloco e o escuro no bloco "Tema
+escuro" no fim (que fica em `@media screen`, para a impressão sair clara). O
+que é "papel" (`.recibo`, menos o orçamento do link, `.etq`,
+`.folha-etiquetas`, `.moldura-previa`) recebe de novo as cores claras. No
+ponta a ponta, `semRolagemLateral` também confere o contraste de todo texto
+no escuro (`legivelNoEscuro`), e a galeria salva as fotos em
+`telas/<largura>/escuro/`. O seletor virou uma pílula de ícones no computador
+e três cartões no "Mais" (o mesmo componente; o CSS decide), e
+`components/MenuLateral.tsx` mostra a barra de rolagem do menu só enquanto
+rola.
+
 ## Etapa 5 (fiscal, cotação e lançamento)
 
 Ver `docs/roadmap.md`: NFC-e/NF-e via API fiscal, Robô de Listas (cotação),
@@ -328,7 +416,10 @@ por `?cliente=<id>` (sem ele, o primeiro da lista, que é o de vencimento mais
 antigo); Receber e Baixa parcial abrem o formulário abaixo da tabela por
 `?receber=<parcela>` (`&parcial=1`). Quitada a parcela, a ação redireciona com
 `?quitada=<encargos>`. Os endereços `/financeiro/crediario` e
-`/financeiro?tipo=pagar&busca=...` do Início continuam valendo.
+`/financeiro?tipo=pagar&busca=...` do Início continuam valendo. "Baixa parcial" e "Receber" ficam numa linha própria
+abaixo de cada parcela que pode receber, em todo cliente (uma coluna de ação
+fazia a tabela rolar de lado; ajuste de protótipo pedido pelo dono do produto
+em 10/12/2026).
 
 Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|crediario`
 (a receber não mostra o crediário); Pagar e Receber abrem a baixa por

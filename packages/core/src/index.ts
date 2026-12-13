@@ -30,3 +30,4 @@ export * from './devolucao.ts';
 export * from './orcamento-venda.ts';
 export * from './inicio.ts';
 export * from './etiqueta.ts';
+export * from './venda-guardada.ts';

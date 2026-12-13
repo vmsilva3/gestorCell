@@ -8,6 +8,7 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { lerVenda } from '@/lib/vendas/dados.ts';
+import { vendidaSemInternet } from '@/lib/vendas/guardada.ts';
 import { BotoesRecibo } from './BotoesRecibo.tsx';
 import { CancelarVenda } from './Cancelar.tsx';
 import { DevolverItens } from './Devolver.tsx';
@@ -18,7 +19,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
   const s = await exigirPermissaoTela('venda.ver');
   const [{ id }, { nova, cancelada, devolvida }] = await Promise.all([params, searchParams]);
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
-  const v = await comEmpresa(contexto(s), (tx) => lerVenda(tx, id, verCusto));
+  const [v, semInternet] = await comEmpresa(contexto(s), async (tx) => [await lerVenda(tx, id, verCusto), await vendidaSemInternet(tx, id)] as const);
   if (!v) notFound();
   const numero = `VD ${String(v.numero).padStart(6, '0')}`;
   const lucro = v.custo !== null && v.taxas !== null ? v.total - v.taxas - v.custo : null;
@@ -99,7 +100,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
           <Link href="/vendas" className="voltar">‹ Vendas</Link>
           <h1>Venda {numero}</h1>
           <p className="discreto">
-            {v.quando}{v.vendedor ? ` · ${v.vendedor}` : ''} · {v.cliente ? `${v.cliente.nome}${v.cliente.whatsapp ? ` · ${formatarWhatsapp(v.cliente.whatsapp)}` : ''}` : 'Consumidor'}
+            {v.quando}{semInternet ? ` (feita sem internet às ${semInternet})` : ''}{v.vendedor ? ` · ${v.vendedor}` : ''} · {v.cliente ? `${v.cliente.nome}${v.cliente.whatsapp ? ` · ${formatarWhatsapp(v.cliente.whatsapp)}` : ''}` : 'Consumidor'}
             {v.status === 'cancelada' ? ' · cancelada' : ''}
           </p>
         </div>

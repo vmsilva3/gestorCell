@@ -10,6 +10,7 @@ import {
   type CampoProduto, type MapaColunasProduto,
 } from '@/lib/importacao/produtos.ts';
 import { lerArquivo, lerTexto, PlanilhaIlegivel } from '@/lib/importacao/tabela.ts';
+import { CampoArquivo } from '@/components/CampoArquivo.tsx';
 
 export function ImportarProdutos({ colunasSalvas }: { colunasSalvas: Partial<Record<CampoProduto, string>> | null }) {
   const [leitura, setLeitura] = useState<Leitura | null>(null);
@@ -85,13 +86,8 @@ export function ImportarProdutos({ colunasSalvas }: { colunasSalvas: Partial<Rec
 
       {!leitura ? (
         <div className="painel-importar">
-          <div className="campo">
-            <label htmlFor="arquivo-planilha">Arquivo da planilha (.xlsx ou .csv)</label>
-            <input id="arquivo-planilha" type="file" disabled={lendo}
-              accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-              onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }} />
-            <p className="ajuda">Precisa de pelo menos o nome. Com quantidade, precisa também do custo de cada unidade.</p>
-          </div>
+          <CampoArquivo id="arquivo-planilha" rotulo="Arquivo da planilha (.xlsx ou .csv)" botao="Escolher planilha" disabled={lendo} accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }}
+            ajuda="Precisa de pelo menos o nome. Com quantidade, precisa também do custo de cada unidade." />
           <div className="campo">
             <label htmlFor="planilha-colada">Ou cole as células copiadas da planilha</label>
             <textarea id="planilha-colada" rows={3} value={colado} onChange={(e) => setColado(e.target.value)}

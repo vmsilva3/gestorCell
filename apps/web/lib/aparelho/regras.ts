@@ -4,11 +4,13 @@ import { ErroDominio, lerReais, MOTIVOS_BAIXA_PADRAO, TRANSICOES, type Centavos,
 
 /**
  * Mudanças que se fazem à mão na ficha. Vendido e devolvido vêm da venda
- * (etapa 2); baixado tem ação própria, com motivo.
+ * (etapa 2); baixado tem ação própria, com motivo, e sair da baixa também
+ * ("Estornar baixa", só pela função do banco).
  */
 const MANUAIS: readonly StatusItem[] = ['disponivel', 'em_revisao', 'em_conserto', 'reservado'];
 
 export function transicoesManuais(status: StatusItem): StatusItem[] {
+  if (status === 'baixado') return [];
   return TRANSICOES[status].filter((s) => MANUAIS.includes(s));
 }
 

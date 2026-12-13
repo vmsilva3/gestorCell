@@ -7,7 +7,7 @@ import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { montarEntrada } from '../entrada/formulario.ts';
 import { opcoesDaEntrada, salvarEntrada } from '../entrada/salvar.ts';
-import { alterarPreco, darBaixa, lerFicha, mudarSituacao } from './ficha.ts';
+import { alterarPreco, darBaixa, estornarBaixa, lerFicha, mudarSituacao } from './ficha.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -104,6 +104,23 @@ test('baixa com motivo fecha o aparelho; depois não muda preço nem situação'
   assert.ok(f?.historico.some((h) => h.oQue === 'Situação: Disponível → Baixado · Perda: caiu na bancada'));
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => alterarPreco(tx, id, 1, q())), (e: unknown) => e instanceof ErroDominio && e.codigo === 'PRECO_FECHADO');
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => mudarSituacao(tx, id, 'disponivel', q())), ErroDominio);
+});
+
+test('estornar baixa: com motivo, volta em revisão e a baixa continua no histórico', async () => {
+  const cod = (c: string) => (e: unknown) => e instanceof ErroDominio && e.codigo === c;
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => estornarBaixa(tx, id, '   ')), cod('MOTIVO_OBRIGATORIO'));
+  await assert.rejects(acesso.comEmpresa(outra, (tx) => estornarBaixa(tx, id, 'engano')), cod('APARELHO_NAO_ENCONTRADO'));
+  await acesso.comEmpresa(ctx, (tx) => estornarBaixa(tx, id, ' Achado  no balcão '));
+  const f = await acesso.comEmpresa(ctx, (tx) => lerFicha(tx, id, true));
+  assert.equal(f?.status, 'em_revisao');
+  assert.equal(f?.motivoBaixa, null);
+  assert.ok(f?.historico.some((h) => h.oQue === 'Situação: Disponível → Baixado · Perda: caiu na bancada'));
+  const ev = f?.historico.find((h) => h.oQue === 'Baixa estornada → Em revisão · Achado no balcão');
+  assert.equal(ev?.quem, 'Ana Dona');
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => estornarBaixa(tx, id, 'de novo')), cod('APARELHO_NAO_BAIXADO'));
+  // baixa do sistema (troca devolvida ao cliente) não se estorna
+  await acesso.comEmpresa(ctx, (tx) => darBaixa(tx, id, 'Devolvido ao cliente: cancelamento da venda #9', q()));
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => estornarBaixa(tx, id, 'engano')), cod('BAIXA_DO_SISTEMA'));
 });
 
 test('outra empresa não altera o aparelho', async () => {

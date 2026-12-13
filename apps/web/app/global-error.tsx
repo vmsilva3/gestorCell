@@ -3,13 +3,15 @@
 import { useEffect } from 'react';
 import { enviarErro } from '@/lib/erros/enviar.ts';
 
+import { SCRIPT_TEMA } from '@/lib/tema/regras.ts';
 import './globais.css';
 
 // Erro no layout raiz: substitui a página inteira, por isso tem html e body.
 export default function ErroGlobal({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => { enviarErro(error); }, [error]);
   return (
-    <html lang="pt-BR" translate="no">
+    <html lang="pt-BR" translate="no" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} /></head>
       <body>
         <main className="cartao-entrada" role="alert">
           <h1>O GestorCell não conseguiu abrir</h1>

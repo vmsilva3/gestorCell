@@ -6,9 +6,10 @@ import { ErroDominio, lerPercentual, pode } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import {
-  buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, devolverItens, finalizarVenda, salvarConfigVenda,
-  type ClienteNaVenda, type ItemParaVenda,
+  buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, devolverItens, finalizarVenda, retratoParaVenda, salvarConfigVenda,
+  type ClienteNaVenda, type ItemParaVenda, type RetratoParaVenda,
 } from './dados.ts';
+import { enviarVendaGuardada } from './guardada.ts';
 import { descartarEspera, guardarEspera, lerEstadoPdv } from './espera.ts';
 import { lerCarrinho } from './regras.ts';
 import { checklistDaLoja } from '../checklist/dados.ts';
@@ -56,6 +57,44 @@ export async function finalizarVendaAcao(carrinhoBruto: unknown, esperaId: strin
   revalidatePath('/caixa');
   revalidatePath('/estoque');
   redirect(`/vendas/${vendaId}?nova=1`);
+}
+
+/** Cópia do que está à venda, para o PDV buscar quando a internet cair. */
+export async function retratoParaVendaAcao(): Promise<RetratoParaVenda> {
+  const s = await exigirPermissao('venda.criar');
+  return comEmpresa(contexto(s), (tx) => retratoParaVenda(tx, pode(s.permissoes, 'dados.custo_lucro')));
+}
+
+export type ResultadoEnvio =
+  | { ok: true; vendaId: string; numero: number; repetida: boolean }
+  /** `pendente`: problema de regra (fica para alguém resolver); sem ele, tenta de novo depois. */
+  | { ok: false; erro: string; pendente: boolean };
+
+/**
+ * Envia a venda feita sem internet (ou finaliza a pendência pelo Vender, com
+ * `vendidaEm` e `caixaId` nulos). A mesma chave não grava duas vezes. Não
+ * redireciona: a tela tira a venda do aparelho quando o envio dá certo.
+ */
+export async function enviarVendaGuardadaAcao(chave: string, carrinhoBruto: unknown, vendidaEm: string | null, caixaId: string | null): Promise<ResultadoEnvio> {
+  const s = await exigirPermissao('venda.criar');
+  try {
+    const r = await comEmpresa(contexto(s), async (tx) => enviarVendaGuardada(tx, lerCarrinho(carrinhoBruto, await checklistDaLoja(tx, 'troca')), {
+      editarPreco: pode(s.permissoes, 'venda.editar_preco'),
+      descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),
+    }, {
+      chave: String(chave ?? ''),
+      vendidaEm: typeof vendidaEm === 'string' ? new Date(vendidaEm) : null,
+      caixaId: typeof caixaId === 'string' && /^[0-9a-f-]{36}$/i.test(caixaId) ? caixaId : null,
+    }));
+    revalidatePath('/caixa');
+    revalidatePath('/estoque');
+    revalidatePath('/vendas');
+    return { ok: true, ...r };
+  } catch (e) {
+    if (e instanceof ErroDominio) return { ok: false, erro: e.message, pendente: true };
+    if (e instanceof ErroBancoInesperado) { console.error(e.cause); return { ok: false, erro: e.message, pendente: false }; }
+    throw e;
+  }
 }
 
 export interface EstadoConfigVenda { ok?: string; erro?: string }

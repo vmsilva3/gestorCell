@@ -15,14 +15,14 @@ test('menu respeita a permissão de ver', () => {
 
 test('celular: até 5 telas ficam todas na barra; com mais, 4 do dia a dia e o resto em Mais', () => {
   const poucas = dividirCelular(itensDoMenu(['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver']));
-  assert.deepEqual(poucas.barra.map((i) => i.href), ['/', '/vender', '/assistencia', '/estoque', '/caixa']);
+  assert.deepEqual(poucas.barra.map((i) => i.href), ['/', '/vender', '/estoque', '/assistencia', '/caixa']);
   assert.deepEqual(poucas.mais, []);
   const dono = dividirCelular(itensDoMenu(['inicio.ver', 'venda.criar', 'os.ver', 'estoque.ver', 'clientes.ver', 'financeiro.ver', 'relatorios.ver', 'config.loja']));
-  assert.deepEqual(dono.barra.map((i) => i.href), ['/', '/vender', '/assistencia', '/estoque']);
+  assert.deepEqual(dono.barra.map((i) => i.href), ['/', '/vender', '/estoque', '/assistencia']);
   assert.deepEqual(dono.mais.map((i) => i.href), ['/caixa', '/clientes', '/financeiro', '/relatorios', '/configuracoes']);
   // técnico sem vender: o que sobra sobe para a barra
   const tecnico = dividirCelular(itensDoMenu(['inicio.ver', 'os.ver', 'estoque.ver', 'clientes.ver', 'relatorios.ver', 'config.loja']));
-  assert.deepEqual(tecnico.barra.map((i) => i.href), ['/', '/assistencia', '/estoque', '/clientes']);
+  assert.deepEqual(tecnico.barra.map((i) => i.href), ['/', '/estoque', '/assistencia', '/clientes']);
   assert.deepEqual(tecnico.mais.map((i) => i.href), ['/relatorios', '/configuracoes']);
 });
 

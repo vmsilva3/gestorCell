@@ -17,7 +17,7 @@ export default function Termos() {
       <p>
         O GestorCell é um sistema de gestão para lojas de celular (estoque por IMEI, vendas com troca, assistência
         técnica, financeiro e relatórios), usado pela internet. Ele é fornecido por{' '}
-        <ADefinir>razão social, CNPJ e endereço da empresa fornecedora</ADefinir>, chamada aqui de “fornecedora”.
+        <ADefinir>razão social, CNPJ e endereço da empresa fornecedora (a empresa ainda será aberta)</ADefinir>, chamada aqui de “fornecedora”.
         O nome comercial do sistema pode mudar; estes termos continuam valendo.
       </p>
 
@@ -41,11 +41,22 @@ export default function Termos() {
         falhas. Confira os valores importantes (preço, troco, taxas) antes de fechar com o cliente.
       </p>
       <ul>
-        <li>Quanto tempo dura o beta: <ADefinir>duração e se há data para acabar</ADefinir>.</li>
-        <li>Quantas lojas participam: <ADefinir>número de lojas</ADefinir>.</li>
-        <li>O que acontece no fim: <ADefinir>se a loja vira pagante automaticamente ou escolhe, e se há desconto para quem testou</ADefinir>.</li>
+        <li>
+          <strong>Duração:</strong> 3 meses a partir da criação da conta da loja. A fornecedora pode prorrogar esse
+          prazo, avisando dentro do sistema.
+        </li>
+        <li><strong>Quem participa:</strong> um número limitado de lojas, por convite da fornecedora.</li>
+        <li>
+          <strong>No fim do beta:</strong> a loja escolhe se quer continuar com o plano pago. Nenhuma loja é cobrada
+          sem antes aceitar o plano e o preço. Quem participou do beta e decidir continuar ganha um{' '}
+          <strong>desconto vitalício</strong> no plano, enquanto mantiver a conta ativa.
+        </li>
+        <li>
+          Se a loja não quiser continuar, a conta é encerrada e os dados seguem a regra do item 10 (prazo para
+          exportar e depois a exclusão).
+        </li>
       </ul>
-      <p>Avisaremos com antecedência, dentro do sistema e por e-mail, antes de qualquer cobrança.</p>
+      <p>Avisaremos com antecedência, dentro do sistema e por e-mail, antes do fim do beta e antes de qualquer cobrança.</p>
 
       <h2>5. O que é responsabilidade da loja</h2>
       <ul>
@@ -94,7 +105,7 @@ export default function Termos() {
       <p>
         A loja pode parar de usar o sistema quando quiser, pedindo ao suporte. Depois do fim da conta (ou do beta,
         se a loja não seguir), os dados ficam disponíveis para exportar por{' '}
-        <ADefinir>prazo em dias (sugestão: 30 dias, com aviso antes)</ADefinir> e depois são apagados. As cópias de
+        <strong>30 dias</strong>, com aviso antes de apagar, e depois são apagados. As cópias de
         segurança antigas expiram sozinhas em até 365 dias.
       </p>
 
@@ -102,7 +113,7 @@ export default function Termos() {
       <p>
         A fornecedora responde pelos danos que causar, nos limites da lei. Não responde por decisões da loja tomadas a
         partir dos dados que ela mesma cadastrou, nem por falhas da internet, do aparelho ou da impressora da loja.{' '}
-        <ADefinir>limite de responsabilidade, a ser escrito com o advogado</ADefinir>
+        <ADefinir>valor máximo da responsabilidade, a ser escrito com o advogado (sugestão: o valor pago pela loja nos últimos 12 meses; no beta gratuito, só o que a lei obrigar)</ADefinir>
       </p>
 
       <h2>12. Mudanças nestes termos</h2>
@@ -113,14 +124,14 @@ export default function Termos() {
 
       <h2>13. Lei e foro</h2>
       <p>
-        Estes termos seguem as leis do Brasil. Fica escolhido o foro de <ADefinir>cidade e estado</ADefinir> para
+        Estes termos seguem as leis do Brasil. Fica escolhido o foro da comarca de Valinhos (SP) para
         resolver qualquer questão, salvo quando a lei disser outro.
       </p>
 
       <h2>14. Contato</h2>
       <p>
         Dúvidas, pedidos e suporte: pelo botão “Falar com o suporte” no Início do sistema (WhatsApp) ou pelo e-mail{' '}
-        <ADefinir>e-mail de contato</ADefinir>.
+        <ADefinir>e-mail de contato (e-mail próprio da empresa, a criar)</ADefinir>.
       </p>
     </DocumentoLegal>
   );

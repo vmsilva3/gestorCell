@@ -146,7 +146,7 @@ export function BuscaGeral({ acoes }: { acoes: Acoes }) {
     <dialog ref={dialogo} className="busca-geral" aria-label="Busca" onClose={() => setAberta(dialogo.current?.open ?? false)} onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
       <div className="busca-caixa">
         <div className="busca-topo">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B5563" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--texto-3)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input ref={campo} type="text" value={texto} onChange={(e) => { abrirAoChegar.current = false; setTexto(e.target.value); }} onKeyDown={navegar}
             placeholder="Bipe um IMEI ou busque cliente, venda, OS" aria-label="Texto da busca geral" maxLength={80} enterKeyHint="search"
             autoComplete="off" spellCheck={false} role="combobox" aria-expanded="true" aria-controls="busca-resultados" aria-activedescendant={atual ? `busca-${atual.chave}` : undefined} />

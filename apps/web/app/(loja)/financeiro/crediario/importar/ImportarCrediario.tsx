@@ -9,6 +9,7 @@ import {
   CAMPOS_CREDIARIO, ROTULO_CAMPO_CREDIARIO, montarCrediario, resumoCrediario, separarCabecalhoCrediario, sugerirColunasCrediario, type MapaColunasCrediario,
 } from '@/lib/importacao/crediario.ts';
 import { lerArquivo, lerTexto, PlanilhaIlegivel } from '@/lib/importacao/tabela.ts';
+import { CampoArquivo } from '@/components/CampoArquivo.tsx';
 
 const data = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -62,12 +63,8 @@ export function ImportarCrediario({ hoje }: { hoje: string }) {
       ) : null}
       {!leitura ? (
         <div className="painel-importar">
-          <div className="campo">
-            <label htmlFor="arquivo-crediario">Arquivo da planilha (.xlsx ou .csv)</label>
-            <input id="arquivo-crediario" type="file" disabled={lendo} accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-              onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }} />
-            <p className="ajuda">Obrigatórios: nome do cliente, vencimento e valor de cada parcela em aberto. Ajudam: WhatsApp (para cobrar e não repetir cliente), CPF, o que comprou e o número da parcela (2/5). Parcela já vencida também entra.</p>
-          </div>
+          <CampoArquivo id="arquivo-crediario" rotulo="Arquivo da planilha (.xlsx ou .csv)" botao="Escolher planilha" disabled={lendo} accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }}
+            ajuda="Obrigatórios: nome do cliente, vencimento e valor de cada parcela em aberto. Ajudam: WhatsApp (para cobrar e não repetir cliente), CPF, o que comprou e o número da parcela (2/5). Parcela já vencida também entra." />
           <div className="campo">
             <label htmlFor="crediario-colado">Ou cole as células copiadas da planilha</label>
             <textarea id="crediario-colado" rows={3} value={colado} onChange={(e) => setColado(e.target.value)} placeholder="Copie as linhas com o cabeçalho e cole aqui" />

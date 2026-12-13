@@ -10,6 +10,7 @@ import { lerArquivo, lerTexto, PlanilhaIlegivel } from '@/lib/importacao/tabela.
 import { nomeAparelho } from '@/lib/formato.ts';
 import { linhasComAtencao, linhasDaConferencia, ROTULO_CONFERENCIA } from '@/lib/entrada/conferencia.ts';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
+import { CampoArquivo } from '@/components/CampoArquivo.tsx';
 
 interface Props {
   modelos: ModeloCatalogo[];
@@ -128,13 +129,8 @@ export function ImportarPlanilha({ modelos, mapaSalvo, listaModelos, onAdicionar
         <div id="painel-importar" className="painel-importar">
           {!leitura ? (
             <>
-              <div className="campo">
-                <label htmlFor="arquivo-planilha">Arquivo da planilha (.xlsx ou .csv)</label>
-                <input id="arquivo-planilha" type="file" disabled={lendo}
-                  accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-                  onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }} />
-                <p className="ajuda">Use a planilha do fornecedor como veio: você indica qual coluna é o quê e o sistema lembra na próxima.</p>
-              </div>
+              <CampoArquivo id="arquivo-planilha" rotulo="Arquivo da planilha (.xlsx ou .csv)" botao="Escolher planilha" disabled={lendo} accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }}
+                ajuda="Use a planilha do fornecedor como veio: você indica qual coluna é o quê e o sistema lembra na próxima." />
               <div className="campo">
                 <label htmlFor="planilha-colada">Ou cole as células copiadas da planilha</label>
                 <textarea id="planilha-colada" rows={3} value={colado} onChange={(e) => setColado(e.target.value)}

@@ -39,7 +39,7 @@ enabled = false
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/auth/confirmar", "http://localhost:3000/auth/convite"]
+additional_redirect_urls = ["http://localhost:3000/auth/confirmar", "http://localhost:3000/auth/aceitar", "http://localhost:3000/auth/convite"]
 jwt_expiry = 3600
 enable_signup = true
 
@@ -50,3 +50,18 @@ email_sent = 1000
 enable_signup = true
 enable_confirmations = true
 double_confirm_changes = true
+
+# B5: o link do e-mail abre a tela "Aceitar" do app (token_hash), em vez de
+# gastar o token na hora. Em produção, cole o mesmo texto nos modelos de
+# e-mail do painel do Supabase (ver docs/beta.md).
+[auth.email.template.invite]
+subject = "Você foi convidado para o GestorCell"
+content_path = "./supabase/templates/convite.html"
+
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail no GestorCell"
+content_path = "./supabase/templates/confirmacao.html"
+
+[auth.email.template.recovery]
+subject = "Crie uma nova senha no GestorCell"
+content_path = "./supabase/templates/recuperacao.html"

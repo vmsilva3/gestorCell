@@ -215,9 +215,32 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   Desfazer (desfazer é "Cancelar venda", com confirmação); sem internet no
   Vender, só o aviso (a venda sem internet fica para depois); a janela da
   baixa diz que ela não volta (não há desfazer em 24 horas)
-- [ ] **A13 · Revisão final**: as 25 fotos do CI (celular e computador) lado
+- [x] **A13 · Revisão final**: as fotos do CI (celular e computador) lado
   a lado com o protótipo, e um teste de ponta a ponta do dia da loja
-  (abrir caixa, entrada, venda com troca, OS, crediário, fechar caixa)
+  (abrir caixa, entrada, venda com troca, OS, crediário, fechar caixa).
+  Feito (sem migração). Lista completa em `docs/revisao-a13.md`. Decidido
+  com o dono (04/12): corrigir os ajustes visuais (arquivo em português,
+  barra do celular na ordem do protótipo, F12, entrada em duas colunas) e
+  deixar o que muda o fluxo para depois (abaixo). Também em 04/12: guarda
+  dos artefatos do CI em 3 dias (fotos) e 1 dia (relatório de erro), e os
+  artefatos antigos apagados, porque a cota do GitHub tinha lotado.
+
+Pendências do protótipo que mudam o fluxo, achadas no A13 e deixadas para
+depois pelo dono (04/12), uma parte por PR quando forem priorizadas:
+troca com fotos do aparelho, foto do documento, assinatura na tela e a conta
+do valor pela tabela da loja (tela 11); anexar a nota do fornecedor na
+entrada (7); "enviar recibo e garantia no WhatsApp" ao finalizar a venda (2);
+sete relatórios (lucro por venda, origem dos clientes, trocas recebidas,
+baixas, defeitos mais comuns, retornos em garantia, fluxo de caixa) (21);
+fotos dentro da Nova OS (17); vídeo de boas-vindas (10); consulta de
+restrição do IMEI (13); inventário com a lista completa (16); pós-venda e
+aniversariantes na mesma página de Clientes (20); escolher a maquininha na
+calculadora (12).
+
+**Tema escuro** (pedido do dono, fora do protótipo; proposta "liso" aprovada
+numa prévia): feito. Pendência: a página de venda (`apps/web/public/site`)
+não mudou. Ela já segue o claro ou escuro do aparelho por conta própria, mas
+não lê a escolha feita no sistema.
 
 A tela 6 (cotação de fornecedores) fica de fora: o Robô de Listas é um
 produto à parte do dono do produto e a integração vem depois.
@@ -239,7 +262,10 @@ fica para depois. Uma parte por PR:
     revisão jurídica; a loja é controladora dos dados dos clientes dela e o
     sistema é operador, pela LGPD), aceite obrigatório no "Criar conta"
     gravado com data e versão (migração 0054) e links em Entrar, Criar conta
-    e Configurações. Texto final depende das regras do beta e do advogado
+    e Configurações. Regras do beta no texto (versão 09/12/2026: 3 meses,
+    lojas por convite, desconto vitalício, 30 dias para exportar, foro
+    Valinhos-SP). Falta: empresa e CNPJ, e-mail, encarregado, fornecedor de
+    e-mail, valor máximo da responsabilidade e a revisão do advogado
   - [x] B2 · Quem já tem conta (ou a versão dos termos mudou) aceita no
     próximo acesso (quem cuida da conta aceita pela loja)
   - [x] B3 · Canal de suporte no app (WhatsApp por variável de ambiente
@@ -250,8 +276,10 @@ fica para depois. Uma parte por PR:
   - [x] B4 · Exportar todos os dados da loja (clientes, estoque, vendas, OS,
     financeiro) num arquivo só, pelo dono da conta (.zip com um CSV por
     assunto, em Configurações > Loja, sem migração)
-  - [ ] B5 · Convite e confirmação com `token_hash` e botão "Aceitar" (depois
-    do SMTP próprio)
+  - [x] B5 · Convite, confirmação e nova senha com `token_hash` e botão
+    "Aceitar" (`/auth/aceitar`; modelos em `supabase/templates/`). Falta só do
+    dono: colar os modelos no painel do Supabase e contratar o SMTP próprio
+    (`docs/beta.md`)
   - [x] B6 · Página de venda em `/` para quem não está logado ("Entrar" e
     "Entrar no beta grátis", que leva ao Criar conta)
   - [x] B7 · Aprovação de lojas novas (migração 0055): a loja criada espera
@@ -264,10 +292,19 @@ fica para depois. Uma parte por PR:
   cobrança (decisão do dono do produto)
 
 Ideias que ficaram para depois das telas (decididas com o dono em 04/12, no
-A12): **venda sem internet** no Vender (guardar no aparelho e enviar quando a
-conexão voltar, como mostra a tela 23) e **estornar baixa** (o Dono devolve
-ao estoque um aparelho baixado por engano, com motivo, como uma movimentação
-nova no histórico).
+A12):
+
+- [x] **Venda sem internet** no Vender (migração 0057): guarda no aparelho,
+  comprovante provisório e envio quando a conexão volta, sem gravar duas
+  vezes; dinheiro, cartão, Pix e crediário; troca só com internet; até 3
+  dias; o que der problema fica pendente. Depois: abrir o Vender sem
+  internet mesmo recarregando a página (service worker).
+- [x] **Estornar baixa** (migração 0056): o Dono devolve ao estoque, como
+  "Em revisão", um aparelho baixado por engano, com motivo, como uma
+  movimentação nova no histórico. Sem prazo; não vale para a baixa feita
+  pelo sistema nem para IMEI que já voltou ao estoque.
+- [ ] **Valor sugerido na troca** por tabela de avaliação por modelo:
+  **depois do beta** (decisão do dono do produto em 09/12/2026).
 
 Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
 produto (fornecedores, preços e planos a decidir com calma). Antes delas,

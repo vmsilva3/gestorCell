@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { CampoArquivo } from '@/components/CampoArquivo.tsx';
 import { Formulario } from '@/components/Formulario.tsx';
 import { reduzirImagem } from '@/lib/fotos/reduzir.ts';
 import { nomeDoArquivo, REDUCAO_LOGO } from '@/lib/fotos/regras.ts';
@@ -31,9 +32,9 @@ export function PainelLogo({ logo, podeEditar }: { logo: string | null; podeEdit
       </div>
       {podeEditar ? (
         <Formulario action={acao} estado={estado} limparAoSalvar preparar={preparar} className="formulario-logo">
-          <label htmlFor="arquivo-logo">{logo ? 'Trocar a logo' : 'Enviar a logo'} (JPG, PNG ou WebP; fundo branco sai melhor)</label>
           <div className="linha-acao">
-            <input id="arquivo-logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required />
+            <CampoArquivo id="arquivo-logo" name="logo" accept="image/jpeg,image/png,image/webp" required botao="Escolher imagem"
+              rotulo={`${logo ? 'Trocar a logo' : 'Enviar a logo'} (JPG, PNG ou WebP; fundo branco sai melhor)`} />
             <button type="submit" className="botao-neutro botao-pequeno" disabled={enviando || preparando}>{preparando ? 'Preparando…' : enviando ? 'Enviando…' : 'Guardar logo'}</button>
           </div>
           {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}

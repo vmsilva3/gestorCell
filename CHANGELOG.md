@@ -5,13 +5,180 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Novidades
+
+- Contas e saldos: "Ajustar saldo". Lança uma entrada ou saída avulsa numa conta,
+  com motivo, para acertar o saldo com o que existe de verdade (por exemplo, o
+  dinheiro que a loja já tinha antes do sistema). Aparece no extrato como
+  "Ajuste de saldo" e fica na auditoria. Migração 0061.
+- Financeiro: botão "Editar" nas contas a pagar e a receber. Conta lançada à
+  mão ou importada deixa corrigir tudo (paga, não muda valor nem vencimento);
+  a que veio de entrada, venda ou OS, só vencimento, categoria e observação.
+  Parcelada ou mensal: "só esta" ou "esta e as próximas em aberto". Parcela de
+  crediário de uma venda continua se corrigindo pela venda. A auditoria guarda
+  o antes e o depois. Migração 0060.
+- "Cancelar esta conta" também fica no "Editar", pede confirmação e passa a
+  valer para o crediário importado sem pagamento.
+- Contas a pagar e a receber: campo opcional "Fornecedor" (ou "Cliente", em A
+  receber). Dá para escolher da lista ou digitar um nome novo; o nome aparece
+  embaixo da descrição no Financeiro, inclusive nas contas geradas pela entrada
+  de aparelhos.
+- Configurações, "Listas e numeração": listas "Fornecedores de aparelhos" e
+  "Fornecedores de contas", separadas, com adicionar e desativar. Quem é as
+  duas coisas fica num cadastro só. Migração 0059.
+
 ### Segurança
 
-- Preparo para abrir o código: `docs/estado-atual.md` não traz mais o
-  identificador do projeto de produção nem e-mails pessoais, e o teste de
-  restauração do backup não roda mais em PR.
+- `docs/estado-atual.md` não mostra mais o identificador do projeto de
+  produção nem e-mails pessoais, e o teste de restauração do backup não roda
+  mais em PR.
+- Proteções do navegador reforçadas (cabeçalhos, cookie do login e botão
+  "Aceitar" dos e-mails). Sem migração.
+- Nova OS: o rascunho passa a ser de cada usuário e é apagado ao Sair. Um
+  rascunho começado antes desta versão é descartado.
+- Entrar: o servidor repassa ao Supabase o endereço de quem está tentando, para
+  o limite de tentativas contar por pessoa. Vale depois de ligar "IP Address
+  Forwarding" no painel do Supabase. Sem migração.
+- Sinal da OS: registrar e devolver agora pedem a permissão "Vender", além de
+  "Abrir e editar OS". Quem não vende vê o sinal já recebido, sem os botões.
+  Sem migração.
+- Registro de erros do navegador: no máximo 60 por hora e 2.000 guardados, e os
+  de mais de 30 dias são apagados. Migração 0058.
+
+### Testes
+
+- Web: o CI passa a travar regras de proteção do navegador que já valiam
+  (respostas com dado de loja sem cache, ações só do próprio site). Sem
+  mudança no sistema.
+- Banco, teste 62: reprova o CI quando uma tabela nasce sem `empresa_id`, sem
+  RLS ligada e forçada ou sem política, quando uma política não filtra pela
+  empresa da sessão, ou quando uma visão passa por cima da RLS. O dono do banco
+  de teste agora ignora a RLS, como o `postgres` do Supabase. Sem migração.
+
+### Corrigido
+
+- Crediário: cliente com mais de uma compra em aberto só conseguia fazer
+  "Baixa parcial" na parcela mais antiga. Agora cada parcela que tem "Receber"
+  tem também "Baixa parcial" (ajuste de protótipo autorizado pelo dono do
+  produto).
+  O título do formulário não repete mais "parcela Parcela". Sem migração.
+- Crediário: a tabela de parcelas não rola mais de lado quando a ficha está ao
+  lado da lista. Para todo cliente, "Baixa parcial" e "Receber" ficam numa linha
+  própria abaixo da parcela (o botão solto do fim da ficha saiu), e valor,
+  juros e "de R$" quebram em linhas quando falta largura.
 
 ### Adicionado
+
+- Tema escuro no sistema (pedido do dono do produto; o protótipo de telas não
+  tem). Escolha "Automático / Claro / Escuro" lembrada em cada aparelho: no
+  menu lateral do computador, dentro do "Mais" no celular (quem não tem "Mais"
+  vê uma lista no topo). "Automático" segue o aparelho, e a tela já abre na
+  cor certa, sem piscar clara. Vale nas telas da loja, nas de entrada e
+  cadastro e nos links do cliente. Recibo, comprovante, termos, etiquetas,
+  QR Code, código de barras e tudo o que é impresso continuam claros. O tema
+  claro não mudou. Sem migração.
+
+### Alterado
+
+- Seletor de tema com ícones (proposta A, escolhida pelo dono do produto):
+  pílula de três ícones no menu do computador e três cartões com ícone e nome
+  no "Mais" do celular. No menu do computador, a barra de rolagem só aparece
+  enquanto ele rola.
+
+- Termos de uso e Política de privacidade com as regras do beta, decididas
+  pelo dono do produto em 09/12/2026: o beta dura 3 meses desde a criação da
+  conta (pode ser prorrogado, com aviso); entra um número limitado de lojas,
+  por convite; no fim, a loja escolhe se continua, ninguém é cobrado sem
+  aceitar antes, e quem testou ganha desconto vitalício. Os dados ficam 30
+  dias para exportar depois do fim da conta e depois são apagados. Os
+  registros de acesso ficam guardados por 6 meses (Marco Civil). O foro é
+  Valinhos (SP). Continuam "A definir": a empresa que assina (o CNPJ ainda
+  será aberto), o e-mail de contato, o fornecedor de e-mail, o encarregado
+  de dados e o valor máximo da responsabilidade (a ser escrito com o
+  advogado). A versão dos termos passou para 09/12/2026, então o dono de
+  cada loja aceita de novo no próximo acesso. Sem migração. O texto ainda
+  passa por advogado.
+
+- B5 · Link dos e-mails com botão "Aceitar": convite de funcionário,
+  confirmação do cadastro e nova senha agora levam a `/auth/aceitar`
+  (`token_hash`), que só mostra o botão. O token é gasto quando a pessoa toca
+  nele (POST em `/auth/confirmar`), então antivírus e leitores de e-mail que
+  abrem links sozinhos não consomem o convite. Modelos de e-mail em português
+  em `supabase/templates/` (usados no Supabase local e no CI). Links antigos
+  (`?code=` e `/auth/convite`) continuam funcionando. Sem migração.
+
+- Página de venda: o print da aba "Crediário" agora mostra a lista de clientes
+  e, ao lado, as parcelas de um cliente (vencimento, valor, situação e botão
+  Receber), com dados de exemplo. Só a página pública muda, sem migração.
+
+- Venda sem internet no Vender (migração 0057, tela 23). Quando a conexão
+  cai, o Vender continua: a busca usa uma cópia do estoque e dos clientes
+  baixada com a tela aberta, e "Finalizar sem internet" guarda a venda neste
+  aparelho, mostra o comprovante provisório (sem número, para imprimir) e
+  limpa o carrinho para a próxima. Quando a internet volta, a venda é
+  enviada sozinha e o banco confere tudo de novo, como na venda com
+  internet. Decisões do dono do produto: vale dinheiro, cartão, Pix (com
+  aviso para conferir o Pix no celular) e crediário; troca, orçamento,
+  espera, cliente novo e IMEI pendente só com internet; a venda pode ficar
+  guardada até 3 dias, com aviso a partir de 24 horas; se der problema ao
+  enviar (aparelho já vendido em outro caixa, caixa da venda fechado, preço
+  mudado, prazo vencido), ela fica em "Vendas aguardando envio" com o motivo,
+  e quem vendeu abre no Vender para acertar (entra no caixa aberto agora) ou
+  descarta, com confirmação. Toda venda nova do Vender leva uma chave gerada
+  no aparelho (tabela `venda_envio`, só inclusão): a mesma chave não grava
+  duas vezes, nem quando a conexão cai no meio do envio. O detalhe da venda
+  mostra "feita sem internet às …". Cada usuário vê só as próprias vendas
+  guardadas. Sem internet, a página não pode ser recarregada (ainda não há
+  modo offline instalado no navegador).
+
+- Página de venda: sexta aba "Crediário", com print da tela (clientes com
+  valor em aberto, dias de atraso e próximo vencimento, dados de exemplo).
+  Só a página pública muda (`public/site`), sem migração.
+
+
+- Página de venda: volta a seção "Quanto custa" da versão F aprovada (o link
+  "Preço" do menu apontava para uma seção que não estava na página). Cartão
+  do plano beta, "Grátis na fase beta", desconto vitalício de loja parceira
+  e "O que está incluso" em seis grupos, com "Em breve: nota fiscal". O texto
+  do beta segue o aprovado no PR 129 (lojas selecionadas, sem garantir vaga)
+  e o botão leva ao Criar conta. Só a página pública muda, sem preço e sem
+  migração.
+
+
+- Revisão final das telas (A13), sem migração. As 24 telas do protótipo
+  (sem a cotação) foram comparadas com as fotos do CI no celular e no
+  computador; a lista do que mudou e do que ficou está em
+  `docs/revisao-a13.md`. Campos de arquivo em português ("Escolher
+  planilha", "Escolher imagem" e o nome do arquivo, no lugar do "Choose
+  File" do navegador). Barra de baixo do celular na ordem do protótipo:
+  Início, Vender, Estoque, Assistência, Mais. F12 finaliza a venda no
+  computador. Entrada de aparelhos em duas colunas em telas a partir de
+  1.400 px, com o resumo e o Salvar fixos à direita. "Fechar" dos campos de
+  novo item em cor neutra. Filtros da Assistência e do Financeiro quebram
+  linha no tablet e no computador em vez de rolar de lado; barra de rolagem
+  do menu lateral só com o mouse em cima; blocos lado a lado não esticam mais
+  até a altura do vizinho (crediário, ficha do aparelho, Começar a usar,
+  perfis e etiquetas). Teste de ponta a ponta do dia da loja (abrir
+  caixa, entrada, venda com troca, OS com aprovação pelo link, crediário com
+  parcela recebida no caixa e fechar caixa sem diferença) em celular,
+  tablet e computador. CI guarda as fotos por 3 dias e o relatório de erro
+  por 1 dia, para não lotar a cota de artefatos do GitHub. Decidido com o
+  dono (04/12): o que muda o fluxo ficou para depois, no roadmap.
+- Página de venda: o print do Estoque agora mostra custo, markup e margem
+  (o texto da aba deixou de dizer que ficam escondidos) e entrou uma quinta
+  aba, "Financeiro", com contas a pagar, a receber e saldos de exemplo.
+  Só a página pública muda (`public/site`), sem migração.
+
+- Estornar baixa (migração 0056). Na ficha de um aparelho baixado por
+  engano, o quadro "Estornar baixa" pede o motivo e confirma; o aparelho
+  volta ao estoque como "Em revisão", com o preço que tinha. Nada se apaga:
+  a baixa continua no histórico e o estorno entra como linha nova ("Baixa
+  estornada → Em revisão · motivo"), com quem fez, e na auditoria. Sem
+  prazo. Permissão nova "Estornar baixa", só no perfil Dono por padrão (a
+  migração liga nos perfis Dono que já existem). Não estorna a baixa feita
+  pelo próprio sistema (troca devolvida ao cliente no cancelamento, compra
+  desfeita) nem aparelho cujo IMEI já voltou ao estoque em outro registro.
+  O banco só aceita sair da baixa pela função `estornar_baixa`.
 
 - Aprovação de lojas novas (B7, migração 0055). Decisão do dono do
   produto: a loja criada pelo "Criar conta" espera a aprovação antes de usar
@@ -44,6 +211,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Página de venda: deixa claro que o beta é só para lojas selecionadas.
+  "Beta com lojas selecionadas" no topo, e na seção do beta e no passo 3 do
+  cadastro o texto diz que pedir o cadastro não garante vaga: cada pedido é
+  analisado e a loja é avisada se foi selecionada. Só textos.
 - Lojas novas: a permissão "Exportar dados" vem só no perfil Dono, como no
   protótipo (antes vinha também no Gerente). Lojas que já existem continuam
   como estão; o Dono muda em Usuários e permissões.

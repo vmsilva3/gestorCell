@@ -63,5 +63,5 @@ export function escolherAba(pedida: unknown, verPerfis: boolean): AbaConfig {
 /** Permissões mostradas à parte, como "sensíveis", no perfil. */
 export const PERMISSOES_SENSIVEIS = [
   'dados.custo_lucro', 'dados.faturamento', 'venda.desconto_acima_limite', 'venda.editar_preco', 'venda.cancelar',
-  'os.cancelar', 'dados.exportar', 'config.loja', 'config.usuarios', 'config.assinatura', 'dados.excluir_definitivo',
+  'os.cancelar', 'estoque.estornar_baixa', 'dados.exportar', 'config.loja', 'config.usuarios', 'config.assinatura', 'dados.excluir_definitivo',
 ] as const;

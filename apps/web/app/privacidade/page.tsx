@@ -25,7 +25,7 @@ export default function Privacidade() {
         </li>
       </ul>
       <p>
-        Fornecedora: <ADefinir>razão social e CNPJ</ADefinir>. A loja deve informar aos clientes dela como usa os dados
+        Fornecedora: <ADefinir>razão social e CNPJ (a empresa ainda será aberta)</ADefinir>. A loja deve informar aos clientes dela como usa os dados
         deles (por exemplo, num aviso no balcão ou no recibo).
       </p>
 
@@ -53,7 +53,7 @@ export default function Privacidade() {
         <li><strong>Supabase:</strong> banco de dados, login e arquivos (fotos e logos), com servidores em São Paulo.</li>
         <li><strong>Vercel:</strong> hospedagem do sistema, que processa os acessos e pode passar por servidores fora do Brasil.</li>
         <li><strong>GitHub:</strong> guarda as cópias de segurança, sempre criptografadas, fora do Brasil.</li>
-        <li><strong>Envio de e-mails</strong> (confirmação de conta e convites): <ADefinir>fornecedor de e-mail</ADefinir>.</li>
+        <li><strong>Envio de e-mails</strong> (confirmação de conta e convites): <ADefinir>fornecedor de e-mail, ainda não contratado</ADefinir>.</li>
       </ul>
       <p>
         Quando há transferência para fora do Brasil, ela segue o art. 33 da LGPD. Também podemos entregar dados a
@@ -63,9 +63,9 @@ export default function Privacidade() {
       <h2>5. Por quanto tempo</h2>
       <ul>
         <li>Enquanto a conta da loja existir.</li>
-        <li>Depois do fim da conta, por <ADefinir>prazo em dias (sugestão: 30)</ADefinir> para a loja exportar; depois, os dados são apagados.</li>
+        <li>Depois do fim da conta (ou do beta, se a loja não continuar), por 30 dias para a loja exportar, com aviso antes; depois, os dados são apagados.</li>
         <li>As cópias de segurança expiram sozinhas: as diárias em 30 dias, as semanais em 90 e as mensais em até 365.</li>
-        <li>Registros de acesso (IP, data e hora): <ADefinir>prazo e forma de guarda (o Marco Civil da Internet pede 6 meses)</ADefinir>.</li>
+        <li>Registros de acesso (IP, data e hora): 6 meses, em ambiente controlado e seguro, como pede o Marco Civil da Internet (art. 15).</li>
       </ul>
 
       <h2>6. Como protegemos</h2>

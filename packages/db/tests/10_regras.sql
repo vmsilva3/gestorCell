@@ -1869,4 +1869,239 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '60. estornar baixa: só pela função, com motivo, volta em revisão; baixa do sistema e IMEI já em estoque recusados; histórico e auditoria só crescem'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_dono uuid := (SELECT id FROM usuario ORDER BY criado_em LIMIT 1);
+  v_a uuid; v_b uuid; v_c uuid;
+BEGIN
+  PERFORM set_config('app.usuario_id', v_dono::text, true);
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, preco)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000017', 'seminovo', 150000, 260000) RETURNING id INTO v_a;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Perda: caiu na bancada' WHERE id = v_a;
+  -- a aplicação não tira da baixa sozinha, nem para em revisão
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'disponivel' WHERE id = %L$q$, v_a), 'TRANSICAO_INVALIDA');
+  -- nem marcando a variável por conta própria (fora da função o usuário corrente é o da conexão)
+  PERFORM set_config('gestorcell.estornando_baixa', 'on', true);
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  PERFORM set_config('gestorcell.estornando_baixa', '', true);
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, '   ')$q$, v_a), 'MOTIVO_OBRIGATORIO');
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'x')$q$, gen_random_uuid()), 'APARELHO_NAO_ENCONTRADO');
+  PERFORM estornar_baixa(v_a, '  Achado   no balcão ');
+  IF (SELECT status || '|' || coalesce(motivo_baixa, '-') || '|' || preco FROM item_serializado WHERE id = v_a) <> 'em_revisao|-|260000' THEN
+    RAISE EXCEPTION 'estorno devia voltar em revisão, sem motivo de baixa e com o preço';
+  END IF;
+  IF (SELECT string_agg(coalesce(de_status, '-') || '>' || para_status || ':' || coalesce(motivo, '-') || ':' || (usuario_id = v_dono), ',' ORDER BY id)
+        FROM movimento_estoque WHERE item_id = v_a)
+     <> '->disponivel:-:true,disponivel>baixado:Perda: caiu na bancada:true,baixado>em_revisao:Achado no balcão:true' THEN
+    RAISE EXCEPTION 'histórico do estorno incorreto';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE entidade = 'aparelho' AND entidade_id = v_a::text AND acao = 'estornar_baixa'
+                 AND dados ->> 'motivo' = 'Achado no balcão' AND dados ->> 'motivo_baixa' = 'Perda: caiu na bancada' AND usuario_id = v_dono) THEN
+    RAISE EXCEPTION 'estorno fora da auditoria';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'de novo')$q$, v_a), 'APARELHO_NAO_BAIXADO');
+  -- a marca não fica ligada depois da função: baixar de novo e tirar direto continua recusado
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Uso interno' WHERE id = v_a;
+  PERFORM teste_esperar_erro(format($q$UPDATE item_serializado SET status = 'em_revisao' WHERE id = %L$q$, v_a), 'ESTORNO_PELA_FICHA');
+  -- baixa feita pelo sistema (troca devolvida ao cliente, compra desfeita) não se estorna
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000025', 'usado', 90000) RETURNING id INTO v_b;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Devolvido ao cliente: cancelamento da venda #7' WHERE id = v_b;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_b), 'BAIXA_DO_SISTEMA');
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000033', 'usado', 90000) RETURNING id INTO v_c;
+  UPDATE item_serializado SET status = 'baixado', motivo_baixa = 'Compra desfeita: valor errado' WHERE id = v_c;
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_c), 'BAIXA_DO_SISTEMA');
+  -- o mesmo IMEI já voltou ao estoque em outro registro (troca): recusa com mensagem clara
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, status)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000017', 'seminovo', 140000, 'em_revisao');
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, v_a), 'IMEI_EM_ESTOQUE');
+  IF (SELECT status FROM item_serializado WHERE id = v_a) <> 'baixado' THEN RAISE EXCEPTION 'estorno recusado mudou o aparelho'; END IF;
+  -- histórico só cresce
+  PERFORM teste_esperar_erro(format($q$DELETE FROM movimento_estoque WHERE item_id = %L$q$, v_a), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$UPDATE movimento_estoque SET motivo = 'x' WHERE item_id = %L$q$, v_a), 'permission denied');
+  PERFORM set_config('teste.item_estorno', v_a::text, true);
+END $$;
+-- outra empresa não estorna o aparelho desta
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  PERFORM teste_esperar_erro(format($q$SELECT estornar_baixa(%L, 'engano')$q$, current_setting('teste.item_estorno')), 'APARELHO_NAO_ENCONTRADO');
+
+END $$;
+ROLLBACK;
+
+\echo '61. venda guardada sem internet: a mesma chave não grava duas vezes, até 3 dias, só inclusão, usuário da sessão, cada empresa o seu'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_dono uuid := (SELECT id FROM usuario ORDER BY criado_em LIMIT 1);
+  v_cx uuid; v_item uuid; v_r jsonb; v_venda uuid; v_chave uuid := gen_random_uuid();
+BEGIN
+  PERFORM set_config('app.usuario_id', v_dono::text, true);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  INSERT INTO caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) VALUES (empresa_atual(), v_cx, 'abertura', 'dinheiro', 10000);
+  INSERT INTO item_serializado (empresa_id, loja_id, modelo_id, imei1, condicao, custo, preco)
+  VALUES (empresa_atual(), v_loja, 'iphone-15-128-preto', '359000000000025', 'seminovo', 150000, 260000) RETURNING id INTO v_item;
+  v_r := registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 260000, 'desconto', 0, 'total', 260000,
+    'itens', jsonb_build_array(jsonb_build_object('item_id', v_item, 'quantidade', 1, 'preco_unitario', 260000, 'desconto', 0, 'total', 260000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'dinheiro', 'valor', 260000))));
+  v_venda := (v_r ->> 'venda_id')::uuid;
+  INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), v_chave, v_venda, now() - interval '2 hours');
+  IF (SELECT usuario_id FROM venda_envio WHERE chave = v_chave) <> v_dono THEN RAISE EXCEPTION 'venda guardada devia ficar com o usuário da sessão'; END IF;
+  -- a mesma chave não grava duas vezes, nem a mesma venda com outra chave
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), %L, %L, now())$q$, v_chave, v_venda), 'duplicate key');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, now())$q$, v_venda), 'duplicate key');
+  -- só inclusão
+  PERFORM teste_esperar_erro(format($q$UPDATE venda_envio SET vendida_em = now() WHERE chave = %L$q$, v_chave), 'permission denied');
+  PERFORM teste_esperar_erro(format($q$DELETE FROM venda_envio WHERE chave = %L$q$, v_chave), 'permission denied');
+  -- venda que não existe não entra
+  PERFORM teste_esperar_erro($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), gen_random_uuid(), now())$q$, 'foreign key');
+END $$;
+-- prazo e relógio (a venda acima serve de alvo: a recusa vem antes da chave única)
+DO $$
+DECLARE v_venda uuid := (SELECT venda_id FROM venda_envio LIMIT 1); v_dono uuid := (SELECT id FROM usuario ORDER BY criado_em LIMIT 1);
+BEGIN
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, now() - interval '3 days 1 minute')$q$, v_venda), 'check constraint');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, now() + interval '6 minutes')$q$, v_venda), 'check constraint');
+  -- ninguém envia em nome de outro usuário
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, usuario_id, vendida_em) VALUES (empresa_atual(), gen_random_uuid(), %L, %L, now())$q$, v_venda, v_dono), 'permission denied');
+  -- nem na outra empresa
+  PERFORM teste_esperar_erro(format($q$INSERT INTO venda_envio (empresa_id, chave, venda_id, vendida_em) VALUES (%L, gen_random_uuid(), %L, now())$q$, current_setting('teste.emp_b', true), v_venda), 'row-level security');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM venda_envio) THEN RAISE EXCEPTION 'venda guardada vazou para outra empresa'; END IF;
+END $$;
+ROLLBACK;
+
+\echo '65. fornecedores: aparelhos e contas no mesmo cadastro; toda pessoa tem pelo menos um papel'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_id uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_fornecedor_conta) VALUES (empresa_atual(), 'Companhia de energia', true) RETURNING id INTO v_id;
+  IF (SELECT eh_fornecedor OR eh_cliente OR NOT fornecedor_ativo OR NOT fornecedor_conta_ativo FROM pessoa WHERE id = v_id) THEN
+    RAISE EXCEPTION 'fornecedor de contas não entra nas outras listas, e nasce ativo';
+  END IF;
+  UPDATE pessoa SET eh_fornecedor = true, fornecedor_conta_ativo = false WHERE id = v_id;
+  PERFORM teste_esperar_erro(format($q$UPDATE pessoa SET eh_fornecedor = false, eh_fornecedor_conta = false WHERE id = %L$q$, v_id), 'check constraint');
+  PERFORM teste_esperar_erro($q$INSERT INTO pessoa (empresa_id, nome) VALUES (empresa_atual(), 'Ninguém')$q$, 'check constraint');
+END $$;
+ROLLBACK;
+
+\echo '66. editar conta: só o que a origem deixa, valor acima do já pago, próximas em aberto, auditoria; cancela importada'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_g uuid := gen_random_uuid();
+  v_cli uuid;
+  v_1 uuid;
+  v_2 uuid;
+  v_3 uuid;
+  v_l uuid;
+BEGIN
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (1/3)', 100000, DATE '2027-01-31', 'manual', v_g, 1, 3) RETURNING id INTO v_1;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (2/3)', 100000, DATE '2027-02-28', 'manual', v_g, 2, 3) RETURNING id INTO v_2;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (3/3)', 100000, DATE '2027-03-31', 'manual', v_g, 3, 3) RETURNING id INTO v_3;
+
+  -- com baixa parcial: o valor novo precisa passar do que já foi pago
+  PERFORM baixar_lancamento(v_1, 40000, v_hoje, null);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 40000}')$q$, v_1), 'VALOR_MENOR_QUE_PAGO');
+  IF editar_lancamento(v_1, '{"valor": 50000}') <> 1 THEN RAISE EXCEPTION 'devia mudar uma'; END IF;
+
+  -- esta e as próximas em aberto; a que teve baixa fica
+  PERFORM baixar_lancamento(v_3, 100, v_hoje, null);
+  IF editar_lancamento(v_1, '{"descricao": "Aluguel da loja", "vencimento": "2027-01-31"}', true) <> 2 THEN
+    RAISE EXCEPTION 'próximas: devia mudar a primeira e a segunda';
+  END IF;
+  IF (SELECT descricao FROM lancamento WHERE id = v_2) <> 'Aluguel da loja (2/3)'
+     OR (SELECT vencimento FROM lancamento WHERE id = v_2) <> DATE '2027-02-28'
+     OR (SELECT descricao FROM lancamento WHERE id = v_3) <> 'Aluguel (3/3)' THEN
+    RAISE EXCEPTION 'próximas erradas';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'editar' AND entidade_id = v_1::text
+                    AND dados -> 'antes' ->> 'valor' = '100000' AND dados -> 'depois' ->> 'valor' = '50000') THEN
+    RAISE EXCEPTION 'auditoria sem o antes e o depois';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor_pago": 0}')$q$, v_2), 'LANCAMENTO_CAMPO_TRAVADO');
+
+  -- paga: valor e vencimento ficam
+  PERFORM baixar_lancamento(v_2, 100000, v_hoje, null);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_2), 'LANCAMENTO_CAMPO_TRAVADO');
+  PERFORM editar_lancamento(v_2, '{"categoria": "Aluguel"}');
+
+  -- gerada por entrada: só vencimento, categoria e observação; não cancela
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+  VALUES (empresa_atual(), 'pagar', 'Entrada', 9000, v_hoje, 'entrada') RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_l), 'LANCAMENTO_CAMPO_TRAVADO');
+  PERFORM editar_lancamento(v_l, '{"vencimento": "2027-05-10", "observacao": "Prorrogada"}');
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"observacao": "x"}', true)$q$, v_l), 'LANCAMENTO_SEM_PROXIMAS');
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_lancamento(%L)$q$, v_l), 'LANCAMENTO_AUTOMATICO');
+
+  -- crediário importado errado: corrige e cancela
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente importado', true) RETURNING id INTO v_cli;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario, parcela, parcelas)
+  VALUES (empresa_atual(), 'receber', 'Crediário', v_cli, 5000, v_hoje, 'migracao', true, 1, 2) RETURNING id INTO v_l;
+  PERFORM editar_lancamento(v_l, '{"valor": 6000, "descricao": "Crediário antigo"}');
+  IF (SELECT descricao FROM lancamento WHERE id = v_l) <> 'Crediário antigo' THEN RAISE EXCEPTION 'importada não ganha sufixo'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"pessoa_id": null}')$q$, v_l), 'LANCAMENTO_SEM_CLIENTE');
+  PERFORM cancelar_lancamento(v_l);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_l), 'LANCAMENTO_CANCELADO');
+
+  -- parcela de crediário de uma venda não se edita aqui
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario)
+  VALUES (empresa_atual(), 'receber', 'Venda · Crediário 1/1', v_cli, 5000, v_hoje, 'venda', true) RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"vencimento": "2027-01-01"}')$q$, v_l), 'LANCAMENTO_AUTOMATICO');
+END $$;
+-- a conta de uma loja não é achada pela outra
+INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+VALUES (empresa_atual(), 'pagar', 'Só da loja A', 100, current_date, 'manual') RETURNING id AS conta_a \gset
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+SELECT teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, :'conta_a'), 'LANCAMENTO_NAO_ENCONTRADO');
+ROLLBACK;
+
+\echo '67. ajustar saldo da conta: entrada ou saída com motivo, extrato e auditoria; só conta ativa da própria loja'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_conta uuid := (SELECT conta_dinheiro_id FROM empresa);
+  v_antes bigint := (SELECT coalesce(sum(valor), 0) FROM conta_movimento WHERE conta_id = (SELECT conta_dinheiro_id FROM empresa));
+BEGIN
+  PERFORM ajustar_saldo_conta(v_conta, 626413, v_hoje, '  Dinheiro que a loja já tinha  antes do sistema ');
+  PERFORM ajustar_saldo_conta(v_conta, -1000, v_hoje, 'Troco perdido');
+  IF (SELECT sum(valor) FROM conta_movimento WHERE conta_id = v_conta) <> v_antes + 625413 THEN RAISE EXCEPTION 'saldo errado depois dos ajustes'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM conta_movimento WHERE conta_id = v_conta AND origem = 'ajuste' AND descricao = 'Ajuste: Dinheiro que a loja já tinha antes do sistema') THEN
+    RAISE EXCEPTION 'extrato sem o ajuste';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'ajustar_saldo' AND entidade_id = v_conta::text AND (dados ->> 'valor')::bigint = 626413) THEN
+    RAISE EXCEPTION 'auditoria sem o ajuste';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 0, %L, 'Motivo')$q$, v_conta, v_hoje), 'AJUSTE_VALOR');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, '  ')$q$, v_conta, v_hoje), 'AJUSTE_MOTIVO');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, 'Motivo')$q$, v_conta, v_hoje + 1), 'AJUSTE_DATA');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, 'Motivo')$q$, gen_random_uuid(), v_hoje), 'CONTA_NAO_ENCONTRADA');
+  PERFORM teste_esperar_erro($q$UPDATE conta_movimento SET valor = 1 WHERE origem = 'ajuste'$q$, 'permission denied');
+END $$;
+SELECT id AS conta_a FROM conta_financeira WHERE empresa_id = :'emp_a' LIMIT 1 \gset
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+SELECT teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Invasão')$q$, :'conta_a'), 'CONTA_NAO_ENCONTRADA');
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

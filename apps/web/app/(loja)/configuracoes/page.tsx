@@ -11,6 +11,8 @@ import { FormularioPerfil } from './FormularioPerfil.tsx';
 import { PainelMaquininhas } from './maquininhas/PainelMaquininhas.tsx';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerListas } from '@/lib/listas/dados.ts';
+import { adicionarFornecedorAcao, definirAtivoFornecedorAcao } from '@/lib/fornecedores/acoes.ts';
+import { LISTAS_FORNECEDOR, lerFornecedores, ROTULO_FORNECEDOR } from '@/lib/fornecedores/dados.ts';
 import { ApagarExemplos, AvisoExemplos, CarregarExemplos } from '@/components/DadosExemplo.tsx';
 import { DispensarPasso } from '@/components/DispensarPasso.tsx';
 import { lerDadosInicio } from '@/lib/inicio/dados.ts';
@@ -38,7 +40,7 @@ export const metadata: Metadata = { title: 'Configurações · GestorCell' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string; novo?: string; editar?: string; salvo?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
-  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil, zapDono, checklists, margens] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes }), await whatsappDono(tx), await checklistsDaLoja(tx), await lerMargensAlvo(tx)] as const);
+  const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil, zapDono, checklists, margens, fornecedores] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes }), await whatsappDono(tx), await checklistsDaLoja(tx), await lerMargensAlvo(tx), await lerFornecedores(tx)] as const);
   const dispensados = passosPrimeiroAcesso(inicio).filter((p) => p.dispensado);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
   const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido, novo, editar, salvo } = await searchParams;
@@ -210,6 +212,10 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
 
           <p className="discreto">Listas: opções que aparecem nas telas. Desativar esconde das telas novas e mantém o histórico.</p>
           <div className="grade-listas">
+            {LISTAS_FORNECEDOR.map((l) => (
+              <ListaEditavel key={l} tipo={l} titulo={ROTULO_FORNECEDOR[l].titulo} ajuda={ROTULO_FORNECEDOR[l].ajuda} itens={fornecedores[l]} maximo={160}
+                adicionar={adicionarFornecedorAcao} definirAtivo={definirAtivoFornecedorAcao} />
+            ))}
             {TIPOS_LISTA.map((t) => (
               <ListaEditavel key={t} tipo={t} titulo={ROTULO_LISTA[t].titulo} ajuda={ROTULO_LISTA[t].ajuda} itens={listas[t]} maximo={maximoNomeItem(t)} />
             ))}

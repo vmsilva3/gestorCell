@@ -26,5 +26,7 @@ test('gerente não gerencia assinatura, não exclui definitivamente, não cancel
   assert.ok(!pode(gerente, 'os.cancelar')); // cancelar OS: só o Dono, por padrão
   assert.ok(!pode(gerente, 'dados.exportar')); // exportar todos os dados (B4): só o Dono, como no protótipo
   assert.ok(pode(PERFIS_PADRAO.dono.permissoes, 'os.cancelar'));
+  assert.ok(!pode(gerente, 'estoque.estornar_baixa')); // estornar baixa: só o Dono, por padrão
+  assert.ok(pode(PERFIS_PADRAO.dono.permissoes, 'estoque.estornar_baixa'));
   assert.ok(pode(gerente, 'estoque.entrada'));
 });

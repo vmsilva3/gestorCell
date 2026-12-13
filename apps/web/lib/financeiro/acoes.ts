@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ErroDominio, formatarReais, hojeNoFuso, lerBaixa, lerPercentual, lerReais, type Repeticao } from '@gestorcell/core';
+import { ErroDominio, formatarReais, hojeNoFuso, lerAjuste, lerBaixa, lerPercentual, lerReais, type Repeticao } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
-import { baixarConta, cancelarConta, criarContas, faltaDaConta } from './dados.ts';
-import { criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
+import { baixarConta, cancelarConta, criarContas, editarConta, faltaDaConta } from './dados.ts';
+import { ajustarSaldo, criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
 import { buscarClientesCrediario, definirLimite, receberParcela, salvarConfigCrediario } from './crediario.ts';
 
 export interface EstadoConta { ok?: string; erro?: string }
@@ -33,6 +33,7 @@ export async function criarContaAcao(_a: EstadoConta, f: FormData): Promise<Esta
       natureza: natureza === 'fixa' || natureza === 'variavel' ? natureza : null,
       valor: lerReais(txt(f, 'valor')), vencimento: txt(f, 'vencimento'), repeticao,
       observacao: txt(f, 'observacao').trim().slice(0, 300) || null,
+      pessoa: { id: txt(f, 'pessoaId'), nome: txt(f, 'pessoa') },
     }, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
   } catch (e) {
     return { erro: mensagem(e) };
@@ -46,7 +47,7 @@ function voltarAoFinanceiro(f: FormData, aviso: string): never {
   const v = txt(f, 'voltar');
   const base = /^\/financeiro\?[\w=&%.+-]*$/.test(v) ? v : '/financeiro?';
   const u = new URLSearchParams(base.slice('/financeiro?'.length));
-  u.delete('baixar'); u.delete('quitada'); u.delete('cancelada'); u.delete('criada');
+  u.delete('baixar'); u.delete('editar'); u.delete('editada'); u.delete('quitada'); u.delete('cancelada'); u.delete('criada');
   u.set(aviso, '1');
   redirect(`/financeiro?${u}`);
 }
@@ -82,6 +83,25 @@ export async function cancelarContaAcao(_a: EstadoConta, f: FormData): Promise<E
   voltarAoFinanceiro(f, 'cancelada');
 }
 
+export async function editarContaAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
+  const s = await exigirPermissao('financeiro.editar');
+  let mudou: number;
+  try {
+    // campo travado nem aparece no formulário: o que não veio não muda
+    const campo = (k: string) => (f.has(k) ? txt(f, k) : undefined);
+    mudou = await comEmpresa(contexto(s), (tx) => editarConta(tx, txt(f, 'id'), {
+      descricao: campo('descricao'), valor: campo('valor'), vencimento: campo('vencimento'), categoria: campo('categoria'),
+      natureza: campo('natureza'), observacao: campo('observacao'),
+      pessoa: f.has('pessoa') ? { id: txt(f, 'pessoaId'), nome: txt(f, 'pessoa') } : undefined,
+    }, f.get('alcance') === 'proximas', { empresaId: s.empresaId, usuarioId: s.usuarioId }));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  if (!mudou) return { ok: 'Nada mudou.' };
+  revalidatePath('/financeiro');
+  voltarAoFinanceiro(f, 'editada');
+}
+
 export async function criarContaFinanceiraAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
   const s = await exigirPermissao('financeiro.editar');
   try {
@@ -106,6 +126,20 @@ export async function transferirAcao(_a: EstadoConta, f: FormData): Promise<Esta
   }
   revalidatePath('/financeiro/contas');
   return { ok: 'Transferência registrada.' };
+}
+
+export async function ajustarSaldoAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {
+  const s = await exigirPermissao('financeiro.editar');
+  try {
+    const valor = lerAjuste(txt(f, 'sentido'), txt(f, 'valor'));
+    const data = txt(f, 'data') || hojeNoFuso();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new ErroDominio('AJUSTE_DATA', 'Data do ajuste inválida.');
+    await comEmpresa(contexto(s), (tx) => ajustarSaldo(tx, txt(f, 'conta'), valor, data, txt(f, 'motivo')));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/financeiro/contas');
+  return { ok: 'Saldo ajustado.' };
 }
 
 export async function contasPadraoAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {

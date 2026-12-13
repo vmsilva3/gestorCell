@@ -5,8 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { hojeNoFuso } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { listarContasFinanceiras } from './contas.ts';
-import { baixarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
+import { ajustarSaldo, extratoDaConta, listarContasFinanceiras } from './contas.ts';
+import { definirAtivoFornecedor, lerFornecedores, opcoesDePessoa } from '../fornecedores/dados.ts';
+import { baixarConta, criarContas, editarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -40,6 +41,37 @@ before(async () => {
   });
 });
 after(async () => { await sql.end(); });
+
+test('fornecedor e cliente da conta: opcional, reaproveita o nome, cria o novo e vale para as parcelas', async () => {
+  // loja própria: o teste da planilha conta com a "outra" sem nenhuma conta
+  const quem = await empresa('Financeiro fornecedores (teste web)');
+  await acesso.comEmpresa(quem, async (tx) => {
+    const base = { categoria: null, natureza: null, valor: 30000, vencimento: hoje, observacao: null, repeticao: { tipo: 'unica' } as const };
+    const [dist] = await tx<{ id: string }[]>`insert into pessoa (empresa_id, nome, eh_fornecedor) values (${quem.empresaId}, 'Distribuidora Y', true) returning id`;
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Energia', repeticao: { tipo: 'parcelas', vezes: 3 }, pessoa: { id: '', nome: ' Companhia  de energia ' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Energia extra', pessoa: { id: '', nome: 'companhia de energia' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Peças avulsas', pessoa: { id: '', nome: 'Distribuidora Y' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Sem nome', pessoa: { id: '', nome: '   ' } }, quem);
+    await criarContas(tx, { ...base, tipo: 'receber', descricao: 'Serviço', pessoa: { id: '', nome: 'Ana Lima' } }, quem);
+
+    const pagar = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    assert.deepEqual(Object.fromEntries(pagar.map((c) => [c.descricao, c.pessoa])), {
+      'Energia (1/3)': 'Companhia de energia', 'Energia (2/3)': 'Companhia de energia', 'Energia (3/3)': 'Companhia de energia',
+      'Energia extra': 'Companhia de energia', 'Peças avulsas': 'Distribuidora Y', 'Sem nome': null,
+    });
+    // a distribuidora é um cadastro só nas duas listas; a de energia não vai para a entrada
+    const listas = await lerFornecedores(tx);
+    assert.deepEqual(listas.aparelhos.map((f) => f.nome), ['Distribuidora Y']);
+    assert.deepEqual(listas.contas.map((f) => f.nome), ['Companhia de energia', 'Distribuidora Y']);
+    assert.equal(listas.contas[1]!.id, dist!.id);
+
+    await definirAtivoFornecedor(tx, 'contas', dist!.id, false);
+    const opcoes = await opcoesDePessoa(tx);
+    assert.deepEqual(opcoes.pagar.map((o) => o.rotulo), ['Companhia de energia']);
+    assert.deepEqual(opcoes.receber.map((o) => o.rotulo), ['Ana Lima']);
+    assert.equal((await lerFornecedores(tx)).aparelhos[0]!.ativo, true);
+  });
+});
 
 test('abas: a receber sem o crediário; crediário com o WhatsApp do cliente', async () => {
   await acesso.comEmpresa(ctx, async (tx) => {
@@ -76,5 +108,33 @@ test('planilha do contador: baixas e contas já pagas do período, com CNPJ de e
   await acesso.comEmpresa(outra, async (tx) => {
     assert.deepEqual(await movimentosDoPeriodo(tx, inicioMes, hoje), []);
     assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 0, aPagar: 0, taxasMes: 0 });
+  });
+});
+
+test('editar conta: grava só o que mudou, nas próximas também, e o fornecedor novo entra no cadastro', async () => {
+  const quem = await empresa('Financeiro editar (teste web)');
+  await acesso.comEmpresa(quem, async (tx) => {
+    await criarContas(tx, { tipo: 'pagar', descricao: 'Internet', categoria: null, natureza: null, valor: 10000, vencimento: hoje, observacao: null, repeticao: { tipo: 'mensal', vezes: 3 } }, quem);
+    const [primeira] = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    assert.equal(await editarConta(tx, primeira!.id, { descricao: 'Internet', valor: '100,00' }, true, quem), 0);
+    assert.equal(await editarConta(tx, primeira!.id, { valor: '120,00', pessoa: { id: '', nome: 'Provedor Novo' } }, true, quem), 3);
+    const depois = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    assert.deepEqual(depois.map((c) => [c.descricao, c.valor, c.pessoa]), [
+      ['Internet (1/3)', 12000, 'Provedor Novo'], ['Internet (2/3)', 12000, 'Provedor Novo'], ['Internet (3/3)', 12000, 'Provedor Novo'],
+    ]);
+  });
+});
+
+test('ajustar saldo: entra no extrato da conta, soma no saldo e exige motivo', async () => {
+  const quem = await empresa('Financeiro ajuste (teste web)');
+  const caixaId = await acesso.comEmpresa(quem, async (tx) => (await listarContasFinanceiras(tx)).filter((c) => c.padraoDinheiro)[0]!.id);
+  // o erro derruba a transação: fica numa chamada à parte
+  await assert.rejects(acesso.comEmpresa(quem, (tx) => ajustarSaldo(tx, caixaId, 100, hoje, ' ')), /Diga o motivo do ajuste/);
+  await acesso.comEmpresa(quem, async (tx) => {
+    const caixa = { id: caixaId };
+    await ajustarSaldo(tx, caixa.id, 626413, hoje, 'Dinheiro que já existia');
+    const extrato = await extratoDaConta(tx, caixa.id);
+    assert.equal(extrato!.conta.saldo, 626413);
+    assert.deepEqual(extrato!.movimentos.map((m) => [m.origem, m.valor, m.descricao]), [['ajuste', 626413, 'Ajuste: Dinheiro que já existia']]);
   });
 });

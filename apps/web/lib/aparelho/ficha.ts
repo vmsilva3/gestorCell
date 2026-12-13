@@ -1,6 +1,6 @@
 // Ficha do aparelho: dados, origem, histórico e as ações que mudam o aparelho.
 // Tudo na transação do comEmpresa (a RLS limita à empresa da sessão).
-import { ErroDominio, formatarReais, ratear, ROTULO_STATUS, validarTransicao, type Centavos, type StatusItem } from '@gestorcell/core';
+import { ErroDominio, formatarReais, ratear, ROTULO_STATUS, validarEstornoBaixa, validarTransicao, type Centavos, type StatusItem } from '@gestorcell/core';
 import { mudarMarcadores } from './regras.ts';
 import type { Transacao } from '../db/acesso.ts';
 
@@ -136,6 +136,8 @@ export async function lerFicha(tx: Transacao, id: string, verCusto: boolean): Pr
   for (const m of movimentos) {
     if (m.de === null) {
       historico.push({ quando: m.quando, oQue: `Entrou como ${ROTULO_STATUS[m.para]}`, quem: m.quem, valor: null });
+    } else if (m.de === 'baixado') {
+      historico.push({ quando: m.quando, oQue: `Baixa estornada → ${ROTULO_STATUS[m.para]}${m.motivo ? ` · ${m.motivo}` : ''}`, quem: m.quem, valor: null });
     } else {
       const motivo = m.para === 'baixado' && m.motivo ? ` · ${m.motivo}` : '';
       historico.push({ quando: m.quando, oQue: `Situação: ${ROTULO_STATUS[m.de]} → ${ROTULO_STATUS[m.para]}${motivo}`, quem: m.quem, valor: null });
@@ -183,6 +185,20 @@ export async function darBaixa(tx: Transacao, id: string, motivo: string, q: Que
   validarTransicao(a.status, 'baixado', motivo);
   await tx`update item_serializado set status = 'baixado', motivo_baixa = ${motivo} where id = ${id}`;
   await auditar(tx, q.empresaId, q.usuarioId, 'baixa', id, { de: a.status, motivo });
+}
+
+/**
+ * Estorno da baixa feita por engano: volta "Em revisão" pela função
+ * `estornar_baixa` do banco (0056), que confere tudo de novo, grava o motivo
+ * no histórico e na auditoria. A baixa continua no histórico.
+ */
+export async function estornarBaixa(tx: Transacao, id: string, motivo: unknown): Promise<void> {
+  if (!UUID.test(id)) throw new ErroDominio('APARELHO_NAO_ENCONTRADO', 'Aparelho não encontrado.');
+  const [a] = await tx<{ status: StatusItem; motivoBaixa: string | null }[]>`
+    select status, motivo_baixa as "motivoBaixa" from item_serializado where id = ${id}`;
+  if (!a) throw new ErroDominio('APARELHO_NAO_ENCONTRADO', 'Aparelho não encontrado.');
+  const m = validarEstornoBaixa(a.status, a.motivoBaixa, typeof motivo === 'string' ? motivo : '');
+  await tx`select estornar_baixa(${id}, ${m})`;
 }
 
 export async function alterarPreco(tx: Transacao, id: string, preco: Centavos | null, q: Quem): Promise<void> {

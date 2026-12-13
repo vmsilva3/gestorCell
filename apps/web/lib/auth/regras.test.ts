@@ -30,6 +30,7 @@ test('rotas públicas', () => {
   assert.ok(ehRotaPublica('/criar-conta'));
   assert.ok(ehRotaPublica('/auth/confirmar'));
   assert.ok(ehRotaPublica('/auth/convite'));
+  assert.ok(ehRotaPublica('/auth/aceitar'));
   assert.ok(ehRotaPublica('/esqueci-senha'));
   // termos e privacidade abrem sem login (lidos antes de criar a conta)
   assert.ok(ehRotaPublica('/termos'));

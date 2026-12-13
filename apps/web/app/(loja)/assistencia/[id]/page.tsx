@@ -31,6 +31,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
   const s = await exigirPermissaoTela('os.ver');
   const [{ id }, { nova, cancelada }] = await Promise.all([params, searchParams]);
   const podeMexer = pode(s.permissoes, 'os.criar');
+  const podeReceber = pode(s.permissoes, 'venda.criar');
   const [os, tecnicos, orcamento, servicos, entrega, guardadas] = await comEmpresa(contexto(s), async (tx) => [
     await lerOs(tx, id), podeMexer ? await tecnicosDaLoja(tx) : [], await lerOrcamento(tx, id), podeMexer ? await listarServicos(tx, true) : [],
     podeMexer ? { caixaAberto: Boolean(await caixaAbertoId(tx)), maquininhas: await listarMaquininhas(tx, true), garantia: await garantiaReparoPadrao(tx),
@@ -64,14 +65,14 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
           <h2 id="t-entregar-os">Entregar ao cliente</h2>
           <Entregar osId={os.id} cobrar={os.status === 'pronto' && orcamento.total > 0} total={orcamento.total}
             maquininhas={entrega.maquininhas.map((m) => ({ id: m.id, nome: m.nome, parcelas: m.creditoBps.length, padrao: m.padrao }))}
-            garantiaPadrao={entrega.garantia} caixaAberto={entrega.caixaAberto} podeVender={pode(s.permissoes, 'venda.criar')}
+            garantiaPadrao={entrega.garantia} caixaAberto={entrega.caixaAberto} podeVender={podeReceber}
             sinal={os.status === 'pronto' ? entrega.sinal?.valor ?? 0 : 0} />
         </section>
       ) : null}
-      {entrega && !osEncerrada(os.status) && (entrega.sinal || (os.status !== 'sem_conserto' && (orcamento.situacao === 'enviado' || orcamento.situacao === 'aprovado'))) ? (
+      {entrega && !osEncerrada(os.status) && (entrega.sinal || (podeReceber && os.status !== 'sem_conserto' && (orcamento.situacao === 'enviado' || orcamento.situacao === 'aprovado'))) ? (
         <section className="painel" aria-labelledby="t-sinal-os">
           <h2 id="t-sinal-os">Sinal</h2>
-          <Sinal osId={os.id} sinal={entrega.sinal} sugerido={valorDoSinal(orcamento.totalEnviado ?? 0, entrega.sinalBps)} />
+          <Sinal osId={os.id} sinal={entrega.sinal} podeReceber={podeReceber} sugerido={valorDoSinal(orcamento.totalEnviado ?? 0, entrega.sinalBps)} />
         </section>
       ) : null}
       {os.entrega ? (

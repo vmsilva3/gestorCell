@@ -130,7 +130,8 @@ jobs:
           name: telas
           path: apps/web/telas
           if-no-files-found: ignore
-          retention-days: 14
+          # cota de artefatos do GitHub é pequena: 3 dias dão para revisar o PR
+          retention-days: 3
       - name: Relatório do Playwright (se falhar)
         if: failure()
         uses: actions/upload-artifact@v4
@@ -139,4 +140,5 @@ jobs:
           path: |
             apps/web/playwright-report
             apps/web/test-results
-          retention-days: 7
+          # só serve logo depois da falha
+          retention-days: 1

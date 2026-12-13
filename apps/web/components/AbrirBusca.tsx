@@ -4,7 +4,7 @@ export const EVENTO_BUSCA = 'gestorcell:abrir-busca';
 
 function Lupa({ tamanho }: { tamanho: number }) {
   return (
-    <svg aria-hidden="true" width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="#4B5563" strokeWidth="2" strokeLinecap="round">
+    <svg aria-hidden="true" width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="var(--texto-3)" strokeWidth="2" strokeLinecap="round">
       <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
     </svg>
   );

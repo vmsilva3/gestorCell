@@ -7,6 +7,7 @@ import { importarClientesAcao, type RespostaImportacaoClientes } from '@/lib/imp
 import type { Leitura } from '@/lib/importacao/colunas.ts';
 import { CAMPOS_CLIENTE, ROTULO_CAMPO_CLIENTE, montarClientes, separarCabecalhoClientes, sugerirColunasClientes, type MapaColunasCliente } from '@/lib/importacao/clientes.ts';
 import { lerArquivo, lerTexto, PlanilhaIlegivel } from '@/lib/importacao/tabela.ts';
+import { CampoArquivo } from '@/components/CampoArquivo.tsx';
 
 export function ImportarClientes({ hoje }: { hoje: string }) {
   const [leitura, setLeitura] = useState<Leitura | null>(null);
@@ -56,12 +57,8 @@ export function ImportarClientes({ hoje }: { hoje: string }) {
       ) : null}
       {!leitura ? (
         <div className="painel-importar">
-          <div className="campo">
-            <label htmlFor="arquivo-clientes">Arquivo da planilha (.xlsx ou .csv)</label>
-            <input id="arquivo-clientes" type="file" disabled={lendo} accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-              onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }} />
-            <p className="ajuda">Só o nome é obrigatório. WhatsApp, CPF, e-mail, aniversário, endereço e observação entram se a planilha tiver.</p>
-          </div>
+          <CampoArquivo id="arquivo-clientes" rotulo="Arquivo da planilha (.xlsx ou .csv)" botao="Escolher planilha" disabled={lendo} accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={(e) => { void escolherArquivo(e.target.files?.[0]); e.target.value = ''; }}
+            ajuda="Só o nome é obrigatório. WhatsApp, CPF, e-mail, aniversário, endereço e observação entram se a planilha tiver." />
           <div className="campo">
             <label htmlFor="clientes-colados">Ou cole as células copiadas da planilha</label>
             <textarea id="clientes-colados" rows={3} value={colado} onChange={(e) => setColado(e.target.value)} placeholder="Copie as linhas com o cabeçalho e cole aqui" />
