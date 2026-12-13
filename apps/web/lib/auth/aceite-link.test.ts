@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { destinoDoLink, textoDoLink, tipoDeLink, tokenValido } from './aceite-link.ts';
+import { destinoDoLink, textoDoLink, tipoDeLink, tokenValido, envioDoProprioSite } from './aceite-link.ts';
 
 test('tipoDeLink aceita só tipos conhecidos', () => {
   assert.equal(tipoDeLink('invite'), 'invite');
@@ -23,4 +23,11 @@ test('destino: convite e senha nova vão criar senha; o resto conclui o cadastro
 test('textoDoLink tem botão para cada tipo', () => {
   assert.equal(textoDoLink('invite').botao, 'Aceitar convite');
   assert.equal(textoDoLink('signup').botao, 'Confirmar e-mail');
+});
+
+test('o botão Aceitar só vale quando o envio sai do próprio site', () => {
+  assert.ok(envioDoProprioSite('https://loja.example', 'loja.example'));
+  assert.ok(envioDoProprioSite('http://localhost:3000', 'localhost:3000'));
+  assert.ok(envioDoProprioSite(null, 'loja.example'));
+  for (const de of ['https://outro.example', 'https://loja.example.outro.example', 'null', '']) assert.ok(!envioDoProprioSite(de, 'loja.example'));
 });

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { clienteAuth } from '@/lib/auth/supabase.ts';
-import { destinoDoLink, tipoDeLink, tokenValido } from '@/lib/auth/aceite-link.ts';
+import { destinoDoLink, envioDoProprioSite, tipoDeLink, tokenValido } from '@/lib/auth/aceite-link.ts';
 
 /**
  * GET: links antigos (`?code=` do cadastro) ainda funcionam. Link com
@@ -40,7 +40,8 @@ export async function POST(req: NextRequest) {
   const destino = req.nextUrl.clone();
   destino.search = '';
   let ok = false;
-  if (tokenValido(hash) && tipo) {
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  if (envioDoProprioSite(req.headers.get('origin'), host) && tokenValido(hash) && tipo) {
     ok = !(await (await clienteAuth()).auth.verifyOtp({ token_hash: hash, type: tipo })).error;
   }
   if (ok && tipo) {

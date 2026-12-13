@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { Formulario } from '@/components/Formulario.tsx';
-import { ativarContaAcao, contasPadraoAcao, criarContaFinanceiraAcao, transferirAcao, type EstadoConta } from '@/lib/financeiro/acoes.ts';
+import { ajustarSaldoAcao, ativarContaAcao, contasPadraoAcao, criarContaFinanceiraAcao, transferirAcao, type EstadoConta } from '@/lib/financeiro/acoes.ts';
 
 type Opcao = { id: string; nome: string };
 const Aviso = ({ e }: { e: EstadoConta }) => (e.erro ? <p className="erro" role="alert">{e.erro}</p> : e.ok ? <p className="aviso-ok" role="status">{e.ok}</p> : null);
@@ -67,6 +67,27 @@ export function AtivarConta({ id, nome, ativa }: { id: string; nome: string; ati
       <input type="hidden" name="ativa" value={ativa ? 'nao' : 'sim'} />
       <button type="submit" className="link-botao link-neutro" disabled={enviando} aria-label={`${ativa ? 'Desativar' : 'Reativar'} ${nome}`}>{ativa ? 'Desativar' : 'Reativar'}</button>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
+    </Formulario>
+  );
+}
+
+export function AjustarSaldo({ contas, hoje }: { contas: Opcao[]; hoje: string }) {
+  const [estado, acao, enviando] = useActionState<EstadoConta, FormData>(ajustarSaldoAcao, {});
+  return (
+    <Formulario action={acao} estado={estado} limparAoSalvar className="formulario-acao sem-borda" noValidate>
+      <div className="grade-campos">
+        <div className="campo"><label htmlFor="ajuste-conta">Conta</label>
+          <select id="ajuste-conta" name="conta" defaultValue={contas[0]?.id}>{contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+        <div className="campo"><label htmlFor="ajuste-sentido">O saldo</label>
+          <select id="ajuste-sentido" name="sentido" defaultValue="entrada"><option value="entrada">Aumenta (entrou dinheiro)</option><option value="saida">Diminui (saiu dinheiro)</option></select></div>
+        <div className="campo"><label htmlFor="ajuste-valor">Valor (R$)</label><input id="ajuste-valor" name="valor" inputMode="decimal" placeholder="0,00" /></div>
+        <div className="campo"><label htmlFor="ajuste-data">Data</label><input id="ajuste-data" name="data" type="date" max={hoje} defaultValue={hoje} /></div>
+      </div>
+      <div className="campo"><label htmlFor="ajuste-motivo">Motivo</label>
+        <input id="ajuste-motivo" name="motivo" maxLength={150} placeholder="Ex.: dinheiro que a loja já tinha antes do sistema" />
+        <p className="ajuda">Para acertar o saldo com o que existe de verdade. Para passar dinheiro de uma conta para outra, use Transferir.</p></div>
+      <Aviso e={estado} />
+      <div className="linha-acao"><button type="submit" className="botao-neutro botao-pequeno" disabled={enviando}>Ajustar saldo</button></div>
     </Formulario>
   );
 }

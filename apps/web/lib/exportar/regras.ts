@@ -10,7 +10,7 @@ import {
 } from '@gestorcell/core';
 
 export interface ClienteExp {
-  nome: string; ehCliente: boolean; ehFornecedor: boolean; tipoPessoa: string; documento: string | null; whatsapp: string | null;
+  nome: string; ehCliente: boolean; ehFornecedor: boolean; ehFornecedorConta: boolean; tipoPessoa: string; documento: string | null; whatsapp: string | null;
   email: string | null; endereco: string | null; aniversario: string | null; origem: string | null; indicadoPor: string | null;
   limiteCrediario: number | null; observacao: string | null; exemplo: boolean; criadoEm: string;
 }
@@ -88,8 +88,9 @@ const ROTULO_CAIXA: Record<string, string> = { aberto: 'Aberto', fechado: 'Fecha
 const ROTULO_ORIGEM_CONTA: Record<string, string> = { saldo_inicial: 'Saldo inicial', baixa: 'Conta paga ou recebida', transferencia: 'Transferência', caixa: 'Fechamento do caixa' };
 
 function papel(c: ClienteExp): string {
-  if (c.ehCliente && c.ehFornecedor) return 'Cliente e fornecedor';
-  return c.ehFornecedor ? 'Fornecedor' : 'Cliente';
+  const papeis = [c.ehCliente ? 'Cliente' : null, c.ehFornecedor ? 'Fornecedor' : null, c.ehFornecedorConta ? 'Fornecedor de contas' : null]
+    .filter((p): p is string => p !== null);
+  return papeis.map((p, n) => (n ? p.toLowerCase() : p)).join(' e ');
 }
 
 export function planilhaClientes(cs: readonly ClienteExp[]): Planilha {

@@ -718,6 +718,7 @@ fieldset.campo > legend + * { margin-top: 0; }
 .falta-conta { display: block; font-size: 12px; font-weight: 400; color: var(--discreto); }
 .botao-linha { display: inline-flex; align-items: center; min-height: 32px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--grafite); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .botao-linha:hover { background: var(--vidro); }
+.acoes-conta { display: inline-flex; gap: 6px; justify-content: flex-end; }
 .baixar-conta { border-top: 1px solid var(--linha); padding-top: 14px; }
 .baixar-conta h3 { font-size: 15px; font-weight: 600; margin: 0; }
 .baixar-conta .linha-acao .botao-principal { margin-top: 0; }
@@ -735,6 +736,7 @@ fieldset.campo > legend + * { margin-top: 0; }
   .tabela-contas td[data-rotulo='Descrição']::before { content: none; }
   .tabela-contas td.celula-acao::before { content: none; }
   .tabela-contas td.celula-acao:not(:has(a)) { display: none; }
+  .tabela-contas .acoes-conta { flex: 1; }
   .tabela-contas .botao-linha { flex: 1; justify-content: center; min-height: 44px; font-size: 14px; }
   .falta-conta { display: inline; margin-left: 6px; }
 }

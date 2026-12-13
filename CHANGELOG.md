@@ -5,11 +5,51 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Novidades
+
+- Contas e saldos: "Ajustar saldo". Lança uma entrada ou saída avulsa numa conta,
+  com motivo, para acertar o saldo com o que existe de verdade (por exemplo, o
+  dinheiro que a loja já tinha antes do sistema). Aparece no extrato como
+  "Ajuste de saldo" e fica na auditoria. Migração 0061.
+- Financeiro: botão "Editar" nas contas a pagar e a receber. Conta lançada à
+  mão ou importada deixa corrigir tudo (paga, não muda valor nem vencimento);
+  a que veio de entrada, venda ou OS, só vencimento, categoria e observação.
+  Parcelada ou mensal: "só esta" ou "esta e as próximas em aberto". Parcela de
+  crediário de uma venda continua se corrigindo pela venda. A auditoria guarda
+  o antes e o depois. Migração 0060.
+- "Cancelar esta conta" também fica no "Editar", pede confirmação e passa a
+  valer para o crediário importado sem pagamento.
+- Contas a pagar e a receber: campo opcional "Fornecedor" (ou "Cliente", em A
+  receber). Dá para escolher da lista ou digitar um nome novo; o nome aparece
+  embaixo da descrição no Financeiro, inclusive nas contas geradas pela entrada
+  de aparelhos.
+- Configurações, "Listas e numeração": listas "Fornecedores de aparelhos" e
+  "Fornecedores de contas", separadas, com adicionar e desativar. Quem é as
+  duas coisas fica num cadastro só. Migração 0059.
+
+### Segurança
+
+- Proteções do navegador reforçadas (cabeçalhos, cookie do login e botão
+  "Aceitar" dos e-mails). Sem migração.
+- Nova OS: o rascunho passa a ser de cada usuário e é apagado ao Sair. Um
+  rascunho começado antes desta versão é descartado.
+- Entrar: o servidor repassa ao Supabase o endereço de quem está tentando, para
+  o limite de tentativas contar por pessoa. Vale depois de ligar "IP Address
+  Forwarding" no painel do Supabase. Sem migração.
+- Sinal da OS: registrar e devolver agora pedem a permissão "Vender", além de
+  "Abrir e editar OS". Quem não vende vê o sinal já recebido, sem os botões.
+  Sem migração.
+- Registro de erros do navegador: no máximo 60 por hora e 2.000 guardados, e os
+  de mais de 30 dias são apagados. Migração 0058.
+
 ### Testes
 
 - Web: trava os limites de tamanho das listas importadas e do envio, o formato
   dos links de cliente e o aviso de "espere" quando o login recusa por excesso
   de pedidos. Sem mudança no sistema.
+- Web: o CI passa a travar regras de proteção do navegador que já valiam
+  (respostas com dado de loja sem cache, ações só do próprio site). Sem
+  mudança no sistema.
 - Banco, teste 62: reprova o CI quando uma tabela nasce sem `empresa_id`, sem
   RLS ligada e forçada ou sem política, quando uma política não filtra pela
   empresa da sessão, ou quando uma visão passa por cima da RLS. O dono do banco

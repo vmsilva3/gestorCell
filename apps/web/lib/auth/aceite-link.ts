@@ -28,3 +28,12 @@ export function textoDoLink(tipo: EmailOtpType): { titulo: string; explicacao: s
       return { titulo: 'Confirmar seu e-mail', explicacao: 'Toque em "Confirmar e-mail" para terminar o cadastro.', botao: 'Confirmar e-mail' };
   }
 }
+
+/**
+ * O botão "Aceitar" só vale se o envio saiu do nosso site. O navegador sempre
+ * manda Origin num POST; sem ele não há de que desconfiar.
+ */
+export function envioDoProprioSite(origem: string | null, host: string | null): boolean {
+  if (origem === null) return true;
+  try { return new URL(origem).host === host; } catch { return false; }
+}

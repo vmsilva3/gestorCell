@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { Confirmar } from '@/components/Confirmar.tsx';
 import { Formulario } from '@/components/Formulario.tsx';
 import { baixarContaAcao, cancelarContaAcao, type EstadoConta } from '@/lib/financeiro/acoes.ts';
 
@@ -12,7 +13,6 @@ export function BaixarConta({ id, descricao, falta, hoje, verbo, podeCancelar, c
   contas: { id: string; nome: string }[]; contaPadrao: string; voltar: string;
 }) {
   const [b, baixar, baixando] = useActionState<EstadoConta, FormData>(baixarContaAcao, {});
-  const [c, cancelar, cancelando] = useActionState<EstadoConta, FormData>(cancelarContaAcao, {});
   return (
     <section className="baixar-conta" id="baixar" aria-labelledby="t-baixar">
       <h3 id="t-baixar">{verbo === 'pagar' ? 'Pagar' : 'Receber'} · {descricao}</h3>
@@ -43,14 +43,23 @@ export function BaixarConta({ id, descricao, falta, hoje, verbo, podeCancelar, c
           <a href={`${voltar}#contas`} className="botao-neutro botao-pequeno">Fechar</a>
         </div>
       </Formulario>
-      {podeCancelar ? (
-        <Formulario action={cancelar} estado={c} className="formulario-acao">
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="voltar" value={voltar} />
-          {c.erro ? <p className="erro" role="alert">{c.erro}</p> : null}
-          <button type="submit" className="link-botao" disabled={cancelando}>Cancelar esta conta</button>
-        </Formulario>
-      ) : null}
+      {podeCancelar ? <CancelarConta id={id} voltar={voltar} /> : null}
     </section>
+  );
+}
+
+/** Cancelar não volta: pede confirmação antes. */
+export function CancelarConta({ id, voltar }: { id: string; voltar: string }) {
+  const [c, cancelar, cancelando] = useActionState<EstadoConta, FormData>(cancelarContaAcao, {});
+  return (
+    <Formulario action={cancelar} estado={c} className="formulario-acao">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="voltar" value={voltar} />
+      {c.erro ? <p className="erro" role="alert">{c.erro}</p> : null}
+      <Confirmar rotulo="Cancelar esta conta" titulo="Cancelar esta conta?" confirmar="Cancelar conta" voltar="Voltar"
+        classeBotao="link-botao" enviando={cancelando} textoEnviando="Cancelando…">
+        <p>Ela sai das contas em aberto e não dá para desfazer.</p>
+      </Confirmar>
+    </Formulario>
   );
 }

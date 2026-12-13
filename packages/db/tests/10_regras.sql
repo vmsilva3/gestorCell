@@ -1983,4 +1983,125 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '65. fornecedores: aparelhos e contas no mesmo cadastro; toda pessoa tem pelo menos um papel'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_id uuid;
+BEGIN
+  INSERT INTO pessoa (empresa_id, nome, eh_fornecedor_conta) VALUES (empresa_atual(), 'Companhia de energia', true) RETURNING id INTO v_id;
+  IF (SELECT eh_fornecedor OR eh_cliente OR NOT fornecedor_ativo OR NOT fornecedor_conta_ativo FROM pessoa WHERE id = v_id) THEN
+    RAISE EXCEPTION 'fornecedor de contas não entra nas outras listas, e nasce ativo';
+  END IF;
+  UPDATE pessoa SET eh_fornecedor = true, fornecedor_conta_ativo = false WHERE id = v_id;
+  PERFORM teste_esperar_erro(format($q$UPDATE pessoa SET eh_fornecedor = false, eh_fornecedor_conta = false WHERE id = %L$q$, v_id), 'check constraint');
+  PERFORM teste_esperar_erro($q$INSERT INTO pessoa (empresa_id, nome) VALUES (empresa_atual(), 'Ninguém')$q$, 'check constraint');
+END $$;
+ROLLBACK;
+
+\echo '66. editar conta: só o que a origem deixa, valor acima do já pago, próximas em aberto, auditoria; cancela importada'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_g uuid := gen_random_uuid();
+  v_cli uuid;
+  v_1 uuid;
+  v_2 uuid;
+  v_3 uuid;
+  v_l uuid;
+BEGIN
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (1/3)', 100000, DATE '2027-01-31', 'manual', v_g, 1, 3) RETURNING id INTO v_1;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (2/3)', 100000, DATE '2027-02-28', 'manual', v_g, 2, 3) RETURNING id INTO v_2;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, grupo_id, parcela, parcelas)
+  VALUES (empresa_atual(), 'pagar', 'Aluguel (3/3)', 100000, DATE '2027-03-31', 'manual', v_g, 3, 3) RETURNING id INTO v_3;
+
+  -- com baixa parcial: o valor novo precisa passar do que já foi pago
+  PERFORM baixar_lancamento(v_1, 40000, v_hoje, null);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 40000}')$q$, v_1), 'VALOR_MENOR_QUE_PAGO');
+  IF editar_lancamento(v_1, '{"valor": 50000}') <> 1 THEN RAISE EXCEPTION 'devia mudar uma'; END IF;
+
+  -- esta e as próximas em aberto; a que teve baixa fica
+  PERFORM baixar_lancamento(v_3, 100, v_hoje, null);
+  IF editar_lancamento(v_1, '{"descricao": "Aluguel da loja", "vencimento": "2027-01-31"}', true) <> 2 THEN
+    RAISE EXCEPTION 'próximas: devia mudar a primeira e a segunda';
+  END IF;
+  IF (SELECT descricao FROM lancamento WHERE id = v_2) <> 'Aluguel da loja (2/3)'
+     OR (SELECT vencimento FROM lancamento WHERE id = v_2) <> DATE '2027-02-28'
+     OR (SELECT descricao FROM lancamento WHERE id = v_3) <> 'Aluguel (3/3)' THEN
+    RAISE EXCEPTION 'próximas erradas';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'editar' AND entidade_id = v_1::text
+                    AND dados -> 'antes' ->> 'valor' = '100000' AND dados -> 'depois' ->> 'valor' = '50000') THEN
+    RAISE EXCEPTION 'auditoria sem o antes e o depois';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor_pago": 0}')$q$, v_2), 'LANCAMENTO_CAMPO_TRAVADO');
+
+  -- paga: valor e vencimento ficam
+  PERFORM baixar_lancamento(v_2, 100000, v_hoje, null);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_2), 'LANCAMENTO_CAMPO_TRAVADO');
+  PERFORM editar_lancamento(v_2, '{"categoria": "Aluguel"}');
+
+  -- gerada por entrada: só vencimento, categoria e observação; não cancela
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+  VALUES (empresa_atual(), 'pagar', 'Entrada', 9000, v_hoje, 'entrada') RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_l), 'LANCAMENTO_CAMPO_TRAVADO');
+  PERFORM editar_lancamento(v_l, '{"vencimento": "2027-05-10", "observacao": "Prorrogada"}');
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"observacao": "x"}', true)$q$, v_l), 'LANCAMENTO_SEM_PROXIMAS');
+  PERFORM teste_esperar_erro(format($q$SELECT cancelar_lancamento(%L)$q$, v_l), 'LANCAMENTO_AUTOMATICO');
+
+  -- crediário importado errado: corrige e cancela
+  INSERT INTO pessoa (empresa_id, nome, eh_cliente) VALUES (empresa_atual(), 'Cliente importado', true) RETURNING id INTO v_cli;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario, parcela, parcelas)
+  VALUES (empresa_atual(), 'receber', 'Crediário', v_cli, 5000, v_hoje, 'migracao', true, 1, 2) RETURNING id INTO v_l;
+  PERFORM editar_lancamento(v_l, '{"valor": 6000, "descricao": "Crediário antigo"}');
+  IF (SELECT descricao FROM lancamento WHERE id = v_l) <> 'Crediário antigo' THEN RAISE EXCEPTION 'importada não ganha sufixo'; END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"pessoa_id": null}')$q$, v_l), 'LANCAMENTO_SEM_CLIENTE');
+  PERFORM cancelar_lancamento(v_l);
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, v_l), 'LANCAMENTO_CANCELADO');
+
+  -- parcela de crediário de uma venda não se edita aqui
+  INSERT INTO lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario)
+  VALUES (empresa_atual(), 'receber', 'Venda · Crediário 1/1', v_cli, 5000, v_hoje, 'venda', true) RETURNING id INTO v_l;
+  PERFORM teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"vencimento": "2027-01-01"}')$q$, v_l), 'LANCAMENTO_AUTOMATICO');
+END $$;
+-- a conta de uma loja não é achada pela outra
+INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem)
+VALUES (empresa_atual(), 'pagar', 'Só da loja A', 100, current_date, 'manual') RETURNING id AS conta_a \gset
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+SELECT teste_esperar_erro(format($q$SELECT editar_lancamento(%L, '{"valor": 1}')$q$, :'conta_a'), 'LANCAMENTO_NAO_ENCONTRADO');
+ROLLBACK;
+
+\echo '67. ajustar saldo da conta: entrada ou saída com motivo, extrato e auditoria; só conta ativa da própria loja'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  v_conta uuid := (SELECT conta_dinheiro_id FROM empresa);
+  v_antes bigint := (SELECT coalesce(sum(valor), 0) FROM conta_movimento WHERE conta_id = (SELECT conta_dinheiro_id FROM empresa));
+BEGIN
+  PERFORM ajustar_saldo_conta(v_conta, 626413, v_hoje, '  Dinheiro que a loja já tinha  antes do sistema ');
+  PERFORM ajustar_saldo_conta(v_conta, -1000, v_hoje, 'Troco perdido');
+  IF (SELECT sum(valor) FROM conta_movimento WHERE conta_id = v_conta) <> v_antes + 625413 THEN RAISE EXCEPTION 'saldo errado depois dos ajustes'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM conta_movimento WHERE conta_id = v_conta AND origem = 'ajuste' AND descricao = 'Ajuste: Dinheiro que a loja já tinha antes do sistema') THEN
+    RAISE EXCEPTION 'extrato sem o ajuste';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'ajustar_saldo' AND entidade_id = v_conta::text AND (dados ->> 'valor')::bigint = 626413) THEN
+    RAISE EXCEPTION 'auditoria sem o ajuste';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 0, %L, 'Motivo')$q$, v_conta, v_hoje), 'AJUSTE_VALOR');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, '  ')$q$, v_conta, v_hoje), 'AJUSTE_MOTIVO');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, 'Motivo')$q$, v_conta, v_hoje + 1), 'AJUSTE_DATA');
+  PERFORM teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, %L, 'Motivo')$q$, gen_random_uuid(), v_hoje), 'CONTA_NAO_ENCONTRADA');
+  PERFORM teste_esperar_erro($q$UPDATE conta_movimento SET valor = 1 WHERE origem = 'ajuste'$q$, 'permission denied');
+END $$;
+SELECT id AS conta_a FROM conta_financeira WHERE empresa_id = :'emp_a' LIMIT 1 \gset
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+SELECT teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Invasão')$q$, :'conta_a'), 'CONTA_NAO_ENCONTRADA');
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

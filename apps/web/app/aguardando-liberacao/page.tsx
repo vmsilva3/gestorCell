@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { sair } from '@/lib/auth/acoes.ts';
+import { FormSair } from '@/components/FormSair.tsx';
 import { lerAuthId, obterSessao } from '@/lib/auth/sessao.ts';
 
 export const metadata: Metadata = { title: 'Cadastro recebido · GestorCell' };
@@ -36,9 +36,9 @@ export default async function AguardandoLiberacao() {
         </>
       )}
       <div className="separador" />
-      <form action={sair}>
+      <FormSair>
         <button type="submit" className="botao-neutro">Sair</button>
-      </form>
+      </FormSair>
     </main>
   );
 }

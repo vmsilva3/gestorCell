@@ -21,7 +21,19 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await page.getByRole('checkbox', { name: /Li e aceito os Termos de uso e a Política de privacidade/ }).check();
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
-    await aceitarLink(page, await linkDoEmail(dono), 'Confirmar e-mail');
+    const link = await linkDoEmail(dono);
+    // outro site tentando apertar o "Aceitar": é recusado e o link continua valendo
+    const p = new URL(link).searchParams;
+    const deFora = await page.request.post('/auth/confirmar', {
+      headers: { origin: 'https://outro-site.example' }, maxRedirects: 0,
+      form: { token_hash: p.get('token_hash') ?? '', type: p.get('type') ?? '' },
+    });
+    expect(deFora.status()).toBe(303);
+    expect(deFora.headers().location).toContain('/entrar?aviso=link');
+    const tela = await page.request.get('/entrar');
+    expect(tela.headers()['x-frame-options']).toBe('DENY');
+    expect(tela.headers()['x-content-type-options']).toBe('nosniff');
+    await aceitarLink(page, link, 'Confirmar e-mail');
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
