@@ -29,6 +29,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 
+- `docs/estado-atual.md` não mostra mais o identificador do projeto de
+  produção nem e-mails pessoais, e o teste de restauração do backup não roda
+  mais em PR.
 - Proteções do navegador reforçadas (cabeçalhos, cookie do login e botão
   "Aceitar" dos e-mails). Sem migração.
 - Nova OS: o rascunho passa a ser de cada usuário e é apagado ao Sair. Um
