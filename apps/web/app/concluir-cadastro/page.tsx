@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { sair } from '@/lib/auth/acoes.ts';
+import { FormSair } from '@/components/FormSair.tsx';
 import { lerLogin, obterSessao } from '@/lib/auth/sessao.ts';
 import { lerDadosGuardados } from '@/lib/cadastro/regras.ts';
 import { dataDoAceite, lerAceiteGuardado } from '@/lib/termos/regras.ts';
@@ -21,9 +21,9 @@ export default async function ConcluirCadastro() {
       <FormularioConcluir inicial={guardados} aceitoEm={aceite ? dataDoAceite(aceite.aceito_em) : null} />
       <div className="separador" />
       <p className="discreto">Trabalha numa loja que já usa o GestorCell? Peça ao dono para cadastrar seu e-mail em Configurações, Usuários.</p>
-      <form action={sair}>
+      <FormSair>
         <button type="submit" className="botao-neutro">Sair</button>
-      </form>
+      </FormSair>
     </main>
   );
 }

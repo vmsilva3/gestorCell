@@ -6,6 +6,7 @@ import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 import { paraCompraCliente, paraRegistrarEntrada, type ConfigEntrada, type EntradaPronta } from './formulario.ts';
 import { checklistDaLoja, lerMargensAlvo } from '../checklist/dados.ts';
+import { acharOuCriarFornecedor } from '../fornecedores/dados.ts';
 
 export interface EntradaSalva {
   entradaId: string;
@@ -30,7 +31,7 @@ export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> 
   const [loja] = await tx<{ id: string }[]>`select id from loja where ativa order by criado_em limit 1`;
   if (!loja) throw new Error('empresa sem loja ativa');
   const fornecedores = await tx<{ id: string; nome: string }[]>`
-    select id, nome from pessoa where eh_fornecedor order by lower(nome) limit 500`;
+    select id, nome from pessoa where eh_fornecedor and fornecedor_ativo order by lower(nome) limit 500`;
   const modelos = await tx<OpcoesFormulario['modelos']>`
     select m.id, m.nome, m.capacidade_gb as "capacidadeGb", m.cor
       from modelo m join marca ma on ma.id = m.marca_id
@@ -46,16 +47,7 @@ export async function salvarEntrada(tx: Transacao, e: EntradaPronta, lojaId: str
   if (e.fornecedor && 'id' in e.fornecedor) {
     fornecedorId = e.fornecedor.id;
   } else if (e.fornecedor) {
-    // mesmo nome já cadastrado como fornecedor: reaproveita em vez de duplicar
-    const [existente] = await tx<{ id: string }[]>`
-      select id from pessoa where eh_fornecedor and lower(nome) = lower(${e.fornecedor.novo}) limit 1`;
-    if (existente) {
-      fornecedorId = existente.id;
-    } else {
-      const [criado] = await tx<{ id: string }[]>`
-        insert into pessoa (empresa_id, nome, eh_fornecedor) values (${empresaId}, ${e.fornecedor.novo}, true) returning id`;
-      fornecedorId = criado?.id ?? null;
-    }
+    fornecedorId = await acharOuCriarFornecedor(tx, 'aparelhos', e.fornecedor.novo, empresaId);
   }
   const corpo = paraRegistrarEntrada(e, lojaId, fornecedorId);
   const [r] = await tx<{ r: { entrada_id: string; numero: number; itens: number } }[]>`

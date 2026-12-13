@@ -39,7 +39,9 @@ function revalidar(id: string) {
 }
 
 export async function registrarSinalAcao(_a: EstadoSinal, f: FormData): Promise<EstadoSinal> {
-  const s = await exigirPermissao('os.criar');
+  // o sinal é dinheiro no caixa: além de mexer na OS, precisa poder vender
+  const s = await exigirPermissao('venda.criar');
+  await exigirPermissao('os.criar');
   const id = txt(f, 'osId');
   try {
     const forma = txt(f, 'forma') === 'dinheiro' ? 'dinheiro' : 'pix';
@@ -53,7 +55,9 @@ export async function registrarSinalAcao(_a: EstadoSinal, f: FormData): Promise<
 }
 
 export async function devolverSinalAcao(_a: EstadoSinal, f: FormData): Promise<EstadoSinal> {
-  const s = await exigirPermissao('os.criar');
+  // o sinal é dinheiro no caixa: além de mexer na OS, precisa poder vender
+  const s = await exigirPermissao('venda.criar');
+  await exigirPermissao('os.criar');
   const id = txt(f, 'osId');
   try {
     await comEmpresa(contexto(s), (tx) => devolverSinal(tx, id, txt(f, 'motivo')));

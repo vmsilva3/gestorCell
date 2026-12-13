@@ -4,7 +4,7 @@ import { formatarReais, hojeNoFuso, pode } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { listarContasFinanceiras, ROTULO_TIPO_CONTA } from '@/lib/financeiro/contas.ts';
-import { AtivarConta, ContasDoCaixa, NovaContaFinanceira, Transferir } from './Formularios.tsx';
+import { AjustarSaldo, AtivarConta, ContasDoCaixa, NovaContaFinanceira, Transferir } from './Formularios.tsx';
 
 export const metadata: Metadata = { title: 'Contas e saldos · GestorCell' };
 
@@ -41,6 +41,12 @@ export default async function ContasESaldos() {
             <NovaContaFinanceira />
           </section>
         </div>
+      ) : null}
+      {podeEditar ? (
+        <section className="painel" aria-labelledby="t-ajustar-saldo">
+          <h2 id="t-ajustar-saldo">Ajustar saldo</h2>
+          <AjustarSaldo contas={ativas} hoje={hojeNoFuso()} />
+        </section>
       ) : null}
       {podeEditar ? (
         <section className="painel" aria-labelledby="t-contas-caixa">

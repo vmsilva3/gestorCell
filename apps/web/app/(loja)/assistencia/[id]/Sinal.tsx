@@ -8,8 +8,8 @@ import type { SinalDaOs } from '@/lib/os/sinal.ts';
 
 const reais = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 
-/** Sinal da OS: a loja registra o que recebeu (entra no caixa) ou devolve. */
-export function Sinal({ osId, sinal, sugerido }: { osId: string; sinal: SinalDaOs | null; sugerido: number }) {
+/** Sinal da OS: quem vende registra o que recebeu (entra no caixa) ou devolve; os outros só veem. */
+export function Sinal({ osId, sinal, sugerido, podeReceber }: { osId: string; sinal: SinalDaOs | null; sugerido: number; podeReceber: boolean }) {
   const [reg, registrar, registrando] = useActionState<EstadoSinal, FormData>(registrarSinalAcao, {});
   const [dev, devolver, devolvendo] = useActionState<EstadoSinal, FormData>(devolverSinalAcao, {});
   if (sinal) {
@@ -17,7 +17,7 @@ export function Sinal({ osId, sinal, sugerido }: { osId: string; sinal: SinalDaO
       <>
         <p><span className="forte">Sinal recebido: {formatarReais(sinal.valor)}</span> <span className="discreto">({sinal.forma === 'pix' ? 'Pix' : 'dinheiro'}, {sinal.quando}). Abate na entrega.</span></p>
         {reg.ok ? <p className="aviso-ok" role="status">{reg.ok}</p> : null}
-        <details>
+        {podeReceber ? <details>
           <summary>Devolver o sinal ao cliente</summary>
           <Formulario action={devolver} estado={dev} className="formulario-acao sem-borda">
             <input type="hidden" name="osId" value={osId} />
@@ -26,10 +26,11 @@ export function Sinal({ osId, sinal, sugerido }: { osId: string; sinal: SinalDaO
             {dev.erro ? <p className="erro" role="alert">{dev.erro}</p> : null}
             <button type="submit" className="botao-neutro botao-pequeno" disabled={devolvendo}>Devolver {formatarReais(sinal.valor)}</button>
           </Formulario>
-        </details>
+        </details> : null}
       </>
     );
   }
+  if (!podeReceber) return null;
   return (
     <Formulario action={registrar} estado={reg} className="formulario-acao sem-borda" aria-label="Registrar sinal">
       <input type="hidden" name="osId" value={osId} />
