@@ -72,3 +72,10 @@ test('ajuste de saldo: entrada soma, saída subtrai, valor e sentido obrigatóri
   assert.throws(() => lerAjuste('entrada', '0'), /maior que zero/);
   assert.throws(() => lerAjuste('', '10'), /aumenta ou diminui/);
 });
+
+test('vencimento deve existir no calendário antes de gerar parcelas', () => {
+  for (const data of ['2026-02-29', '2026-04-31', '2026-13-01', '0000-01-01']) {
+    assert.throws(() => ocorrencias(100, data, { tipo: 'parcelas', vezes: 2 }), /vencimento/);
+  }
+  assert.equal(ocorrencias(100, '2028-02-29', { tipo: 'unica' })[0]?.vencimento, '2028-02-29');
+});

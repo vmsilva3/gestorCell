@@ -30,5 +30,6 @@ test('recusa valor, descrição e vencimento inválidos', () => {
   assert.throws(() => mudancasDaConta(conta, { valor: '' }), /Informe o valor/);
   assert.throws(() => mudancasDaConta(conta, { valor: '0' }), /maior que zero/);
   assert.throws(() => mudancasDaConta(conta, { descricao: 'a' }), /Descreva a conta/);
+  assert.throws(() => mudancasDaConta(conta, { vencimento: '2026-02-30' }), /vencimento/);
   assert.throws(() => mudancasDaConta(conta, { vencimento: '' }), /vencimento/);
 });

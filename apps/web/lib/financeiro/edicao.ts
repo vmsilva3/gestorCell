@@ -1,5 +1,5 @@
 // Editar conta: compara o formulário com a conta gravada e devolve só o que mudou.
-import { ErroDominio, lerReais, type Centavos, type CampoConta, type Natureza } from '@gestorcell/core';
+import { ErroDominio, lerReais, validarVencimento, type Centavos, type CampoConta, type Natureza } from '@gestorcell/core';
 import type { PessoaInformada } from '../fornecedores/dados.ts';
 
 export interface ContaGravada {
@@ -46,7 +46,7 @@ export function mudancasDaConta(atual: ContaGravada, d: ContaDigitada): { mudanc
     }
   }
   if (d.vencimento !== undefined && d.vencimento !== atual.vencimento) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.vencimento)) throw new ErroDominio('VENCIMENTO_INVALIDO', 'Informe o vencimento.');
+    validarVencimento(d.vencimento);
     mudancas.vencimento = d.vencimento;
   }
   if (d.categoria !== undefined) {

@@ -47,11 +47,19 @@ export type Repeticao = { tipo: 'unica' } | { tipo: 'parcelas'; vezes: number } 
 
 export interface Ocorrencia { valor: Centavos; vencimento: DataISO; parcela: number; de: number }
 
+export function validarVencimento(data: string): void {
+  const instante = Date.parse(data + 'T00:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data.startsWith('0000') ||
+      !Number.isFinite(instante) || new Date(instante).toISOString().slice(0, 10) !== data) {
+    throw new ErroDominio('VENCIMENTO_INVALIDO', 'Informe um vencimento válido.');
+  }
+}
+
 /** Lançamentos que um cadastro gera: o parcelado divide o valor; o mensal repete. */
 export function ocorrencias(valor: Centavos, primeiroVencimento: DataISO, r: Repeticao): Ocorrencia[] {
   garantirCentavos(valor, 'valor');
   if (valor <= 0) throw new ErroDominio('VALOR_INVALIDO', 'O valor precisa ser maior que zero.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(primeiroVencimento)) throw new ErroDominio('VENCIMENTO_INVALIDO', 'Informe o vencimento.');
+  validarVencimento(primeiroVencimento);
   if (r.tipo === 'unica') return [{ valor, vencimento: primeiroVencimento, parcela: 1, de: 1 }];
   if (!Number.isInteger(r.vezes) || r.vezes < 2 || r.vezes > MAXIMO_PARCELAS_LANCAMENTO) {
     throw new ErroDominio('VEZES_INVALIDAS', `Repita de 2 a ${MAXIMO_PARCELAS_LANCAMENTO} vezes.`);

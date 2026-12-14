@@ -14,3 +14,13 @@ test('nome único fica como está; repetido ganha o fim do WhatsApp ou um númer
 test('limpa espaços do nome digitado', () => {
   assert.equal(limparNome('  Companhia   de energia '), 'Companhia de energia');
 });
+
+test('homônimos com o mesmo final de telefone têm opções distintas', () => {
+  const opcoes = rotularPessoas([
+    { id: '1', nome: 'Ana', whatsapp: '11911114321' },
+    { id: '2', nome: 'Ana', whatsapp: '21922224321' },
+  ]);
+  for (const opcao of opcoes) {
+    assert.equal(opcoes.find(o => o.rotulo === opcao.rotulo)?.id, opcao.id);
+  }
+});
