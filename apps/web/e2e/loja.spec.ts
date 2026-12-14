@@ -1398,6 +1398,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Financeiro' })).toBeVisible();
     await expect(page.getByText('Saldo em caixa e bancos')).toBeVisible();
     await expect(page.getByText('Taxas de cartão no mês')).toBeVisible();
+    // ⓘ dos cartões: explica o total e separa o que já venceu
+    await page.getByLabel('O que é o valor A receber').click();
+    await expect(page.getByText('O que ainda falta entrar')).toBeVisible();
+    await expect(page.locator('.cartao-com-ajuda', { hasText: 'O que ainda falta entrar' }).getByText('Já vencido:')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-ajuda.png`, animations: 'disabled' });
+    await page.getByLabel('O que é o valor A receber').click();
+    await expect(page.getByText('O que ainda falta entrar')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Exportar para o contador' })).toHaveAttribute('href', '/financeiro/contador');
     await semRolagemLateral(page);
     await page.getByRole('link', { name: 'Novo lançamento' }).click();

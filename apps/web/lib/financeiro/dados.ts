@@ -45,7 +45,11 @@ export async function listarContas(tx: Transacao, aba: AbaContas, filtro: Filtro
   return [...linhas];
 }
 
-export interface ResumoFinanceiro { aReceber: Centavos; aPagar: Centavos; taxasMes: Centavos }
+export interface ResumoFinanceiro {
+  aReceber: Centavos; aPagar: Centavos; taxasMes: Centavos;
+  /** quanto de cada total já venceu, e a data (dd/mm) até onde o total vai */
+  receberVencido: Centavos; pagarVencido: Centavos; ate: string;
+}
 
 /**
  * Cartões do protótipo: o que falta receber e pagar até 30 dias à frente (o
@@ -55,11 +59,14 @@ export async function resumoFinanceiro(tx: Transacao, hoje: string): Promise<Res
   const [r] = await tx<ResumoFinanceiro[]>`
     select coalesce(sum(valor - valor_pago) filter (where tipo = 'receber'), 0)::bigint::int as "aReceber",
            coalesce(sum(valor - valor_pago) filter (where tipo = 'pagar'), 0)::bigint::int as "aPagar",
+           coalesce(sum(valor - valor_pago) filter (where tipo = 'receber' and vencimento < ${hoje}::date), 0)::bigint::int as "receberVencido",
+           coalesce(sum(valor - valor_pago) filter (where tipo = 'pagar' and vencimento < ${hoje}::date), 0)::bigint::int as "pagarVencido",
+           to_char(${hoje}::date + 30, 'DD/MM') as ate,
            (select coalesce(sum(v.taxas), 0)::bigint::int from venda v
              where v.status = 'concluida'
                and date_trunc('month', (v.criado_em at time zone 'America/Sao_Paulo')::date) = date_trunc('month', ${hoje}::date)) as "taxasMes"
       from lancamento where pago_em is null and cancelado_em is null and vencimento <= ${hoje}::date + 30`;
-  return r ?? { aReceber: 0, aPagar: 0, taxasMes: 0 };
+  return r!;
 }
 
 export interface MovimentoContador {

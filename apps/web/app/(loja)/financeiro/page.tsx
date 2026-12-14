@@ -25,6 +25,18 @@ function travadoNaConta(c: ContaNaLista): string | null {
   return c.pagoEm ? 'Conta paga: valor e vencimento não mudam.' : null;
 }
 
+/** ⓘ do cartão: diz o que entra no total, sem sair da tela. */
+function Explicacao({ nome, total, vencido, ate, children }: { nome: string; total: number; vencido: number; ate: string; children: React.ReactNode }) {
+  return (
+    <details className="ajuda-cartao">
+      <summary aria-label={`O que é o valor ${nome}`} title="O que é este valor?">ⓘ</summary>
+      <p>{children}</p>
+      <p>Já vencido: <strong className="numero">{formatarReais(vencido)}</strong><br />Vence até {ate}: <strong className="numero">{formatarReais(total - vencido)}</strong></p>
+      <p>Conta paga em parte entra só com o que falta. Pagas e canceladas não entram.</p>
+    </details>
+  );
+}
+
 export default async function Financeiro({ searchParams }: {
   searchParams: Promise<{ tipo?: string; filtro?: string; busca?: string; criada?: string; baixar?: string; editar?: string; editada?: string; quitada?: string; cancelada?: string }>;
 }) {
@@ -70,8 +82,18 @@ export default async function Financeiro({ searchParams }: {
           <span className="discreto">Saldo em caixa e bancos</span><strong className="numero">{formatarReais(saldo)}</strong>
           <span className="visualmente-oculto">: ver contas e saldos</span>
         </Link>
-        <div className="cartao-numero"><span className="discreto">A receber</span><strong className="numero valor-entrada">{formatarReais(resumo.aReceber)}</strong></div>
-        <div className="cartao-numero"><span className="discreto">A pagar</span><strong className="numero valor-saida">{formatarReais(resumo.aPagar)}</strong></div>
+        <div className="cartao-numero cartao-com-ajuda">
+          <span className="discreto">A receber</span><strong className="numero valor-entrada">{formatarReais(resumo.aReceber)}</strong>
+          <Explicacao nome="A receber" total={resumo.aReceber} vencido={resumo.receberVencido} ate={resumo.ate}>
+            O que ainda falta entrar: crediário, cartão e contas a receber.
+          </Explicacao>
+        </div>
+        <div className="cartao-numero cartao-com-ajuda">
+          <span className="discreto">A pagar</span><strong className="numero valor-saida">{formatarReais(resumo.aPagar)}</strong>
+          <Explicacao nome="A pagar" total={resumo.aPagar} vencido={resumo.pagarVencido} ate={resumo.ate}>
+            O que a loja ainda precisa pagar.
+          </Explicacao>
+        </div>
         {verTaxas ? <div className="cartao-numero"><span className="discreto">Taxas de cartão no mês</span><strong className="numero">{formatarReais(resumo.taxasMes)}</strong></div> : null}
       </div>
 

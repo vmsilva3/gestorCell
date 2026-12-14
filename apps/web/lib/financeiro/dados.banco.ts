@@ -17,6 +17,8 @@ let outra: ContextoBanco;
 let pecas: string;
 const hoje = hojeNoFuso();
 const inicioMes = `${hoje.slice(0, 8)}01`;
+/** dd/mm de hoje + 30, a data que os cartões mostram */
+const ate = new Date(Date.parse(`${hoje}T12:00:00Z`) + 30 * 864e5).toISOString().slice(5, 10).split('-').reverse().join('/');
 
 async function empresa(nome: string) {
   const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
@@ -84,7 +86,7 @@ test('abas: a receber sem o crediário; crediário com o WhatsApp do cliente', a
 
 test('cartões: a receber e a pagar até 30 dias (o vencido entra), taxas do mês', async () => {
   await acesso.comEmpresa(ctx, async (tx) => {
-    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 1482000 + 48000, aPagar: 136000, taxasMes: 0 });
+    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 1482000 + 48000, aPagar: 136000, taxasMes: 0, receberVencido: 48000, pagarVencido: 0, ate });
   });
 });
 
@@ -107,7 +109,7 @@ test('planilha do contador: baixas e contas já pagas do período, com CNPJ de e
   });
   await acesso.comEmpresa(outra, async (tx) => {
     assert.deepEqual(await movimentosDoPeriodo(tx, inicioMes, hoje), []);
-    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 0, aPagar: 0, taxasMes: 0 });
+    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 0, aPagar: 0, taxasMes: 0, receberVencido: 0, pagarVencido: 0, ate });
   });
 });
 
