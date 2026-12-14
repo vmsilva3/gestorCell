@@ -7,7 +7,7 @@ import { mostrarAviso } from '@/components/AvisoFeito.tsx';
 import { useOnline } from '@/components/SemInternet.tsx';
 import { enviarVendaGuardadaAcao, retratoParaVendaAcao } from '@/lib/vendas/acoes.ts';
 import type { RetratoParaVenda } from '@/lib/vendas/dados.ts';
-import { chaveDoArmazenamento, ehFaltaDeConexao, lerGuardadas, tirarDoRetrato, type VendaGuardada } from '@/lib/vendas/sem-internet.ts';
+import { chaveDoArmazenamento, descontarGuardadas, ehFaltaDeConexao, lerGuardadas, tirarDoRetrato, type VendaGuardada } from '@/lib/vendas/sem-internet.ts';
 import { Pdv } from './Pdv.tsx';
 
 type PropsPdv = Omit<ComponentProps<typeof Pdv>, 'semInternet' | 'chaveEnvio'>;
@@ -52,20 +52,24 @@ export function VenderComEnvio({ empresaId, usuarioId, caixaId, chavePdv, inicia
 
   /** O localStorage manda (outra aba pode ter mudado); devolve false se não deu para gravar. */
   const atualizar = useCallback((muda: (l: VendaGuardada[]) => VendaGuardada[]): boolean => {
-    const nova = muda(lerAtual());
     try {
+      const nova = muda(lerGuardadas(window.localStorage.getItem(armazenamento), true));
       if (nova.length === 0) window.localStorage.removeItem(armazenamento);
       else window.localStorage.setItem(armazenamento, JSON.stringify(nova));
+      setGuardadas(nova);
     } catch { return false; }
-    setGuardadas(nova);
     return true;
-  }, [armazenamento, lerAtual]);
+  }, [armazenamento]);
 
   useEffect(() => { setGuardadas(lerAtual()); setCarregou(true); }, [lerAtual]);
 
   const carregarRetrato = useCallback(async () => {
-    try { setRetrato(await retratoParaVendaAcao()); } catch { /* sem internet: fica o que já tinha */ }
-  }, []);
+    try {
+      const novo = await retratoParaVendaAcao();
+      const fila = lerGuardadas(window.localStorage.getItem(armazenamento), true);
+      setRetrato({ ...novo, itens: descontarGuardadas(novo.itens, fila) });
+    } catch { /* sem internet ou fila ilegível: fica o que já tinha */ }
+  }, [armazenamento]);
 
   const enviar = useCallback(async () => {
     if (enviandoRef.current || !navigator.onLine) return;
@@ -79,8 +83,13 @@ export function VenderComEnvio({ empresaId, usuarioId, caixaId, chavePdv, inicia
           if (!ehFaltaDeConexao(e)) console.error(e);
           break;
         }
-        if (r.ok) { atualizar((l) => l.filter((x) => x.chave !== g.chave)); enviadas += 1; }
-        else {
+        if (r.ok) {
+          if (!atualizar((l) => l.filter((x) => x.chave !== g.chave))) {
+            mostrarAviso({ mensagem: 'Venda registrada, mas a fila deste aparelho não pôde ser atualizada. Não lance a venda de novo.' });
+            return;
+          }
+          enviadas += 1;
+        } else {
           const erro = r.erro;
           const pendente = r.pendente;
           atualizar((l) => l.map((x) => (x.chave === g.chave ? { ...x, situacao: pendente ? 'pendente' : 'aguardando', erro } : x)));
@@ -118,7 +127,11 @@ export function VenderComEnvio({ empresaId, usuarioId, caixaId, chavePdv, inicia
   }
 
   function descartar(chave: string) {
-    atualizar((l) => l.filter((x) => x.chave !== chave));
+    if (!atualizar((l) => l.filter((x) => x.chave !== chave))) {
+      mostrarAviso({ mensagem: 'Não foi possível descartar a venda neste aparelho.' });
+      return;
+    }
+    void carregarRetrato();
     if (retomando?.chave === chave) setRetomando(null);
     mostrarAviso({ mensagem: 'Venda guardada descartada.' });
   }

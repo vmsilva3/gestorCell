@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ItemParaVenda } from './dados.ts';
-import { buscarClientesNoRetrato, buscarNoRetrato, chaveDoArmazenamento, ehFaltaDeConexao, lerGuardadas, tirarDoRetrato } from './sem-internet.ts';
+import { buscarClientesNoRetrato, buscarNoRetrato, chaveDoArmazenamento, descontarGuardadas, ehFaltaDeConexao, lerGuardadas, tirarDoRetrato } from './sem-internet.ts';
 
 const aparelho = (id: string, descricao: string, imei1: string | null, extra: Partial<ItemParaVenda> = {}): ItemParaVenda => ({
   tipo: 'aparelho', id, descricao, detalhe: imei1 ? `IMEI ${imei1}` : 'IMEI pendente', preco: 300000, custo: null, saldo: null,
@@ -30,6 +30,11 @@ test('buscarNoRetrato: IMEI, final do IMEI, série, código de barras e nome, co
   assert.deepEqual(buscarNoRetrato(retrato, 'Xiaomi'), []);
 });
 
+test('busca offline encontra o aparelho pelo final do segundo IMEI', () => {
+  const dual = aparelho('dual', 'Dual SIM', '356938035643809', { imei2: '490154203237518' });
+  assert.deepEqual(buscarNoRetrato([dual], '237518'), [dual]);
+});
+
 test('buscarClientesNoRetrato: nome ou WhatsApp a partir de 4 dígitos', () => {
   const clientes = [
     { id: 'c1', nome: 'Maria Souza', whatsapp: '11987654321', origem: null },
@@ -50,12 +55,26 @@ test('tirarDoRetrato: aparelho vendido sai e o saldo do produto baixa', () => {
 test('lerGuardadas: só o que tem chave, hora, caixa e situação válidos; JSON quebrado vira lista vazia', () => {
   const boa = {
     chave: '6f9619ff-8b86-4011-b42d-00cf4fc964ff', vendidaEm: '2026-12-09T15:00:00.000Z', caixaId: 'cx', carrinho: {},
-    estado: { linhas: [] }, itens: [], resumo: { total: 100 }, situacao: 'aguardando', erro: null,
+    estado: { linhas: [] }, itens: [], resumo: { total: 100, itens: [], pagamentos: [] }, situacao: 'aguardando', erro: null,
   };
   assert.equal(lerGuardadas(JSON.stringify([boa, { ...boa, chave: 'x' }, { ...boa, situacao: 'enviada' }, { ...boa, vendidaEm: 'ontem' }])).length, 1);
   assert.deepEqual(lerGuardadas('{quebrado'), []);
+  assert.throws(() => lerGuardadas('{quebrado', true));
+  assert.throws(() => lerGuardadas(JSON.stringify([boa, { ...boa, resumo: {} }]), true));
+  assert.deepEqual(lerGuardadas(null, true), []);
   assert.deepEqual(lerGuardadas(null), []);
   assert.deepEqual(lerGuardadas('{"a":1}'), []);
+});
+
+test('atualizar o estoque offline mantém as baixas ainda guardadas sem acumulá-las', () => {
+  const estado = { descTipo: 'valor' as const, descTexto: '', cliente: null, trocas: [], observacao: '', linhas: [
+    { tipo: 'aparelho' as const, id: 'a1', quantidade: 1, precoTexto: '' },
+    { tipo: 'produto' as const, id: 'p1', quantidade: 2, precoTexto: '' },
+  ] };
+  const atualizar = () => descontarGuardadas(retrato, [{ estado }]);
+  assert.ok(!atualizar().some(i => i.id === 'a1'));
+  assert.equal(atualizar().find(i => i.id === 'p1')?.saldo, 3);
+  assert.equal(descontarGuardadas(retrato, []).find(i => i.id === 'p1')?.saldo, 5);
 });
 
 test('chaveDoArmazenamento separa empresa e usuário; falta de conexão é o TypeError do fetch', () => {

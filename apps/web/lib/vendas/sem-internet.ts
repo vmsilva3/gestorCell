@@ -40,19 +40,26 @@ export function chaveDoArmazenamento(empresaId: string, usuarioId: string): stri
 }
 
 /** Lê o que está no localStorage; o que não fizer sentido fica de fora. */
-export function lerGuardadas(texto: string | null): VendaGuardada[] {
-  if (!texto) return [];
+export function lerGuardadas(texto: string | null, paraGravar = false): VendaGuardada[] {
+  if (texto === null) return [];
+  function invalida(): VendaGuardada[] {
+    if (paraGravar) throw new Error('A lista de vendas guardadas não pôde ser lida por inteiro.');
+    return [];
+  }
   let bruto: unknown;
-  try { bruto = JSON.parse(texto); } catch { return []; }
-  if (!Array.isArray(bruto)) return [];
-  return bruto.filter((g: unknown): g is VendaGuardada => {
+  try { bruto = JSON.parse(texto); } catch { return invalida(); }
+  if (!Array.isArray(bruto)) return invalida();
+  const validas = bruto.filter((g: unknown): g is VendaGuardada => {
     const x = g as VendaGuardada;
     return typeof x === 'object' && x !== null && typeof x.chave === 'string' && UUID.test(x.chave)
       && typeof x.vendidaEm === 'string' && !Number.isNaN(Date.parse(x.vendidaEm))
       && typeof x.caixaId === 'string' && typeof x.resumo === 'object' && x.resumo !== null
-      && Array.isArray(x.itens) && typeof x.estado === 'object' && x.estado !== null
+      && Array.isArray(x.resumo.itens) && Array.isArray(x.resumo.pagamentos)
+      && Array.isArray(x.itens) && Array.isArray(x.estado?.linhas)
       && (x.situacao === 'aguardando' || x.situacao === 'pendente');
   });
+  if (paraGravar && validas.length !== bruto.length) return invalida();
+  return validas;
 }
 
 const soCodigo = (t: string) => t.replace(/[\s.-]/g, '').toUpperCase();
@@ -64,7 +71,8 @@ export function buscarNoRetrato(itens: readonly ItemParaVenda[], texto: string):
   const codigo = soCodigo(t);
   const nome = t.toLocaleLowerCase('pt-BR');
   const exato = (i: ItemParaVenda) => i.imei1 === codigo || i.imei2 === codigo || i.serial === codigo || (i.codigo ?? null) === codigo;
-  const final = (i: ItemParaVenda) => codigo.length >= 4 && codigo.length <= 14 && ((i.imei1 ?? '').endsWith(codigo) || (i.serial ?? '').endsWith(codigo));
+  const final = (i: ItemParaVenda) => codigo.length >= 4 && codigo.length <= 14
+    && [i.imei1, i.imei2, i.serial].some(valor => valor?.endsWith(codigo));
   const achados = itens.filter((i) => exato(i) || (i.tipo === 'aparelho' && final(i)) || i.descricao.toLocaleLowerCase('pt-BR').includes(nome));
   const aparelhos = achados.filter((i) => i.tipo === 'aparelho').sort((a, b) => Number(exato(b)) - Number(exato(a)) || Number(a.pendente) - Number(b.pendente));
   const produtos = achados.filter((i) => i.tipo === 'produto').sort((a, b) => Number(exato(b)) - Number(exato(a)) || a.descricao.localeCompare(b.descricao, 'pt-BR'));
@@ -91,6 +99,11 @@ export function tirarDoRetrato(itens: readonly ItemParaVenda[], vendidos: readon
     if (i.tipo === 'aparelho') return [];
     return [{ ...i, saldo: Math.max(0, (i.saldo ?? 0) - v) }];
   });
+}
+
+/** Uma cópia nova do servidor ainda não inclui as vendas que ficaram no aparelho. */
+export function descontarGuardadas(itens: readonly ItemParaVenda[], guardadas: readonly Pick<VendaGuardada, 'estado'>[]): ItemParaVenda[] {
+  return tirarDoRetrato(itens, guardadas.flatMap(g => g.estado.linhas));
 }
 
 /** O fetch da ação do servidor falhou por falta de conexão (não por regra). */

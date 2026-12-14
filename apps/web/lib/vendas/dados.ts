@@ -43,9 +43,10 @@ export async function buscarParaVenda(tx: Transacao, texto: string, verCusto: bo
       from item_serializado i join modelo m on m.id = i.modelo_id
      where i.status in ('disponivel', 'reservado')
        and (i.imei1 = ${codigo} or i.imei2 = ${codigo} or i.serial = ${codigo}
-            or (length(${codigo}) between 4 and 14 and (i.imei1 like ${'%' + codigo} or i.serial like ${'%' + codigo}))
+            or (length(${codigo}) between 4 and 14 and (right(i.imei1, length(${codigo})) = ${codigo}
+                or right(i.imei2, length(${codigo})) = ${codigo} or right(i.serial, length(${codigo})) = ${codigo}))
             or (m.nome || coalesce(' ' || case when m.capacidade_gb >= 1024 then (m.capacidade_gb / 1024) || ' TB' else m.capacidade_gb || ' GB' end, '') || coalesce(' ' || m.cor, '')) ilike ${padrao})
-     order by (i.imei1 = ${codigo} or i.serial = ${codigo}) desc, (i.imei1 is null and i.serial is null), i.criado_em
+     order by (${codigo} in (i.imei1, i.imei2, i.serial)) is true desc, (i.imei1 is null and i.serial is null), i.criado_em
      limit 20`;
   const produtos = await tx<(ItemParaVenda & { custo: number })[]>`
     select 'produto' as tipo, p.id, p.nome as descricao, coalesce('Código ' || p.codigo_barras, 'Sem código') as detalhe,
@@ -53,7 +54,7 @@ export async function buscarParaVenda(tx: Transacao, texto: string, verCusto: bo
            null as status, false as pendente
       from produto p
      where p.ativo and (p.codigo_barras = ${codigo} or p.nome ilike ${padrao})
-     order by (p.codigo_barras = ${codigo}) desc, lower(p.nome)
+     order by (p.codigo_barras = ${codigo}) desc nulls last, lower(p.nome)
      limit 20`;
   return [...aparelhos, ...produtos].map((i) => ({ ...i, custo: verCusto ? i.custo : null }));
 }
@@ -158,9 +159,18 @@ export interface VendaRegistrada { vendaId: string; numero: number }
 
 /** Confere tudo de novo no servidor e grava pela registrar_venda (que confere mais uma vez no banco). */
 /** `hoje`: dia da venda (a garantia conta dele); a venda guardada sem internet passa o dia em que foi feita. */
-export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes, esperaId: string | null = null, orcamentoId: string | null = null, hoje: string = hojeNoFuso()): Promise<VendaRegistrada> {
+export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Permissoes, esperaId: string | null = null, orcamentoId: string | null = null, hoje: string = hojeNoFuso(), caixaOriginal: string | null = null): Promise<VendaRegistrada> {
   const caixaId = await caixaAbertoId(tx);
+  // registrar_venda trava e confere este mesmo caixa, mesmo se o turno mudar.
+  if (caixaOriginal !== null && caixaId !== caixaOriginal) {
+    throw new ErroDominio('CAIXA_DA_VENDA_FECHADO', 'O caixa em que a venda foi feita já foi fechado. Abra a venda no Vender para lançar no caixa aberto agora.');
+  }
   if (!caixaId) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa antes de vender.');
+  // Só uma aba pode consumir a espera. Se a venda falhar, a transação devolve a espera.
+  if (esperaId !== null) {
+    const retirada = UUID.test(esperaId) ? await tx`delete from venda_espera where id = ${esperaId}` : null;
+    if (!retirada?.count) throw new ErroDominio('ESPERA_ENCERRADA', 'Esta venda em espera já foi finalizada ou descartada. Confira a lista de vendas.');
+  }
   const lojaId = await lojaPrincipal(tx);
   const [itens, maquininhas, config] = [await itensDoBanco(tx, carrinho.linhas), await maquininhasTaxas(tx), await configVenda(tx)];
   const { corpo } = montarVenda(carrinho, itens, maquininhas, config, pode, hoje, { lojaId, caixaId });
@@ -176,8 +186,6 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
   const [r] = await tx<{ r: { venda_id: string; numero: number } }[]>`select registrar_venda(${tx.json(corpo as never)}) as r`;
   if (!r) throw new Error('registrar_venda não devolveu resultado');
   if (carrinho.trocas.length > 0) await precificarTrocas(tx, r.r.venda_id);
-  // venda retomada da espera: sai da lista junto com a venda
-  if (esperaId && /^[0-9a-f-]{36}$/i.test(esperaId)) await tx`delete from venda_espera where id = ${esperaId}`;
   // "Virar venda": o orçamento fica ligado à venda; se outra pessoa já vendeu ou cancelou, nada é gravado
   if (orcamentoId !== null) {
     const o = !UUID.test(orcamentoId) ? null : await tx`
@@ -287,7 +295,7 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
     itens: itens.map((i) => ({ ...i, total: Number(i.total), precoUnitario: Number(i.precoUnitario), desconto: Number(i.desconto) })),
     devolucoes: [...devolucoes],
     daOs: extra?.daOs ?? false,
-    reembolsavel: Math.max(0, extra?.reembolsavel ?? 0),
+    reembolsavel: v.status === 'cancelada' ? 0 : Math.max(0, extra?.reembolsavel ?? 0),
     pagamentos: [...pagamentos],
     trocas: trocas.map((t) => ({ itemId: t.itemId, descricao: t.descricao, identificacao: t.identificacao, valor: Number(t.valor), problemas: problemasDoChecklist(t.checklist, itensTroca) })),
   };

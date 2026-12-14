@@ -1,7 +1,6 @@
 // Venda feita sem internet e enviada depois, na transação do comEmpresa.
 // A chave vem do aparelho: a mesma chave grava uma vez só (venda_envio).
 import { conferirVendaGuardada, ErroDominio, hojeNoFuso } from '@gestorcell/core';
-import { caixaAbertoId } from '../caixa/dados.ts';
 import type { Transacao } from '../db/acesso.ts';
 import { finalizarVenda, type VendaRegistrada } from './dados.ts';
 import type { Carrinho, Permissoes } from './regras.ts';
@@ -32,14 +31,11 @@ export async function enviarVendaGuardada(tx: Transacao, carrinho: Carrinho, pod
      where g.chave = ${e.chave}`;
   if (ja) return { ...ja, repetida: true };
   if (e.vendidaEm) conferirVendaGuardada(e.vendidaEm, agora);
-  if (e.caixaId !== null) {
-    const aberto = await caixaAbertoId(tx);
-    if (!aberto || aberto !== e.caixaId) {
-      throw new ErroDominio('CAIXA_DA_VENDA_FECHADO', 'O caixa em que a venda foi feita já foi fechado. Abra a venda no Vender para lançar no caixa aberto agora.');
-    }
+  if ((e.vendidaEm === null) !== (e.caixaId === null) || (e.caixaId !== null && !UUID.test(e.caixaId))) {
+    throw new ErroDominio('VENDA_GUARDADA_CAIXA', 'Não foi possível identificar o caixa original. Abra a venda no Vender e confira antes de finalizar.');
   }
   const hoje = hojeNoFuso(e.vendidaEm ?? agora);
-  const r = await finalizarVenda(tx, carrinho, pode, null, null, hoje);
+  const r = await finalizarVenda(tx, carrinho, pode, null, null, hoje, e.caixaId?.toLowerCase() ?? null);
   await tx`
     insert into venda_envio (empresa_id, chave, venda_id, vendida_em)
     values (empresa_atual(), ${e.chave}, ${r.vendaId}, coalesce(${e.vendidaEm}::timestamptz, now()))`;

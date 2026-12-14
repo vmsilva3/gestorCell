@@ -159,6 +159,7 @@ export async function cancelarVendaAcao(_a: EstadoCancelar, form: FormData): Pro
     return { erro: mensagem(e) };
   }
   revalidatePath('/caixa');
+  revalidatePath('/estoque');
   revalidatePath('/vendas');
   redirect(`/vendas/${id}?cancelada=1`);
 }
@@ -188,6 +189,7 @@ export async function devolverItensAcao(_a: EstadoDevolver, form: FormData): Pro
     return { erro: mensagem(e) };
   }
   revalidatePath('/caixa');
+  revalidatePath('/estoque');
   revalidatePath('/vendas');
   redirect(`/vendas/${vendaId}?devolvida=${valor}`);
 }

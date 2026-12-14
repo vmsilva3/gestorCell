@@ -95,7 +95,8 @@ export async function movimentarCaixa(
   const caixaId = await caixaAbertoId(tx);
   if (!caixaId) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa antes.');
   // trava o caixa: duas sangrias ao mesmo tempo não passam do dinheiro da gaveta
-  await tx`select 1 from caixa where id = ${caixaId} for update`;
+  const [aberto] = await tx`select 1 from caixa where id = ${caixaId} and status = 'aberto' for update`;
+  if (!aberto) throw new ErroDominio('CAIXA_FECHADO', 'Este caixa já foi fechado.');
   const texto = descricao.replace(/\s+/g, ' ').trim().slice(0, 200);
   if (tipo === 'sangria') {
     if (!texto) throw new ErroDominio('MOTIVO_OBRIGATORIO', 'Diga o motivo da sangria (ex.: depósito no banco).');

@@ -38,10 +38,9 @@ after(async () => { await sql.end(); });
 test('a mesma chave grava uma vez só: o segundo envio devolve a mesma venda', async () => {
   const chave = randomUUID();
   const vendidaEm = new Date(Date.now() - 2 * 3_600_000);
-  const a = await acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, carrinho(2), pode, { chave, vendidaEm, caixaId: caixa }));
-  const b = await acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, carrinho(2), pode, { chave, vendidaEm, caixaId: caixa }));
-  assert.equal(a.repetida, false);
-  assert.equal(b.repetida, true);
+  const enviar = () => acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, carrinho(2), pode, { chave, vendidaEm, caixaId: caixa }));
+  const [a, b] = await Promise.all([enviar(), enviar()]);
+  assert.notEqual(a.repetida, b.repetida);
   assert.equal(b.vendaId, a.vendaId);
   const [conta] = await acesso.comEmpresa(ctx, (tx) => tx<{ vendas: number; saldo: number }[]>`
     select (select count(*)::int from venda) as vendas,
@@ -58,6 +57,7 @@ test('venda finalizada com internet leva chave, mas não aparece como feita sem 
 
 test('caixa da venda fechado, prazo vencido ou relógio adiantado: nada é gravado', async () => {
   const antes = await acesso.comEmpresa(ctx, (tx) => tx<{ n: number }[]>`select count(*)::int as n from venda`);
+  await assert.rejects(acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, carrinho(1), pode, { chave: randomUUID(), vendidaEm: new Date(), caixaId: null })), erro('VENDA_GUARDADA_CAIXA'));
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, carrinho(1), pode, { chave: randomUUID(), vendidaEm: new Date(), caixaId: randomUUID() })), erro('CAIXA_DA_VENDA_FECHADO'));
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, carrinho(1), pode, { chave: randomUUID(), vendidaEm: new Date(Date.now() - 73 * 3_600_000), caixaId: caixa })), erro('VENDA_GUARDADA_VENCIDA'));
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, carrinho(1), pode, { chave: randomUUID(), vendidaEm: new Date(Date.now() + 3_600_000), caixaId: caixa })), erro('VENDA_GUARDADA_DATA'));

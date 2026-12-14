@@ -37,7 +37,7 @@ before(async () => {
   await acesso.comEmpresa(ctx, async (tx) => {
     const [r] = await tx<{ r: { entrada_id: string } }[]>`select registrar_entrada(${tx.json({
       loja_id: ctx.lojaId, tipo: 'ajuste', data: '2026-11-20', custos_extras: 0, total: 220000, status_inicial: 'disponivel',
-      itens: [{ modelo_id: 'iphone-13-128-estelar', imei1: '356938035643809', condicao: 'seminovo', custo: 220000, custo_extra: 0, preco: 300000 }],
+      itens: [{ modelo_id: 'iphone-13-128-estelar', imei1: '356938035643809', imei2: '490154203237518', condicao: 'seminovo', custo: 220000, custo_extra: 0, preco: 300000 }],
     } as never)}) as r`;
     const [i] = await tx<{ id: string }[]>`select id from item_serializado where entrada_id = ${r!.r.entrada_id}`;
     aparelho = i!.id;
@@ -55,6 +55,7 @@ test('sem caixa aberto não vende; busca acha por IMEI, código e nome', async (
   const porImei = await acesso.comEmpresa(ctx, (tx) => buscarParaVenda(tx, '356938035643809', true));
   assert.equal(porImei[0]!.id, aparelho);
   assert.equal(porImei[0]!.custo, 220000);
+  assert.equal((await acesso.comEmpresa(ctx, (tx) => buscarParaVenda(tx, '237518', false)))[0]?.id, aparelho);
   const semCusto = await acesso.comEmpresa(ctx, (tx) => buscarParaVenda(tx, '643809', false));
   assert.equal(semCusto[0]!.custo, null);
   const porCodigo = await acesso.comEmpresa(ctx, (tx) => buscarParaVenda(tx, '7891234567895', true));
@@ -150,9 +151,13 @@ test('espera: guarda, retoma com itens do banco, some ao finalizar e pode ser de
   assert.equal(r!.itens[0]!.custo, null);
   assert.equal(r!.estado.linhas.length, 1);
   assert.equal(await acesso.comEmpresa(outra, (tx) => retomarEspera(tx, id, true)), null);
-  await acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
+  const concluir = () => acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
     linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }], pagamentos: [{ forma: 'pix', valor: 5000 }],
   }), todos, id));
+  const resultados = await Promise.allSettled([concluir(), concluir()]);
+  assert.equal(resultados.filter(r => r.status === 'fulfilled').length, 1);
+  const falha = resultados.find(r => r.status === 'rejected');
+  assert.ok(falha && erro('ESPERA_ENCERRADA')(falha.reason));
   assert.equal(await acesso.comEmpresa(ctx, (tx) => retomarEspera(tx, id, false)), null);
   const outraId = await acesso.comEmpresa(ctx, (tx) => guardarEspera(tx, estado, 5000, q()));
   await acesso.comEmpresa(ctx, (tx) => descartarEspera(tx, outraId));
@@ -161,6 +166,8 @@ test('espera: guarda, retoma com itens do banco, some ao finalizar e pode ser de
 });
 
 test('cancelar: produto volta ao saldo, estorno no caixa, venda marcada; não cancela duas vezes', async () => {
+  const dinheiro = () => acesso.comEmpresa(ctx, async tx => (await lerCaixa(tx, (await caixaAbertoId(tx))!))!.esperado.dinheiro);
+  const inicial = await dinheiro();
   const antes = await acesso.comEmpresa(ctx, (tx) => tx<{ q: number }[]>`select quantidade as q from produto_saldo where produto_id = ${produto}`);
   const r = await acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, carrinho({
     linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }], pagamentos: [{ forma: 'dinheiro', valor: 5000 }],
@@ -171,7 +178,9 @@ test('cancelar: produto volta ao saldo, estorno no caixa, venda marcada; não ca
   assert.equal(depois[0]!.q, antes[0]!.q);
   const v = await acesso.comEmpresa(ctx, (tx) => lerVenda(tx, r.vendaId, false));
   assert.equal(v!.status, 'cancelada');
+  assert.equal(v!.reembolsavel, 0);
   assert.equal(v!.cancelamento!.motivo, 'Cliente desistiu');
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => cancelarVenda(tx, r.vendaId, 'de novo')), erro('VENDA_JA_CANCELADA'));
+  assert.equal(await dinheiro(), inicial);
   await assert.rejects(acesso.comEmpresa(outra, (tx) => cancelarVenda(tx, r.vendaId, 'x')), erro('VENDA_NAO_ENCONTRADA'));
 });
