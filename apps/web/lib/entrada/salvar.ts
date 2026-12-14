@@ -31,7 +31,7 @@ export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> 
   const [loja] = await tx<{ id: string }[]>`select id from loja where ativa order by criado_em limit 1`;
   if (!loja) throw new Error('empresa sem loja ativa');
   const fornecedores = await tx<{ id: string; nome: string }[]>`
-    select id, nome from pessoa where eh_fornecedor and fornecedor_ativo order by lower(nome) limit 500`;
+    select id, nome from pessoa where eh_fornecedor and fornecedor_ativo order by lower(nome), id`;
   const modelos = await tx<OpcoesFormulario['modelos']>`
     select m.id, m.nome, m.capacidade_gb as "capacidadeGb", m.cor
       from modelo m join marca ma on ma.id = m.marca_id

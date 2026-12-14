@@ -21,9 +21,9 @@ export type OpcoesPessoa = Record<TipoLancamento, OpcaoPessoa[]>;
 
 export async function lerFornecedores(tx: Transacao): Promise<Record<ListaFornecedor, ItemLista[]>> {
   const aparelhos = await tx<ItemLista[]>`
-    select id, nome, fornecedor_ativo as ativo from pessoa where eh_fornecedor order by lower(nome) limit 500`;
+    select id, nome, fornecedor_ativo as ativo from pessoa where eh_fornecedor order by lower(nome), id`;
   const contas = await tx<ItemLista[]>`
-    select id, nome, fornecedor_conta_ativo as ativo from pessoa where eh_fornecedor_conta order by lower(nome) limit 500`;
+    select id, nome, fornecedor_conta_ativo as ativo from pessoa where eh_fornecedor_conta order by lower(nome), id`;
   return { aparelhos: [...aparelhos], contas: [...contas] };
 }
 
@@ -59,9 +59,10 @@ export async function definirAtivoFornecedor(tx: Transacao, lista: ListaForneced
 /** O que a tela "Nova conta" sugere: fornecedores de contas (a pagar) e clientes (a receber). */
 export async function opcoesDePessoa(tx: Transacao): Promise<OpcoesPessoa> {
   const fornecedores = await tx<{ id: string; nome: string; whatsapp: string | null }[]>`
-    select id, nome, null as whatsapp from pessoa where eh_fornecedor_conta and fornecedor_conta_ativo order by lower(nome) limit 500`;
+    select id, nome, null as whatsapp from pessoa where eh_fornecedor_conta and fornecedor_conta_ativo order by lower(nome), id`;
+  // Um corte antes de rotular pode fazer um homônimo parecer único.
   const clientes = await tx<{ id: string; nome: string; whatsapp: string | null }[]>`
-    select id, nome, whatsapp from pessoa where eh_cliente order by lower(nome) limit 1000`;
+    select id, nome, right(whatsapp, 4) as whatsapp from pessoa where eh_cliente order by lower(nome), id`;
   return { pagar: rotularPessoas([...fornecedores]), receber: rotularPessoas([...clientes]) };
 }
 

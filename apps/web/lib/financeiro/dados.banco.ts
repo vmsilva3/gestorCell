@@ -9,6 +9,7 @@ import { ajustarSaldo, extratoDaConta, listarContasFinanceiras } from './contas.
 import { definirAtivoFornecedor, lerFornecedores, opcoesDePessoa } from '../fornecedores/dados.ts';
 import { baixarConta, criarContas, editarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
+import { opcoesDaEntrada } from '../entrada/salvar.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
 const acesso = criarAcesso(sql);
@@ -72,6 +73,23 @@ test('fornecedor e cliente da conta: opcional, reaproveita o nome, cria o novo e
     assert.deepEqual(opcoes.pagar.map((o) => o.rotulo), ['Companhia de energia']);
     assert.deepEqual(opcoes.receber.map((o) => o.rotulo), ['Ana Lima']);
     assert.equal((await lerFornecedores(tx)).aparelhos[0]!.ativo, true);
+  });
+});
+
+test('listas incluem o fornecedor 501 e distinguem clientes homônimos nas posições 1000 e 1001', async () => {
+  const quem = await empresa('Financeiro listas grandes (teste web)');
+  await acesso.comEmpresa(quem, async (tx) => {
+    await tx`insert into pessoa (empresa_id, nome, eh_cliente, eh_fornecedor, eh_fornecedor_conta)
+      select ${quem.empresaId}, case when n >= 1000 then 'Zilda' else 'Pessoa ' || n end,
+             true, n <= 501, n <= 501 from generate_series(1, 1001) as serie(n)`;
+    const opcoes = await opcoesDePessoa(tx);
+    assert.equal(opcoes.receber.length, 1001);
+    assert.deepEqual(opcoes.receber.slice(-2).map(o => o.rotulo), ['Zilda · cadastro 1', 'Zilda · cadastro 2']);
+    assert.equal(opcoes.pagar.length, 501);
+    const listas = await lerFornecedores(tx);
+    assert.equal(listas.contas.length, 501);
+    assert.equal(listas.aparelhos.length, 501);
+    assert.equal((await opcoesDaEntrada(tx)).fornecedores.length, 501);
   });
 });
 
