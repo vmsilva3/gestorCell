@@ -31,6 +31,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 
+- `docs/estado-atual.md` não mostra mais o identificador do projeto de
+  produção nem e-mails pessoais, e o teste de restauração do backup não roda
+  mais em PR.
 - Proteções do navegador reforçadas (cabeçalhos, cookie do login e botão
   "Aceitar" dos e-mails). Sem migração.
 - Nova OS: o rascunho passa a ser de cada usuário e é apagado ao Sair. Um
@@ -46,6 +49,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Testes
 
+- Web: reprova o CI quando uma tela da loja, ação do servidor ou rota nova não
+  confere login e permissão (as que abrem sem login ficam numa lista no teste).
+  Sem mudança no uso do sistema.
+- Web: trava os limites de tamanho das listas importadas e do envio, o formato
+  dos links de cliente e o aviso de "espere" quando o login recusa por excesso
+  de pedidos. Sem mudança no sistema.
 - Web: o CI passa a travar regras de proteção do navegador que já valiam
   (respostas com dado de loja sem cache, ações só do próprio site). Sem
   mudança no sistema.
