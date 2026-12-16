@@ -2104,4 +2104,89 @@ SELECT set_config('app.empresa_id', :'emp_b', true) \gset
 SELECT teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Invasão')$q$, :'conta_a'), 'CONTA_NAO_ENCONTRADA');
 ROLLBACK;
 
+\echo '68. assinatura: a aplicação só lê; liga o cliente da Stripe pela função; avisos aplicados uma vez, na ordem, cada loja a sua'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+DO $$
+DECLARE v_a uuid := current_setting('teste.emp_a')::uuid;
+BEGIN
+  -- loja criada depois da migração não tem linha: ainda sem assinatura
+  IF EXISTS (SELECT 1 FROM assinatura) THEN RAISE EXCEPTION 'loja nova não devia ter assinatura'; END IF;
+  -- a aplicação não grava direto
+  PERFORM teste_esperar_erro(format($q$INSERT INTO assinatura (empresa_id, situacao) VALUES (%L, 'ativa')$q$, v_a), 'permission denied');
+  PERFORM teste_esperar_erro($q$UPDATE assinatura SET situacao = 'ativa'$q$, 'permission denied');
+  PERFORM teste_esperar_erro(format($q$INSERT INTO evento_cobranca (empresa_id, evento_id, tipo, evento_em, aplicado) VALUES (%L, 'evt_x', 'x', now(), true)$q$, v_a), 'permission denied');
+  -- ligar app.stripe por conta própria não abre nada
+  PERFORM set_config('app.stripe', 'sim', true);
+  PERFORM teste_esperar_erro($q$UPDATE assinatura SET situacao = 'ativa'$q$, 'permission denied');
+  PERFORM set_config('app.stripe', '', true);
+
+  PERFORM teste_esperar_erro($q$SELECT ligar_cliente_stripe('qualquer')$q$, 'CLIENTE_STRIPE_INVALIDO');
+  PERFORM ligar_cliente_stripe('cus_LojaA1');
+  PERFORM ligar_cliente_stripe('cus_LojaA1');  -- de novo, o mesmo: nada muda
+  IF (SELECT situacao || '/' || stripe_cliente FROM assinatura) <> 'sem_assinatura/cus_LojaA1' THEN RAISE EXCEPTION 'cliente não ficou ligado'; END IF;
+  PERFORM teste_esperar_erro($q$SELECT ligar_cliente_stripe('cus_Outro')$q$, 'CLIENTE_STRIPE_JA_LIGADO');
+  IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'ligar_cliente_stripe' AND dados ->> 'cliente' = 'cus_LojaA1') THEN RAISE EXCEPTION 'auditoria sem a ligação'; END IF;
+END $$;
+-- a loja B não usa o cliente da A
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+SELECT teste_esperar_erro($q$SELECT ligar_cliente_stripe('cus_LojaA1')$q$, 'CLIENTE_STRIPE_JA_LIGADO');
+SELECT ligar_cliente_stripe('cus_LojaB1');
+-- avisos chegam sem loja na sessão (a rota da Stripe não tem login)
+SELECT set_config('app.empresa_id', '', true) \gset
+DO $$
+DECLARE
+  v_a uuid := current_setting('teste.emp_a')::uuid;
+  v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  t timestamptz := now() - interval '1 hour';
+BEGIN
+  IF registrar_evento_stripe('evt_1', 'checkout.session.completed', t, 'cus_Ninguem', 'sub_1', 'em_teste', v_hoje + 7, 5900) <> 'desconhecido' THEN
+    RAISE EXCEPTION 'cliente de nenhuma loja devia ser ignorado';
+  END IF;
+  IF registrar_evento_stripe('evt_1', 'customer.subscription.created', t, 'cus_LojaA1', 'sub_A', 'em_teste', v_hoje + 7, 5900) <> 'aplicado' THEN
+    RAISE EXCEPTION 'primeiro aviso devia ser aplicado';
+  END IF;
+  IF registrar_evento_stripe('evt_1', 'customer.subscription.created', t, 'cus_LojaA1', 'sub_A', 'em_teste', v_hoje + 7, 5900) <> 'repetido' THEN
+    RAISE EXCEPTION 'aviso repetido devia ser ignorado';
+  END IF;
+  -- pagamento falha: marca o dia; outra falha não muda o dia
+  PERFORM registrar_evento_stripe('evt_2', 'customer.subscription.updated', t + interval '1 minute', 'cus_LojaA1', 'sub_A', 'atrasada', NULL, NULL);
+  PERFORM registrar_evento_stripe('evt_3', 'invoice.payment_failed', t + interval '2 minutes', 'cus_LojaA1', NULL, NULL, NULL, NULL);
+  -- aviso velho chegando atrasado fica registrado, mas não volta a situação
+  IF registrar_evento_stripe('evt_0', 'customer.subscription.created', t - interval '1 day', 'cus_LojaA1', 'sub_A', 'ativa', NULL, NULL) <> 'antigo' THEN
+    RAISE EXCEPTION 'aviso mais velho devia ser só registrado';
+  END IF;
+  -- sem loja na sessão, a aplicação não lê nada
+  IF EXISTS (SELECT 1 FROM assinatura) OR EXISTS (SELECT 1 FROM evento_cobranca) THEN RAISE EXCEPTION 'assinatura visível sem loja na sessão'; END IF;
+  IF coalesce(current_setting('app.stripe', true), '') <> '' THEN RAISE EXCEPTION 'registrar_evento_stripe deixou app.stripe ligado'; END IF;
+  PERFORM teste_esperar_erro($q$SELECT registrar_evento_stripe('evt_9', 'x', now(), 'cus_LojaA1', NULL, 'cortesia', NULL, NULL)$q$, 'EVENTO_STRIPE_INVALIDO');
+  PERFORM teste_esperar_erro($q$SELECT registrar_evento_stripe('qualquer', 'x', now(), 'cus_LojaA1', NULL, NULL, NULL, NULL)$q$, 'EVENTO_STRIPE_INVALIDO');
+END $$;
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date; v_a assinatura%ROWTYPE;
+BEGIN
+  SELECT * INTO v_a FROM assinatura;
+  IF v_a.situacao <> 'atrasada' OR v_a.atrasada_desde <> v_hoje OR v_a.teste_ate <> v_hoje + 7 OR v_a.preco <> 5900 OR v_a.stripe_assinatura <> 'sub_A' THEN
+    RAISE EXCEPTION 'assinatura da loja A errada: %', row_to_json(v_a);
+  END IF;
+  IF (SELECT count(*) FROM evento_cobranca) <> 4 OR (SELECT count(*) FROM evento_cobranca WHERE NOT aplicado) <> 1 THEN RAISE EXCEPTION 'registro dos avisos errado'; END IF;
+  PERFORM teste_esperar_erro($q$UPDATE evento_cobranca SET tipo = 'x'$q$, 'permission denied');
+END $$;
+-- pagou: volta a ativa e limpa o atraso
+SELECT set_config('app.empresa_id', '', true) \gset
+SELECT registrar_evento_stripe('evt_4', 'customer.subscription.updated', now(), 'cus_LojaA1', 'sub_A', 'ativa', NULL, NULL);
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+BEGIN
+  IF (SELECT situacao FROM assinatura) <> 'ativa' OR (SELECT atrasada_desde FROM assinatura) IS NOT NULL THEN RAISE EXCEPTION 'pagamento devia limpar o atraso'; END IF;
+END $$;
+-- a loja B continua sem assinatura e não vê os avisos da A
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF (SELECT situacao FROM assinatura) <> 'sem_assinatura' OR EXISTS (SELECT 1 FROM evento_cobranca) THEN RAISE EXCEPTION 'aviso da loja A vazou para a B'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C2 (migração 0062): a assinatura de cada loja
+  (situação, preço, fim do teste, desde quando atrasou e o cliente da Stripe)
+  e o registro de cada aviso da Stripe, somente inclusão. A aplicação só lê;
+  grava pelas funções `ligar_cliente_stripe` e `registrar_evento_stripe`
+  (o mesmo aviso não vale duas vezes; aviso velho fica registrado sem mudar
+  a situação). As lojas que já existem ficam como cortesia. Teste do banco
+  68. Ainda não muda nada na tela.
 - Cobrança do plano, parte C1: regras da assinatura no core
   (`packages/core/src/assinatura.ts`, com teste): situações da assinatura,
   o que a loja consegue fazer em cada uma (tudo, só ver e exportar, ou só

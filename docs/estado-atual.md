@@ -178,8 +178,13 @@ exportar após 15 dias**, nada apagado por atraso, loja nova liberada sozinha
 ao cadastrar o cartão. Isso muda as regras do beta que ainda estão nos termos
 e na página de venda (parte C7). Partes C1 a C7 em `docs/roadmap.md`.
 Feito: **C1** (regras em `packages/core/src/assinatura.ts`: `acessoDaLoja`,
-`acaoLiberada`, `conferirAcao`, `situacaoPelaStripe`). Próximo: **C2**
-(migração 0062). A C3 precisa da conta Stripe do dono em modo de teste, com
+`acaoLiberada`, `conferirAcao`, `situacaoPelaStripe`) e **C2** (migração
+0062: `assinatura`, uma linha por loja, sem linha = sem assinatura, as lojas
+que já existiam em `cortesia`; `evento_cobranca`, somente inclusão, id do
+aviso único; a aplicação só lê e grava por `ligar_cliente_stripe`, na loja
+da sessão, e `registrar_evento_stripe`, sem login, que acha a loja pelo
+cliente da Stripe, ignora aviso repetido e não deixa aviso mais velho voltar
+a situação). Próximo: **C3** (ligação com a Stripe). A C3 precisa da conta Stripe do dono em modo de teste, com
 as chaves postas por ele na Vercel (nunca no repositório nem na conversa).
 Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
 nos termos novos e contador (receber no CPF).

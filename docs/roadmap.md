@@ -295,8 +295,9 @@ fica para depois. Uma parte por PR:
   - [x] C1 · Regras da assinatura no core (`assinatura.ts`): situações,
     acesso da loja, aviso, o que fica liberado em só leitura e a situação da
     Stripe. Sem banco nem tela
-  - [ ] C2 · Banco (migração 0062): assinatura por loja e registro dos avisos
-    da Stripe (somente inclusão, sem repetir); lojas existentes em cortesia
+  - [x] C2 · Banco (migração 0062): assinatura por loja e registro dos avisos
+    da Stripe (somente inclusão, sem repetir, aviso velho não volta a
+    situação); lojas existentes em cortesia; teste do banco 68
   - [ ] C3 · Ligação com a Stripe por interface (falso nos testes): página de
     pagamento e portal da Stripe, rota que recebe os avisos com a assinatura
     conferida. Depende da conta Stripe do dono (modo de teste)
