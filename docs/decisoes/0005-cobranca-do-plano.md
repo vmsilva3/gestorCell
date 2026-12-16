@@ -38,6 +38,8 @@ acabou sem cartão") e a C6.
 ### Mudança de 16/12/2026: R$ 59,90
 
 O dono ajustou o preço de fundador de R$ 59 para **R$ 59,90** por mês.
+Na página de venda, o nome é "preço de loja parceira" (pedido do dono);
+no código continua `PRECO_FUNDADOR`.
 
 ## Por quê
 

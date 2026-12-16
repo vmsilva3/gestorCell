@@ -23,7 +23,7 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await page.getByRole('tab', { name: 'Crediário' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('Quem deve e quanto falta');
 
-  // seção de preço: R$ 59,90 de fundador, 7 dias grátis e o que está incluso (o link "Preço" do menu leva até ela)
+  // seção de preço: R$ 59,90 de loja parceira, 7 dias grátis e o que está incluso (o link "Preço" do menu leva até ela)
   await expect(page.getByRole('heading', { name: 'Quanto custa' })).toBeAttached();
   await expect(page.getByRole('heading', { name: 'O que está incluso' })).toBeAttached();
   await expect(page.locator('#preco')).toContainText('R$ 59,90');

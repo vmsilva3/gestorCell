@@ -9,7 +9,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 - Preço de fundador ajustado pelo dono de R$ 59 para **R$ 59,90** por mês
   (16/12/2026): página de venda, `PRECO_FUNDADOR` no core (5990 centavos),
-  ADR 0005 e documentos.
+  ADR 0005 e documentos. Na página, o nome passa a ser "Preço de loja
+  parceira" (pedido do dono), e o cartão só aparece como "sem cartão" no
+  teste ("Gostou? Assine para continuar").
 - Página de venda (`/`) sem o beta e com a assinatura: R$ 59 por mês de
   preço de fundador (mantido enquanto a conta ficar ativa; quem entrar depois
   paga o preço cheio, sem valor na página), 7 dias grátis sem cartão
