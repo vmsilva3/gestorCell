@@ -12,7 +12,7 @@ export default function EsqueciSenha() {
       <h1>Criar nova senha</h1>
       {estado.enviado ? (
         <div role="status">
-          <p>Se este e-mail tiver conta no GestorCell, enviamos um link para criar uma nova senha.</p>
+          <p>Se este e-mail tiver conta no Givtec, enviamos um link para criar uma nova senha.</p>
           <p className="discreto">O link vale uma vez só. Abra direto do e-mail, sem encaminhar.</p>
           <p><Link href="/entrar">Voltar para Entrar</Link></p>
         </div>

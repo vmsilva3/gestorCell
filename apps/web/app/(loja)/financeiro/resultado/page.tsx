@@ -6,7 +6,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { dadosDre, dadosFluxo } from '@/lib/financeiro/resultado.ts';
 
-export const metadata: Metadata = { title: 'Quanto sobrou · GestorCell' };
+export const metadata: Metadata = { title: 'Quanto sobrou · Givtec' };
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;

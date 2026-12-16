@@ -21,7 +21,7 @@ function Marca({ loja }: { loja: string }) {
   return (
     <>
       <span className="logo" aria-hidden="true">G</span>
-      <span className="marca-textos"><strong>GestorCell</strong><span className="marca-sub">{loja}</span></span>
+      <span className="marca-textos"><strong>Givtec</strong><span className="marca-sub">{loja}</span></span>
     </>
   );
 }

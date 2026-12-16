@@ -5,7 +5,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
 import { PainelMaquininhas } from './PainelMaquininhas.tsx';
 
-export const metadata: Metadata = { title: 'Maquininhas · GestorCell' };
+export const metadata: Metadata = { title: 'Maquininhas · Givtec' };
 
 export default async function Maquininhas() {
   const s = await exigirPermissaoTela('config.loja');

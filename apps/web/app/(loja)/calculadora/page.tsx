@@ -6,7 +6,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
 import { Calculadora } from './Calculadora.tsx';
 
-export const metadata: Metadata = { title: 'Calculadora de cobrança · GestorCell' };
+export const metadata: Metadata = { title: 'Calculadora de cobrança · Givtec' };
 
 export default async function PaginaCalculadora() {
   const s = await exigirPermissaoTela('venda.criar');

@@ -4,7 +4,7 @@ import { hojeNoFuso } from '@gestorcell/core';
 import { exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { ImportarClientes } from './ImportarClientes.tsx';
 
-export const metadata: Metadata = { title: 'Importar clientes · GestorCell' };
+export const metadata: Metadata = { title: 'Importar clientes · Givtec' };
 
 export default async function ImportarClientesPagina() {
   await exigirPermissaoTela('clientes.editar');

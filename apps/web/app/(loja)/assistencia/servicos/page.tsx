@@ -6,7 +6,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { listarServicos } from '@/lib/os/orcamento.ts';
 import { EditarServico, NovoServico } from './Servicos.tsx';
 
-export const metadata: Metadata = { title: 'Serviços e preços · GestorCell' };
+export const metadata: Metadata = { title: 'Serviços e preços · Givtec' };
 
 export default async function Servicos() {
   const s = await exigirPermissaoTela('os.ver');

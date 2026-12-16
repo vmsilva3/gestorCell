@@ -13,7 +13,7 @@ import {
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { ConfigCrediario, DefinirLimite, ReceberParcela } from './Formularios.tsx';
 
-export const metadata: Metadata = { title: 'Crediário · GestorCell' };
+export const metadata: Metadata = { title: 'Crediário · Givtec' };
 const data = (iso: string) => iso.split('-').reverse().join('/');
 const diaMes = (iso: string) => data(iso).slice(0, 5);
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;

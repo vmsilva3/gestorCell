@@ -7,7 +7,7 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { reciboDaVenda } from '@/lib/recibo/dados.ts';
 
-export const metadata: Metadata = { title: 'Recibo · GestorCell' };
+export const metadata: Metadata = { title: 'Recibo · Givtec' };
 
 export default async function ImprimirRecibo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ formato?: string }> }) {
   const s = await exigirPermissaoTela('venda.ver');

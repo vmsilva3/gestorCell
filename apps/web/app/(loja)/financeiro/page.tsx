@@ -13,7 +13,7 @@ import { BaixarConta } from './AcoesConta.tsx';
 import { EditarConta } from './EditarConta.tsx';
 import { ExplicacaoCartao } from './ExplicacaoCartao.tsx';
 
-export const metadata: Metadata = { title: 'Financeiro · GestorCell' };
+export const metadata: Metadata = { title: 'Financeiro · Givtec' };
 
 const ABAS: [AbaContas, string][] = [['pagar', 'Contas a pagar'], ['receber', 'Contas a receber'], ['crediario', 'Crediário']];
 const FILTROS: [FiltroContas, string][] = [['abertas', 'Em aberto'], ['vencidas', 'Vencidas'], ['semana', 'Próximos 7 dias'], ['mes', 'Este mês'], ['pagas', 'Pagas']];

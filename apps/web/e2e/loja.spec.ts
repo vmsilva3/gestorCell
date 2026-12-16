@@ -1896,7 +1896,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   await test.step('suporte (B3): WhatsApp de SUPORTE_WHATSAPP no menu, nas Configurações e na tela de erro', async () => {
     // número de teste do job e2e do CI; mensagem pronta com loja e usuário
     const doSuporte = /^https:\/\/wa\.me\/5511900000000\?text=/;
-    const mensagem = 'Olá! Sou Dona E2E, da loja Loja E2E, e preciso de ajuda com o GestorCell.';
+    const mensagem = 'Olá! Sou Dona E2E, da loja Loja E2E, e preciso de ajuda com o Givtec.';
     const texto = async (href: string | null) => decodeURIComponent((href ?? '').split('text=')[1] ?? '');
     await page.goto('/');
     await pronta(page);
@@ -2132,7 +2132,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(painel.getByText(/CPF e WhatsApp\. Guarde com cuidado/)).toBeVisible();
     await semRolagemLateral(page);
     const [baixado] = await Promise.all([page.waitForEvent('download'), painel.getByRole('link', { name: 'Baixar todos os dados (.zip)' }).click()]);
-    expect(baixado.suggestedFilename()).toMatch(/^gestorcell-loja-e2e-\d{4}-\d{2}-\d{2}\.zip$/);
+    expect(baixado.suggestedFilename()).toMatch(/^givtec-loja-e2e-\d{4}-\d{2}-\d{2}\.zip$/);
     const zip = lerZip(await readFile(await baixado.path()));
     expect([...zip.keys()]).toEqual(expect.arrayContaining(['LEIA-ME.txt', 'clientes-e-fornecedores.csv', 'aparelhos.csv', 'produtos.csv', 'vendas.csv',
       'vendas-itens.csv', 'vendas-pagamentos.csv', 'ordens-de-servico.csv', 'financeiro-contas.csv', 'financeiro-movimentos-do-caixa.csv']));

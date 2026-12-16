@@ -16,7 +16,7 @@ import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato
 import { AlterarPreco, DarBaixa, EstornarBaixa, InformarImei, Marcadores, MudarSituacao } from './AcoesAparelho.tsx';
 import { Fotos } from '@/components/Fotos.tsx';
 
-export const metadata: Metadata = { title: 'Ficha do aparelho · GestorCell' };
+export const metadata: Metadata = { title: 'Ficha do aparelho · Givtec' };
 
 /** "2026-11-26 14:23:11" → "26/11/2026 14:23"; "2026-11-20" → "20/11/2026". */
 function dataHora(t: string): string {

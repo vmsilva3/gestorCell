@@ -24,7 +24,7 @@ import { Anotar, TecnicoPrevisao } from './AcoesEquipe.tsx';
 import { BotoesOs, VerSenha } from './AcoesOs.tsx';
 import { CancelarOs } from './CancelarOs.tsx';
 
-export const metadata: Metadata = { title: 'OS · GestorCell' };
+export const metadata: Metadata = { title: 'OS · Givtec' };
 const ESTADO: Record<string, string> = { ok: 'Ok', problema: 'Problema', nao_testado: 'Não testado' };
 
 export default async function FichaOs({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string }> }) {

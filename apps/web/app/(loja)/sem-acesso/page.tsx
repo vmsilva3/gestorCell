@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { exigirSessao } from '@/lib/auth/sessao.ts';
 
-export const metadata: Metadata = { title: 'Sem acesso · GestorCell' };
+export const metadata: Metadata = { title: 'Sem acesso · Givtec' };
 
 export default async function SemAcesso() {
   const s = await exigirSessao();

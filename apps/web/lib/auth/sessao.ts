@@ -59,7 +59,7 @@ export async function sessaoLiberada(): Promise<Sessao | null> {
 }
 
 /**
- * Quem administra o GestorCell (aprova lojas novas). O e-mail vem do login
+ * Quem administra o Givtec (aprova lojas novas). O e-mail vem do login
  * conferido; o banco confere a lista. Sem isso, a página não existe (404).
  */
 export async function exigirPlataforma(): Promise<Login> {

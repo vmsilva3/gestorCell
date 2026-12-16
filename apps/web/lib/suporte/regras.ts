@@ -30,7 +30,7 @@ export function mensagemSuporte({ loja, usuario, codigo }: QuemPede): string {
   const quem = nome ? `Sou ${nome}, da loja ${daLoja}` : `Sou da loja ${daLoja}`;
   const cod = (codigo ?? '').trim();
   const erro = /^[A-Za-z0-9_-]{1,40}$/.test(cod) ? ` Apareceu um erro com o código ${cod}.` : '';
-  return `Olá! ${quem}, e preciso de ajuda com o GestorCell.${erro}`;
+  return `Olá! ${quem}, e preciso de ajuda com o Givtec.${erro}`;
 }
 
 /** Link do WhatsApp do suporte com a mensagem pronta, ou null sem número válido. */

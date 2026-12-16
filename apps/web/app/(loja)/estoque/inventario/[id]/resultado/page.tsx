@@ -9,7 +9,7 @@ import { resumoInventario } from '@/lib/inventario/dados.ts';
 import { Resumo } from '../Resumo.tsx';
 import { Concluir } from './Concluir.tsx';
 
-export const metadata: Metadata = { title: 'Resultado do inventário · GestorCell' };
+export const metadata: Metadata = { title: 'Resultado do inventário · Givtec' };
 
 export default async function ResultadoInventario({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ baixar?: string }> }) {
   const s = await exigirPermissaoTela('estoque.inventario');

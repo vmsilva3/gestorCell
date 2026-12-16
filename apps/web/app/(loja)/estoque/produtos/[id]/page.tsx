@@ -11,7 +11,7 @@ import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { categoriasDaLoja, lerProduto } from '@/lib/produtos/dados.ts';
 import { FormularioAjusteProduto, FormularioBaixaProduto, FormularioEditarProduto, FormularioEntradaProduto } from '../Formularios.tsx';
 
-export const metadata: Metadata = { title: 'Produto · GestorCell' };
+export const metadata: Metadata = { title: 'Produto · Givtec' };
 
 function dataHora(t: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(t);

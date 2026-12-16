@@ -12,7 +12,7 @@ import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
 import { lerOrcamento } from '@/lib/os/orcamento.ts';
 import { PainelOs } from './PainelOs.tsx';
 
-export const metadata: Metadata = { title: 'Assistência · GestorCell' };
+export const metadata: Metadata = { title: 'Assistência · Givtec' };
 
 const numeroOs = (n: number) => `OS ${String(n).padStart(6, '0')}`;
 

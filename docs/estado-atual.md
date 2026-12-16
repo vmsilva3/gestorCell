@@ -1,7 +1,15 @@
 # Estado atual e próximo passo
 
-Atualizado em 09/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 16/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
+
+**Nome:** o sistema se chama **Givtec** desde 16/12/2026 (decisão do dono,
+`docs/decisoes/0004-nome-givtec.md`). Tudo o que a pessoa vê já diz Givtec.
+Por dentro continuam `gestorcell`: pacotes `@gestorcell/*`, papéis
+`gestorcell_app` e `gestorcell_web`, marcas de sessão `gestorcell.*`,
+migrações aplicadas, chaves do navegador, sal da cifra da senha da OS,
+endereço `gestorcell.vercel.app` e os projetos da Vercel e do Supabase. Não
+troque sem autorização do dono (a ADR diz o que cada troca exige).
 
 O teste `apps/web/lib/auth/regra-navegador.test.ts` guarda as regras de
 proteção do navegador (rotas, ações do servidor, cabeçalhos e cookie do
@@ -109,6 +117,12 @@ navegador (microfone, localização, tela embutida), ajuste ali.
   `postgres`) e `BACKUP_PASSPHRASE`.
 
 ## Pendências fora do código
+
+- Novo nome Givtec (ADR 0004): colar de novo os 3 modelos de
+  `supabase/templates/` no painel do Supabase (Authentication > Emails) e
+  trocar ali os assuntos para "Givtec"; refazer os prints da página de venda
+  (`apps/web/public/site/prints/`), que ainda mostram o nome antigo no menu;
+  domínio próprio quando o dono comprar.
 
 - Backup: subir o limite de retenção do repositório para 400 dias (para a
   cópia mensal valer 12 meses) e, antes de lojas pagantes, Supabase Pro e

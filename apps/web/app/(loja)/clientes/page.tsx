@@ -13,7 +13,7 @@ import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { MarcarFeito } from './Formularios.tsx';
 
-export const metadata: Metadata = { title: 'Clientes · GestorCell' };
+export const metadata: Metadata = { title: 'Clientes · Givtec' };
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 

@@ -1,7 +1,7 @@
-import { iconeGestorCell } from '@/lib/marca/icone.tsx';
+import { iconeMarca } from '@/lib/marca/icone.tsx';
 
 export const dynamic = 'force-static';
 
 export function GET() {
-  return iconeGestorCell(512);
+  return iconeMarca(512);
 }

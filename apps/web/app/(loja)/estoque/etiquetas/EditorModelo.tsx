@@ -110,7 +110,7 @@ export function EditorModelo({ modelo, exemplo, precoExemplo, tabela, logo, pode
                 <div className="campo">
                   <span className="rotulo-campo">Impressora</span>
                   <p className="valor-fixo">A que estiver ligada ao computador ou celular: escolha na janela de impressão.</p>
-                  <p className="ajuda">Ainda não há impressora testada com o GestorCell. Use “Imprimir teste” antes de imprimir em lote.</p>
+                  <p className="ajuda">Ainda não há impressora testada com o Givtec. Use “Imprimir teste” antes de imprimir em lote.</p>
                 </div>
                 <div className="campo">
                   <label htmlFor="copias-modelo">{modelo.uso === 'aparelho' ? 'Cópias por aparelho' : 'Cópias'}</label>

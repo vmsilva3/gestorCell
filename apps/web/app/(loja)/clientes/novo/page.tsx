@@ -5,7 +5,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { FormCliente } from '../FormCliente.tsx';
 
-export const metadata: Metadata = { title: 'Novo cliente · GestorCell' };
+export const metadata: Metadata = { title: 'Novo cliente · Givtec' };
 
 export default async function NovoCliente() {
   const s = await exigirPermissaoTela('clientes.editar');
