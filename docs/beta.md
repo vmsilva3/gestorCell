@@ -13,7 +13,7 @@ pagar. Nota fiscal e cobrança do plano ficam para depois do beta.
    botão "Aceitar".
 3. **Abrir o beta** quando todos os itens que bloqueiam (abaixo) estiverem
    feitos.
-4. Depois do beta: nota fiscal, cobrança do plano e Vercel Pro.
+4. Nota fiscal depois. **Mudou em 16/12/2026 (ADR 0005): não há mais beta grátis**; as lojas pagam desde o começo (R$ 59/mês de fundador, 7 dias de teste). As regras do beta abaixo ficam como histórico até a parte C7 trocar os termos.
 
 **O que o dono pode adiantar já**, enquanto o código anda (não depende das
 telas e alguns demoram semanas): regras do beta, advogado, SMTP, número de

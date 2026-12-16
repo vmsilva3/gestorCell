@@ -288,8 +288,25 @@ fica para depois. Uma parte por PR:
     Aviso por e-mail de loja nova fica para depois do SMTP próprio
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
-- [ ] **5-3 · Assinatura e cobrança do plano**: depende do gateway de
-  cobrança (decisão do dono do produto)
+- [ ] **5-3 · Assinatura e cobrança do plano** pela Stripe, sem beta grátis
+  (decisões do dono em 16/12/2026, ADR 0005: R$ 59/mês de fundador, 7 dias
+  de teste com cartão, só ver e exportar após 15 dias de atraso, nada apagado
+  por atraso). Uma parte por PR:
+  - [x] C1 · Regras da assinatura no core (`assinatura.ts`): situações,
+    acesso da loja, aviso, o que fica liberado em só leitura e a situação da
+    Stripe. Sem banco nem tela
+  - [ ] C2 · Banco (migração 0062): assinatura por loja e registro dos avisos
+    da Stripe (somente inclusão, sem repetir); lojas existentes em cortesia
+  - [ ] C3 · Ligação com a Stripe por interface (falso nos testes): página de
+    pagamento e portal da Stripe, rota que recebe os avisos com a assinatura
+    conferida. Depende da conta Stripe do dono (modo de teste)
+  - [ ] C4 · Tela "Assinatura" em Configurações (fora do protótipo: prévia
+    para o dono aprovar)
+  - [ ] C5 · Aviso na casca e só leitura (`exigirPermissao` usa `conferirAcao`)
+  - [ ] C6 · Cadastro: loja nova assina (7 dias grátis) antes de usar e fica
+    liberada sozinha; `/aprovar-lojas` continua para recusar
+  - [ ] C7 · Textos: termos (nova `VERSAO_TERMOS`), privacidade (Stripe),
+    "Quanto custa" da página de venda e `docs/beta.md`
 
 Ideias que ficaram para depois das telas (decididas com o dono em 04/12, no
 A12):
