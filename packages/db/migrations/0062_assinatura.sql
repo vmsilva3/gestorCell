@@ -1,11 +1,12 @@
 -- 0062 · Assinatura do plano (cobrança C2, ADR 0005).
 -- Decisões do dono do produto (16/12/2026): cobrança pela Stripe desde o
--- começo, 7 dias de teste com cartão, só leitura depois de 15 dias de atraso,
+-- começo, 7 dias de teste sem cartão, só leitura depois de 15 dias de atraso,
 -- nada apagado por atraso. As regras de acesso moram no core
 -- (packages/core/src/assinatura.ts); aqui fica o que a Stripe disse.
 --
--- * assinatura: uma linha por loja. Sem linha = 'sem_assinatura' (a loja
---   ainda não cadastrou o cartão). As lojas que já existem entram como
+-- * assinatura: uma linha por loja. Loja nova nasce 'em_teste', sem cartão,
+--   com teste_ate no 7º dia contando o da criação (no 8º, sem cartão, a loja
+--   só vê e exporta: regra do core). As lojas que já existem entram como
 --   'cortesia' (as de teste do dono do produto, sem cobrança).
 -- * evento_cobranca: cada aviso da Stripe aplicado, somente inclusão. O id do
 --   aviso é único: o mesmo aviso chegando de novo não vale duas vezes.
@@ -74,6 +75,19 @@ CREATE POLICY assinatura_da_loja ON assinatura TO CURRENT_USER
 
 -- as lojas que já existem não são cobradas
 INSERT INTO assinatura (empresa_id, situacao) SELECT id, 'cortesia' FROM empresa;
+
+-- loja nova começa os 7 dias de teste sem cartão (decisão do dono, 16/12/2026)
+CREATE FUNCTION assinatura_da_loja_nova() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  INSERT INTO assinatura (empresa_id, situacao, teste_ate)
+  VALUES (NEW.id, 'em_teste', (now() AT TIME ZONE 'America/Sao_Paulo')::date + 6);
+  RETURN NULL;
+END
+$$;
+REVOKE ALL ON FUNCTION assinatura_da_loja_nova() FROM PUBLIC;
+CREATE TRIGGER empresa_assinatura_nova AFTER INSERT ON empresa
+  FOR EACH ROW EXECUTE FUNCTION assinatura_da_loja_nova();
 
 -- Liga a loja da sessão ao cliente da Stripe. Chamar de novo com o mesmo
 -- cliente não muda nada; outro cliente é recusado (um cliente por loja).

@@ -12,8 +12,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   e o registro de cada aviso da Stripe, somente inclusão. A aplicação só lê;
   grava pelas funções `ligar_cliente_stripe` e `registrar_evento_stripe`
   (o mesmo aviso não vale duas vezes; aviso velho fica registrado sem mudar
-  a situação). As lojas que já existem ficam como cortesia. Teste do banco
-  68. Ainda não muda nada na tela.
+  a situação). As lojas que já existem ficam como cortesia; loja nova nasce
+  nos 7 dias de teste, sem cartão. Teste do banco 68. Junto, o core passou
+  para o teste sem cartão (decisão do dono no mesmo dia): acabou o teste sem
+  cartão, a loja só vê e exporta até assinar (`ASSINATURA_PENDENTE`), e o
+  pagamento ainda não concluído na Stripe não tira a loja do teste. Ainda não
+  muda nada na tela.
 - Cobrança do plano, parte C1: regras da assinatura no core
   (`packages/core/src/assinatura.ts`, com teste): situações da assinatura,
   o que a loja consegue fazer em cada uma (tudo, só ver e exportar, ou só

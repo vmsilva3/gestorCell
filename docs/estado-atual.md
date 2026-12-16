@@ -179,8 +179,10 @@ ao cadastrar o cartão. Isso muda as regras do beta que ainda estão nos termos
 e na página de venda (parte C7). Partes C1 a C7 em `docs/roadmap.md`.
 Feito: **C1** (regras em `packages/core/src/assinatura.ts`: `acessoDaLoja`,
 `acaoLiberada`, `conferirAcao`, `situacaoPelaStripe`) e **C2** (migração
-0062: `assinatura`, uma linha por loja, sem linha = sem assinatura, as lojas
-que já existiam em `cortesia`; `evento_cobranca`, somente inclusão, id do
+0062: `assinatura`, uma linha por loja; loja nova nasce `em_teste` sem
+cartão, com `teste_ate` no 7º dia (gatilho `empresa_assinatura_nova`); as
+lojas que já existiam em `cortesia`; o core trata o teste sem cartão: no 8º
+dia sem assinar, só ver e exportar; `evento_cobranca`, somente inclusão, id do
 aviso único; a aplicação só lê e grava por `ligar_cliente_stripe`, na loja
 da sessão, e `registrar_evento_stripe`, sem login, que acha a loja pelo
 cliente da Stripe, ignora aviso repetido e não deixa aviso mais velho voltar

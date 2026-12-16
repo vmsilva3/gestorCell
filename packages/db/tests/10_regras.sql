@@ -2104,14 +2104,17 @@ SELECT set_config('app.empresa_id', :'emp_b', true) \gset
 SELECT teste_esperar_erro(format($q$SELECT ajustar_saldo_conta(%L, 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Invasão')$q$, :'conta_a'), 'CONTA_NAO_ENCONTRADA');
 ROLLBACK;
 
-\echo '68. assinatura: a aplicação só lê; liga o cliente da Stripe pela função; avisos aplicados uma vez, na ordem, cada loja a sua'
+\echo '68. assinatura: loja nova em teste sem cartão; a aplicação só lê; liga o cliente da Stripe pela função; avisos aplicados uma vez, na ordem, cada loja a sua'
 BEGIN;
 SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
 DO $$
 DECLARE v_a uuid := current_setting('teste.emp_a')::uuid;
 BEGIN
-  -- loja criada depois da migração não tem linha: ainda sem assinatura
-  IF EXISTS (SELECT 1 FROM assinatura) THEN RAISE EXCEPTION 'loja nova não devia ter assinatura'; END IF;
+  -- loja criada depois da migração começa os 7 dias de teste, sem cartão
+  IF (SELECT situacao || '/' || (teste_ate - (now() AT TIME ZONE 'America/Sao_Paulo')::date) FROM assinatura) IS DISTINCT FROM 'em_teste/6' THEN
+    RAISE EXCEPTION 'loja nova devia começar em teste até o 7º dia: %', (SELECT row_to_json(a) FROM assinatura a);
+  END IF;
+  IF (SELECT stripe_cliente FROM assinatura) IS NOT NULL THEN RAISE EXCEPTION 'loja nova não tem cliente na Stripe'; END IF;
   -- a aplicação não grava direto
   PERFORM teste_esperar_erro(format($q$INSERT INTO assinatura (empresa_id, situacao) VALUES (%L, 'ativa')$q$, v_a), 'permission denied');
   PERFORM teste_esperar_erro($q$UPDATE assinatura SET situacao = 'ativa'$q$, 'permission denied');
@@ -2124,7 +2127,7 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT ligar_cliente_stripe('qualquer')$q$, 'CLIENTE_STRIPE_INVALIDO');
   PERFORM ligar_cliente_stripe('cus_LojaA1');
   PERFORM ligar_cliente_stripe('cus_LojaA1');  -- de novo, o mesmo: nada muda
-  IF (SELECT situacao || '/' || stripe_cliente FROM assinatura) <> 'sem_assinatura/cus_LojaA1' THEN RAISE EXCEPTION 'cliente não ficou ligado'; END IF;
+  IF (SELECT situacao || '/' || stripe_cliente FROM assinatura) <> 'em_teste/cus_LojaA1' THEN RAISE EXCEPTION 'cliente não ficou ligado'; END IF;
   PERFORM teste_esperar_erro($q$SELECT ligar_cliente_stripe('cus_Outro')$q$, 'CLIENTE_STRIPE_JA_LIGADO');
   IF NOT EXISTS (SELECT 1 FROM auditoria WHERE acao = 'ligar_cliente_stripe' AND dados ->> 'cliente' = 'cus_LojaA1') THEN RAISE EXCEPTION 'auditoria sem a ligação'; END IF;
 END $$;
@@ -2185,7 +2188,7 @@ END $$;
 SELECT set_config('app.empresa_id', :'emp_b', true) \gset
 DO $$
 BEGIN
-  IF (SELECT situacao FROM assinatura) <> 'sem_assinatura' OR EXISTS (SELECT 1 FROM evento_cobranca) THEN RAISE EXCEPTION 'aviso da loja A vazou para a B'; END IF;
+  IF (SELECT situacao FROM assinatura) <> 'em_teste' OR EXISTS (SELECT 1 FROM evento_cobranca) THEN RAISE EXCEPTION 'aviso da loja A vazou para a B'; END IF;
 END $$;
 ROLLBACK;
 

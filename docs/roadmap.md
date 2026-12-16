@@ -297,7 +297,8 @@ fica para depois. Uma parte por PR:
     Stripe. Sem banco nem tela
   - [x] C2 · Banco (migração 0062): assinatura por loja e registro dos avisos
     da Stripe (somente inclusão, sem repetir, aviso velho não volta a
-    situação); lojas existentes em cortesia; teste do banco 68
+    situação); lojas existentes em cortesia, loja nova nasce em teste sem
+    cartão; teste do banco 68. Junto, o core no teste sem cartão (C1b)
   - [ ] C3 · Ligação com a Stripe por interface (falso nos testes): página de
     pagamento e portal da Stripe, rota que recebe os avisos com a assinatura
     conferida. Depende da conta Stripe do dono (modo de teste)
