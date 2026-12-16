@@ -12,16 +12,28 @@ Data: 2026-12-16 · Situação: aceita (decisões do dono do produto)
 - **Um plano só**, com tudo e equipe sem limite. **R$ 59/mês de preço de
   fundador** para a primeira leva, mantido enquanto a conta ficar ativa;
   quem entrar depois paga o preço cheio (por exemplo R$ 99, a definir).
-- **7 dias de teste** com o cartão cadastrado no início; sem cancelar, a
-  primeira cobrança vem no 8º dia.
+- **7 dias de teste sem cartão** (mudou no mesmo dia, ver abaixo): a loja
+  usa tudo por 7 dias sem cadastrar cartão; para continuar, cadastra o
+  cartão. Sem cartão no 8º dia, a loja só vê e exporta até assinar (nada é
+  apagado).
 - **Pagamento que falha:** aviso na tela desde a falha; a Stripe tenta de
   novo; depois de **15 dias** a loja só vê e exporta (e acerta a assinatura).
   **Nada é apagado por atraso**: apagar só segue a regra dos termos quando a
   conta é encerrada (30 dias para exportar).
-- **Lojas novas** ficam liberadas sozinhas ao cadastrar o cartão; a tela de
-  aprovação (B7) continua para recusar ou bloquear.
+- **Lojas novas** ficam liberadas sozinhas ao criar a conta (o teste começa
+  aí); a tela de aprovação (B7) continua para recusar ou bloquear.
 - O cartão é digitado na página da Stripe (Checkout) e trocado ou cancelado
   no portal da Stripe: o número nunca passa pelo nosso servidor.
+
+### Mudança de 16/12/2026: teste sem cartão
+
+O dono preferiu o teste **sem cartão** ("acho melhor"), depois de ver a
+troca: entra mais loja para testar, mas em geral menos lojas viram
+pagantes (no mercado, cerca de 1 em 5 sem cartão contra cerca de metade com
+cartão) e há mais contas só por curiosidade. A regra de só ver e exportar
+no 8º dia sem cartão é a sugestão aceita com essa escolha. Muda a parte C1
+já feita (`em_teste` sem exigir cartão; `sem_assinatura` vira "teste
+acabou sem cartão") e a C6.
 
 ## Por quê
 
