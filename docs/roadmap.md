@@ -295,11 +295,14 @@ fica para depois. Uma parte por PR:
   - [x] C1 · Regras da assinatura no core (`assinatura.ts`): situações,
     acesso da loja, aviso, o que fica liberado em só leitura e a situação da
     Stripe. Sem banco nem tela
-  - [ ] C1b · Ajustar o core ao teste sem cartão (decisão de 16/12/2026):
-    `em_teste` começa ao criar a conta, sem cartão; acabou o teste sem
-    cartão, só ver e exportar até assinar; mensagem de `ASSINATURA_PENDENTE`
-  - [ ] C2 · Banco (migração 0062): assinatura por loja e registro dos avisos
-    da Stripe (somente inclusão, sem repetir); lojas existentes em cortesia
+  - [x] C1b · Core no teste sem cartão (decisão de 16/12/2026): `em_teste`
+    começa ao criar a conta, sem cartão; acabou o teste sem cartão, só ver e
+    exportar até assinar (`ASSINATURA_PENDENTE`); pagamento não concluído na
+    Stripe não tira a loja do teste
+  - [x] C2 · Banco (migração 0062): assinatura por loja e registro dos avisos
+    da Stripe (somente inclusão, sem repetir, aviso velho não volta a
+    situação); lojas existentes em cortesia, loja nova nasce em teste sem
+    cartão; teste do banco 68
   - [ ] C3 · Ligação com a Stripe por interface (falso nos testes): página de
     pagamento e portal da Stripe, rota que recebe os avisos com a assinatura
     conferida. Depende da conta Stripe do dono (modo de teste)
