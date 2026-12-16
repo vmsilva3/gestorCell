@@ -33,9 +33,38 @@ para nenhum código em revisão tocar o banco de produção.
 
 Em Authentication › URL Configuration:
 
-- Site URL: o `APP_URL`.
-- Redirect URLs: `<APP_URL>/auth/confirmar` e `<APP_URL>/auth/convite`
-  (mais os de `http://localhost:3123` para testar no computador).
+- Site URL: o `APP_URL`. Os modelos de e-mail (`supabase/templates/`) montam
+  o link com ele (`{{ .SiteURL }}/auth/aceitar?...`).
+- Redirect URLs, para cada endereço do app (o atual e os antigos que
+  continuam no ar): `<endereço>/auth/aceitar`, `<endereço>/auth/confirmar` e
+  `<endereço>/auth/convite`. Mais os mesmos três em `http://localhost:3000`
+  (porta do `pnpm dev`, igual ao `supabase/config.toml`) para testar no
+  computador. O `/auth/aceitar` é o que os e-mails de confirmação, nova senha
+  e convite abrem: sem ele, esses links não entram.
+
+## Domínio
+
+- Hoje (visto em 16/12/2026): o projeto da Vercel se chama `givtec` e o app
+  responde em https://givtec.vercel.app. O endereço antigo
+  `gestorcell.vercel.app` redireciona (307) para ele, mantendo o caminho, então
+  links antigos (`/r/...`, `/acompanhar/...`, `/o/...`) continuam abrindo.
+  Domínio próprio escolhido: `givtec.com.br` (ADR 0004), ainda não registrado.
+- Para ligar: registrar no Registro.br; adicionar `givtec.com.br` e
+  `www.givtec.com.br` em Vercel › givtec › Settings › Domains; criar no
+  Registro.br os registros DNS que a Vercel mostrar; esperar a Vercel marcar
+  "Valid Configuration" e conferir `https://givtec.com.br/api/saude`
+  (`{"ok":true}`, certificado válido).
+- Só então: `APP_URL` = `https://givtec.com.br` (só Production, sem barra no
+  fim) e Redeploy; no Supabase, Site URL = `https://givtec.com.br` e os três
+  Redirect URLs dele **acrescentados**.
+- **O endereço antigo continua no ar e nos Redirect URLs.** Recibos (`/r/`),
+  OS (`/acompanhar/`), orçamentos (`/o/`) e convites já enviados usam ele.
+  Não remova `gestorcell.vercel.app` (nem o redirecionamento dele) da Vercel
+  nem dos Redirect URLs do Supabase.
+- Antes de trocar, confirme que nenhuma loja tem venda guardada sem internet
+  esperando envio: ela fica no navegador, presa ao endereço antigo. Depois da
+  troca, quem estava logado entra de novo no endereço novo, e quem instalou o
+  app no celular instala de novo por ele.
 
 Storage: o bucket privado `fotos` é criado pela migração 0015 (não marque
 como público). Nenhuma política para `anon` ou `authenticated` no

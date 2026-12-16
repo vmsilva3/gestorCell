@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- `docs/deploy.md`: Redirect URLs do Supabase corrigidos (faltava o
+  `/auth/aceitar`, que os e-mails de confirmação, nova senha e convite abrem;
+  localhost na porta 3000) e nova seção "Domínio": como ligar o
+  `givtec.com.br` e manter `gestorcell.vercel.app` no ar. Só documentação.
 - Novo nome: o sistema agora se chama **Givtec** (decisão do dono em
   16/12/2026, ADR 0004). Muda tudo o que a pessoa vê: títulos das páginas,
   menu, telas de acesso, termos e privacidade, app instalado, página de venda,
