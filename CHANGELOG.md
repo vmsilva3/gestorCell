@@ -9,9 +9,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 - Página de venda (`/`) sem o beta e com a assinatura: R$ 59 por mês de
   preço de fundador (mantido enquanto a conta ficar ativa; quem entrar depois
-  paga o preço cheio, sem valor na página), 7 dias grátis com o cartão
-  cadastrado no início e primeira cobrança no 8º dia, cancelar quando quiser,
-  pagamento pela Stripe e nada apagado por atraso. Botões "Começar o teste
+  paga o preço cheio, sem valor na página), 7 dias grátis sem cartão
+  (o cartão vem para continuar), cancelar quando quiser e nada apagado por
+  atraso. Decisão do dono, no mesmo dia: o teste é sem cartão (ADR 0005
+  atualizada; o core da C1 muda na C1b). Botões "Começar o teste
   grátis" e "Testar 7 dias grátis"; dúvidas novas "Posso cancelar?" e "E se o
   pagamento falhar?". Saíram "lojas selecionadas", "janeiro de 2027", "loja
   parceira" e "desconto vitalício". Decisão do dono em 16/12/2026: o sistema

@@ -290,11 +290,14 @@ fica para depois. Uma parte por PR:
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano** pela Stripe, sem beta grátis
   (decisões do dono em 16/12/2026, ADR 0005: R$ 59/mês de fundador, 7 dias
-  de teste com cartão, só ver e exportar após 15 dias de atraso, nada apagado
+  de teste sem cartão, só ver e exportar após 15 dias de atraso, nada apagado
   por atraso). Uma parte por PR:
   - [x] C1 · Regras da assinatura no core (`assinatura.ts`): situações,
     acesso da loja, aviso, o que fica liberado em só leitura e a situação da
     Stripe. Sem banco nem tela
+  - [ ] C1b · Ajustar o core ao teste sem cartão (decisão de 16/12/2026):
+    `em_teste` começa ao criar a conta, sem cartão; acabou o teste sem
+    cartão, só ver e exportar até assinar; mensagem de `ASSINATURA_PENDENTE`
   - [ ] C2 · Banco (migração 0062): assinatura por loja e registro dos avisos
     da Stripe (somente inclusão, sem repetir); lojas existentes em cortesia
   - [ ] C3 · Ligação com a Stripe por interface (falso nos testes): página de
@@ -303,8 +306,9 @@ fica para depois. Uma parte por PR:
   - [ ] C4 · Tela "Assinatura" em Configurações (fora do protótipo: prévia
     para o dono aprovar)
   - [ ] C5 · Aviso na casca e só leitura (`exigirPermissao` usa `conferirAcao`)
-  - [ ] C6 · Cadastro: loja nova assina (7 dias grátis) antes de usar e fica
-    liberada sozinha; `/aprovar-lojas` continua para recusar
+  - [ ] C6 · Cadastro: loja nova começa os 7 dias grátis sem cartão e fica
+    liberada sozinha; cadastra o cartão para continuar; `/aprovar-lojas`
+    continua para recusar
   - [ ] C7 · Textos: termos (nova `VERSAO_TERMOS`), privacidade (Stripe),
     `docs/beta.md` e a tela "Cadastro não aprovado" (ainda falam do beta).
     A página de venda já foi (16/12/2026)
