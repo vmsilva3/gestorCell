@@ -50,7 +50,9 @@ navegador (microfone, localização, tela embutida), ajuste ali.
 ### Banco de produção
 
 - ⓘ nos cartões "A receber" e "A pagar" do Financeiro, pedido pelo dono (não
-  está no protótipo). Sem migração.
+  está no protótipo). Sem migração. A explicação é um balão suspenso escuro
+  (`financeiro/ExplicacaoCartao.tsx`), visual aprovado pelo dono em 16/12/2026;
+  antes abria dentro do cartão e esticava a fileira.
 - Ajustar saldo (PR #151): seção em Contas e saldos. A migração 0061 foi
   aplicada em 12/12/2026 antes do merge, com autorização do dono.
 - Editar conta (PR #150): botão "Editar" no Financeiro, fora do protótipo com

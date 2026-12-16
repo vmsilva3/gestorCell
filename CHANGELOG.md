@@ -16,8 +16,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   como estão. Sem migração.
 - Página de venda: os seis prints das telas agora mostram "Givtec" no menu (e
   no aviso de impressora do print de Etiquetas). Só o nome mudou na imagem.
-- Financeiro: ⓘ nos cartões "A receber" e "A pagar". Ao tocar, diz o que entra
-  no total e separa o que já venceu do que vence nos próximos 30 dias.
+- Financeiro: ⓘ nos cartões "A receber" e "A pagar". Abre um balão por cima da
+  tela (passando o mouse, tocando ou pelo teclado), sem esticar os cartões: diz
+  o que entra no total e separa, com uma barra, o que já venceu do que vence nos
+  próximos 30 dias.
 - Contas e saldos: "Ajustar saldo". Lança uma entrada ou saída avulsa numa conta,
   com motivo, para acertar o saldo com o que existe de verdade (por exemplo, o
   dinheiro que a loja já tinha antes do sistema). Aparece no extrato como

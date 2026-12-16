@@ -11,6 +11,7 @@ import { opcoesDePessoa } from '@/lib/fornecedores/dados.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { BaixarConta } from './AcoesConta.tsx';
 import { EditarConta } from './EditarConta.tsx';
+import { ExplicacaoCartao } from './ExplicacaoCartao.tsx';
 
 export const metadata: Metadata = { title: 'Financeiro · Givtec' };
 
@@ -18,23 +19,12 @@ const ABAS: [AbaContas, string][] = [['pagar', 'Contas a pagar'], ['receber', 'C
 const FILTROS: [FiltroContas, string][] = [['abertas', 'Em aberto'], ['vencidas', 'Vencidas'], ['semana', 'Próximos 7 dias'], ['mes', 'Este mês'], ['pagas', 'Pagas']];
 const data = (iso: string) => iso.split('-').reverse().join('/');
 const diaMes = (iso: string) => data(iso).slice(0, 5);
+const emReais = (centavos: number) => ({ centavos, texto: formatarReais(centavos) });
 
 /** Explica os campos que não aparecem no formulário de editar. */
 function travadoNaConta(c: ContaNaLista): string | null {
   if (c.origem !== 'manual' && c.origem !== 'migracao') return `Esta conta veio de ${{ entrada: 'uma entrada de aparelhos', venda: 'uma venda', os: 'uma OS' }[c.origem]}: valor e nome se corrigem por lá.`;
   return c.pagoEm ? 'Conta paga: valor e vencimento não mudam.' : null;
-}
-
-/** ⓘ do cartão: diz o que entra no total, sem sair da tela. */
-function Explicacao({ nome, total, vencido, ate, children }: { nome: string; total: number; vencido: number; ate: string; children: React.ReactNode }) {
-  return (
-    <details className="ajuda-cartao">
-      <summary aria-label={`O que é o valor ${nome}`} title="O que é este valor?">ⓘ</summary>
-      <p>{children}</p>
-      <p>Já vencido: <strong className="numero">{formatarReais(vencido)}</strong><br />Vence até {ate}: <strong className="numero">{formatarReais(total - vencido)}</strong></p>
-      <p>Conta paga em parte entra só com o que falta. Pagas e canceladas não entram.</p>
-    </details>
-  );
 }
 
 export default async function Financeiro({ searchParams }: {
@@ -84,15 +74,17 @@ export default async function Financeiro({ searchParams }: {
         </Link>
         <div className="cartao-numero cartao-com-ajuda">
           <span className="discreto">A receber</span><strong className="numero valor-entrada">{formatarReais(resumo.aReceber)}</strong>
-          <Explicacao nome="A receber" total={resumo.aReceber} vencido={resumo.receberVencido} ate={resumo.ate}>
-            O que ainda falta entrar: crediário, cartão e contas a receber.
-          </Explicacao>
+          <ExplicacaoCartao
+            nome="A receber" ate={resumo.ate} frase="O que ainda falta entrar: crediário, cartão e contas a receber."
+            vencido={emReais(resumo.receberVencido)} aVencer={emReais(resumo.aReceber - resumo.receberVencido)}
+          />
         </div>
         <div className="cartao-numero cartao-com-ajuda">
           <span className="discreto">A pagar</span><strong className="numero valor-saida">{formatarReais(resumo.aPagar)}</strong>
-          <Explicacao nome="A pagar" total={resumo.aPagar} vencido={resumo.pagarVencido} ate={resumo.ate}>
-            O que a loja ainda precisa pagar.
-          </Explicacao>
+          <ExplicacaoCartao
+            nome="A pagar" ate={resumo.ate} frase="O que a loja ainda precisa pagar."
+            vencido={emReais(resumo.pagarVencido)} aVencer={emReais(resumo.aPagar - resumo.pagarVencido)}
+          />
         </div>
         {verTaxas ? <div className="cartao-numero"><span className="discreto">Taxas de cartão no mês</span><strong className="numero">{formatarReais(resumo.taxasMes)}</strong></div> : null}
       </div>

@@ -22,6 +22,7 @@
   --sobre-destaque: #fff;
   --destaque-sub: #c9d2cf;
   --destaque-lucro: #7fd3b5;
+  --destaque-alerta: #ff9b8a;
   --destaque-borda: #5a646b;
   --destaque-borda-2: #4b5563;
   --camera: #1e2328;
@@ -697,10 +698,28 @@ fieldset.campo > legend + * { margin-top: 0; }
 .cartoes-financeiro .cartao-numero { border: 1px solid var(--borda); padding: 16px; }
 .cartoes-financeiro .cartao-numero strong { font-size: 22px; font-weight: 700; }
 .cartoes-financeiro .cartao-com-ajuda { position: relative; }
-.ajuda-cartao > summary { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; list-style: none; cursor: pointer; font-size: 18px; color: var(--verde-escuro); }
-.ajuda-cartao > summary::-webkit-details-marker { display: none; }
-.ajuda-cartao p { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
-.cartoes-financeiro .cartao-numero .ajuda-cartao strong { font-size: 13px; white-space: nowrap; }
+.botao-explicacao { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--discreto); cursor: pointer; }
+.botao-explicacao:hover, .botao-explicacao[aria-expanded='true'] { color: var(--verde-escuro); }
+.balao-explicacao { position: absolute; z-index: 30; top: 48px; right: 0; width: 264px; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border-radius: 14px; background: var(--destaque); color: var(--sobre-destaque); font-size: 13px; line-height: 1.45; box-shadow: 0 14px 32px rgba(30,35,40,0.24); opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .14s, transform .14s, visibility 0s .14s; }
+.balao-explicacao[data-aberto] { opacity: 1; visibility: visible; transform: none; transition: opacity .14s, transform .14s; }
+.balao-explicacao::before { content: ''; position: absolute; top: -5px; right: 16px; width: 12px; height: 12px; border-radius: 2px; background: var(--destaque); transform: rotate(45deg); }
+.balao-explicacao::after { content: ''; position: absolute; top: -12px; left: 0; right: 0; height: 12px; }
+.balao-frase { margin-bottom: 14px; font-size: 14px; font-weight: 500; }
+.balao-barra { display: flex; gap: 3px; height: 6px; margin-bottom: 10px; }
+.balao-barra > span { flex-basis: 0; min-width: 4px; border-radius: 3px; }
+.balao-vencido { background: var(--destaque-alerta); }
+.balao-a-vencer { background: var(--destaque-lucro); }
+.balao-linha { display: flex; align-items: center; gap: 8px; padding: 3px 0; color: var(--destaque-sub); }
+.balao-ponto { flex: 0 0 8px; height: 8px; border-radius: 50%; }
+.cartoes-financeiro .cartao-numero .balao-linha strong { margin-left: auto; color: var(--sobre-destaque); font-size: 14px; white-space: nowrap; }
+.balao-nota { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--destaque-borda-2); color: var(--destaque-sub); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .balao-explicacao { transform: none; transition: none; } .balao-explicacao[data-aberto] { transition: none; } }
+/* No celular o balão tem a largura das duas colunas: A receber fica na direita, A pagar na esquerda. */
+@media (max-width: 599px) {
+  .balao-explicacao { width: calc(200% + 12px); right: -1px; }
+  .cartao-com-ajuda:nth-child(odd) .balao-explicacao { right: auto; left: -1px; }
+  .cartao-com-ajuda:nth-child(odd) .balao-explicacao::before { right: auto; left: calc(50% - 30px); }
+}
 .valor-entrada { color: var(--ok-texto-3); }
 .valor-saida { color: var(--erro-texto-4); }
 .painel-contas { border: 1px solid var(--borda); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
@@ -1876,6 +1895,7 @@ body:has(.documento-legal) { background: var(--fundo-relevo); }
     --sobre-destaque: #fff;
     --destaque-sub: #c9d2cf;
     --destaque-lucro: #7fd3b5;
+  --destaque-alerta: #ff9b8a;
     --destaque-borda: #6b7a75;
     --destaque-borda-2: #6b7a75;
     --camera: #000;
