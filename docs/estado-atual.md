@@ -120,11 +120,13 @@ navegador (microfone, localização, tela embutida), ajuste ali.
   `supabase/templates/` no painel do Supabase (Authentication > Emails) e
   trocar ali os assuntos para "Givtec". Domínio `givtec.com.br`: ainda não
   registrado em 16/12/2026. O dono registra no Registro.br, adiciona em
-  Vercel › gestorcell › Settings › Domains e cria os registros DNS que a
+  Vercel › givtec › Settings › Domains e cria os registros DNS que a
   Vercel mostrar; com `https://givtec.com.br/api/saude` respondendo, trocar
   `APP_URL` e o Site URL e acrescentar os Redirect URLs (autorizado pelo dono
   em 16/12/2026; passo a passo e riscos em `docs/deploy.md`, seção "Domínio").
-  O endereço antigo fica no ar. Os prints da página de venda já dizem Givtec (só o nome foi
+  O endereço antigo fica no ar. Em 16/12/2026 o projeto da Vercel já se
+  chamava `givtec` (https://givtec.vercel.app) e `gestorcell.vercel.app`
+  redirecionava para ele. Os prints da página de venda já dizem Givtec (só o nome foi
   trocado na imagem; os dados são os mesmos da conta de teste).
 
 - Backup: subir o limite de retenção do repositório para 400 dias (para a
