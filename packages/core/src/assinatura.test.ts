@@ -10,10 +10,10 @@ const hoje = '2026-12-16';
 const erro = (codigo: string) => (e: unknown) => e instanceof ErroDominio && e.codigo === codigo;
 const COMPLETO = { acesso: 'completo', aviso: null };
 
-test('valores decididos pelo dono: 7 dias de teste, 15 dias até travar, R$ 59 de fundador', () => {
+test('valores decididos pelo dono: 7 dias de teste, 15 dias até travar, R$ 59,90 de fundador', () => {
   assert.equal(DIAS_TESTE, 7);
   assert.equal(DIAS_ATE_SO_LEITURA, 15);
-  assert.equal(PRECO_FUNDADOR, 5900);
+  assert.equal(PRECO_FUNDADOR, 5990);
 });
 
 test('acessoDaLoja: cortesia e em dia usam tudo, sem aviso', () => {

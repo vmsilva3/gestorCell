@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Preço de fundador ajustado pelo dono de R$ 59 para **R$ 59,90** por mês
+  (16/12/2026): página de venda, `PRECO_FUNDADOR` no core (5990 centavos),
+  ADR 0005 e documentos. Na página, o nome passa a ser "Preço de loja
+  parceira" (pedido do dono), e o cartão só aparece como "sem cartão" no
+  teste ("Gostou? Assine para continuar").
 - Cobrança do plano, parte C2 (migração 0062): a assinatura de cada loja
   (situação, preço, fim do teste, desde quando atrasou e o cliente da Stripe)
   e o registro de cada aviso da Stripe, somente inclusão. A aplicação só lê;
