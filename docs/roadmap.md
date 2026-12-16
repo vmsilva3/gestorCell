@@ -289,7 +289,7 @@ fica para depois. Uma parte por PR:
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
 - [ ] **5-3 · Assinatura e cobrança do plano** pela Stripe, sem beta grátis
-  (decisões do dono em 16/12/2026, ADR 0005: R$ 59/mês de fundador, 7 dias
+  (decisões do dono em 16/12/2026, ADR 0005: R$ 59,90/mês de fundador, 7 dias
   de teste sem cartão, só ver e exportar após 15 dias de atraso, nada apagado
   por atraso). Uma parte por PR:
   - [x] C1 · Regras da assinatura no core (`assinatura.ts`): situações,

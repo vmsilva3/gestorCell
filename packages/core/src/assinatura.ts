@@ -1,6 +1,6 @@
 // Assinatura do plano (a loja paga o Givtec). Decisões do dono do produto
 // (16/12/2026): cobrança pela Stripe desde o começo, sem beta grátis; um plano
-// só, com preço de fundador de R$ 59/mês para a primeira leva (mantido enquanto
+// só, com preço de fundador de R$ 59,90/mês para a primeira leva (mantido enquanto
 // a conta ficar ativa); 7 dias de teste com o cartão cadastrado no início;
 // pagamento que falha mostra aviso desde a falha e, depois de 15 dias, a loja
 // só vê e exporta. Nada é apagado por atraso.
@@ -16,7 +16,7 @@ export const DIAS_AVISO_FIM_TESTE = 2;
 /** Dias de pagamento atrasado até a loja ficar só com ver e exportar. */
 export const DIAS_ATE_SO_LEITURA = 15;
 /** Preço de fundador (o preço cheio, para quem entrar depois, ainda vai ser definido). */
-export const PRECO_FUNDADOR: Centavos = 5900;
+export const PRECO_FUNDADOR: Centavos = 5990;
 
 /**
  * - `cortesia`: loja sem cobrança (as de teste do dono do produto).

@@ -172,7 +172,7 @@ v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações)
 ## Cobrança do plano (em andamento, 5-3)
 
 Decisões do dono em 16/12/2026 (ADR 0005): **Stripe**, **sem beta grátis**
-(as lojas pagam desde o começo), um plano de **R$ 59/mês de fundador**, **7
+(as lojas pagam desde o começo), um plano de **R$ 59,90/mês de fundador**, **7
 dias de teste sem cartão** (o cartão vem para continuar; sem ele, no 8º dia
 só ver e exportar), aviso desde a falha de pagamento e **só ver e
 exportar após 15 dias**, nada apagado por atraso, loja nova liberada sozinha
@@ -263,7 +263,7 @@ de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
 `/site` é rota pública (`regras.ts`). A seção "Quanto custa" (`#preco`, a que o link "Preço" do menu abre) tinha ficado de fora e
 voltou depois: cartão do plano beta e "O que está incluso", conferido contra o
 que o sistema tem. Textos de preço desde 16/12/2026 (sem
-beta): R$ 59 por mês de fundador e 7 dias grátis sem cartão; o preço cheio
+beta): R$ 59,90 por mês de fundador e 7 dias grátis sem cartão; o preço cheio
 de depois não aparece. A página já descreve a cobrança (C3 a C6), que
 ainda não existe: o dono só abre o sistema depois dela.
 Os prints são seis (venda, estoque com custo e margem à vista, assistência,

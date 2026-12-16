@@ -9,7 +9,7 @@ Data: 2026-12-16 · Situação: aceita (decisões do dono do produto)
 - **Sem beta grátis:** as lojas pagam desde o começo, com preço baixo
   ("o que é gratuito o povo não dá valor"). Substitui as regras do beta de
   09/12/2026 que estavam nos termos (3 meses grátis, desconto vitalício).
-- **Um plano só**, com tudo e equipe sem limite. **R$ 59/mês de preço de
+- **Um plano só**, com tudo e equipe sem limite. **R$ 59,90/mês de preço de
   fundador** para a primeira leva, mantido enquanto a conta ficar ativa;
   quem entrar depois paga o preço cheio (por exemplo R$ 99, a definir).
 - **7 dias de teste sem cartão** (mudou no mesmo dia, ver abaixo): a loja
@@ -34,6 +34,10 @@ cartão) e há mais contas só por curiosidade. A regra de só ver e exportar
 no 8º dia sem cartão é a sugestão aceita com essa escolha. Muda a parte C1
 já feita (`em_teste` sem exigir cartão; `sem_assinatura` vira "teste
 acabou sem cartão") e a C6.
+
+### Mudança de 16/12/2026: R$ 59,90
+
+O dono ajustou o preço de fundador de R$ 59 para **R$ 59,90** por mês.
 
 ## Por quê
 
