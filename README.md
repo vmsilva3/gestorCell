@@ -1,6 +1,6 @@
-# GestorCell
+# Givtec
 
-Sistema de gestão para lojas de celular: estoque por IMEI, venda com troca,
+Sistema de gestão para lojas de celular (antes chamado GestorCell): estoque por IMEI, venda com troca,
 assistência técnica, financeiro e cotação de fornecedores.
 
 | | |

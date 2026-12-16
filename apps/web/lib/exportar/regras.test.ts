@@ -76,7 +76,7 @@ test('o .zip leva o LEIA-ME e um CSV por assunto, com acentos e dinheiro em reai
   const zip = lerZip(gerarZip(arquivos, new Date(2026, 11, 9, 14, 30)));
   assert.equal(zip.size, 15);
   const leia = zip.get(NOME_LEIA_ME)!;
-  assert.match(leia, /Dados da loja Loja do Zé, exportados do GestorCell em 09\/12\/2026 14:30/);
+  assert.match(leia, /Dados da loja Loja do Zé, exportados do Givtec em 09\/12\/2026 14:30/);
   assert.match(leia, /clientes-e-fornecedores\.csv: Clientes e fornecedores \(1 linha\)/);
   assert.match(leia, /vendas\.csv: Vendas \(0 linhas\)/);
   assert.match(leia, /senha de desbloqueio/);
@@ -92,8 +92,8 @@ test('zip vazio e com arquivo binário continuam legíveis', () => {
 });
 
 test('nome do arquivo: loja sem acento nem espaço, com a data', () => {
-  assert.equal(nomeArquivoExportacao('Loja do Zé — Centro', '2026-12-09'), 'gestorcell-loja-do-ze-centro-2026-12-09.zip');
-  assert.equal(nomeArquivoExportacao('***', '2026-12-09'), 'gestorcell-loja-2026-12-09.zip');
+  assert.equal(nomeArquivoExportacao('Loja do Zé — Centro', '2026-12-09'), 'givtec-loja-do-ze-centro-2026-12-09.zip');
+  assert.equal(nomeArquivoExportacao('***', '2026-12-09'), 'givtec-loja-2026-12-09.zip');
 });
 
 test('resumo da auditoria só conta linhas', () => {

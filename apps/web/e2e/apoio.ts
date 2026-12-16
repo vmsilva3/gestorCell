@@ -141,7 +141,7 @@ export async function pronta(page: Page): Promise<void> {
 }
 
 /**
- * Quem administra o GestorCell no CI (o job e2e põe este e-mail em
+ * Quem administra o Givtec no CI (o job e2e põe este e-mail em
  * administrador_plataforma). A conta é criada no primeiro uso e reaproveitada
  * nas outras larguras, que rodam no mesmo banco.
  */
@@ -173,7 +173,7 @@ async function entrarNaPlataforma(p: Page): Promise<void> {
   await expect(p.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
 }
 
-/** Quem administra o GestorCell aprova a loja do dono `email` (B7). */
+/** Quem administra o Givtec aprova a loja do dono `email` (B7). */
 export async function aprovarLoja(browser: Browser, email: string, viewport: { width: number; height: number } | null): Promise<Page> {
   const contexto = await browser.newContext({ baseURL: 'http://localhost:3000', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport });
   const p = await contexto.newPage();

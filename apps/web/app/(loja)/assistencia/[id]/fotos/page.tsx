@@ -8,7 +8,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { armazemSupabase } from '@/lib/fotos/armazem.ts';
 import { assinarFotos, listarFotos } from '@/lib/fotos/dados.ts';
 
-export const metadata: Metadata = { title: 'Fotos da OS · GestorCell' };
+export const metadata: Metadata = { title: 'Fotos da OS · Givtec' };
 
 // Aberta pelo QR Code da ficha, no celular do técnico: câmera direto.
 export default async function FotosDaOs({ params }: { params: Promise<{ id: string }> }) {

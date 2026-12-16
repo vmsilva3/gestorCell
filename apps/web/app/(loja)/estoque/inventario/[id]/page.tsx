@@ -11,7 +11,7 @@ import { Bipar } from './Bipar.tsx';
 import { ListaAtencao, TabelaContagem } from './Contagem.tsx';
 import { Resumo } from './Resumo.tsx';
 
-export const metadata: Metadata = { title: 'Inventário · GestorCell' };
+export const metadata: Metadata = { title: 'Inventário · Givtec' };
 
 export default async function InventarioAtual({ params }: { params: Promise<{ id: string }> }) {
   const s = await exigirPermissaoTela('estoque.inventario');

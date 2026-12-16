@@ -36,7 +36,7 @@ import { checklistsDaLoja, lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 import { linkSuporte } from '@/lib/suporte/regras.ts';
 
-export const metadata: Metadata = { title: 'Configurações · GestorCell' };
+export const metadata: Metadata = { title: 'Configurações · Givtec' };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string; novo?: string; editar?: string; salvo?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
@@ -295,7 +295,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
       {suporte ? (
         <section className="painel" aria-labelledby="t-suporte">
           <h2 id="t-suporte">Precisa de ajuda?</h2>
-          <p className="discreto">Fale com o suporte do GestorCell pelo WhatsApp. A mensagem já vai com o nome da loja e o seu.</p>
+          <p className="discreto">Fale com o suporte do Givtec pelo WhatsApp. A mensagem já vai com o nome da loja e o seu.</p>
           <div className="acoes-pronto">
             <a href={suporte} target="_blank" rel="noopener noreferrer" className="botao-neutro">Falar com o suporte</a>
           </div>

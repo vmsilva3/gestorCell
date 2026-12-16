@@ -13,7 +13,7 @@ import { caminhoDaLogo, escolherModelo, listarModelos, tabelaDaMaquininhaPadrao 
 import { lerPedido, MAX_ETIQUETAS, pedidoVazio } from '@/lib/etiquetas/pedido.ts';
 import { BotaoImprimir } from './BotaoImprimir.tsx';
 
-export const metadata: Metadata = { title: 'Etiquetas · GestorCell' };
+export const metadata: Metadata = { title: 'Etiquetas · Givtec' };
 
 interface Grupo { nome: string; tamanho: TamanhoEtiqueta; campos: readonly CampoEtiqueta[]; itens: ConteudoEtiqueta[] }
 

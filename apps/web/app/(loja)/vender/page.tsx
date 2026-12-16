@@ -19,7 +19,7 @@ import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
 import { VenderComEnvio } from './VenderComEnvio.tsx';
 
-export const metadata: Metadata = { title: 'Vender · GestorCell' };
+export const metadata: Metadata = { title: 'Vender · Givtec' };
 
 export default async function Vender({ searchParams }: { searchParams: Promise<{ espera?: string; guardada?: string; orcamento?: string; orcado?: string; aparelho?: string; cliente?: string }> }) {
   const s = await exigirPermissaoTela('venda.criar');

@@ -9,7 +9,7 @@ import { relatorioComissao, relatorioCrediario, relatorioEstoque, relatorioOs, r
 import { BotaoImprimir } from '@/app/etiquetas/BotaoImprimir.tsx';
 import { Catalogo } from './Catalogo.tsx';
 
-export const metadata: Metadata = { title: 'Relatórios · GestorCell' };
+export const metadata: Metadata = { title: 'Relatórios · Givtec' };
 
 const TIPOS = [['vendas', 'Vendas'], ['estoque', 'Estoque'], ['os', 'Assistência'], ['crediario', 'Crediário'], ['comissao', 'Comissão']] as const;
 type Tipo = (typeof TIPOS)[number][0];

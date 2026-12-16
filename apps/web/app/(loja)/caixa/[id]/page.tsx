@@ -8,7 +8,7 @@ import { resumoParaDono } from '@/lib/caixa/painel.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { Movimentos } from '../Movimentos.tsx';
 
-export const metadata: Metadata = { title: 'Fechamento do caixa · GestorCell' };
+export const metadata: Metadata = { title: 'Fechamento do caixa · Givtec' };
 
 export default async function FechamentoCaixa({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fechado?: string }> }) {
   const s = await exigirPermissaoTela('venda.criar');

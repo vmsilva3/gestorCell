@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { textoDoLink, tipoDeLink, tokenValido } from '@/lib/auth/aceite-link.ts';
 
-export const metadata: Metadata = { title: 'Aceitar · GestorCell', robots: { index: false } };
+export const metadata: Metadata = { title: 'Aceitar · Givtec', robots: { index: false } };
 
 /**
  * Destino do link dos e-mails de convite, confirmação e nova senha (B5).

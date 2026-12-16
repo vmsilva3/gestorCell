@@ -13,7 +13,7 @@ import { BotoesRecibo } from './BotoesRecibo.tsx';
 import { CancelarVenda } from './Cancelar.tsx';
 import { DevolverItens } from './Devolver.tsx';
 
-export const metadata: Metadata = { title: 'Venda · GestorCell' };
+export const metadata: Metadata = { title: 'Venda · Givtec' };
 
 export default async function VendaDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string; devolvida?: string }> }) {
   const s = await exigirPermissaoTela('venda.ver');

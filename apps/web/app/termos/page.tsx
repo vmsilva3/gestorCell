@@ -4,7 +4,7 @@ import { ADefinir, DocumentoLegal } from '@/components/DocumentoLegal.tsx';
 
 // Rascunho para revisão jurídica (B1). Mudou o texto? Troque VERSAO_TERMOS em
 // lib/termos/regras.ts: quem aceitou a versão anterior aceita de novo.
-export const metadata: Metadata = { title: 'Termos de uso · GestorCell' };
+export const metadata: Metadata = { title: 'Termos de uso · Givtec' };
 
 export default function Termos() {
   return (
@@ -15,7 +15,7 @@ export default function Termos() {
     >
       <h2>1. Quem fornece o sistema</h2>
       <p>
-        O GestorCell é um sistema de gestão para lojas de celular (estoque por IMEI, vendas com troca, assistência
+        O Givtec é um sistema de gestão para lojas de celular (estoque por IMEI, vendas com troca, assistência
         técnica, financeiro e relatórios), usado pela internet. Ele é fornecido por{' '}
         <ADefinir>razão social, CNPJ e endereço da empresa fornecedora (a empresa ainda será aberta)</ADefinir>, chamada aqui de “fornecedora”.
         O nome comercial do sistema pode mudar; estes termos continuam valendo.

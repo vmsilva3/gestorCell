@@ -6,7 +6,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { listarContasFinanceiras, ROTULO_TIPO_CONTA } from '@/lib/financeiro/contas.ts';
 import { AjustarSaldo, AtivarConta, ContasDoCaixa, NovaContaFinanceira, Transferir } from './Formularios.tsx';
 
-export const metadata: Metadata = { title: 'Contas e saldos · GestorCell' };
+export const metadata: Metadata = { title: 'Contas e saldos · Givtec' };
 
 export default async function ContasESaldos() {
   const s = await exigirPermissaoTela('financeiro.ver');

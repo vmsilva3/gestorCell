@@ -1,8 +1,10 @@
-# GestorCell — instruções para quem trabalha neste repositório
+# Givtec — instruções para quem trabalha neste repositório
 
 Sistema de gestão (SaaS) para lojas de celular no Brasil: estoque por IMEI,
 venda com troca, assistência técnica, financeiro e cotação de fornecedores.
-Nome comercial ainda em definição (finalistas: Bipa, Margem).
+Nome comercial: Givtec, decidido pelo dono em 16/12/2026 (antes, GestorCell).
+Por dentro, alguns nomes continuam `gestorcell` (pacotes, papéis do banco,
+chaves do navegador, endereço da Vercel): ver `docs/decisoes/0004-nome-givtec.md`.
 
 **Sessão nova? Leia primeiro `docs/estado-atual.md`**: onde paramos, o que
 está em produção e qual é o próximo passo.

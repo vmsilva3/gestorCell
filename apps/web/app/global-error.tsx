@@ -14,7 +14,7 @@ export default function ErroGlobal({ error, reset }: { error: Error & { digest?:
       <head><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} /></head>
       <body>
         <main className="cartao-entrada" role="alert">
-          <h1>O GestorCell não conseguiu abrir</h1>
+          <h1>O Givtec não conseguiu abrir</h1>
           <p>Tente de novo em instantes. Se continuar, avise o suporte com o código abaixo.</p>
           {error.digest ? <p className="discreto numero">Código: {error.digest}</p> : null}
           <button type="button" className="botao-principal" onClick={reset}>Tentar de novo</button>

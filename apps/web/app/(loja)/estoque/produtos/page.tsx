@@ -8,7 +8,7 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { listarProdutos } from '@/lib/produtos/dados.ts';
 
-export const metadata: Metadata = { title: 'Produtos · GestorCell' };
+export const metadata: Metadata = { title: 'Produtos · Givtec' };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';

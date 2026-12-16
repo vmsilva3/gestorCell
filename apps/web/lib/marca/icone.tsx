@@ -1,10 +1,10 @@
 import { ImageResponse } from 'next/og';
 
 /**
- * Ícone do GestorCell: "G" branco no verde caixa (especificação, seção 11).
+ * Ícone do Givtec: "G" branco no verde caixa (especificação, seção 11).
  * `margem` deixa espaço para ícones "maskable" (Android recorta em círculo).
  */
-export function iconeGestorCell(tamanho: number, opcoes: { margem?: number; arredondado?: boolean } = {}) {
+export function iconeMarca(tamanho: number, opcoes: { margem?: number; arredondado?: boolean } = {}) {
   const margem = opcoes.margem ?? 0;
   const lado = tamanho - margem * 2;
   return new ImageResponse(

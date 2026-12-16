@@ -16,7 +16,7 @@ import { nomeAparelho } from '@/lib/formato.ts';
 import { EditorModelo, type ModeloNaTela } from './EditorModelo.tsx';
 import { PainelLogo } from './PainelLogo.tsx';
 
-export const metadata: Metadata = { title: 'Etiquetas · GestorCell' };
+export const metadata: Metadata = { title: 'Etiquetas · Givtec' };
 
 const ROTULO_USO: Record<UsoEtiqueta, string> = { aparelho: 'Aparelhos', produto: 'Por quantidade' };
 

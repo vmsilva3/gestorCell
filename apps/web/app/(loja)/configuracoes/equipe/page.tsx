@@ -8,7 +8,7 @@ import { motivoParaNaoGerenciar, podeAtribuirPerfil, ROTULO_SITUACAO, situacaoMe
 import { formatarPercentualBps } from '@gestorcell/core';
 import { AcoesMembro, FormularioBaseComissao, FormularioComissao, FormularioConvite } from './Formularios.tsx';
 
-export const metadata: Metadata = { title: 'Equipe · GestorCell' };
+export const metadata: Metadata = { title: 'Equipe · Givtec' };
 
 export default async function Equipe() {
   const s = await exigirPermissaoTela('config.usuarios');

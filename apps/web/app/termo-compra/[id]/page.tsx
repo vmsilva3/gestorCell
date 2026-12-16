@@ -8,7 +8,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { lerCompraCliente } from '@/lib/entrada/compra.ts';
 import { DesfazerCompra } from './DesfazerCompra.tsx';
 
-export const metadata: Metadata = { title: 'Termo de compra · GestorCell' };
+export const metadata: Metadata = { title: 'Termo de compra · Givtec' };
 
 /** Termo da compra de aparelho usado de um cliente, para imprimir e assinar. */
 export default async function TermoCompra({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ etiquetas?: string }> }) {

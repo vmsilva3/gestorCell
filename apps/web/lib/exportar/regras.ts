@@ -238,7 +238,7 @@ export function planilhasDaLoja(d: DadosExportacao): Planilha[] {
 /** Explica o arquivo para quem abrir o .zip (texto simples, com BOM para os acentos no Bloco de Notas). */
 export function leiaMe(loja: string, geradoEm: string, ps: readonly Planilha[]): string {
   const linhas = [
-    `Dados da loja ${loja}, exportados do GestorCell em ${geradoEm} (horário de Brasília).`,
+    `Dados da loja ${loja}, exportados do Givtec em ${geradoEm} (horário de Brasília).`,
     '',
     'Cada arquivo .csv abre no Excel, no Google Planilhas ou no LibreOffice.',
     'Colunas separadas por ponto e vírgula. Valores em reais, com vírgula nos centavos (coluna com "(R$)" no nome).',
@@ -261,10 +261,10 @@ export function arquivosDaExportacao(loja: string, geradoEm: string, d: DadosExp
   return [{ nome: NOME_LEIA_ME, conteudo: leiaMe(loja, geradoEm, ps) }, ...ps.map((p) => ({ nome: p.arquivo, conteudo: gerarCsv(p.cabecalho, p.linhas) }))];
 }
 
-/** "gestorcell-loja-do-ze-2026-12-09.zip": nome da loja sem acento, só letras, números e hífen. */
+/** "givtec-loja-do-ze-2026-12-09.zip": nome da loja sem acento, só letras, números e hífen. */
 export function nomeArquivoExportacao(loja: string, dia: string): string {
   const base = loja.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
-  return `gestorcell-${base || 'loja'}-${dia}.zip`;
+  return `givtec-${base || 'loja'}-${dia}.zip`;
 }
 
 /** Resumo para a auditoria: quantas linhas saíram de cada planilha (nunca os dados). */

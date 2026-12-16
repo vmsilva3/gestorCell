@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Novo nome: o sistema agora se chama **Givtec** (decisão do dono em
+  16/12/2026, ADR 0004). Muda tudo o que a pessoa vê: títulos das páginas,
+  menu, telas de acesso, termos e privacidade, app instalado, página de venda,
+  modelos de e-mail, mensagens de WhatsApp, erros e ajuda, e o arquivo
+  exportado (`givtec-<loja>-<dia>.zip`). O ícone continua "G". Nomes internos
+  (pacotes, papéis do banco, chaves do navegador, endereço da Vercel) ficam
+  como estão. Sem migração.
 - Financeiro: ⓘ nos cartões "A receber" e "A pagar". Ao tocar, diz o que entra
   no total e separa o que já venceu do que vence nos próximos 30 dias.
 - Contas e saldos: "Ajustar saldo". Lança uma entrada ou saída avulsa numa conta,

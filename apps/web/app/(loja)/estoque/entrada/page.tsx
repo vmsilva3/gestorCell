@@ -7,7 +7,7 @@ import { configDaEntrada, opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
 import { lerMapa } from '@/lib/importacao/dados.ts';
 import { FormularioEntrada, type TipoInicial } from './FormularioEntrada.tsx';
 
-export const metadata: Metadata = { title: 'Entrada de aparelhos · GestorCell' };
+export const metadata: Metadata = { title: 'Entrada de aparelhos · Givtec' };
 
 export default async function Entrada({ searchParams }: { searchParams: Promise<{ importar?: string; tipo?: string }> }) {
   const s = await exigirPermissaoTela('estoque.entrada');

@@ -4,7 +4,7 @@ import { ADefinir, DocumentoLegal } from '@/components/DocumentoLegal.tsx';
 
 // Rascunho para revisão jurídica (B1), segundo a LGPD (Lei 13.709/2018).
 // Mudou o texto? Troque VERSAO_TERMOS em lib/termos/regras.ts.
-export const metadata: Metadata = { title: 'Política de privacidade · GestorCell' };
+export const metadata: Metadata = { title: 'Política de privacidade · Givtec' };
 
 export default function Privacidade() {
   return (

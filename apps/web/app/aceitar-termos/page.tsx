@@ -7,7 +7,7 @@ import { documentosAceitos } from '@/lib/termos/dados.ts';
 import { aceitaPelaLoja, faltaAceite, versaoPorExtenso } from '@/lib/termos/regras.ts';
 import { FormularioAceitar } from './FormularioAceitar.tsx';
 
-export const metadata: Metadata = { title: 'Termos de uso · GestorCell' };
+export const metadata: Metadata = { title: 'Termos de uso · Givtec' };
 
 // Tela nova (não existe no protótipo): segue o visual das telas de entrada.
 // Aparece para quem cuida da conta da loja enquanto ela não aceitou a versão
@@ -20,7 +20,7 @@ export default async function AceitarTermos() {
     <main className="cartao-entrada">
       <h1>Aceite os termos para continuar</h1>
       <p className="discreto">
-        Publicamos os Termos de uso e a Política de privacidade do GestorCell (versão de {versaoPorExtenso()}).
+        Publicamos os Termos de uso e a Política de privacidade do Givtec (versão de {versaoPorExtenso()}).
         Como responsável pela conta da loja {sessao.empresaNome}, leia e aceite para continuar.
         O resto da equipe continua usando normalmente.
       </p>

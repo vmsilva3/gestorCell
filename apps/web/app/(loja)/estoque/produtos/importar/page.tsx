@@ -5,7 +5,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { lerMapa } from '@/lib/importacao/dados.ts';
 import { ImportarProdutos } from './ImportarProdutos.tsx';
 
-export const metadata: Metadata = { title: 'Importar acessórios e peças · GestorCell' };
+export const metadata: Metadata = { title: 'Importar acessórios e peças · Givtec' };
 
 export default async function Importar() {
   const s = await exigirPermissaoTela('estoque.entrada');

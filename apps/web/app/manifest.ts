@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
 
-// Permite instalar o GestorCell na tela inicial do celular (PWA). Os dados
+// Permite instalar o Givtec na tela inicial do celular (PWA). Os dados
 // continuam só no servidor; não há cache offline de telas com dados da loja.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'GestorCell',
-    short_name: 'GestorCell',
+    name: 'Givtec',
+    short_name: 'Givtec',
     description: 'Gestão para lojas de celular: estoque por IMEI, vendas, assistência e financeiro.',
     lang: 'pt-BR',
     start_url: '/',

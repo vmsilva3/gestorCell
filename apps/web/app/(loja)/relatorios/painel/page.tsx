@@ -11,7 +11,7 @@ import { lerPainel } from '@/lib/inicio/dados.ts';
 import { numerosHoje, numerosMes } from '@/lib/inicio/numeros.ts';
 import { lerPainelRelatorios } from '@/lib/relatorios/dados.ts';
 
-export const metadata: Metadata = { title: 'Painel da loja · GestorCell' };
+export const metadata: Metadata = { title: 'Painel da loja · Givtec' };
 
 const data = (iso: string) => iso.split('-').reverse().join('/');
 

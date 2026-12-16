@@ -11,7 +11,7 @@ import { consultarEstoque } from '@/lib/estoque/consulta.ts';
 import { enderecoEstoque, lerFiltros, POR_PAGINA, SITUACOES, type Situacao } from '@/lib/estoque/filtros.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
 
-export const metadata: Metadata = { title: 'Estoque · GestorCell' };
+export const metadata: Metadata = { title: 'Estoque · Givtec' };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 

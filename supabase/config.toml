@@ -55,13 +55,13 @@ double_confirm_changes = true
 # gastar o token na hora. Em produção, cole o mesmo texto nos modelos de
 # e-mail do painel do Supabase (ver docs/beta.md).
 [auth.email.template.invite]
-subject = "Você foi convidado para o GestorCell"
+subject = "Você foi convidado para o Givtec"
 content_path = "./supabase/templates/convite.html"
 
 [auth.email.template.confirmation]
-subject = "Confirme seu e-mail no GestorCell"
+subject = "Confirme seu e-mail no Givtec"
 content_path = "./supabase/templates/confirmacao.html"
 
 [auth.email.template.recovery]
-subject = "Crie uma nova senha no GestorCell"
+subject = "Crie uma nova senha no Givtec"
 content_path = "./supabase/templates/recuperacao.html"

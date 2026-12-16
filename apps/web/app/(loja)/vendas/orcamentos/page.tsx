@@ -9,7 +9,7 @@ import { contarAceitos, listarOrcamentos } from '@/lib/orcamentos/dados.ts';
 import { dataBr, numeroOv, textoParcelado } from '@/lib/orcamentos/regras.ts';
 import { BotoesOrcamento } from './BotoesOrcamento.tsx';
 
-export const metadata: Metadata = { title: 'Orçamentos · GestorCell' };
+export const metadata: Metadata = { title: 'Orçamentos · Givtec' };
 
 export default async function Orcamentos({ searchParams }: { searchParams: Promise<{ salvo?: string; cancelado?: string }> }) {
   const s = await exigirPermissaoTela('venda.ver');

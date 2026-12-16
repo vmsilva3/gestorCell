@@ -6,7 +6,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { abrirInventarioAcao } from '@/lib/inventario/acoes.ts';
 import { historicoInventarios, inventarioAberto } from '@/lib/inventario/dados.ts';
 
-export const metadata: Metadata = { title: 'Inventário · GestorCell' };
+export const metadata: Metadata = { title: 'Inventário · Givtec' };
 
 export default async function Inventario() {
   const s = await exigirPermissaoTela('estoque.inventario');
