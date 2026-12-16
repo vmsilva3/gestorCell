@@ -169,6 +169,21 @@ só no painel do Supabase). Entradas EN 000001
 Podem ser apagados quando o dono do produto pedir. Lojas criadas a partir da
 v0.3.0 nascem com dados de exemplo (apagáveis no Início ou em Configurações).
 
+## Cobrança do plano (em andamento, 5-3)
+
+Decisões do dono em 16/12/2026 (ADR 0005): **Stripe**, **sem beta grátis**
+(as lojas pagam desde o começo), um plano de **R$ 59/mês de fundador**, **7
+dias de teste** com cartão, aviso desde a falha de pagamento e **só ver e
+exportar após 15 dias**, nada apagado por atraso, loja nova liberada sozinha
+ao cadastrar o cartão. Isso muda as regras do beta que ainda estão nos termos
+e na página de venda (parte C7). Partes C1 a C7 em `docs/roadmap.md`.
+Feito: **C1** (regras em `packages/core/src/assinatura.ts`: `acessoDaLoja`,
+`acaoLiberada`, `conferirAcao`, `situacaoPelaStripe`). Próximo: **C2**
+(migração 0062). A C3 precisa da conta Stripe do dono em modo de teste, com
+as chaves postas por ele na Vercel (nunca no repositório nem na conversa).
+Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
+nos termos novos e contador (receber no CPF).
+
 ## Próximo passo: terminar as telas, depois o beta
 
 Plano combinado com o dono do produto (dez/2026): terminar 100% das telas e

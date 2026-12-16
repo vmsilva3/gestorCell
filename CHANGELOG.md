@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C1: regras da assinatura no core
+  (`packages/core/src/assinatura.ts`, com teste): situações da assinatura,
+  o que a loja consegue fazer em cada uma (tudo, só ver e exportar, ou só
+  assinar), avisos de fim do teste e de pagamento atrasado, e a situação da
+  Stripe traduzida. Decisões do dono em 16/12/2026 na ADR 0005 (Stripe, sem
+  beta grátis, R$ 59 de fundador, 7 dias de teste, só leitura após 15 dias).
+  Ainda não muda nada na tela nem no banco.
 - `docs/deploy.md`: Redirect URLs do Supabase corrigidos (faltava o
   `/auth/aceitar`, que os e-mails de confirmação, nova senha e convite abrem;
   localhost na porta 3000) e nova seção "Domínio": como ligar o
