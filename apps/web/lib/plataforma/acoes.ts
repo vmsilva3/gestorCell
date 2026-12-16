@@ -8,7 +8,7 @@ import { decidirLiberacao } from '@/lib/db/index.ts';
 
 /**
  * Aprova ou recusa uma loja nova (B7). Quem decide vem do login conferido; o
- * banco confere de novo se o e-mail administra o GestorCell.
+ * banco confere de novo se o e-mail administra o Givtec.
  */
 export async function decidirLoja(form: FormData): Promise<void> {
   const login = await exigirPlataforma();

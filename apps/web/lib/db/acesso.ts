@@ -85,7 +85,7 @@ export interface ContextoBanco {
 
 export type Transacao = TransactionSql;
 
-/** Loja nova espera a aprovação de quem administra o GestorCell (0055). */
+/** Loja nova espera a aprovação de quem administra o Givtec (0055). */
 export type SituacaoLoja = 'aguardando' | 'liberada' | 'recusada';
 
 /** Loja esperando aprovação (ou recusada), como lojas_para_liberar devolve. */
@@ -301,7 +301,7 @@ export function criarAcesso(sql: Cliente) {
   }
 
   /**
-   * Plataforma (quem administra o GestorCell): o e-mail vem do login conferido
+   * Plataforma (quem administra o Givtec): o e-mail vem do login conferido
    * no servidor e o banco confere se ele está em administrador_plataforma.
    */
   async function ehAdministradorPlataforma(email: string): Promise<boolean> {

@@ -5,7 +5,7 @@ test('app instalável: manifesto e ícones abrem sem login', async ({ request, p
   const m = await request.get('/manifest.webmanifest');
   expect(m.status()).toBe(200);
   const manifesto = (await m.json()) as { name: string; display: string; start_url: string; icons: { src: string; sizes: string; purpose: string }[] };
-  expect(manifesto.name).toBe('GestorCell');
+  expect(manifesto.name).toBe('Givtec');
   expect(manifesto.display).toBe('standalone');
   expect(manifesto.icons.map((i) => i.purpose).sort()).toEqual(['any', 'any', 'maskable']);
   for (const i of manifesto.icons) {

@@ -11,7 +11,7 @@ import { inicioOsDoAparelho, tecnicosDaLoja } from '@/lib/os/dados.ts';
 import { listarServicos } from '@/lib/os/orcamento.ts';
 import { NovaOs } from './NovaOs.tsx';
 
-export const metadata: Metadata = { title: 'Nova OS · GestorCell' };
+export const metadata: Metadata = { title: 'Nova OS · Givtec' };
 
 export default async function PaginaNovaOs({ searchParams }: { searchParams: Promise<{ aparelho?: string }> }) {
   const s = await exigirPermissaoTela('os.criar');

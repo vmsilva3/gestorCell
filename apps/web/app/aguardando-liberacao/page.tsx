@@ -4,11 +4,11 @@ import { redirect } from 'next/navigation';
 import { FormSair } from '@/components/FormSair.tsx';
 import { lerAuthId, obterSessao } from '@/lib/auth/sessao.ts';
 
-export const metadata: Metadata = { title: 'Cadastro recebido · GestorCell' };
+export const metadata: Metadata = { title: 'Cadastro recebido · Givtec' };
 
 // Tela nova (não existe no protótipo): segue o visual das telas de entrada.
 // A loja criada pelo "Criar conta" espera aqui até quem administra o
-// GestorCell aprovar (B7). Loja já liberada vai direto para o Início.
+// Givtec aprovar (B7). Loja já liberada vai direto para o Início.
 export default async function AguardandoLiberacao() {
   if (!(await lerAuthId())) redirect('/entrar');
   const sessao = await obterSessao();

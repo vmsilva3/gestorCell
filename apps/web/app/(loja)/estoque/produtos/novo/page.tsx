@@ -5,7 +5,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { categoriasDaLoja } from '@/lib/produtos/dados.ts';
 import { FormularioNovoProduto } from '../Formularios.tsx';
 
-export const metadata: Metadata = { title: 'Novo produto · GestorCell' };
+export const metadata: Metadata = { title: 'Novo produto · Givtec' };
 
 export default async function NovoProduto({ searchParams }: { searchParams: Promise<{ nome?: string | string[] }> }) {
   const s = await exigirPermissaoTela('estoque.entrada');

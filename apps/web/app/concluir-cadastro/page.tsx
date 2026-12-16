@@ -6,7 +6,7 @@ import { lerDadosGuardados } from '@/lib/cadastro/regras.ts';
 import { dataDoAceite, lerAceiteGuardado } from '@/lib/termos/regras.ts';
 import { FormularioConcluir } from './FormularioConcluir.tsx';
 
-export const metadata: Metadata = { title: 'Criar sua loja · GestorCell' };
+export const metadata: Metadata = { title: 'Criar sua loja · Givtec' };
 
 export default async function ConcluirCadastro() {
   const login = await lerLogin();
@@ -20,7 +20,7 @@ export default async function ConcluirCadastro() {
       <p className="discreto">Confira os dados. Você poderá mudar depois em Configurações.</p>
       <FormularioConcluir inicial={guardados} aceitoEm={aceite ? dataDoAceite(aceite.aceito_em) : null} />
       <div className="separador" />
-      <p className="discreto">Trabalha numa loja que já usa o GestorCell? Peça ao dono para cadastrar seu e-mail em Configurações, Usuários.</p>
+      <p className="discreto">Trabalha numa loja que já usa o Givtec? Peça ao dono para cadastrar seu e-mail em Configurações, Usuários.</p>
       <FormSair>
         <button type="submit" className="botao-neutro">Sair</button>
       </FormSair>

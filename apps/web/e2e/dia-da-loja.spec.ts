@@ -37,7 +37,7 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
-    // loja nova espera a aprovação de quem administra o GestorCell (B7)
+    // loja nova espera a aprovação de quem administra o Givtec (B7)
     await expect(page.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
     await (await aprovarLoja(browser, dono, page.viewportSize())).context().close();
     await page.goto('/');

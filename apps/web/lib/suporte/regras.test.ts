@@ -15,19 +15,19 @@ test('suporte: número só com DDD + 8 ou 9 dígitos; sem ele, nada de botão', 
 test('suporte: link do WhatsApp com 55 e a mensagem com loja e usuário', () => {
   const l = linkSuporte('11987654321', { loja: 'Loja Centro', usuario: 'Ana Souza' });
   assert.match(l!, /^https:\/\/wa\.me\/5511987654321\?text=/);
-  assert.equal(decodeURIComponent(l!.split('text=')[1]!), 'Olá! Sou Ana Souza, da loja Loja Centro, e preciso de ajuda com o GestorCell.');
+  assert.equal(decodeURIComponent(l!.split('text=')[1]!), 'Olá! Sou Ana Souza, da loja Loja Centro, e preciso de ajuda com o Givtec.');
 });
 
 test('suporte: mensagem sem usuário, com código do erro e sem texto estranho', () => {
-  assert.equal(mensagemSuporte({ loja: 'Loja X' }), 'Olá! Sou da loja Loja X, e preciso de ajuda com o GestorCell.');
+  assert.equal(mensagemSuporte({ loja: 'Loja X' }), 'Olá! Sou da loja Loja X, e preciso de ajuda com o Givtec.');
   assert.equal(
     mensagemSuporte({ loja: 'Loja X', usuario: 'Bia', codigo: '2894712345' }),
-    'Olá! Sou Bia, da loja Loja X, e preciso de ajuda com o GestorCell. Apareceu um erro com o código 2894712345.',
+    'Olá! Sou Bia, da loja Loja X, e preciso de ajuda com o Givtec. Apareceu um erro com o código 2894712345.',
   );
   // código fora do formato (texto livre) não entra
   assert.doesNotMatch(mensagemSuporte({ loja: 'L', codigo: 'erro com espaço' }), /código/);
   // quebras de linha e nome comprido são aparados
-  assert.equal(mensagemSuporte({ loja: '  Loja\n\nNova ', usuario: 'Zé\tda Silva' }), 'Olá! Sou Zé da Silva, da loja Loja Nova, e preciso de ajuda com o GestorCell.');
+  assert.equal(mensagemSuporte({ loja: '  Loja\n\nNova ', usuario: 'Zé\tda Silva' }), 'Olá! Sou Zé da Silva, da loja Loja Nova, e preciso de ajuda com o Givtec.');
   assert.ok(mensagemSuporte({ loja: 'L'.repeat(300) }).length < 160);
   assert.match(mensagemSuporte({ loja: ' ' }), /loja minha loja/);
 });

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { lerAuthId } from '@/lib/auth/sessao.ts';
 import { FormularioCriarConta } from './FormularioCriarConta.tsx';
 
-export const metadata: Metadata = { title: 'Criar conta · GestorCell' };
+export const metadata: Metadata = { title: 'Criar conta · Givtec' };
 
 export default async function CriarConta() {
   if (await lerAuthId()) redirect('/');

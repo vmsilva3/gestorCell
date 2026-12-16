@@ -8,7 +8,7 @@ import { lerCliente } from '@/lib/clientes/dados.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { FormCliente } from '../FormCliente.tsx';
 
-export const metadata: Metadata = { title: 'Cliente · GestorCell' };
+export const metadata: Metadata = { title: 'Cliente · Givtec' };
 
 export default async function FichaCliente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ novo?: string }> }) {
   const s = await exigirPermissaoTela('clientes.ver');

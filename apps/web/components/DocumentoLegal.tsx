@@ -15,7 +15,7 @@ export function DocumentoLegal({ titulo, resumo, outro, children }: {
 }) {
   return (
     <main className="documento-legal">
-      <div className="marca-acesso" aria-hidden="true"><span className="logo">G</span><span>GestorCell</span></div>
+      <div className="marca-acesso" aria-hidden="true"><span className="logo">G</span><span>Givtec</span></div>
       <p className="aviso documento-rascunho" role="note">
         <strong>Rascunho em revisão jurídica.</strong> Este texto ainda passa por advogado antes do uso com lojas
         e clientes reais. Os trechos marcados como “A definir” dependem de decisão do dono do produto.

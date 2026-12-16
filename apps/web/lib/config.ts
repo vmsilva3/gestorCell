@@ -70,5 +70,5 @@ export function conferirConfig(env: Env): ProblemaConfig[] {
 
 export function mensagemConfig(problemas: readonly ProblemaConfig[]): string {
   const linhas = problemas.map((p) => `  - ${p.variavel}: ${p.problema}`);
-  return ['GestorCell: configuração incompleta. Corrija e reinicie o servidor (modelo em apps/web/.env.example):', ...linhas].join('\n');
+  return ['Givtec: configuração incompleta. Corrija e reinicie o servidor (modelo em apps/web/.env.example):', ...linhas].join('\n');
 }

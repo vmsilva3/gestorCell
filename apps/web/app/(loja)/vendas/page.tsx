@@ -8,7 +8,7 @@ import { AbasVendas } from '@/components/AbasVendas.tsx';
 import { contarAceitos } from '@/lib/orcamentos/dados.ts';
 import { listarVendas } from '@/lib/vendas/dados.ts';
 
-export const metadata: Metadata = { title: 'Vendas · GestorCell' };
+export const metadata: Metadata = { title: 'Vendas · Givtec' };
 
 export default async function Vendas() {
   const s = await exigirPermissaoTela('venda.ver');

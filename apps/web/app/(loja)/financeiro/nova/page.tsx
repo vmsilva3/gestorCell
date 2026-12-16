@@ -6,7 +6,7 @@ import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesDePessoa } from '@/lib/fornecedores/dados.ts';
 import { NovaConta } from './NovaConta.tsx';
 
-export const metadata: Metadata = { title: 'Nova conta · GestorCell' };
+export const metadata: Metadata = { title: 'Nova conta · Givtec' };
 
 export default async function NovaContaPagina({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   const s = await exigirPermissaoTela('financeiro.editar');

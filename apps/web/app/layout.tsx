@@ -7,11 +7,11 @@ import './globais.css';
 const fonte = Hanken_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--fonte' });
 
 export const metadata: Metadata = {
-  title: 'GestorCell',
+  title: 'Givtec',
   description: 'Gestão para lojas de celular: estoque por IMEI, vendas, assistência e financeiro.',
-  applicationName: 'GestorCell',
+  applicationName: 'Givtec',
   other: { google: 'notranslate' },
-  appleWebApp: { capable: true, title: 'GestorCell', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Givtec', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {

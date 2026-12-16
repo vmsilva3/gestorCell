@@ -60,7 +60,7 @@ export function mensagemErroConvite(codigo: string | undefined): string {
   switch (codigo) {
     case 'email_exists':
     case 'user_already_exists':
-      return 'Este e-mail já tem conta no GestorCell. Por enquanto, cada login pertence a uma loja só: use outro e-mail.';
+      return 'Este e-mail já tem conta no Givtec. Por enquanto, cada login pertence a uma loja só: use outro e-mail.';
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return 'Muitos e-mails enviados agora. Espere alguns minutos e tente de novo.';

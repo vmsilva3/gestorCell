@@ -7,7 +7,7 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { osComoPublica } from '@/lib/os/publica.ts';
 
-export const metadata: Metadata = { title: 'Comprovante de entrada · GestorCell' };
+export const metadata: Metadata = { title: 'Comprovante de entrada · Givtec' };
 
 export default async function ImprimirComprovante({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ formato?: string }> }) {
   const s = await exigirPermissaoTela('os.ver');

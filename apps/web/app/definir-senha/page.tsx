@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { lerLogin, obterSessao } from '@/lib/auth/sessao.ts';
 import { FormularioSenha } from './FormularioSenha.tsx';
 
-export const metadata: Metadata = { title: 'Criar senha · GestorCell' };
+export const metadata: Metadata = { title: 'Criar senha · Givtec' };
 
 export default async function DefinirSenha() {
   if (!(await lerLogin())) redirect('/entrar');

@@ -10,7 +10,7 @@ import { AbrirCaixa } from './FormulariosCaixa.tsx';
 import { Movimentos } from './Movimentos.tsx';
 import { PainelFechamento } from './PainelFechamento.tsx';
 
-export const metadata: Metadata = { title: 'Caixa e contas · GestorCell' };
+export const metadata: Metadata = { title: 'Caixa e contas · Givtec' };
 
 const DIA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: '2-digit' });
 

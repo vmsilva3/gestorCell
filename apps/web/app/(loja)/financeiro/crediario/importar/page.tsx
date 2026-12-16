@@ -4,7 +4,7 @@ import { hojeNoFuso } from '@gestorcell/core';
 import { exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { ImportarCrediario } from './ImportarCrediario.tsx';
 
-export const metadata: Metadata = { title: 'Importar crediário · GestorCell' };
+export const metadata: Metadata = { title: 'Importar crediário · Givtec' };
 
 export default async function ImportarCrediarioPagina() {
   await exigirPermissaoTela('financeiro.editar');
