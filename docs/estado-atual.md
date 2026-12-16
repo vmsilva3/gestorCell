@@ -120,9 +120,9 @@ navegador (microfone, localização, tela embutida), ajuste ali.
 
 - Novo nome Givtec (ADR 0004): colar de novo os 3 modelos de
   `supabase/templates/` no painel do Supabase (Authentication > Emails) e
-  trocar ali os assuntos para "Givtec"; refazer os prints da página de venda
-  (`apps/web/public/site/prints/`), que ainda mostram o nome antigo no menu;
-  domínio próprio quando o dono comprar.
+  trocar ali os assuntos para "Givtec"; domínio próprio quando o dono
+  comprar. Os prints da página de venda já dizem Givtec (só o nome foi
+  trocado na imagem; os dados são os mesmos da conta de teste).
 
 - Backup: subir o limite de retenção do repositório para 400 dias (para a
   cópia mensal valer 12 meses) e, antes de lojas pagantes, Supabase Pro e
