@@ -261,8 +261,10 @@ de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
 (rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
 `/site` é rota pública (`regras.ts`). A seção "Quanto custa" (`#preco`, a que o link "Preço" do menu abre) tinha ficado de fora e
 voltou depois: cartão do plano beta e "O que está incluso", conferido contra o
-que o sistema tem. Textos de preço: "Grátis na fase beta"
-e desconto vitalício de "loja parceira" (decisão do dono), sem valor.
+que o sistema tem. Textos de preço desde 16/12/2026 (sem
+beta): R$ 59 por mês de fundador e 7 dias grátis com cartão; o preço cheio
+de depois não aparece. A página já descreve a cobrança (C3 a C6), que
+ainda não existe: o dono só abre o sistema depois dela.
 Os prints são seis (venda, estoque com custo e margem à vista, assistência,
 etiquetas, financeiro e crediário). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
 merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja

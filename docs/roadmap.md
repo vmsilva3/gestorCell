@@ -306,7 +306,8 @@ fica para depois. Uma parte por PR:
   - [ ] C6 · Cadastro: loja nova assina (7 dias grátis) antes de usar e fica
     liberada sozinha; `/aprovar-lojas` continua para recusar
   - [ ] C7 · Textos: termos (nova `VERSAO_TERMOS`), privacidade (Stripe),
-    "Quanto custa" da página de venda e `docs/beta.md`
+    `docs/beta.md` e a tela "Cadastro não aprovado" (ainda falam do beta).
+    A página de venda já foi (16/12/2026)
 
 Ideias que ficaram para depois das telas (decididas com o dono em 04/12, no
 A12):
