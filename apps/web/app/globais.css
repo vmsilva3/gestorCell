@@ -711,11 +711,11 @@ fieldset.campo > legend + * { margin-top: 0; }
 .balao-a-vencer { background: var(--destaque-lucro); }
 .balao-linha { display: flex; align-items: center; gap: 8px; padding: 3px 0; color: var(--destaque-sub); }
 .balao-ponto { flex: 0 0 8px; height: 8px; border-radius: 50%; }
-.cartoes-financeiro .cartao-numero .balao-linha strong { margin-left: auto; font-size: 14px; white-space: nowrap; }
+.cartoes-financeiro .cartao-numero .balao-linha strong { margin-left: auto; color: var(--sobre-destaque); font-size: 14px; white-space: nowrap; }
 .balao-nota { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--destaque-borda-2); color: var(--destaque-sub); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .balao-explicacao { transform: none; transition: none; } .balao-explicacao[data-aberto] { transition: none; } }
 /* No celular o balão tem a largura das duas colunas: A receber fica na direita, A pagar na esquerda. */
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .balao-explicacao { width: calc(200% + 12px); right: -1px; }
   .cartao-com-ajuda:nth-child(odd) .balao-explicacao { right: auto; left: -1px; }
   .cartao-com-ajuda:nth-child(odd) .balao-explicacao::before { right: auto; left: calc(50% - 30px); }
