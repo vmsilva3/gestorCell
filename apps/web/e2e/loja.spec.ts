@@ -1398,14 +1398,45 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Financeiro' })).toBeVisible();
     await expect(page.getByText('Saldo em caixa e bancos')).toBeVisible();
     await expect(page.getByText('Taxas de cartão no mês')).toBeVisible();
-    // ⓘ dos cartões: explica o total e separa o que já venceu
-    await page.getByLabel('O que é o valor A receber').click();
-    await expect(page.getByText('O que ainda falta entrar')).toBeVisible();
-    await expect(page.locator('.cartao-com-ajuda', { hasText: 'O que ainda falta entrar' }).getByText('Já vencido:')).toBeVisible();
+    // ⓘ dos cartões: balão suspenso, um por vez, sem esticar os cartões nem sair da tela
+    const receber = page.getByLabel('O que é o valor A receber');
+    const pagar = page.getByLabel('O que é o valor A pagar');
+    const balaoReceber = page.getByText('O que ainda falta entrar');
+    const balaoPagar = page.getByText('O que a loja ainda precisa pagar');
+    const cartao = page.locator('.cartao-com-ajuda').first();
+    const altura = (await cartao.boundingBox())!.height;
+    const naTela = async (nome: string) => {
+      const caixa = (await page.locator('.balao-explicacao[data-aberto]').boundingBox())!;
+      expect(caixa.x, nome).toBeGreaterThanOrEqual(0);
+      expect(caixa.x + caixa.width, nome).toBeLessThanOrEqual(page.viewportSize()!.width);
+    };
+    await receber.click();
+    await expect(balaoReceber).toBeVisible();
+    await expect(cartao.getByText('Já vencido:')).toBeVisible();
+    expect((await cartao.boundingBox())!.height).toBe(altura);
+    await naTela('A receber');
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/financeiro-ajuda.png`, animations: 'disabled' });
-    await page.getByLabel('O que é o valor A receber').click();
-    await expect(page.getByText('O que ainda falta entrar')).toBeHidden();
+    await receber.click();
+    await expect(balaoReceber).toBeHidden();
+    // passar o mouse abre; abrir outro fecha o primeiro
+    await page.mouse.move(0, 0);
+    await receber.hover();
+    await expect(balaoReceber).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(balaoReceber).toBeHidden();
+    await pagar.click();
+    await expect(balaoPagar).toBeVisible();
+    await naTela('A pagar');
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-ajuda-pagar.png`, animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(balaoPagar).toBeHidden();
+    // teclado abre; tocar fora fecha
+    await receber.focus();
+    await page.keyboard.press('Enter');
+    await expect(balaoReceber).toBeVisible();
+    await page.getByRole('heading', { name: 'Financeiro' }).click();
+    await expect(balaoReceber).toBeHidden();
     await expect(page.getByRole('link', { name: 'Exportar para o contador' })).toHaveAttribute('href', '/financeiro/contador');
     await semRolagemLateral(page);
     await page.getByRole('link', { name: 'Novo lançamento' }).click();
