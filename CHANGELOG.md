@@ -7,6 +7,17 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C2 (migração 0062): a assinatura de cada loja
+  (situação, preço, fim do teste, desde quando atrasou e o cliente da Stripe)
+  e o registro de cada aviso da Stripe, somente inclusão. A aplicação só lê;
+  grava pelas funções `ligar_cliente_stripe` e `registrar_evento_stripe`
+  (o mesmo aviso não vale duas vezes; aviso velho fica registrado sem mudar
+  a situação). As lojas que já existem ficam como cortesia; loja nova nasce
+  nos 7 dias de teste, sem cartão. Teste do banco 68. Junto, o core passou
+  para o teste sem cartão (decisão do dono no mesmo dia): acabou o teste sem
+  cartão, a loja só vê e exporta até assinar (`ASSINATURA_PENDENTE`), e o
+  pagamento ainda não concluído na Stripe não tira a loja do teste. Ainda não
+  muda nada na tela.
 - Página de venda (`/`) sem o beta e com a assinatura: R$ 59 por mês de
   preço de fundador (mantido enquanto a conta ficar ativa; quem entrar depois
   paga o preço cheio, sem valor na página), 7 dias grátis sem cartão
