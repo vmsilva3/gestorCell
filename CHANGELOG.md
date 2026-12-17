@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C4: aba **Assinatura** em Configurações, só para
+  quem tem `config.assinatura` (o Dono). Mostra a situação da loja (teste
+  grátis com os dias que faltam, em dia, pagamento pendente com a data limite,
+  só ver e exportar, cancelada ou cortesia), o preço e o botão certo:
+  "Assinar com cartão" (página de pagamento da Stripe) ou "Gerenciar
+  pagamento"/"Atualizar cartão" (portal da Stripe), e quatro dúvidas curtas.
+  Fora do protótipo, com prévia aprovada pelo dono. Ao voltar da Stripe, a
+  tela diz se o cartão foi recebido ou se a pessoa saiu sem assinar.
 - Cobrança do plano, parte C3: ligação com a Stripe (`lib/cobranca`). Ações
   "assinar" (página de pagamento da Stripe, com os dias grátis que faltam do
   teste) e "gerenciar pagamento" (portal da Stripe), só com

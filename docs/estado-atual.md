@@ -198,11 +198,17 @@ produção: produto Givtec e preço R$ 59,90/mês (lookup_key
 no fim do período, sem pausar nem trocar de plano); webhook
 `https://givtec.com.br/api/stripe/aviso` com os 6 avisos de
 `AVISOS_TRATADOS`. A página de pagamento mostra "Givtec"
-(`branding_settings`). Falta o dono: novas tentativas sem cancelar no fim
-(Billing > Revenue recovery, não tem API), as chaves na Vercel e **ativar a
-conta de produção** (em 16/12/2026 a Stripe recusou a verificação de
-identidade: cobranças e repasses desligados até corrigir no painel).
-Próximo: **C4** (tela Assinatura, com prévia para o dono aprovar).
+(`branding_settings`). Em 16/12/2026 o dono ativou a conta de produção
+(cobranças e repasses ligados) e pôs as chaves **de teste** na Vercel
+(Production e Preview): a C3 está no ar e um aviso de teste da Stripe foi
+aceito. As chaves reais (`sk_live_` e o `whsec_` do webhook "(produção)")
+só entram no lançamento, depois da C7.
+**C4** (tela Assinatura): aba "Assinatura" em Configurações, só com
+`config.assinatura` (o Dono); prévia aprovada pelo dono em 16/12/2026
+(https://claude.ai/artifact/QpfBCDN4mPaiwYVaisNNTW). O que aparece em cada
+situação mora em `lib/cobranca/tela.ts` (com teste); a Stripe devolve para
+`/configuracoes?aba=assinatura&assinatura=ok|cancelada`.
+Próximo: **C5** (aviso na casca e só leitura).
 Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
 nos termos novos e contador (receber no CPF).
 

@@ -306,8 +306,8 @@ fica para depois. Uma parte por PR:
   - [x] C3 · Ligação com a Stripe (`lib/cobranca`, falsa nos testes): página
     de pagamento e portal da Stripe, rota `/api/stripe/aviso` que confere a
     assinatura do aviso e lê a assinatura de novo na Stripe
-  - [ ] C4 · Tela "Assinatura" em Configurações (fora do protótipo: prévia
-    para o dono aprovar)
+  - [x] C4 · Tela "Assinatura" em Configurações (fora do protótipo: prévia
+    aprovada pelo dono em 16/12/2026), só com `config.assinatura`
   - [ ] C5 · Aviso na casca e só leitura (`exigirPermissao` usa `conferirAcao`)
   - [ ] C6 · Cadastro: loja nova começa os 7 dias grátis sem cartão e fica
     liberada sozinha; cadastra o cartão para continuar; `/aprovar-lojas`

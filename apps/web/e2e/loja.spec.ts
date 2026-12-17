@@ -1051,6 +1051,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
   });
 
+  await test.step('configurações: assinatura no teste grátis (sem a Stripe ligada no CI)', async () => {
+    await page.goto('/configuracoes?aba=assinatura');
+    await pronta(page);
+    await expect(page.getByRole('link', { name: 'Assinatura', exact: true })).toHaveAttribute('aria-current', 'page');
+    // loja nova nasce no teste de 7 dias
+    await expect(page.getByRole('heading', { name: /Faltam \d+ dias de teste|Seu teste acaba/ })).toBeVisible();
+    await expect(page.getByText('por mês · plano Givtec completo')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dúvidas' })).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/configuracoes-assinatura.png`, fullPage: true });
+    // sem as chaves da Stripe, o botão explica em vez de quebrar
+    await page.getByRole('button', { name: 'Assinar com cartão' }).click();
+    await expect(page.getByText('A assinatura ainda não está disponível', { exact: false })).toBeVisible();
+    // volta da página de pagamento sem assinar
+    await page.goto('/configuracoes?aba=assinatura&assinatura=cancelada');
+    await expect(page.getByText('Você saiu da página de pagamento sem assinar. Nada foi cobrado.')).toBeVisible();
+  });
+
   await test.step('configurações: checklist de entrada (item da loja, obrigatório, desligar) e margens-alvo', async () => {
     await page.goto('/configuracoes?aba=checklist');
     await pronta(page);

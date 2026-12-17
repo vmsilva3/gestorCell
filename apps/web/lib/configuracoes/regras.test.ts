@@ -28,6 +28,10 @@ test('abas: pedida na URL se puder ver; sem perfis, começa nas maquininhas', ()
   assert.equal(escolherAba(undefined, false), 'maquininhas');
   assert.deepEqual(abasVisiveis(false).map((a) => a.chave), ['maquininhas', 'garantia', 'checklist', 'margens', 'listas', 'loja']);
   assert.equal(escolherAba('margens', false), 'margens');
+  // Assinatura só com config.assinatura (o Dono, por padrão)
+  assert.equal(escolherAba('assinatura', true), 'permissoes');
+  assert.equal(escolherAba('assinatura', true, true), 'assinatura');
+  assert.equal(abasVisiveis(true, true).at(-1)?.chave, 'assinatura');
 });
 
 test('permissões sensíveis existem na lista de permissões', () => {

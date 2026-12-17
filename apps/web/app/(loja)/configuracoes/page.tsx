@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatarCnpj, maximoNomeItem, pode, PERMISSOES, ROTULO_LISTA, ROTULO_USO_CHECKLIST, TIPOS_LISTA, USOS_CHECKLIST, type Permissao } from '@gestorcell/core';
+import { formatarCnpj, hojeNoFuso, maximoNomeItem, pode, PERMISSOES, ROTULO_LISTA, ROTULO_USO_CHECKLIST, TIPOS_LISTA, USOS_CHECKLIST, type Permissao } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { lerConfiguracoes } from '@/lib/configuracoes/dados.ts';
 import { abasVisiveis, escolherAba, NUMERACOES, PERMISSOES_SENSIVEIS } from '@/lib/configuracoes/regras.ts';
@@ -35,16 +35,22 @@ import { ChecklistEditavel, FormularioMargens } from './ConfigChecklist.tsx';
 import { checklistsDaLoja, lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
 import { linkSuporte } from '@/lib/suporte/regras.ts';
+import { lerAssinatura } from '@/lib/cobranca/dados.ts';
+import { PRECO, recadoDaVolta, telaAssinatura } from '@/lib/cobranca/tela.ts';
+import { BotaoDaAssinatura } from './PainelAssinatura.tsx';
 
 export const metadata: Metadata = { title: 'Configurações · Givtec' };
 
-export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string; novo?: string; editar?: string; salvo?: string }> }) {
+export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ exemplos?: string; aba?: string; perfil?: string; novo?: string; editar?: string; salvo?: string; assinatura?: string }> }) {
   const s = await exigirPermissaoTela('config.loja');
   const [c, listas, exemplos, cfgVenda, cfgRecibo, garantiaReparo, cfgPix, inicio, avaliacao, maquininhas, meuPerfil, zapDono, checklists, margens, fornecedores] = await comEmpresa(contexto(s), async (tx) => [await lerConfiguracoes(tx), await lerListas(tx), await contarExemplos(tx), await configVenda(tx), await configRecibo(tx), await garantiaReparoPadrao(tx), await configPix(tx), await lerDadosInicio(tx), await linkAvaliacao(tx), await listarMaquininhas(tx), await perfilQueUso(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes }), await whatsappDono(tx), await checklistsDaLoja(tx), await lerMargensAlvo(tx), await lerFornecedores(tx)] as const);
   const dispensados = passosPrimeiroAcesso(inicio).filter((p) => p.dispensado);
   const verPerfis = pode(s.permissoes, 'config.usuarios');
-  const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido, novo, editar, salvo } = await searchParams;
-  const aba = escolherAba(abaPedida, verPerfis);
+  const verAssinatura = pode(s.permissoes, 'config.assinatura');
+  const { exemplos: avisoExemplos, aba: abaPedida, perfil: perfilPedido, novo, editar, salvo, assinatura: volta } = await searchParams;
+  const aba = escolherAba(abaPedida, verPerfis, verAssinatura);
+  const assinatura = aba === 'assinatura' ? telaAssinatura(await comEmpresa(contexto(s), lerAssinatura), hojeNoFuso()) : null;
+  const recado = aba === 'assinatura' ? recadoDaVolta(volta) : null;
   const todas = Object.keys(PERMISSOES) as Permissao[];
   const sensiveis = new Set<Permissao>(PERMISSOES_SENSIVEIS);
   const perfil = c.perfis.find((p) => p.id === perfilPedido) ?? c.perfis[0];
@@ -61,7 +67,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
       </header>
 
       <nav className="abas-clientes" aria-label="Seções das configurações">
-        {abasVisiveis(verPerfis).map((a) => (
+        {abasVisiveis(verPerfis, verAssinatura).map((a) => (
           <Link key={a.chave} href={`/configuracoes?aba=${a.chave}`} className="aba-clientes" aria-current={a.chave === aba ? 'page' : undefined}>{a.rotulo}</Link>
         ))}
       </nav>
@@ -291,6 +297,34 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             </section>
           ) : null}
         </>
+      ) : null}
+      {assinatura ? (
+        <div className="colunas">
+          <section className="painel painel-largo painel-assinatura" aria-labelledby="t-assinatura">
+            {recado ? <p className={recado.tom === 'ok' ? 'aviso-ok' : 'aviso'} role="status">{recado.texto}</p> : null}
+            <span className={`selo-assinatura selo-assinatura-${assinatura.selo.tom}`}>{assinatura.selo.texto}</span>
+            <h2 id="t-assinatura">{assinatura.titulo}</h2>
+            {assinatura.aviso ? <p className={assinatura.aviso.tom === 'erro' ? 'aviso-erro' : 'aviso-atencao'}>{assinatura.aviso.texto}</p> : null}
+            {assinatura.texto ? <p>{assinatura.texto}</p> : null}
+            {assinatura.preco ? (
+              <p className="preco-assinatura"><strong className="numero">{PRECO}</strong> <span className="discreto">por mês · plano Givtec completo</span></p>
+            ) : null}
+            {assinatura.botao ? <BotaoDaAssinatura botao={assinatura.botao} /> : null}
+          </section>
+          <section className="painel" aria-labelledby="t-duvidas-assinatura">
+            <h2 id="t-duvidas-assinatura">Dúvidas</h2>
+            <dl className="duvidas-assinatura">
+              <dt>Quanto custa?</dt>
+              <dd>{PRECO} por mês, sem fidelidade. É o preço de loja parceira: fica o mesmo enquanto a assinatura estiver ativa.</dd>
+              <dt>Como eu pago?</dt>
+              <dd>No cartão de crédito, cobrado todo mês. O pagamento é feito na página segura da Stripe; o Givtec não guarda o número do cartão.</dd>
+              <dt>Posso cancelar?</dt>
+              <dd>Quando quiser, em &quot;Gerenciar pagamento&quot;. A loja continua liberada até o fim do mês já pago.</dd>
+              <dt>E se o pagamento não passar?</dt>
+              <dd>Avisamos aqui e a Stripe tenta de novo. Depois de 15 dias sem pagamento, a loja fica só para ver e exportar até acertar. Nada é apagado.</dd>
+            </dl>
+          </section>
+        </div>
       ) : null}
       {suporte ? (
         <section className="painel" aria-labelledby="t-suporte">
