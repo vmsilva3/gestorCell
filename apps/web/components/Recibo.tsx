@@ -1,19 +1,15 @@
-import { formatarCnpj, formatarCpf, formatarReais, formatarWhatsapp, ROTULO_FORMA_VENDA, TERMO_GARANTIA_PADRAO, termoDaTroca } from '@gestorcell/core';
+import { formatarCpf, formatarReais, ROTULO_FORMA_VENDA, TERMO_GARANTIA_PADRAO, termoDaTroca } from '@gestorcell/core';
 import type { ReciboPublico } from '@/lib/db/index.ts';
+import { TopoLoja } from './TopoLoja.tsx';
 
 /** Recibo e termo de garantia. O mesmo para imprimir (A4 ou bobina de 80 mm) e para o link do cliente. */
-export function Recibo({ r, formato }: { r: ReciboPublico; formato: 'a4' | '80mm' }) {
+export function Recibo({ r, formato, logo }: { r: ReciboPublico; formato: 'a4' | '80mm'; logo?: string | null }) {
   const numero = `VD ${String(r.numero).padStart(6, '0')}`;
   const comGarantia = r.itens.some((i) => i.garantia);
   const termo = (r.loja.termo?.trim() || TERMO_GARANTIA_PADRAO).split(/\n{2,}/);
   return (
     <article className={formato === '80mm' ? 'recibo recibo-80mm' : 'recibo recibo-a4'} aria-label={`Recibo da venda ${numero}`}>
-      <header className="recibo-topo">
-        <strong className="recibo-loja">{r.loja.nome}</strong>
-        {r.loja.cnpj ? <span>CNPJ {formatarCnpj(r.loja.cnpj)}</span> : null}
-        {r.loja.endereco ? <span>{r.loja.endereco}</span> : null}
-        {r.loja.whatsapp ? <span>WhatsApp {formatarWhatsapp(r.loja.whatsapp)}</span> : null}
-      </header>
+      <TopoLoja loja={r.loja} logo={logo} />
       <h1 className="recibo-titulo">Recibo de venda {numero}</h1>
       {r.status === 'cancelada' ? <p className="recibo-cancelada">VENDA CANCELADA</p> : null}
       <p className="recibo-meta">{r.quando}{r.vendedor ? ` · Vendedor: ${r.vendedor}` : ''}</p>

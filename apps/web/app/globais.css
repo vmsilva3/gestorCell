@@ -570,6 +570,8 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 .recibo-80mm { width: 74mm; padding: 2mm; font-size: 9pt; }
 .recibo-topo { display: grid; justify-items: center; text-align: center; gap: 1px; border-bottom: 1px dashed #999; padding-bottom: 6px; }
 .recibo-loja { font-size: 1.25em; }
+.recibo-logo { display: block; max-height: 20mm; max-width: 60mm; object-fit: contain; margin-bottom: 4px; }
+.recibo-80mm .recibo-logo { max-height: 14mm; max-width: 50mm; }
 .recibo-titulo { font-size: 1.1em; margin: 8px 0 2px; text-align: center; }
 .recibo-cancelada { text-align: center; font-weight: 700; border: 2px solid #000; padding: 4px; }
 .recibo-meta { margin: 2px 0; text-align: center; }

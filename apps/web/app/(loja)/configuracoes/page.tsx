@@ -34,6 +34,9 @@ import { ListaEditavel } from './Listas.tsx';
 import { ChecklistEditavel, FormularioMargens } from './ConfigChecklist.tsx';
 import { checklistsDaLoja, lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { FormularioDadosLoja, FormularioNumeracao } from './Formularios.tsx';
+import { PainelLogo } from '../estoque/etiquetas/PainelLogo.tsx';
+import { caminhoDaLogo } from '@/lib/etiquetas/modelos.ts';
+import { linkDaLogo } from '@/lib/etiquetas/logo.ts';
 import { linkSuporte } from '@/lib/suporte/regras.ts';
 import { lerAssinatura } from '@/lib/cobranca/dados.ts';
 import { PRECO, recadoDaVolta, telaAssinatura } from '@/lib/cobranca/tela.ts';
@@ -51,6 +54,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const aba = escolherAba(abaPedida, verPerfis, verAssinatura);
   const assinatura = aba === 'assinatura' ? telaAssinatura(await comEmpresa(contexto(s), lerAssinatura), hojeNoFuso()) : null;
   const recado = aba === 'assinatura' ? recadoDaVolta(volta) : null;
+  const logo = aba === 'loja' ? await linkDaLogo(await comEmpresa(contexto(s), caminhoDaLogo)) : null;
   const todas = Object.keys(PERMISSOES) as Permissao[];
   const sensiveis = new Set<Permissao>(PERMISSOES_SENSIVEIS);
   const perfil = c.perfis.find((p) => p.id === perfilPedido) ?? c.perfis[0];
@@ -249,8 +253,9 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         <>
           <section className="painel" aria-labelledby="t-dados">
             <h2 id="t-dados">Dados da loja</h2>
-            <p className="discreto">Aparecem no recibo e nos termos.</p>
+            <p className="discreto">Aparecem no recibo, nos termos e no orçamento. A logo também vai nas etiquetas.</p>
             <FormularioDadosLoja nome={c.empresa.nome} cnpj={c.empresa.cnpj ? formatarCnpj(c.empresa.cnpj) : ''} />
+            <PainelLogo logo={logo} podeEditar />
           </section>
 
           <section className="painel" aria-labelledby="t-pix-cfg">

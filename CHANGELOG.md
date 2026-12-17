@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Logo da loja nos documentos (migração 0064): a logo, que antes só saía nas
+  etiquetas, agora vai no topo do recibo da venda (A4, 80 mm e o link
+  `/r/…`, com o termo de garantia e o da troca), do comprovante da OS (A4,
+  80 mm e o link `/acompanhar/…`), do termo de compra e do orçamento pelo
+  link `/o/…`. Fica acima do nome da loja, como o dono escolheu na prévia;
+  loja sem logo continua igual. O mesmo quadro "Logo da loja" das etiquetas
+  aparece em Configurações › Loja. Os links do cliente pegam a logo pela
+  função nova `logo_do_link`, que liga só aquele token; o arquivo continua
+  no bucket privado, com link assinado gerado no servidor.
 - Termos e privacidade: a fornecedora aparece como GIVION Technology &
   Innovation, com o site giviontech.com.br, e a privacidade lista os
   fornecedores por tipo (banco de dados, hospedagem, pagamento, e-mail e

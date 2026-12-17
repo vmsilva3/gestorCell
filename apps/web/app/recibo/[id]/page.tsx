@@ -6,6 +6,8 @@ import { BotaoImprimir } from '@/app/etiquetas/BotaoImprimir.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { reciboDaVenda } from '@/lib/recibo/dados.ts';
+import { caminhoDaLogo } from '@/lib/etiquetas/modelos.ts';
+import { linkDaLogo } from '@/lib/etiquetas/logo.ts';
 
 export const metadata: Metadata = { title: 'Recibo · Givtec' };
 
@@ -13,8 +15,9 @@ export default async function ImprimirRecibo({ params, searchParams }: { params:
   const s = await exigirPermissaoTela('venda.ver');
   const [{ id }, { formato: f }] = await Promise.all([params, searchParams]);
   const formato = f === '80mm' ? '80mm' : 'a4';
-  const r = await comEmpresa(contexto(s), (tx) => reciboDaVenda(tx, id));
+  const [r, caminhoLogo] = await comEmpresa(contexto(s), async (tx) => [await reciboDaVenda(tx, id), await caminhoDaLogo(tx)] as const);
   if (!r) notFound();
+  const logo = await linkDaLogo(caminhoLogo);
   return (
     <div className={`impressao impressao-recibo-${formato}`}>
       <style>{formato === '80mm' ? '@page { size: 80mm auto; margin: 3mm; }' : '@page { size: A4; margin: 15mm; }'}</style>
@@ -25,7 +28,7 @@ export default async function ImprimirRecibo({ params, searchParams }: { params:
         </Link>
         <BotaoImprimir />
       </header>
-      <Recibo r={r} formato={formato} />
+      <Recibo r={r} formato={formato} logo={logo} />
     </div>
   );
 }

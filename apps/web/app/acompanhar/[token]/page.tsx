@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { ComprovanteOs } from '@/components/ComprovanteOs.tsx';
 import { BotaoImprimir } from '@/app/etiquetas/BotaoImprimir.tsx';
 import { TabelaOrcamento } from '@/components/OrcamentoOs.tsx';
-import { lerOsPublica } from '@/lib/db/index.ts';
+import { lerLogoDoLink, lerOsPublica } from '@/lib/db/index.ts';
+import { linkDaLogo } from '@/lib/etiquetas/logo.ts';
 import { DecidirOrcamento } from './DecidirOrcamento.tsx';
 import { CopiarPix } from './CopiarPix.tsx';
 import { formatarReais, pixCopiaECola, valorDoSinal } from '@gestorcell/core';
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: 'Acompanhe seu conserto', robots: { i
 
 export default async function Acompanhar({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const os = await lerOsPublica(token);
+  const [os, caminhoLogo] = await Promise.all([lerOsPublica(token), lerLogoDoLink('os', token)]);
   if (!os) {
     return (
       <main className="pagina">
@@ -21,6 +22,7 @@ export default async function Acompanhar({ params }: { params: Promise<{ token: 
       </main>
     );
   }
+  const logo = await linkDaLogo(caminhoLogo);
   return (
     <div className="impressao impressao-recibo-a4">
       <style>{'@page { size: A4; margin: 15mm; }'}</style>
@@ -50,7 +52,7 @@ export default async function Acompanhar({ params }: { params: Promise<{ token: 
             })() : null}
         </section>
       ) : null}
-      <ComprovanteOs os={os} formato="a4" mostrarHistorico />
+      <ComprovanteOs os={os} formato="a4" mostrarHistorico logo={logo} />
     </div>
   );
 }

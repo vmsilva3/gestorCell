@@ -310,6 +310,20 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
+  /**
+   * Caminho da logo da loja dona do link (sem login). O banco liga só aquele
+   * token e devolve só a logo; o link assinado sai no servidor (bucket privado).
+   */
+  async function lerLogoDoLink(tipo: 'recibo' | 'os' | 'orcamento', token: string): Promise<string | null> {
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null;
+    try {
+      const [linha] = await sql<{ logo: string | null }[]>`select logo_do_link(${tipo}, ${token}) as logo`;
+      return linha?.logo ?? null;
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
   /** Cliente toca em "Quero comprar" (sem login). O banco confere token, situação e validade. */
   async function aceitarOrcamentoPublico(token: string): Promise<void> {
     if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) throw new ErroDominio('ORCAMENTO_NAO_ENCONTRADO', 'Link inválido. Peça um novo à loja.');
@@ -352,7 +366,7 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, ehAdministradorPlataforma, lojasParaLiberar, decidirLiberacao, registrarErroCliente, registrarEventoStripe, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico };
+  return { comEmpresa, buscarSessao, criarEmpresa, ehAdministradorPlataforma, lojasParaLiberar, decidirLiberacao, registrarErroCliente, registrarEventoStripe, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico, lerLogoDoLink };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;
