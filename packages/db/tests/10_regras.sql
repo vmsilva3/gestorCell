@@ -1854,19 +1854,20 @@ BEGIN
   PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'apagada')$q$, v_a), 'DECISAO_INVALIDA');
   PERFORM teste_esperar_erro($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', gen_random_uuid(), 'liberada')$q$, 'LOJA_NAO_ENCONTRADA');
   -- aprovar a liberada avisa; recusar bloqueia; recusada pode voltar
-  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'liberada')$q$, v_a), 'LOJA_JA_LIBERADA');
-  PERFORM decidir_liberacao('Plataforma@exemplo.com.br', v_b, 'recusada');
-  IF sessao_por_auth('auth|b') ->> 'situacao' <> 'recusada' THEN RAISE EXCEPTION 'loja B devia estar recusada'; END IF;
-  IF sessao_por_auth('auth|a') ->> 'situacao' <> 'liberada' THEN RAISE EXCEPTION 'loja A devia continuar liberada'; END IF;
-  IF (SELECT situacao_por FROM empresa WHERE id = v_b) <> 'plataforma@exemplo.com.br' OR (SELECT situacao_em FROM empresa WHERE id = v_b) IS NULL THEN
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'liberada')$q$, v_b), 'LOJA_JA_LIBERADA');
+  PERFORM decidir_liberacao('Plataforma@exemplo.com.br', v_a, 'recusada');
+  IF sessao_por_auth('auth|a') ->> 'situacao' <> 'recusada' THEN RAISE EXCEPTION 'loja A devia estar recusada'; END IF;
+  IF sessao_por_auth('auth|b') ->> 'situacao' <> 'liberada' THEN RAISE EXCEPTION 'loja B devia continuar liberada'; END IF;
+  -- a empresa A é a do contexto: dá para ver quem recusou e quando
+  IF (SELECT situacao_por FROM empresa WHERE id = v_a) <> 'plataforma@exemplo.com.br' OR (SELECT situacao_em FROM empresa WHERE id = v_a) IS NULL THEN
     RAISE EXCEPTION 'recusa sem quem e quando';
   END IF;
-  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'recusada')$q$, v_b), 'LOJA_JA_RECUSADA');
-  -- a recusada continua na lista (nova ou não), da mais nova para a mais antiga
+  PERFORM teste_esperar_erro(format($q$SELECT decidir_liberacao('plataforma@exemplo.com.br', %L, 'recusada')$q$, v_a), 'LOJA_JA_RECUSADA');
+  -- a recusada continua na lista (nova ou não)
   v_lista := lojas_para_liberar('plataforma@exemplo.com.br');
-  IF NOT v_lista @> jsonb_build_array(jsonb_build_object('empresa_id', v_b, 'situacao', 'recusada')) THEN RAISE EXCEPTION 'lista sem a recusada: %', v_lista; END IF;
-  PERFORM decidir_liberacao('plataforma@exemplo.com.br', v_b, 'liberada');
-  IF sessao_por_auth('auth|b') ->> 'situacao' <> 'liberada' THEN RAISE EXCEPTION 'recusada aprovada depois devia voltar a liberada'; END IF;
+  IF NOT v_lista @> jsonb_build_array(jsonb_build_object('empresa_id', v_a, 'situacao', 'recusada')) THEN RAISE EXCEPTION 'lista sem a recusada: %', v_lista; END IF;
+  PERFORM decidir_liberacao('plataforma@exemplo.com.br', v_a, 'liberada');
+  IF sessao_por_auth('auth|a') ->> 'situacao' <> 'liberada' THEN RAISE EXCEPTION 'recusada aprovada depois devia voltar a liberada'; END IF;
 END $$;
 ROLLBACK;
 
