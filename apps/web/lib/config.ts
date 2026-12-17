@@ -65,6 +65,18 @@ export function conferirConfig(env: Env): ProblemaConfig[] {
   } else if (producao) {
     problemas.push({ variavel: 'APP_URL', problema: 'não configurada (usada no link de confirmação do e-mail)' });
   }
+
+  // Cobrança (Stripe): opcional até a loja poder assinar; as duas andam juntas.
+  const stripe = env.STRIPE_SECRET_KEY?.trim();
+  const aviso = env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (stripe && !/^(sk|rk)_(test|live)_/.test(stripe)) {
+    problemas.push({ variavel: 'STRIPE_SECRET_KEY', problema: 'precisa ser a chave secreta da Stripe (começa com sk_test_ ou sk_live_), nunca a publicável (pk_)' });
+  }
+  if (aviso && !aviso.startsWith('whsec_')) {
+    problemas.push({ variavel: 'STRIPE_WEBHOOK_SECRET', problema: 'precisa ser a chave de assinatura do webhook (começa com whsec_)' });
+  }
+  if (stripe && !aviso) problemas.push({ variavel: 'STRIPE_WEBHOOK_SECRET', problema: 'não configurada (sem ela, os avisos de pagamento não chegam)' });
+  if (aviso && !stripe) problemas.push({ variavel: 'STRIPE_SECRET_KEY', problema: 'não configurada (precisa andar junto com STRIPE_WEBHOOK_SECRET)' });
   return problemas;
 }
 

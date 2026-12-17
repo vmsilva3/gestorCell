@@ -28,6 +28,7 @@ export const ehAdministradorPlataforma: Acesso['ehAdministradorPlataforma'] = (e
 export const lojasParaLiberar: Acesso['lojasParaLiberar'] = (email) => obterAcesso().lojasParaLiberar(email);
 export const decidirLiberacao: Acesso['decidirLiberacao'] = (email, empresaId, decisao) => obterAcesso().decidirLiberacao(email, empresaId, decisao);
 export const registrarErroCliente: Acesso['registrarErroCliente'] = (r) => obterAcesso().registrarErroCliente(r);
+export const registrarEventoStripe: Acesso['registrarEventoStripe'] = (e) => obterAcesso().registrarEventoStripe(e);
 
 export const lerReciboPublico: Acesso['lerReciboPublico'] = (token) => obterAcesso().lerReciboPublico(token);
 export const lerOsPublica: Acesso['lerOsPublica'] = (token) => obterAcesso().lerOsPublica(token);

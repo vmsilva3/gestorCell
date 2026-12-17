@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C3: ligação com a Stripe (`lib/cobranca`). Ações
+  "assinar" (página de pagamento da Stripe, com os dias grátis que faltam do
+  teste) e "gerenciar pagamento" (portal da Stripe), só com
+  `config.assinatura`; rota `/api/stripe/aviso`, que confere a assinatura do
+  aviso, lê a assinatura de novo na Stripe e grava pelo
+  `registrar_evento_stripe` (a leitura mais nova vence). Chaves
+  `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` opcionais, conferidas no
+  início do servidor. Dependência nova: `stripe` 23.3.0. Ainda sem tela (C4).
 - Preço de fundador ajustado pelo dono de R$ 59 para **R$ 59,90** por mês
   (16/12/2026): página de venda, `PRECO_FUNDADOR` no core (5990 centavos),
   ADR 0005 e documentos. Na página, o nome passa a ser "Preço de loja

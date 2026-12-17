@@ -303,9 +303,9 @@ fica para depois. Uma parte por PR:
     da Stripe (somente inclusão, sem repetir, aviso velho não volta a
     situação); lojas existentes em cortesia, loja nova nasce em teste sem
     cartão; teste do banco 68
-  - [ ] C3 · Ligação com a Stripe por interface (falso nos testes): página de
-    pagamento e portal da Stripe, rota que recebe os avisos com a assinatura
-    conferida. Depende da conta Stripe do dono (modo de teste)
+  - [x] C3 · Ligação com a Stripe (`lib/cobranca`, falsa nos testes): página
+    de pagamento e portal da Stripe, rota `/api/stripe/aviso` que confere a
+    assinatura do aviso e lê a assinatura de novo na Stripe
   - [ ] C4 · Tela "Assinatura" em Configurações (fora do protótipo: prévia
     para o dono aprovar)
   - [ ] C5 · Aviso na casca e só leitura (`exigirPermissao` usa `conferirAcao`)
