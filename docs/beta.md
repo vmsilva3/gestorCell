@@ -61,7 +61,8 @@ endereço publicados), contato e encarregado de dados pelo e-mail
 suporte.givion@gmail.com (sem o nome do encarregado), Resend para os
 e-mails, responsabilidade limitada ao valor pago nos últimos 12 meses (salvo
 o que a lei não permite limitar). A faixa "Rascunho" e os trechos "A
-definir" saíram. Quando houver CNPJ, atualize o texto (empresa e nota
+definir" saíram, com a versão `2026-12-18` (as lojas aceitam de novo).
+Quando houver CNPJ, atualize o texto (empresa e nota
 fiscal) e a `VERSAO_TERMOS`.
 
 ## Regras do beta grátis (09/12/2026, substituídas pela ADR 0005; histórico)

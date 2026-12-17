@@ -233,7 +233,8 @@ rascunho: fornecedora Givion (sem CNPJ), sem devolução de valores pagos,
 sem nota fiscal enquanto não houver CNPJ (recibo da Stripe), responsabilidade
 limitada ao pago nos últimos 12 meses, contato e encarregado pelo e-mail
 suporte.givion@gmail.com, Resend para os e-mails. O componente `ADefinir`
-saiu. Próximo: trocar as chaves da Stripe pelas reais e testar um pagamento.
+saiu. `VERSAO_TERMOS` = `2026-12-18` (data do merge; se o merge sair em
+outro dia, use a data dele): quem cuida da conta aceita de novo. Próximo: trocar as chaves da Stripe pelas reais e testar um pagamento.
 
 ## Próximo passo: terminar as telas, depois o beta
 
