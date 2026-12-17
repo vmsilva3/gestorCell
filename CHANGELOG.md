@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cronograma do lançamento (17/12/2026): o que falta para cobrar a primeira
+  loja, separado entre passos do dono e programação, com ordem e datas, em
+  `docs/estado-atual.md` ("Próximo passo: lançar"), no `docs/roadmap.md`
+  (5-3 concluída, 5-4 Lançamento) e no `docs/beta.md` (domínio no ar).
 - Logo da loja nos documentos (migração 0064): a logo, que antes só saía nas
   etiquetas, agora vai no topo do recibo da venda (A4, 80 mm e o link
   `/r/…`, com o termo de garantia e o da troca), do comprovante da OS (A4,
