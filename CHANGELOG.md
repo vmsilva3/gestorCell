@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C7: os Termos de uso trocam o beta grátis pelas
+  regras do plano (7 dias grátis sem cartão, R$ 59,90/mês, pagamento pela
+  Stripe, atraso, cancelamento e mudança de preço) e a Política de
+  privacidade cita a Stripe. Nova versão dos termos (`2026-12-17`): quem
+  cuida da conta aceita de novo no próximo acesso. A tela "Cadastro não
+  aprovado" não fala mais de beta e ganhou "Falar com o suporte".
 - Cobrança do plano, parte C6 (migração 0063): a loja nova entra liberada
   sozinha ao criar a conta, com 7 dias grátis sem cartão; não espera mais a
   aprovação. A tela de quem administra (`/aprovar-lojas`) virou "Lojas

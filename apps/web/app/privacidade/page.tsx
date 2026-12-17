@@ -35,6 +35,7 @@ export default function Privacidade() {
         <li><strong>Loja:</strong> nome, CNPJ, endereço, WhatsApp, logo, chave Pix e configurações.</li>
         <li><strong>O que a loja cadastra:</strong> clientes, aparelhos (IMEI e número de série), fotos, vendas, trocas, ordens de serviço, crediário e financeiro. A senha do aparelho deixada numa OS fica guardada com proteção extra.</li>
         <li><strong>Uso e segurança:</strong> quem fez o quê e quando (histórico e auditoria), endereço IP, navegador e registros de erro.</li>
+        <li><strong>Assinatura:</strong> situação do plano, datas do teste e dos pagamentos e os avisos que a Stripe manda sobre eles. O número do cartão nunca chega até nós.</li>
         <li><strong>Aceite destes documentos:</strong> data, versão, IP e navegador de quem aceitou.</li>
       </ul>
 
@@ -51,6 +52,7 @@ export default function Privacidade() {
       <p>Só com os fornecedores necessários para o sistema funcionar, com contrato e proteção adequados:</p>
       <ul>
         <li><strong>Supabase:</strong> banco de dados, login e arquivos (fotos e logos), com servidores em São Paulo.</li>
+        <li><strong>Stripe:</strong> processa o pagamento da assinatura. Recebe o nome da loja e o e-mail de quem assina; o cartão e o nome do titular são digitados direto na página da Stripe, que pode guardar dados fora do Brasil. A fornecedora não vê nem guarda o número do cartão.</li>
         <li><strong>Vercel:</strong> hospedagem do sistema, que processa os acessos e pode passar por servidores fora do Brasil.</li>
         <li><strong>GitHub:</strong> guarda as cópias de segurança, sempre criptografadas, fora do Brasil.</li>
         <li><strong>Envio de e-mails</strong> (confirmação de conta e convites): <ADefinir>fornecedor de e-mail, ainda não contratado</ADefinir>.</li>
@@ -63,7 +65,7 @@ export default function Privacidade() {
       <h2>5. Por quanto tempo</h2>
       <ul>
         <li>Enquanto a conta da loja existir.</li>
-        <li>Depois do fim da conta (ou do beta, se a loja não continuar), por 30 dias para a loja exportar, com aviso antes; depois, os dados são apagados.</li>
+        <li>Depois do fim da conta, por 30 dias para a loja exportar, com aviso antes; depois, os dados são apagados.</li>
         <li>As cópias de segurança expiram sozinhas: as diárias em 30 dias, as semanais em 90 e as mensais em até 365.</li>
         <li>Registros de acesso (IP, data e hora): 6 meses, em ambiente controlado e seguro, como pede o Marco Civil da Internet (art. 15).</li>
       </ul>

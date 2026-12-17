@@ -312,7 +312,7 @@ fica para depois. Uma parte por PR:
   - [x] C6 · Cadastro: loja nova começa os 7 dias grátis sem cartão e fica
     liberada sozinha; cadastra o cartão para continuar; `/aprovar-lojas`
     continua para recusar
-  - [ ] C7 · Textos: termos (nova `VERSAO_TERMOS`), privacidade (Stripe),
+  - [x] C7 · Textos: termos (nova `VERSAO_TERMOS`), privacidade (Stripe),
     `docs/beta.md` e a tela "Cadastro não aprovado" (ainda falam do beta).
     A página de venda já foi (16/12/2026)
 
