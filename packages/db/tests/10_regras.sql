@@ -2221,4 +2221,57 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '70. cortesia: só quem administra dá ou tira; tirar dá 7 dias de teste; quem paga pela Stripe não ganha; contexto e auditoria'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_b', true), set_config('teste.emp_a', :'emp_a', true), set_config('teste.emp_b', :'emp_b', true) \gset
+SELECT ligar_cliente_stripe('cus_CortesiaB70');
+SELECT set_config('app.empresa_id', '', true);
+SELECT registrar_evento_stripe('evt_CortesiaB70', 'customer.subscription.created', now(), 'cus_CortesiaB70', 'sub_CortesiaB70', 'ativa', NULL, 5990);
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_lista jsonb; v_a uuid := current_setting('teste.emp_a')::uuid; v_b uuid := current_setting('teste.emp_b')::uuid;
+BEGIN
+  -- só quem administra
+  PERFORM teste_esperar_erro($q$SELECT lojas_da_plataforma('vitor@exemplo.com.br')$q$, 'SEM_PERMISSAO');
+  PERFORM teste_esperar_erro(format($q$SELECT definir_cortesia('vitor@exemplo.com.br', %L, true)$q$, v_a), 'SEM_PERMISSAO');
+  PERFORM teste_esperar_erro($q$SELECT definir_cortesia('plataforma@exemplo.com.br', gen_random_uuid(), true)$q$, 'LOJA_NAO_ENCONTRADA');
+  -- ligar app.plataforma por conta própria não abre a assinatura das outras
+  PERFORM set_config('app.plataforma', 'sim', true);
+  IF (SELECT count(*) FROM assinatura) <> 1 THEN RAISE EXCEPTION 'app.plataforma abriu a assinatura de outra loja'; END IF;
+  PERFORM set_config('app.plataforma', '', true);
+  -- a lista traz todas as lojas, com a assinatura
+  v_lista := lojas_da_plataforma('plataforma@exemplo.com.br');
+  IF jsonb_array_length(v_lista) <> 2
+     OR NOT v_lista @> jsonb_build_array(jsonb_build_object('empresa_id', v_a, 'assinatura', 'em_teste', 'paga_stripe', false))
+     OR NOT v_lista @> jsonb_build_array(jsonb_build_object('empresa_id', v_b, 'assinatura', 'ativa', 'paga_stripe', true)) THEN
+    RAISE EXCEPTION 'lista de lojas errada: %', v_lista;
+  END IF;
+  -- quem paga pela Stripe não ganha cortesia (a Stripe continuaria cobrando)
+  PERFORM teste_esperar_erro(format($q$SELECT definir_cortesia('plataforma@exemplo.com.br', %L, true)$q$, v_b), 'PAGA_PELA_STRIPE');
+  PERFORM teste_esperar_erro(format($q$SELECT definir_cortesia('plataforma@exemplo.com.br', %L, false)$q$, v_a), 'SEM_CORTESIA');
+  -- dar a cortesia à loja A (a do contexto); a função devolve o contexto como estava
+  PERFORM definir_cortesia(' Plataforma@exemplo.com.br ', v_a, true);
+  IF (SELECT situacao FROM assinatura) <> 'cortesia' OR (SELECT teste_ate FROM assinatura) IS NOT NULL THEN RAISE EXCEPTION 'loja A devia estar em cortesia'; END IF;
+  IF empresa_atual() IS DISTINCT FROM v_a OR coalesce(current_setting('app.plataforma', true), '') <> '' THEN
+    RAISE EXCEPTION 'definir_cortesia mexeu no contexto de quem chamou';
+  END IF;
+  PERFORM teste_esperar_erro(format($q$SELECT definir_cortesia('plataforma@exemplo.com.br', %L, true)$q$, v_a), 'JA_EM_CORTESIA');
+  -- tirar a cortesia dá 7 dias de teste contando hoje
+  PERFORM definir_cortesia('plataforma@exemplo.com.br', v_a, false);
+  IF (SELECT situacao || '/' || (teste_ate - (now() AT TIME ZONE 'America/Sao_Paulo')::date) FROM assinatura) IS DISTINCT FROM 'em_teste/6' THEN
+    RAISE EXCEPTION 'tirar a cortesia devia dar 7 dias de teste: %', (SELECT row_to_json(a) FROM assinatura a);
+  END IF;
+  IF (SELECT count(*) FROM auditoria WHERE acao IN ('dar_cortesia', 'tirar_cortesia') AND dados ->> 'por' = 'plataforma@exemplo.com.br') <> 2 THEN
+    RAISE EXCEPTION 'auditoria sem quem deu e tirou a cortesia';
+  END IF;
+END $$;
+-- a loja B continua paga, sem cortesia
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+DO $$
+BEGIN
+  IF (SELECT situacao FROM assinatura) <> 'ativa' THEN RAISE EXCEPTION 'loja B não devia mudar'; END IF;
+  IF EXISTS (SELECT 1 FROM auditoria WHERE acao IN ('dar_cortesia', 'tirar_cortesia')) THEN RAISE EXCEPTION 'auditoria da A vazou para a B'; END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

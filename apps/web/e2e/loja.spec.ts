@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -2308,6 +2308,24 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     expect((await page.request.get('/configuracoes/exportar')).status()).toBe(200);
     await page.goto('/configuracoes?aba=assinatura');
     await expect(page.getByRole('heading', { name: 'O teste grátis acabou' })).toBeVisible();
-    await mudarAssinatura(dono, { situacao: 'em_teste', testeAteEmDias: 6 });
+    // quem administra dá a cortesia: a loja volta a gravar e não vê cobrança
+    const plataforma = await cortesiaNaPlataforma(browser, dono, 'Dar cortesia', page.viewportSize());
+    const naLista = plataforma.getByRole('listitem').filter({ hasText: dono });
+    await expect(naLista.getByText('Cortesia: não paga')).toBeVisible();
+    await expect(naLista.getByRole('button', { name: 'Tirar cortesia' })).toBeVisible();
+    await semRolagemLateral(plataforma);
+    await plataforma.screenshot({ path: `telas/${projeto}/lojas-cortesia.png`, fullPage: true });
+    await page.goto('/configuracoes?aba=assinatura');
+    await expect(page.getByRole('heading', { name: 'Sua loja não paga assinatura' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Assinar com cartão' })).toHaveCount(0);
+    await page.goto('/');
+    await pronta(page);
+    await expect(page.locator('.faixa-assinatura')).toHaveCount(0);
+    // tira a cortesia: a loja ganha 7 dias de teste a partir de hoje
+    await cortesiaNaPlataforma(browser, dono, 'Tirar cortesia', page.viewportSize(), plataforma);
+    await expect(plataforma.getByRole('listitem').filter({ hasText: dono }).getByRole('button', { name: 'Dar cortesia' })).toBeVisible();
+    await plataforma.context().close();
+    await page.goto('/configuracoes?aba=assinatura');
+    await expect(page.getByRole('heading', { name: 'Faltam 6 dias de teste' })).toBeVisible();
   });
 });

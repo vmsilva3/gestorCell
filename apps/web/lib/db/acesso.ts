@@ -1,5 +1,5 @@
 import type { TransactionSql } from 'postgres';
-import { ErroDominio, perfisParaCadastro, type ResumoOrcamentoVenda, type StatusOrcamentoVenda } from '@gestorcell/core';
+import { ErroDominio, perfisParaCadastro, type ResumoOrcamentoVenda, type SituacaoAssinatura, type StatusOrcamentoVenda } from '@gestorcell/core';
 import type { Cliente } from './conexao.ts';
 import { traduzirErroBanco } from './erros.ts';
 
@@ -89,16 +89,21 @@ export type Transacao = TransactionSql;
 export type SituacaoLoja = 'aguardando' | 'liberada' | 'recusada';
 
 /** Loja para quem administra (nova, esperando ou recusada), como lojas_para_liberar devolve. */
-export interface LojaParaLiberar {
+/** Uma loja na tela "Lojas novas" (quem administra o Givtec vê todas). */
+export interface LojaDaPlataforma {
   empresa_id: string;
   empresa: string;
-  loja: string | null;
   dono: string | null;
   email: string | null;
   whatsapp: string | null;
   criado_em: string;
   situacao: SituacaoLoja;
   situacao_em: string | null;
+  /** Situação da assinatura (null só se a loja não tiver linha de assinatura). */
+  assinatura: SituacaoAssinatura | null;
+  teste_ate: string | null;
+  /** Tem assinatura na Stripe. */
+  paga_stripe: boolean;
 }
 
 /** Quem é o usuário logado, como o banco o conhece. */
@@ -348,10 +353,20 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  async function lojasParaLiberar(email: string): Promise<LojaParaLiberar[]> {
+  async function lojasDaPlataforma(email: string): Promise<LojaDaPlataforma[]> {
     try {
-      const [linha] = await sql<{ r: LojaParaLiberar[] }[]>`select lojas_para_liberar(${email}) as r`;
+      const [linha] = await sql<{ r: LojaDaPlataforma[] }[]>`select lojas_da_plataforma(${email}) as r`;
       return linha?.r ?? [];
+    } catch (e) {
+      throw traduzirErroBanco(e);
+    }
+  }
+
+  /** Dá (true) ou tira (false) a cortesia de uma loja; o banco confere quem administra. */
+  async function definirCortesia(email: string, empresaId: string, cortesia: boolean): Promise<void> {
+    if (!UUID.test(empresaId)) throw new ErroDominio('LOJA_NAO_ENCONTRADA', 'Esta loja não existe mais. Atualize a lista.');
+    try {
+      await sql.begin(async (tx) => { await tx`select definir_cortesia(${email}, ${empresaId}, ${cortesia})`; });
     } catch (e) {
       throw traduzirErroBanco(e);
     }
@@ -366,7 +381,7 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, ehAdministradorPlataforma, lojasParaLiberar, decidirLiberacao, registrarErroCliente, registrarEventoStripe, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico, lerLogoDoLink };
+  return { comEmpresa, buscarSessao, criarEmpresa, ehAdministradorPlataforma, lojasDaPlataforma, decidirLiberacao, definirCortesia, registrarErroCliente, registrarEventoStripe, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico, lerLogoDoLink };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cortesia pela tela "Lojas novas" (migração 0065): quem administra o Givtec
+  vê todas as lojas, em grupos (esperando, últimos 30 dias, em cortesia,
+  demais e recusadas), com a situação da assinatura, e tem os botões "Dar
+  cortesia" e "Tirar cortesia". Tirar a cortesia dá 7 dias grátis a partir
+  do dia, como loja nova (decisões do dono em 17/12/2026). Loja que paga pela
+  Stripe não ganha cortesia: primeiro cancela no painel da Stripe. Cada
+  mudança fica na auditoria da loja, com quem fez. Funções novas
+  `lojas_da_plataforma` e `definir_cortesia`.
 - Logo da loja nos documentos (migração 0064): a logo, que antes só saía nas
   etiquetas, agora vai no topo do recibo da venda (A4, 80 mm e o link
   `/r/…`, com o termo de garantia e o da troca), do comprovante da OS (A4,

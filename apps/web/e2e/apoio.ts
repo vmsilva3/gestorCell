@@ -201,6 +201,25 @@ export async function decidirLojaNaPlataforma(browser: Browser, email: string, d
 }
 
 /**
+ * Quem administra o Givtec dá ou tira a cortesia da loja do dono `email`
+ * (17/12/2026). Devolve a página da plataforma.
+ */
+export async function cortesiaNaPlataforma(browser: Browser, email: string, botao: 'Dar cortesia' | 'Tirar cortesia', viewport: { width: number; height: number } | null, p?: Page): Promise<Page> {
+  if (!p) {
+    const contexto = await browser.newContext({ baseURL: 'http://localhost:3000', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport });
+    p = await contexto.newPage();
+    await entrarNaPlataforma(p);
+  }
+  await p.goto('/aprovar-lojas');
+  await expect(p.getByRole('heading', { level: 1, name: 'Lojas novas' })).toBeVisible();
+  const loja = p.getByRole('listitem').filter({ hasText: email });
+  await expect(loja).toHaveCount(1);
+  await loja.getByRole('button', { name: botao }).click();
+  await expect(p.getByText(botao === 'Dar cortesia' ? 'Cortesia dada' : 'Cortesia tirada', { exact: false })).toBeVisible();
+  return p;
+}
+
+/**
  * A tabela dentro do quadro também não pode rolar de lado (a checagem da página
  * não enxerga). No computador, confere em 1440 px, com os quadros lado a lado.
  */
