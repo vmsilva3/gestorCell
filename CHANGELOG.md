@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Termos de uso e Política de privacidade no texto final, com as respostas
+  do dono (sem advogado): fornecedora **Givion** (sem CNPJ por enquanto),
+  sem devolução de valores já pagos (os 7 dias grátis servem para
+  conhecer), sem nota fiscal enquanto não houver CNPJ (o recibo vem da
+  Stripe), responsabilidade limitada ao valor pago nos últimos 12 meses,
+  contato e encarregado de dados pelo e-mail suporte.givion@gmail.com e o
+  Resend no envio dos e-mails. Saíram a faixa "Rascunho em revisão
+  jurídica" e todos os trechos "A definir". Nova versão (`2026-12-18`):
+  quem cuida da conta aceita o texto final no próximo acesso.
 - Cobrança do plano, parte C7: os Termos de uso trocam o beta grátis pelas
   regras do plano (7 dias grátis sem cartão, R$ 59,90/mês, pagamento pela
   Stripe, atraso, cancelamento e mudança de preço) e a Política de

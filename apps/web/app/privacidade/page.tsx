@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ADefinir, DocumentoLegal } from '@/components/DocumentoLegal.tsx';
+import { DocumentoLegal } from '@/components/DocumentoLegal.tsx';
 
-// Rascunho para revisão jurídica (B1), segundo a LGPD (Lei 13.709/2018).
+// Texto final, decidido pelo dono do produto (sem advogado), segundo a LGPD (Lei 13.709/2018).
 // Mudou o texto? Troque VERSAO_TERMOS em lib/termos/regras.ts.
 export const metadata: Metadata = { title: 'Política de privacidade · Givtec' };
 
@@ -25,7 +25,7 @@ export default function Privacidade() {
         </li>
       </ul>
       <p>
-        Fornecedora: <ADefinir>razão social e CNPJ (a empresa ainda será aberta)</ADefinir>. A loja deve informar aos clientes dela como usa os dados
+        Fornecedora: <strong>Givion</strong>, que fornece o Givtec. A loja deve informar aos clientes dela como usa os dados
         deles (por exemplo, num aviso no balcão ou no recibo).
       </p>
 
@@ -55,7 +55,7 @@ export default function Privacidade() {
         <li><strong>Stripe:</strong> processa o pagamento da assinatura. Recebe o nome da loja e o e-mail de quem assina; o cartão e o nome do titular são digitados direto na página da Stripe, que pode guardar dados fora do Brasil. A fornecedora não vê nem guarda o número do cartão.</li>
         <li><strong>Vercel:</strong> hospedagem do sistema, que processa os acessos e pode passar por servidores fora do Brasil.</li>
         <li><strong>GitHub:</strong> guarda as cópias de segurança, sempre criptografadas, fora do Brasil.</li>
-        <li><strong>Envio de e-mails</strong> (confirmação de conta e convites): <ADefinir>fornecedor de e-mail, ainda não contratado</ADefinir>.</li>
+        <li><strong>Resend:</strong> envio dos e-mails de confirmação de conta, convites e recuperação de senha (pode passar por servidores fora do Brasil).</li>
       </ul>
       <p>
         Quando há transferência para fora do Brasil, ela segue o art. 33 da LGPD. Também podemos entregar dados a
@@ -103,8 +103,9 @@ export default function Privacidade() {
 
       <h2>10. Encarregado (DPO) e contato</h2>
       <p>
-        Encarregado pelo tratamento de dados: <ADefinir>nome e e-mail do encarregado</ADefinir>. Dúvidas e pedidos
-        também pelo botão “Falar com o suporte” no Início do sistema.
+        O encarregado pelo tratamento de dados pode ser contatado pelo e-mail{' '}
+        <a href="mailto:suporte.givion@gmail.com">suporte.givion@gmail.com</a>. Dúvidas e pedidos também pelo
+        botão “Falar com o suporte” no Início do sistema.
       </p>
 
       <h2>11. Mudanças nesta política</h2>

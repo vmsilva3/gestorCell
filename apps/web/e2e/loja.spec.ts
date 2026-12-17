@@ -38,15 +38,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
   });
 
-  await test.step('termos de uso e privacidade abrem sem login, como rascunho', async () => {
+  await test.step('termos de uso e privacidade abrem sem login, já no texto final', async () => {
     const contexto = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
     const anonima = await contexto.newPage();
     for (const [caminho, titulo, outro] of [['/termos', 'Termos de uso', 'Política de privacidade'], ['/privacidade', 'Política de privacidade', 'Termos de uso']] as const) {
       await anonima.goto(new URL(caminho, page.url()).toString());
       await expect(anonima).toHaveURL(new RegExp(`${caminho}$`));
       await expect(anonima.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
-      await expect(anonima.getByText('Rascunho em revisão jurídica.')).toBeVisible();
-      await expect(anonima.locator('mark.a-definir').first()).toBeVisible();
+      // texto final: sem faixa de rascunho nem trecho "A definir"
+      await expect(anonima.locator('main')).not.toContainText('Rascunho');
+      await expect(anonima.locator('main')).not.toContainText('A definir');
+      await expect(anonima.locator('mark.a-definir')).toHaveCount(0);
+      await expect(anonima.locator('main')).toContainText('Givion');
+      await expect(anonima.locator('main')).toContainText('suporte.givion@gmail.com');
       // regras do plano pago (C7): sem beta grátis, com a Stripe
       await expect(anonima.locator('main')).not.toContainText(/beta/i);
       await expect(anonima.locator('main')).toContainText('Stripe');

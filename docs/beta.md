@@ -19,7 +19,7 @@ quebrar links; "beta" abaixo quer dizer o lançamento para as primeiras lojas.
 4. Nota fiscal do plano depois, quando houver CNPJ (a Stripe não emite).
 
 **O que o dono pode adiantar já**, enquanto o código anda (não depende das
-telas e alguns demoram semanas): regras do beta, advogado, SMTP, número de
+telas e alguns demoram semanas): regras do beta, SMTP, número de
 suporte, nome e domínio.
 
 ## Checklist
@@ -28,12 +28,12 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 
 | Item | Quem resolve | Custo aproximado | Bloqueia o beta? |
 |---|---|---|---|
-| **SMTP próprio** no Supabase (ex.: Resend, Brevo): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura. Links prontos (B5): cole os 3 modelos de `supabase/templates/` (convite, confirmação, recuperação) em Authentication > Emails no painel, depois do SMTP, e confira que o Site URL é o endereço do app | Grátis até uns 3 mil e-mails/mês | **Sim.** Sem ele, lojista de fora pode não receber o link para confirmar a conta |
+| **SMTP próprio** no Supabase (Resend, configurado pelo dono em 16/12/2026; citado na privacidade): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura. Links prontos (B5): cole os 3 modelos de `supabase/templates/` (convite, confirmação, recuperação) em Authentication > Emails no painel, depois do SMTP, e confira que o Site URL é o endereço do app | Grátis até uns 3 mil e-mails/mês | **Sim.** Sem ele, lojista de fora pode não receber o link para confirmar a conta |
 | **Supabase Pro** e proteção contra senhas vazadas | Dono | US$ 25/mês | **Sim, antes de dado real de loja.** No plano grátis o projeto pausa se ficar parado e não tem backup próprio do Supabase (o nosso backup diário continua) |
 | **Vercel Pro** | Dono | US$ 20/mês | **Sim, antes da primeira cobrança real** (o plano Hobby é para uso não comercial) |
 | **Domínio** (nome decidido: Givtec, em 16/12/2026; falta o .com.br) | Dono | ~R$ 40/ano | Não, mas trocar o endereço depois do beta incomoda as lojas. Melhor decidir antes |
-| **Termos de uso e política de privacidade** | Código escreve o rascunho (B1, B2); dono leva ao advogado | Incluído na revisão abaixo | **Sim** |
-| **Revisão jurídica** dos termos, da privacidade, do termo de garantia (`TERMO_GARANTIA_PADRAO`) e do termo da troca (`termoDaTroca`) | Dono contrata advogado | R$ 1.500 a R$ 5.000 (estimativa) | **Sim**, antes de usar com cliente real |
+| **Termos de uso e política de privacidade** | Texto final em 17/12/2026, com as respostas do dono (fornecedora Givion, sem CNPJ; contato suporte.givion@gmail.com) | — | Feito |
+| **Advogado** | Dono decidiu não contratar (17/12/2026). Os termos de garantia e da troca são modelos que cada loja revisa (Termos de uso, item 5) | — | Não |
 | **Canal de suporte** (WhatsApp) | Dono escolhe o número; código mostra o link no app (B3) | Grátis | **Sim** |
 | **Exportar todos os dados da loja** | Código (B4) | — | **Sim**: os termos prometem que a loja leva os dados dela |
 | **Teste em Android** de verdade (PWA, fotos, leitor pela câmera) | Dono testa; código corrige | Grátis | **Sim** |
@@ -51,8 +51,19 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
   Nada é apagado por atraso.
 - Cancelar quando quiser, sem multa; vale até o fim do mês já pago.
 - Mudança de preço com 30 dias de aviso.
-- Ainda "A definir": devolução de valores pagos (com o advogado) e nota
-  fiscal do plano (quando houver CNPJ).
+- Sem devolução de valores já pagos (os 7 dias grátis servem para conhecer).
+- Sem nota fiscal enquanto não houver CNPJ; o recibo vem da Stripe por e-mail.
+
+## Texto final dos termos (17/12/2026)
+
+Decisões do dono, sem advogado: fornecedora **Givion** (sem CNPJ, CPF nem
+endereço publicados), contato e encarregado de dados pelo e-mail
+suporte.givion@gmail.com (sem o nome do encarregado), Resend para os
+e-mails, responsabilidade limitada ao valor pago nos últimos 12 meses (salvo
+o que a lei não permite limitar). A faixa "Rascunho" e os trechos "A
+definir" saíram, com a versão `2026-12-18` (as lojas aceitam de novo).
+Quando houver CNPJ, atualize o texto (empresa e nota
+fiscal) e a `VERSAO_TERMOS`.
 
 ## Regras do beta grátis (09/12/2026, substituídas pela ADR 0005; histórico)
 
@@ -63,10 +74,8 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 - Dados: 30 dias para exportar depois do fim da conta, depois são apagados.
   Registros de acesso: 6 meses.
 - Foro: Valinhos (SP).
-- Ainda "A definir" nos termos: empresa e CNPJ (o dono abre a empresa
-  quando tiver clientes), e-mail de contato, encarregado de dados,
-  fornecedor de e-mail (SMTP) e valor máximo da responsabilidade (com o
-  advogado). Quando chegarem, troque o texto e a `VERSAO_TERMOS`.
+- Os "A definir" daquela versão foram resolvidos no texto final de
+  17/12/2026 (acima).
 
 ## Perguntas para o dono antes do B1 (histórico)
 
