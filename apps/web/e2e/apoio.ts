@@ -126,6 +126,13 @@ export async function semRolagemLateral(page: Page): Promise<void> {
   expect(larguras.conteudo, `rolagem lateral em ${page.url()}`).toBeLessThanOrEqual(larguras.tela);
 }
 
+/** Logo da loja no topo do documento (recibo, comprovante, termo), com a imagem carregada do link assinado. */
+export async function logoCarregada(page: Page): Promise<void> {
+  const logo = page.locator('.recibo-topo .recibo-logo');
+  await expect(logo).toHaveCount(1);
+  await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+}
+
 export function catorzeDigitosAleatorios(): string {
   return `35${String(Math.floor(Math.random() * 1e12)).padStart(12, '0')}`;
 }

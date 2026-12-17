@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -292,6 +292,22 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: 'Loja', exact: true }).click();
     await expect(page).toHaveURL(/aba=loja/);
     await pronta(page);
+    // a logo enviada nas etiquetas aparece também aqui, com o mesmo quadro
+    await expect(page.getByRole('img', { name: 'Logo da loja' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remover logo' })).toBeVisible();
+    // trocar a logo por aqui: uma imagem de verdade (240 × 80), desenhada no navegador
+    const logoGrande = Buffer.from(await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 240; c.height = 80;
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 240, 80);
+      g.fillStyle = '#111'; g.font = 'bold 34px sans-serif'; g.fillText('LOJA E2E', 20, 52);
+      return c.toDataURL('image/png').split(',')[1]!;
+    }), 'base64');
+    await page.getByLabel(/Trocar a logo/).setInputFiles({ name: 'logo-loja.png', mimeType: 'image/png', buffer: logoGrande });
+    await page.getByRole('button', { name: 'Guardar logo' }).click();
+    await expect(page.getByText('Logo guardada.')).toBeVisible();
+    await expect.poll(() => page.getByRole('img', { name: 'Logo da loja' }).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(240);
     await page.getByLabel('CNPJ').fill('12.ABC.345/01DE-35');
     await page.getByRole('button', { name: 'Salvar dados da loja' }).click();
     await expect(page.getByText('Dados da loja salvos.')).toBeVisible();
@@ -898,9 +914,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Rua das Flores, 100, Centro')).toBeVisible();
     await expect(page.getByText('Garantia especial da Loja E2E.')).toBeVisible();
     await expect(page.getByText(/Garantia da loja até \d{2}\/\d{2}\/\d{4}/).first()).toBeVisible();
+    // a logo da loja (enviada nas etiquetas) sai no topo do recibo, e a imagem carrega
+    await logoCarregada(page);
+    await page.screenshot({ path: `telas/${info.project.name}/recibo-a4-com-logo.png`, fullPage: true });
     await semRolagemLateral(page);
     await page.getByRole('link', { name: 'Ver em bobina de 80 mm' }).click();
     await expect(page.locator('.recibo-80mm')).toBeVisible();
+    await logoCarregada(page);
+    await page.screenshot({ path: `telas/${info.project.name}/recibo-80mm-com-logo.png`, fullPage: true });
 
     await page.getByRole('link', { name: '‹ Venda' }).click();
     await pronta(page);
@@ -914,6 +935,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await aba.goto(link);
     await expect(aba.getByRole('heading', { name: 'Recibo de venda VD 000001' })).toBeVisible();
     await expect(aba.getByText('Cliente: Maria Souza')).toBeVisible();
+    await logoCarregada(aba);
     await semRolagemLateral(aba);
     await aba.goto(link.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')));
     await expect(aba.getByRole('heading', { name: 'Recibo não encontrado' })).toBeVisible();

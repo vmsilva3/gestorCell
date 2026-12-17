@@ -1,20 +1,16 @@
-import { checklistComProprios, formatarCnpj, itensDoRegistro, formatarReais, formatarWhatsapp, ROTULO_STATUS_OS, termoEntradaOs, termoGarantiaReparo } from '@gestorcell/core';
+import { checklistComProprios, itensDoRegistro, formatarReais, ROTULO_STATUS_OS, termoEntradaOs, termoGarantiaReparo } from '@gestorcell/core';
 import type { OsPublica } from '@/lib/db/index.ts';
 import { TabelaOrcamento } from './OrcamentoOs.tsx';
+import { TopoLoja } from './TopoLoja.tsx';
 
 const ESTADO: Record<string, string> = { ok: 'ok', problema: 'com problema', nao_testado: 'não testado' };
 
 /** Comprovante de entrada da OS: o mesmo para imprimir e para o link do cliente. */
-export function ComprovanteOs({ os, formato, mostrarHistorico = false }: { os: OsPublica; formato: 'a4' | '80mm'; mostrarHistorico?: boolean }) {
+export function ComprovanteOs({ os, formato, mostrarHistorico = false, logo }: { os: OsPublica; formato: 'a4' | '80mm'; mostrarHistorico?: boolean; logo?: string | null }) {
   const numero = `OS ${String(os.numero).padStart(6, '0')}`;
   return (
     <article className={formato === '80mm' ? 'recibo recibo-80mm' : 'recibo recibo-a4'} aria-label={`Comprovante da ${numero}`}>
-      <header className="recibo-topo">
-        <strong className="recibo-loja">{os.loja.nome}</strong>
-        {os.loja.cnpj ? <span>CNPJ {formatarCnpj(os.loja.cnpj)}</span> : null}
-        {os.loja.endereco ? <span>{os.loja.endereco}</span> : null}
-        {os.loja.whatsapp ? <span>WhatsApp {formatarWhatsapp(os.loja.whatsapp)}</span> : null}
-      </header>
+      <TopoLoja loja={os.loja} logo={logo} />
       <h1 className="recibo-titulo">Comprovante de {os.entrega ? 'entrega' : 'entrada'} {numero}</h1>
       <p className="recibo-meta">{os.quando}{os.tipo === 'garantia' ? ' · Retorno em garantia' : ''}</p>
       <p className="recibo-meta">Situação: <strong>{ROTULO_STATUS_OS[os.status]}</strong>{os.previsao ? ` · Previsão: ${os.previsao}` : ''}</p>

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
-import { formatarReais, formatarWhatsapp, situacaoDoOrcamentoVenda, hojeNoFuso } from '@gestorcell/core';
+import { formatarReais, situacaoDoOrcamentoVenda, hojeNoFuso } from '@gestorcell/core';
 import { LinhasOrcamento } from '@/components/LinhasOrcamento.tsx';
-import { lerOrcamentoPublico } from '@/lib/db/index.ts';
+import { lerLogoDoLink, lerOrcamentoPublico } from '@/lib/db/index.ts';
+import { linkDaLogo } from '@/lib/etiquetas/logo.ts';
+import { TopoLoja } from '@/components/TopoLoja.tsx';
 import { dataBr, numeroOv, textoParcelado } from '@/lib/orcamentos/regras.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { QueroComprar } from './QueroComprar.tsx';
@@ -11,7 +13,7 @@ export const metadata: Metadata = { title: 'Seu orçamento', robots: { index: fa
 
 export default async function OrcamentoDoCliente({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const o = await lerOrcamentoPublico(token);
+  const [o, caminhoLogo] = await Promise.all([lerOrcamentoPublico(token), lerLogoDoLink('orcamento', token)]);
   if (!o) {
     return (
       <main className="pagina">
@@ -20,16 +22,13 @@ export default async function OrcamentoDoCliente({ params }: { params: Promise<{
       </main>
     );
   }
+  const logo = await linkDaLogo(caminhoLogo);
   const situacao = situacaoDoOrcamentoVenda(o.status, o.validade, hojeNoFuso());
   const parcelado = textoParcelado(o.resumo);
   return (
     <div className="impressao impressao-recibo-a4">
       <main className="recibo recibo-a4 orcamento-cliente">
-        <header className="recibo-topo">
-          <strong className="recibo-loja">{o.loja.nome}</strong>
-          {o.loja.endereco ? <span>{o.loja.endereco}</span> : null}
-          {o.loja.whatsapp ? <span>WhatsApp {formatarWhatsapp(o.loja.whatsapp)}</span> : null}
-        </header>
+        <TopoLoja loja={o.loja} logo={logo} />
         <h1 className="recibo-titulo">Orçamento {numeroOv(o.numero)}</h1>
         <p className="recibo-meta">{o.cliente ? `Para ${o.cliente.trim().split(/\s+/)[0]} · v` : 'V'}álido até {dataBr(o.validade)}</p>
         <LinhasOrcamento resumo={o.resumo} rotuloTroca="Seu aparelho na troca" />

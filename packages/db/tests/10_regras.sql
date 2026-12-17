@@ -2194,4 +2194,31 @@ BEGIN
 END $$;
 ROLLBACK;
 
+
+\echo '69. logo pelo link do cliente: só a logo da empresa do token, sem empresa ligada depois'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_b', true) \gset
+INSERT INTO orcamento_venda (empresa_id, numero, carrinho, resumo, total, validade, token)
+VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{"total":100}', 100, current_date + 7, 'logoTokenDaLojaB0123456789abcdefXYZ');
+SELECT set_config('app.empresa_id', :'emp_a', true) \gset
+DO $$
+DECLARE v_caminho text;
+BEGIN
+  UPDATE empresa SET logo_caminho = id::text || '/logo/0b7f5c1e-9a1d-4c2b-8f3e-1a2b3c4d5e6f.png' WHERE id = empresa_atual() RETURNING logo_caminho INTO v_caminho;
+  INSERT INTO orcamento_venda (empresa_id, numero, carrinho, resumo, total, validade, token)
+  VALUES (empresa_atual(), proximo_numero('orcamento'), '{}', '{"total":100}', 100, current_date + 7, 'logoTokenDaLojaA0123456789abcdefXYZ');
+  PERFORM set_config('app.empresa_id', '', true);
+  IF logo_do_link('orcamento', 'logoTokenDaLojaA0123456789abcdefXYZ') IS DISTINCT FROM v_caminho THEN RAISE EXCEPTION 'link da loja A devia trazer a logo dela'; END IF;
+  -- a loja B não tem logo: a da loja A não vaza para o link da B
+  IF logo_do_link('orcamento', 'logoTokenDaLojaB0123456789abcdefXYZ') IS NOT NULL THEN RAISE EXCEPTION 'logo vazou para o link de outra loja'; END IF;
+  IF logo_do_link('recibo', 'logoTokenDaLojaA0123456789abcdefXYZ') IS NOT NULL OR logo_do_link('os', 'logoTokenDaLojaA0123456789abcdefXYZ') IS NOT NULL
+     OR logo_do_link('outro', 'logoTokenDaLojaA0123456789abcdefXYZ') IS NOT NULL OR logo_do_link('orcamento', 'x') IS NOT NULL THEN
+    RAISE EXCEPTION 'token de outro tipo ou inválido não pode trazer logo';
+  END IF;
+  IF coalesce(current_setting('app.empresa_id', true), '') <> '' OR coalesce(current_setting('app.orcamento_token', true), '') <> '' THEN
+    RAISE EXCEPTION 'empresa ou token ficou ligado depois da função';
+  END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

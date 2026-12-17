@@ -35,3 +35,4 @@ export const lerOsPublica: Acesso['lerOsPublica'] = (token) => obterAcesso().ler
 export const decidirOrcamentoPublico: Acesso['decidirOrcamentoPublico'] = (token, decisao, total) => obterAcesso().decidirOrcamentoPublico(token, decisao, total);
 export const lerOrcamentoPublico: Acesso['lerOrcamentoPublico'] = (token) => obterAcesso().lerOrcamentoPublico(token);
 export const aceitarOrcamentoPublico: Acesso['aceitarOrcamentoPublico'] = (token) => obterAcesso().aceitarOrcamentoPublico(token);
+export const lerLogoDoLink: Acesso['lerLogoDoLink'] = (tipo, token) => obterAcesso().lerLogoDoLink(tipo, token);

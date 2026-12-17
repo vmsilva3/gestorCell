@@ -13,6 +13,8 @@ export interface EstadoEtiquetas { ok?: string; erro?: string; vez?: number }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TELA = '/estoque/etiquetas';
+// o mesmo quadro da logo também fica em Configurações › Loja
+const CONFIG_LOJA = '/configuracoes';
 
 function tratar(e: unknown, vez: number): EstadoEtiquetas {
   if (e instanceof ErroDominio) return { erro: e.message, vez };
@@ -66,6 +68,7 @@ export async function enviarLogoAcao(anterior: EstadoEtiquetas, form: FormData):
   // só depois do commit: a logo antiga já não aparece em lugar nenhum
   if (antigo) await armazemSupabase.apagar([antigo]);
   revalidatePath(TELA);
+  revalidatePath(CONFIG_LOJA);
   return { ok: 'Logo guardada.', vez };
 }
 
@@ -74,4 +77,5 @@ export async function removerLogoAcao(): Promise<void> {
   const antigo = await comEmpresa(contexto(s), (tx) => removerLogo(tx, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
   if (antigo) await armazemSupabase.apagar([antigo]);
   revalidatePath(TELA);
+  revalidatePath(CONFIG_LOJA);
 }
