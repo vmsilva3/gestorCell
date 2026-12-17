@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -16,6 +16,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   await test.step('criar conta da loja', async () => {
     await page.goto('/criar-conta');
     await pronta(page);
+    // teste grátis sem cartão (C6)
+    await expect(page.getByText('São 7 dias grátis, sem cartão.', { exact: false })).toBeVisible();
     await semRolagemLateral(page);
     await page.getByLabel('Nome da loja').fill('Loja E2E');
     await page.getByLabel('Seu nome').fill('Dona E2E');
@@ -64,26 +66,25 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
   });
 
-  await test.step('loja nova espera a aprovação; quem administra aprova e o sistema abre (B7)', async () => {
-    await expect(page.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
-    await expect(page.getByText(/^A loja Loja E2E foi criada\./)).toBeVisible();
-    await semRolagemLateral(page);
-    await page.screenshot({ path: `telas/${info.project.name}/aguardando-liberacao.png`, fullPage: true });
-    // enquanto espera, nenhuma tela da loja abre nem a busca responde
+  await test.step('loja nova já entra liberada no teste de 7 dias; quem administra pode recusar e aprovar de novo (C6)', async () => {
+    // sem esperar aprovação: o sistema abre direto no Início
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'Bem-vindo, Dona' })).toBeVisible();
+    // quem não administra não vê a tela das lojas
+    expect((await page.goto('/aprovar-lojas'))?.status()).toBe(404);
+    // quem administra recusa: a loja para de entrar
+    const plataforma = await decidirLojaNaPlataforma(browser, dono, 'Recusar', page.viewportSize());
     await page.goto('/estoque');
     await expect(page).toHaveURL(/\/aguardando-liberacao$/);
+    await expect(page.getByRole('heading', { name: 'Cadastro não aprovado' })).toBeVisible();
     expect((await page.request.post('/api/busca', { data: { texto: 'iphone' } })).status()).toBe(401);
-    // quem não administra não vê a tela de aprovação
-    expect((await page.goto('/aprovar-lojas'))?.status()).toBe(404);
-    // ainda esperando: o link volta para a mesma tela
-    await page.goto('/aguardando-liberacao');
-    await page.getByRole('link', { name: 'Ver se já foi liberada' }).click();
-    await expect(page).toHaveURL(/\/aguardando-liberacao$/);
-    const plataforma = await aprovarLoja(browser, dono, page.viewportSize());
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/aguardando-liberacao.png`, fullPage: true });
     await semRolagemLateral(plataforma);
     await plataforma.screenshot({ path: `telas/${info.project.name}/aprovar-lojas.png`, fullPage: true });
+    // aprova de novo: volta a entrar
+    await decidirLojaNaPlataforma(browser, dono, 'Aprovar', page.viewportSize(), plataforma);
     await plataforma.context().close();
-    // aprovada: a tela de espera manda direto para o Início
     await page.goto('/aguardando-liberacao');
     await expect(page).toHaveURL(/\/$/);
     // primeiro acesso: boas-vindas no lugar do "Bom dia" até a loja fazer os passos

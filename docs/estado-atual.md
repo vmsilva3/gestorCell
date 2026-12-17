@@ -216,7 +216,14 @@ consulta usa `exigirPermissaoConsulta` (lista CONSULTAS em
 pagamento atrasado, só ver e exportar); a ação recusada cai na tela de erro,
 que explica a assinatura. O e2e muda a assinatura direto no banco local
 (`mudarAssinatura` em `e2e/apoio.ts`).
-Próximo: **C6** (cadastro: o teste de 7 dias sem cartão).
+**C6** (migração 0063): loja nova entra liberada sozinha (padrão de
+`empresa.situacao` passa a `liberada`; as que já existem não mudam) e o
+teste de 7 dias sem cartão começa aí. `/aprovar-lojas` virou "Lojas novas":
+mostra as criadas nos últimos 30 dias (para recusar, que bloqueia a
+entrada), as esperando do tempo da aprovação e as recusadas (podem voltar).
+O cadastro diz "São 7 dias grátis, sem cartão".
+Próximo: **C7** (textos: termos com nova `VERSAO_TERMOS`, privacidade com a
+Stripe, `docs/beta.md` e a tela "Cadastro não aprovado", que ainda falam do beta).
 Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
 nos termos novos e contador (receber no CPF).
 

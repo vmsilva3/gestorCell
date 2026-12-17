@@ -11,7 +11,7 @@ export default async function CriarConta() {
   return (
     <main className="cartao-entrada">
       <h1>Criar conta da loja</h1>
-      <p className="discreto">Você vira o dono da conta e depois convida sua equipe.</p>
+      <p className="discreto">São 7 dias grátis, sem cartão. Você vira o dono da conta e depois convida sua equipe.</p>
       <FormularioCriarConta />
       <p className="links-legais"><Link href="/termos">Termos de uso</Link> · <Link href="/privacidade">Privacidade</Link></p>
     </main>

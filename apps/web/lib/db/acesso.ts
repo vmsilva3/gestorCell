@@ -88,7 +88,7 @@ export type Transacao = TransactionSql;
 /** Loja nova espera a aprovação de quem administra o Givtec (0055). */
 export type SituacaoLoja = 'aguardando' | 'liberada' | 'recusada';
 
-/** Loja esperando aprovação (ou recusada), como lojas_para_liberar devolve. */
+/** Loja para quem administra (nova, esperando ou recusada), como lojas_para_liberar devolve. */
 export interface LojaParaLiberar {
   empresa_id: string;
   empresa: string;
@@ -97,7 +97,7 @@ export interface LojaParaLiberar {
   email: string | null;
   whatsapp: string | null;
   criado_em: string;
-  situacao: Exclude<SituacaoLoja, 'liberada'>;
+  situacao: SituacaoLoja;
   situacao_em: string | null;
 }
 
