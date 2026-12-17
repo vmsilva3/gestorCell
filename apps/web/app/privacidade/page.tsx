@@ -25,7 +25,7 @@ export default function Privacidade() {
         </li>
       </ul>
       <p>
-        Fornecedora: <strong>Givion</strong>, que fornece o Givtec. A loja deve informar aos clientes dela como usa os dados
+        Fornecedora: <strong>GIVION Technology &amp; Innovation</strong> (<a href="https://www.giviontech.com.br/" target="_blank" rel="noopener noreferrer">giviontech.com.br</a>), que fornece o Givtec. A loja deve informar aos clientes dela como usa os dados
         deles (por exemplo, num aviso no balcão ou no recibo).
       </p>
 
@@ -35,7 +35,7 @@ export default function Privacidade() {
         <li><strong>Loja:</strong> nome, CNPJ, endereço, WhatsApp, logo, chave Pix e configurações.</li>
         <li><strong>O que a loja cadastra:</strong> clientes, aparelhos (IMEI e número de série), fotos, vendas, trocas, ordens de serviço, crediário e financeiro. A senha do aparelho deixada numa OS fica guardada com proteção extra.</li>
         <li><strong>Uso e segurança:</strong> quem fez o quê e quando (histórico e auditoria), endereço IP, navegador e registros de erro.</li>
-        <li><strong>Assinatura:</strong> situação do plano, datas do teste e dos pagamentos e os avisos que a Stripe manda sobre eles. O número do cartão nunca chega até nós.</li>
+        <li><strong>Assinatura:</strong> situação do plano, datas do teste e dos pagamentos e os avisos que a empresa de pagamento manda sobre eles. O número do cartão nunca chega até nós.</li>
         <li><strong>Aceite destes documentos:</strong> data, versão, IP e navegador de quem aceitou.</li>
       </ul>
 
@@ -51,12 +51,13 @@ export default function Privacidade() {
       <h2>4. Com quem compartilhamos</h2>
       <p>Só com os fornecedores necessários para o sistema funcionar, com contrato e proteção adequados:</p>
       <ul>
-        <li><strong>Supabase:</strong> banco de dados, login e arquivos (fotos e logos), com servidores em São Paulo.</li>
-        <li><strong>Stripe:</strong> processa o pagamento da assinatura. Recebe o nome da loja e o e-mail de quem assina; o cartão e o nome do titular são digitados direto na página da Stripe, que pode guardar dados fora do Brasil. A fornecedora não vê nem guarda o número do cartão.</li>
-        <li><strong>Vercel:</strong> hospedagem do sistema, que processa os acessos e pode passar por servidores fora do Brasil.</li>
-        <li><strong>GitHub:</strong> guarda as cópias de segurança, sempre criptografadas, fora do Brasil.</li>
-        <li><strong>Resend:</strong> envio dos e-mails de confirmação de conta, convites e recuperação de senha (pode passar por servidores fora do Brasil).</li>
+        <li><strong>Banco de dados e login:</strong> guardam os dados da loja, as fotos e os acessos, com servidores no Brasil.</li>
+        <li><strong>Hospedagem:</strong> processa os acessos ao sistema.</li>
+        <li><strong>Pagamento da assinatura:</strong> processa o cartão. O cartão é digitado direto na página da empresa de pagamento; a fornecedora não vê nem guarda o número.</li>
+        <li><strong>Envio de e-mails:</strong> confirmação de conta, convites e recuperação de senha.</li>
+        <li><strong>Cópias de segurança:</strong> guardadas sempre criptografadas.</li>
       </ul>
+      <p>Alguns desses fornecedores podem guardar ou processar dados fora do Brasil.</p>
       <p>
         Quando há transferência para fora do Brasil, ela segue o art. 33 da LGPD. Também podemos entregar dados a
         autoridades quando a lei ou uma ordem judicial exigir.
