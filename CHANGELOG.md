@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Termos e privacidade: a fornecedora aparece como GIVION Technology &
+  Innovation, com o site giviontech.com.br, e a privacidade lista os
+  fornecedores por tipo (banco de dados, hospedagem, pagamento, e-mail e
+  cópias de segurança), sem os nomes. Versão continua 2026-12-18 (ninguém
+  tinha aceitado ainda).
 - Termos de uso e Política de privacidade no texto final, com as respostas
   do dono (sem advogado): fornecedora **Givion** (sem CNPJ por enquanto),
   sem devolução de valores já pagos (os 7 dias grátis servem para

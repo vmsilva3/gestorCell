@@ -229,7 +229,8 @@ cobrança real: Vercel Pro, Supabase Pro, contador (receber no CPF) e as
 chaves reais da Stripe na Vercel.
 **Termos finais** (17/12/2026, sem migração): o dono decidiu não contratar
 advogado e respondeu cada "A definir". Termos e privacidade sem a faixa de
-rascunho: fornecedora Givion (sem CNPJ), sem devolução de valores pagos,
+rascunho: fornecedora GIVION Technology & Innovation (giviontech.com.br, sem CNPJ;
+privacidade cita os fornecedores só por tipo, sem nomes), sem devolução de valores pagos,
 sem nota fiscal enquanto não houver CNPJ (recibo da Stripe), responsabilidade
 limitada ao pago nos últimos 12 meses, contato e encarregado pelo e-mail
 suporte.givion@gmail.com, Resend para os e-mails. O componente `ADefinir`

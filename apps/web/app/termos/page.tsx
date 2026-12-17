@@ -16,7 +16,7 @@ export default function Termos() {
       <h2>1. Quem fornece o sistema</h2>
       <p>
         O Givtec é um sistema de gestão para lojas de celular (estoque por IMEI, vendas com troca, assistência
-        técnica, financeiro e relatórios), usado pela internet. Ele é fornecido por <strong>Givion</strong>,
+        técnica, financeiro e relatórios), usado pela internet. Ele é fornecido por <strong>GIVION Technology &amp; Innovation</strong> (<a href="https://www.giviontech.com.br/" target="_blank" rel="noopener noreferrer">giviontech.com.br</a>),
         chamada aqui de “fornecedora”.
         O nome comercial do sistema pode mudar; estes termos continuam valendo.
       </p>

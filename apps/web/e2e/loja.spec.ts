@@ -49,11 +49,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(anonima.locator('main')).not.toContainText('Rascunho');
       await expect(anonima.locator('main')).not.toContainText('A definir');
       await expect(anonima.locator('mark.a-definir')).toHaveCount(0);
-      await expect(anonima.locator('main')).toContainText('Givion');
+      await expect(anonima.locator('main')).toContainText('GIVION Technology & Innovation');
       await expect(anonima.locator('main')).toContainText('suporte.givion@gmail.com');
-      // regras do plano pago (C7): sem beta grátis, com a Stripe
+      // regras do plano pago (C7): sem beta grátis; a Stripe aparece só nos termos
+      // (a privacidade fala dos fornecedores por tipo, sem nomes)
       await expect(anonima.locator('main')).not.toContainText(/beta/i);
-      await expect(anonima.locator('main')).toContainText('Stripe');
+      if (caminho === '/termos') await expect(anonima.locator('main')).toContainText('Stripe');
+      else for (const nome of ['Stripe', 'Supabase', 'Vercel', 'GitHub', 'Resend']) await expect(anonima.locator('main')).not.toContainText(nome);
       await expect(anonima.locator('.rodape-formulario').getByRole('link', { name: outro, exact: true })).toBeVisible();
       await semRolagemLateral(anonima);
       await anonima.screenshot({ path: `telas/${info.project.name}${caminho}.png`, fullPage: true });
