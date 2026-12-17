@@ -30,7 +30,21 @@ const SEM_SESSAO = new Set([
 /** Telas de (loja) que só exigem a sessão ou só redirecionam. */
 const TELAS_SEM_PERMISSAO = new Set(['app/(loja)/sem-acesso/page.tsx', 'app/(loja)/caixa/fechar/page.tsx']);
 
-const CONFERE = /\b(exigirPermissao|exigirSessao|exigirPlataforma|sessaoLiberada)\(/;
+const CONFERE = /\b(exigirPermissao|exigirPermissaoConsulta|exigirSessao|exigirPlataforma|sessaoLiberada)\(/;
+
+/**
+ * Funções que conferem a permissão sem a trava da assinatura (funcionam com a
+ * loja só para ver e exportar): só consultam. Nova aqui só se não grava nada.
+ */
+const CONSULTAS = new Set([
+  'app/(loja)/estoque/inventario/[id]/planilha/route.ts:GET',
+  'app/(loja)/financeiro/contador/route.ts:GET',
+  'app/(loja)/relatorios/csv/route.ts:GET',
+  'lib/inicio/acoes.ts:avisarOsProntaAcao',
+  'lib/orcamentos/acoes.ts:linkDoOrcamentoAcao',
+  'lib/os/acoes.ts:linkDaOsAcao',
+  'lib/recibo/acoes.ts:linkDoReciboAcao',
+]);
 
 function arquivos(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -66,6 +80,15 @@ test('toda ação do servidor e toda rota confere a sessão', () => {
   const sem = portas.flatMap(({ a, texto }) => exportadas(texto).filter((f) => !f.confere).map((f) => `${a}:${f.nome}`));
   assert.deepEqual(sem.filter((x) => !SEM_SESSAO.has(x)), [], 'sem conferência de sessão');
   assert.deepEqual([...SEM_SESSAO].filter((x) => !sem.includes(x)), [], 'sobrando na lista das que abrem sem sessão');
+});
+
+test('só as consultas da lista passam por cima da trava da assinatura', () => {
+  const usam = fontes.filter(({ a }) => a !== 'lib/auth/sessao.ts').flatMap(({ a, texto }) => texto.split(/^(?=(?:export )?(?:default )?(?:async )?function )/m)
+    .flatMap((corpo) => {
+      const m = /^export (?:default )?(?:async )?function (\w+)/.exec(corpo);
+      return m && /\bexigirPermissaoConsulta\(/.test(corpo) ? [`${a}:${m[1]}`] : [];
+    }));
+  assert.deepEqual(usam.sort(), [...CONSULTAS].sort());
 });
 
 test('toda ação é uma função declarada, que o teste acima enxerga', () => {

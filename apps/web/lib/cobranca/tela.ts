@@ -1,7 +1,7 @@
 // O que a tela Assinatura (Configurações > Assinatura, C4) mostra em cada
 // situação da loja. Puro: a página só lê a assinatura e desenha isto. Textos
 // aprovados pelo dono do produto na prévia de 16/12/2026.
-import { acessoDaLoja, formatarReais, PRECO_FUNDADOR, type SituacaoAssinatura } from '@gestorcell/core';
+import { acessoDaLoja, formatarReais, PRECO_FUNDADOR, type AvisoAssinatura, type SituacaoAssinatura } from '@gestorcell/core';
 
 /** Preço mostrado na tela (o plano único, preço de loja parceira). */
 export const PRECO = formatarReais(PRECO_FUNDADOR);
@@ -140,4 +140,38 @@ export function recadoDaVolta(valor: unknown): { texto: string; tom: 'ok' | 'neu
   if (valor === 'ok') return { texto: 'Pronto! Recebemos seu cartão. Pode levar alguns segundos para a situação abaixo mudar.', tom: 'ok' };
   if (valor === 'cancelada') return { texto: 'Você saiu da página de pagamento sem assinar. Nada foi cobrado.', tom: 'neutro' };
   return null;
+}
+
+/** A faixa de aviso no topo das telas da loja (C5). */
+export interface FaixaAssinatura {
+  texto: string;
+  tom: 'atencao' | 'erro';
+  /** Só para quem pode cuidar da assinatura; os outros são orientados a avisar. */
+  link: { rotulo: string } | null;
+}
+
+const AVISE = 'Avise quem cuida da conta da loja.';
+
+/** A faixa para o aviso do acesso da loja; null quando não há o que avisar. */
+export function faixaAssinatura(aviso: AvisoAssinatura | null, podeCuidar: boolean): FaixaAssinatura | null {
+  if (!aviso) return null;
+  const com = (texto: string, tom: 'atencao' | 'erro', rotulo: string): FaixaAssinatura =>
+    podeCuidar ? { texto, tom, link: { rotulo } } : { texto: `${texto} ${AVISE}`, tom, link: null };
+  switch (aviso.tipo) {
+    case 'fim_do_teste': {
+      if (aviso.assinou) return null;
+      const quando = aviso.dias === 0 ? 'hoje' : aviso.dias === 1 ? 'amanhã' : `em ${aviso.dias} dias (${diaMes(aviso.ate)})`;
+      return com(`Seu teste grátis acaba ${quando}. Assine para continuar usando sem parar.`, 'atencao', 'Assinar');
+    }
+    case 'pagamento_atrasado': {
+      const prazo = aviso.diasParaTravar === 1 ? 'até hoje' : `em até ${aviso.diasParaTravar} dias`;
+      return com(`O pagamento da assinatura não passou. Atualize o cartão ${prazo} para a loja não ficar só para ver e exportar.`, 'erro', 'Atualizar cartão');
+    }
+    case 'so_leitura': {
+      const nada = 'Nada foi apagado.';
+      if (aviso.motivo === 'teste_acabou') return com(`O teste grátis acabou: a loja está só para ver e exportar. ${nada}`, 'erro', 'Assinar');
+      if (aviso.motivo === 'atraso') return com(`A assinatura não foi paga: a loja está só para ver e exportar. ${nada}`, 'erro', 'Atualizar cartão');
+      return com(`A assinatura foi cancelada: a loja está só para ver e exportar. ${nada}`, 'erro', 'Assinar de novo');
+    }
+  }
 }

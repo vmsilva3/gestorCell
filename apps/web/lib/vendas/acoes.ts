@@ -76,8 +76,9 @@ export type ResultadoEnvio =
  * redireciona: a tela tira a venda do aparelho quando o envio dá certo.
  */
 export async function enviarVendaGuardadaAcao(chave: string, carrinhoBruto: unknown, vendidaEm: string | null, caixaId: string | null): Promise<ResultadoEnvio> {
-  const s = await exigirPermissao('venda.criar');
   try {
+    // dentro do try: com a loja só para consulta, a venda fica guardada com o aviso
+    const s = await exigirPermissao('venda.criar');
     const r = await comEmpresa(contexto(s), async (tx) => enviarVendaGuardada(tx, lerCarrinho(carrinhoBruto, await checklistDaLoja(tx, 'troca')), {
       editarPreco: pode(s.permissoes, 'venda.editar_preco'),
       descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),

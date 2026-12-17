@@ -1,12 +1,12 @@
 import { gerarCsv, hojeNoFuso } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { resumoInventario } from '@/lib/inventario/dados.ts';
 import { planilhaInventario, type ResumoInventario } from '@/lib/inventario/regras.ts';
 
 // Exportar Excel: a contagem do inventário (aberto: na hora; concluído: o resultado guardado).
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
-  const s = await exigirPermissao('estoque.inventario');
+  const s = await exigirPermissaoConsulta('estoque.inventario');
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response('Inventário não encontrado.', { status: 404 });
   const r = await comEmpresa(contexto(s), async (tx): Promise<ResumoInventario | null> => {

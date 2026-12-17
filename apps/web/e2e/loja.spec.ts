@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -2248,5 +2248,34 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await aba.screenshot({ path: `telas/${projeto}/${nome}.png`, fullPage: true });
     }
     await anonimo.close();
+  });
+
+  await test.step('assinatura: faixa do teste acabando e loja só para ver e exportar', async () => {
+    const projeto = info.project.name;
+    await mudarAssinatura(dono, { testeAteEmDias: 1 });
+    await page.goto('/');
+    await pronta(page);
+    const faixa = page.locator('.faixa-assinatura');
+    await expect(faixa).toContainText('Seu teste grátis acaba amanhã.');
+    await expect(faixa.getByRole('link', { name: 'Assinar' })).toHaveAttribute('href', '/configuracoes?aba=assinatura');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${projeto}/assinatura-faixa-teste.png`, fullPage: true });
+    // o teste acabou sem cartão: só ver e exportar
+    await mudarAssinatura(dono, { situacao: 'sem_assinatura' });
+    await page.goto('/');
+    await expect(faixa).toContainText('O teste grátis acabou: a loja está só para ver e exportar. Nada foi apagado.');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${projeto}/assinatura-so-leitura.png`, fullPage: true });
+    // ver continua; gravar para na tela que explica
+    await page.goto('/configuracoes?aba=margens');
+    await pronta(page);
+    await page.getByRole('button', { name: 'Salvar margens' }).click();
+    await expect(page.getByRole('heading', { name: 'A loja está só para ver e exportar' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir para Assinatura' })).toBeVisible();
+    // exportar e a assinatura continuam
+    expect((await page.request.get('/configuracoes/exportar')).status()).toBe(200);
+    await page.goto('/configuracoes?aba=assinatura');
+    await expect(page.getByRole('heading', { name: 'O teste grátis acabou' })).toBeVisible();
+    await mudarAssinatura(dono, { situacao: 'em_teste', testeAteEmDias: 6 });
   });
 });

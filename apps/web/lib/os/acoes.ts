@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { ErroDominio, hojeNoFuso, itensAtivos, STATUS_OS, type StatusOs } from '@gestorcell/core';
 import { checklistDaLoja } from '@/lib/checklist/dados.ts';
 import { revalidatePath } from 'next/cache';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissao, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
@@ -73,7 +73,7 @@ export async function verSenhaAcao(id: string): Promise<{ senha?: string; erro?:
 
 /** Link de acompanhamento para o cliente e a mensagem pronta do WhatsApp. */
 export async function linkDaOsAcao(id: string): Promise<{ link?: string; whatsapp?: string; erro?: string }> {
-  const s = await exigirPermissao('os.ver');
+  const s = await exigirPermissaoConsulta('os.ver');
   try {
     const h = await headers();
     const origem = origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));

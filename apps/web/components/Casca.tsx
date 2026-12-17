@@ -8,6 +8,7 @@ import { AbrirBusca } from './AbrirBusca.tsx';
 import { BuscaGeral } from './BuscaGeral.tsx';
 import { FormSair } from './FormSair.tsx';
 import { AvisoCaixa } from './AvisoCaixa.tsx';
+import { FaixaDaAssinatura, ProvedorAssinatura, type AssinaturaNaCasca } from './AvisoAssinatura.tsx';
 import { AvisoFeitoArea } from './AvisoFeito.tsx';
 import { Icone } from './Icone.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
@@ -31,11 +32,12 @@ function Marca({ loja }: { loja: string }) {
  * barra de baixo com ícones (as telas do dia a dia) e "Mais" com o resto.
  * Só mostra telas que o perfil pode ver.
  */
-export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: DadosCaixa | null; children: ReactNode }) {
+export function Casca({ sessao, caixa, assinatura, children }: { sessao: Sessao; caixa: DadosCaixa | null; assinatura: AssinaturaNaCasca; children: ReactNode }) {
   const itens = itensDoMenu(sessao.permissoes);
   const { barra, mais } = dividirCelular(itens);
   return (
     <SuporteDaLoja numero={numeroSuporte(process.env.SUPORTE_WHATSAPP)} loja={sessao.empresaNome} usuario={sessao.usuarioNome}>
+    <ProvedorAssinatura valor={assinatura}>
     <div className="casca">
       <a href="#conteudo" className="pular">Pular para o conteúdo</a>
       <MenuLateral>
@@ -74,7 +76,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
           </FormSair>
         ) : null}
       </header>
-      <main id="conteudo" className="conteudo">{children}</main>
+      <main id="conteudo" className="conteudo"><FaixaDaAssinatura />{children}</main>
       <AvisoFeitoArea />
       <BuscaGeral acoes={{ vender: pode(sessao.permissoes, 'venda.criar'), entrada: pode(sessao.permissoes, 'estoque.entrada') }} />
       {itens.length > 1 ? (
@@ -84,6 +86,7 @@ export function Casca({ sessao, caixa, children }: { sessao: Sessao; caixa: Dado
         </nav>
       ) : null}
     </div>
+    </ProvedorAssinatura>
     </SuporteDaLoja>
   );
 }

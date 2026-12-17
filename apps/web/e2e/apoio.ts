@@ -1,6 +1,7 @@
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { digitoLuhn } from '@gestorcell/core';
+import postgres from 'postgres';
 
 /** Caixa de e-mail falsa do Supabase local (Mailpit). */
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
@@ -199,4 +200,26 @@ export async function tabelasSemRolagem(page: Page, quadro: Locator): Promise<vo
     expect(await t.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   }
   await page.setViewportSize(tela);
+}
+
+/**
+ * Muda a assinatura da loja do e-mail direto no banco local do e2e (a Stripe
+ * não está ligada no CI). Usa o superusuário do Supabase local, que só existe
+ * na máquina do teste.
+ */
+export async function mudarAssinatura(email: string, mudar: { situacao?: string; testeAteEmDias?: number }): Promise<void> {
+  const sql = postgres(process.env.E2E_PG_ADMIN ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', { max: 1 });
+  try {
+    const situacao = mudar.situacao ?? null;
+    const dias = mudar.testeAteEmDias ?? null;
+    const r = await sql`
+      update assinatura
+         set situacao = coalesce(${situacao}::text, situacao),
+             teste_ate = case when ${dias}::int is null then teste_ate
+                              else (now() at time zone 'America/Sao_Paulo')::date + ${dias}::int end
+       where empresa_id = (select empresa_id from usuario where lower(email) = lower(${email}) limit 1)`;
+    if (r.count !== 1) throw new Error(`assinatura da loja de ${email} não encontrada`);
+  } finally {
+    await sql.end();
+  }
 }
