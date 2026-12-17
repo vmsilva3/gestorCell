@@ -1,7 +1,10 @@
-# Beta: plano e checklist
+# Lançamento: plano e checklist
 
-Beta = lojistas usando o sistema de graça, por um tempo combinado, antes de
-pagar. Nota fiscal e cobrança do plano ficam para depois do beta.
+**Mudou em 16/12/2026 (ADR 0005): não há beta grátis.** As lojas pagam desde
+o começo: R$ 59,90/mês (preço de loja parceira), com 7 dias de teste sem
+cartão, cobrança pela Stripe. As regras estão nos termos desde a C7
+(17/12/2026, versão `2026-12-17`). O nome do arquivo ficou `beta.md` para não
+quebrar links; "beta" abaixo quer dizer o lançamento para as primeiras lojas.
 
 ## A ordem
 
@@ -13,7 +16,7 @@ pagar. Nota fiscal e cobrança do plano ficam para depois do beta.
    botão "Aceitar".
 3. **Abrir o beta** quando todos os itens que bloqueiam (abaixo) estiverem
    feitos.
-4. Nota fiscal depois. **Mudou em 16/12/2026 (ADR 0005): não há mais beta grátis**; as lojas pagam desde o começo (R$ 59,90/mês de fundador, 7 dias de teste). As regras do beta abaixo ficam como histórico até a parte C7 trocar os termos.
+4. Nota fiscal do plano depois, quando houver CNPJ (a Stripe não emite).
 
 **O que o dono pode adiantar já**, enquanto o código anda (não depende das
 telas e alguns demoram semanas): regras do beta, advogado, SMTP, número de
@@ -27,7 +30,7 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 |---|---|---|---|
 | **SMTP próprio** no Supabase (ex.: Resend, Brevo): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura. Links prontos (B5): cole os 3 modelos de `supabase/templates/` (convite, confirmação, recuperação) em Authentication > Emails no painel, depois do SMTP, e confira que o Site URL é o endereço do app | Grátis até uns 3 mil e-mails/mês | **Sim.** Sem ele, lojista de fora pode não receber o link para confirmar a conta |
 | **Supabase Pro** e proteção contra senhas vazadas | Dono | US$ 25/mês | **Sim, antes de dado real de loja.** No plano grátis o projeto pausa se ficar parado e não tem backup próprio do Supabase (o nosso backup diário continua) |
-| **Vercel Pro** | Dono | US$ 20/mês | Não para o beta grátis; **sim antes de cobrar** (o plano Hobby é para uso não comercial) |
+| **Vercel Pro** | Dono | US$ 20/mês | **Sim, antes da primeira cobrança real** (o plano Hobby é para uso não comercial) |
 | **Domínio** (nome decidido: Givtec, em 16/12/2026; falta o .com.br) | Dono | ~R$ 40/ano | Não, mas trocar o endereço depois do beta incomoda as lojas. Melhor decidir antes |
 | **Termos de uso e política de privacidade** | Código escreve o rascunho (B1, B2); dono leva ao advogado | Incluído na revisão abaixo | **Sim** |
 | **Revisão jurídica** dos termos, da privacidade, do termo de garantia (`TERMO_GARANTIA_PADRAO`) e do termo da troca (`termoDaTroca`) | Dono contrata advogado | R$ 1.500 a R$ 5.000 (estimativa) | **Sim**, antes de usar com cliente real |
@@ -35,9 +38,23 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 | **Exportar todos os dados da loja** | Código (B4) | — | **Sim**: os termos prometem que a loja leva os dados dela |
 | **Teste em Android** de verdade (PWA, fotos, leitor pela câmera) | Dono testa; código corrige | Grátis | **Sim** |
 | **Testes de impressora e leitor** (etiqueta A4 6180 e térmica 50 × 30 mm, recibo 80 mm, leitor de código de barras) | Dono testa; código corrige | Grátis, com os aparelhos | Não: pode entrar no beta como "em teste" |
-| **Regras do beta**: quanto dura, quantas lojas, o que acontece no fim (vira pago, preço de quem testou, em quantos dias os dados são apagados se a loja não seguir) | Dono decide; o texto vai para os termos (B1) | — | **Sim**: sem elas não dá para fechar os termos |
+| **Regras do plano** (preço, teste, atraso, cancelamento) | Decididas na ADR 0005; nos termos desde a C7 | — | Feito |
+| **Chaves reais da Stripe** (`sk_live_` e o `whsec_` do aviso de produção) na Vercel | Dono | — | **Sim, antes da primeira cobrança real** |
+| **Contador**: receber a mensalidade no CPF | Dono | — | **Sim, antes da primeira cobrança real** |
 
-## Regras do beta decididas (09/12/2026, já nos termos)
+## Regras do plano nos termos (C7, 17/12/2026)
+
+- Um plano só, R$ 59,90/mês (preço de loja parceira), mantido enquanto a
+  assinatura continuar ativa.
+- 7 dias de teste sem cartão; sem assinatura no fim, a loja só vê e exporta.
+- Pagamento que falha: aviso na hora; depois de 15 dias, só ver e exportar.
+  Nada é apagado por atraso.
+- Cancelar quando quiser, sem multa; vale até o fim do mês já pago.
+- Mudança de preço com 30 dias de aviso.
+- Ainda "A definir": devolução de valores pagos (com o advogado) e nota
+  fiscal do plano (quando houver CNPJ).
+
+## Regras do beta grátis (09/12/2026, substituídas pela ADR 0005; histórico)
 
 - Duração: 3 meses desde a criação da conta da loja, prorrogáveis com aviso.
 - Lojas: número limitado, por convite (o dono pensa em umas 10).

@@ -3,27 +3,33 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FormSair } from '@/components/FormSair.tsx';
 import { lerAuthId, obterSessao } from '@/lib/auth/sessao.ts';
+import { linkSuporte } from '@/lib/suporte/regras.ts';
 
 export const metadata: Metadata = { title: 'Cadastro recebido · Givtec' };
 
 // Tela nova (não existe no protótipo): segue o visual das telas de entrada.
-// A loja criada pelo "Criar conta" espera aqui até quem administra o
-// Givtec aprovar (B7). Loja já liberada vai direto para o Início.
+// Desde a C6 a loja nova já entra liberada; aqui ficam a loja recusada por
+// quem administra o Givtec e as antigas que ainda esperam aprovação (B7).
+// Loja liberada vai direto para o Início.
 export default async function AguardandoLiberacao() {
   if (!(await lerAuthId())) redirect('/entrar');
   const sessao = await obterSessao();
   if (!sessao) redirect('/concluir-cadastro');
   if (sessao.situacao === 'liberada') redirect('/');
   const recusada = sessao.situacao === 'recusada';
+  const suporte = linkSuporte(process.env.SUPORTE_WHATSAPP, { loja: sessao.empresaNome, usuario: sessao.usuarioNome });
   return (
     <main className="cartao-entrada">
       {recusada ? (
         <>
           <h1>Cadastro não aprovado</h1>
           <p className="discreto">
-            Não conseguimos liberar a loja {sessao.empresaNome} no beta agora. Se você acha que foi engano,
-            fale com a gente: podemos rever o cadastro.
+            A loja {sessao.empresaNome} não foi liberada para usar o Givtec. Se você acha que foi engano, fale com
+            a gente: podemos rever o cadastro.
           </p>
+          {suporte ? (
+            <a href={suporte} target="_blank" rel="noopener noreferrer" className="botao-principal botao-link">Falar com o suporte</a>
+          ) : null}
         </>
       ) : (
         <>

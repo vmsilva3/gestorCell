@@ -222,8 +222,14 @@ teste de 7 dias sem cartão começa aí. `/aprovar-lojas` virou "Lojas novas":
 mostra as criadas nos últimos 30 dias (para recusar, que bloqueia a
 entrada), as esperando do tempo da aprovação e as recusadas (podem voltar).
 O cadastro diz "São 7 dias grátis, sem cartão".
-Próximo: **C7** (textos: termos com nova `VERSAO_TERMOS`, privacidade com a
-Stripe, `docs/beta.md` e a tela "Cadastro não aprovado", que ainda falam do beta).
+**C7**: termos com o plano pago (item 4: teste de 7 dias sem cartão,
+R$ 59,90/mês, Stripe, atraso de 15 dias, cancelar sem multa, aviso de 30 dias
+para mudar o preço), privacidade com a Stripe, `VERSAO_TERMOS` = `2026-12-17`
+(quem cuida da conta aceita de novo no próximo acesso), tela "Cadastro não
+aprovado" sem "beta" e com "Falar com o suporte", `docs/beta.md` atualizado.
+Cobrança do plano (C1 a C7) completa. Falta, do dono, antes da primeira
+cobrança real: advogado (devolução de valores e o resto do "A definir"),
+Vercel Pro, Supabase Pro, contador e as chaves reais da Stripe na Vercel.
 Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
 nos termos novos e contador (receber no CPF).
 

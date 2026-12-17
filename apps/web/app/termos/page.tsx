@@ -35,28 +35,49 @@ export default function Termos() {
         <li>Se suspeitar de acesso indevido, troque a senha e avise o suporte.</li>
       </ul>
 
-      <h2>4. Fase de testes (beta)</h2>
+      <h2>4. Plano, teste grátis e pagamento</h2>
       <p>
-        Enquanto o sistema estiver em fase de testes, o uso é gratuito e algumas funções ainda podem mudar ou ter
-        falhas. Confira os valores importantes (preço, troco, taxas) antes de fechar com o cliente.
+        O sistema tem um plano só, com todas as funções e equipe sem limite de pessoas. Confira os valores
+        importantes (preço, troco, taxas) antes de fechar com o cliente.
       </p>
       <ul>
         <li>
-          <strong>Duração:</strong> 3 meses a partir da criação da conta da loja. A fornecedora pode prorrogar esse
-          prazo, avisando dentro do sistema.
-        </li>
-        <li><strong>Quem participa:</strong> um número limitado de lojas, por convite da fornecedora.</li>
-        <li>
-          <strong>No fim do beta:</strong> a loja escolhe se quer continuar com o plano pago. Nenhuma loja é cobrada
-          sem antes aceitar o plano e o preço. Quem participou do beta e decidir continuar ganha um{' '}
-          <strong>desconto vitalício</strong> no plano, enquanto mantiver a conta ativa.
+          <strong>Teste grátis:</strong> 7 dias a partir da criação da conta da loja, com tudo liberado e sem
+          cadastrar cartão. Nada é cobrado no teste.
         </li>
         <li>
-          Se a loja não quiser continuar, a conta é encerrada e os dados seguem a regra do item 10 (prazo para
-          exportar e depois a exclusão).
+          <strong>Preço:</strong> R$ 59,90 por mês (preço de loja parceira), mantido enquanto a assinatura da loja
+          continuar ativa. O preço em vigor aparece em Configurações, Assinatura, antes de assinar.
+        </li>
+        <li>
+          <strong>Como pagar:</strong> o dono da conta assina em Configurações, Assinatura, e cadastra o cartão na
+          página de pagamento da Stripe, empresa que processa os pagamentos. O número do cartão vai direto para a
+          Stripe; a fornecedora não o vê nem o guarda. A cobrança é mensal e automática no cartão, até a loja
+          cancelar. Quem assina durante o teste só é cobrado quando o teste acaba (ou na hora, se faltarem menos de
+          2 dias). O recibo de cada cobrança chega por e-mail.
+        </li>
+        <li>
+          <strong>Teste acabou sem assinatura:</strong> a loja continua entrando, mas só para ver e exportar os
+          dados, até assinar. Nada é apagado.
+        </li>
+        <li>
+          <strong>Pagamento que não passa:</strong> o sistema avisa na tela e a Stripe tenta cobrar de novo. Se
+          continuar sem pagamento por 15 dias, a loja passa a só ver e exportar até acertar o pagamento. Nada é
+          apagado por atraso.
+        </li>
+        <li>
+          <strong>Cancelar:</strong> o dono da conta cancela quando quiser, em Configurações, Assinatura, sem multa. O
+          acesso completo continua até o fim do mês já pago; depois, a loja só vê e exporta.{' '}
+          <ADefinir>devolução de valores já pagos, a ser escrita com o advogado (o direito de arrependimento do Código de Defesa do Consumidor pode valer)</ADefinir>
+        </li>
+        <li>
+          <strong>Mudança de preço:</strong> avisaremos dentro do sistema e por e-mail com pelo menos 30 dias de
+          antecedência. A loja pode cancelar antes de o novo preço valer.
+        </li>
+        <li>
+          <strong>Nota fiscal:</strong> <ADefinir>emissão da nota fiscal do plano, quando a fornecedora tiver CNPJ</ADefinir>.
         </li>
       </ul>
-      <p>Avisaremos com antecedência, dentro do sistema e por e-mail, antes do fim do beta e antes de qualquer cobrança.</p>
 
       <h2>5. O que é responsabilidade da loja</h2>
       <ul>
@@ -103,8 +124,8 @@ export default function Termos() {
 
       <h2>10. Cancelamento e fim da conta</h2>
       <p>
-        A loja pode parar de usar o sistema quando quiser, pedindo ao suporte. Depois do fim da conta (ou do beta,
-        se a loja não seguir), os dados ficam disponíveis para exportar por{' '}
+        A loja pode cancelar a assinatura quando quiser (item 4) e pedir ao suporte o fim da conta. Depois do fim
+        da conta, os dados ficam disponíveis para exportar por{' '}
         <strong>30 dias</strong>, com aviso antes de apagar, e depois são apagados. As cópias de
         segurança antigas expiram sozinhas em até 365 dias.
       </p>
@@ -113,7 +134,7 @@ export default function Termos() {
       <p>
         A fornecedora responde pelos danos que causar, nos limites da lei. Não responde por decisões da loja tomadas a
         partir dos dados que ela mesma cadastrou, nem por falhas da internet, do aparelho ou da impressora da loja.{' '}
-        <ADefinir>valor máximo da responsabilidade, a ser escrito com o advogado (sugestão: o valor pago pela loja nos últimos 12 meses; no beta gratuito, só o que a lei obrigar)</ADefinir>
+        <ADefinir>valor máximo da responsabilidade, a ser escrito com o advogado (sugestão: o valor pago pela loja nos últimos 12 meses)</ADefinir>
       </p>
 
       <h2>12. Mudanças nestes termos</h2>
