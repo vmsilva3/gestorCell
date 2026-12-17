@@ -12,7 +12,7 @@ import { ACEITE_TESTE } from './aceite-teste.ts';
 
 // Uma conexão só: prova que o contexto de uma transação não sobra para a próxima.
 const sql = criarCliente(undefined, { max: 1 });
-const { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente } = criarAcesso(sql);
+const { comEmpresa, buscarSessao, criarEmpresa, registrarErroCliente, registrarEventoStripe } = criarAcesso(sql);
 
 let a: ContextoBanco & { lojaId: string };
 let b: ContextoBanco & { lojaId: string };
@@ -184,4 +184,24 @@ test('criarEmpresa com o mesmo login duas vezes falha sem criar a segunda', asyn
 test('registra erro do navegador sem conseguir ler os registros', async () => {
   await registrarErroCliente({ rota: '/entrar', mensagem: 'teste de erro', pilha: null, digest: null, navegador: 'Edg/131', idioma: 'pt-BR' });
   await assert.rejects(sql`select count(*) from erro_cliente`, /permission denied/);
+});
+
+test('assinatura: loja nova em teste; liga o cliente da Stripe e aplica o aviso só da loja dele', async () => {
+  const [inicio] = await comEmpresa(a, (tx) => tx<{ situacao: string; stripe_cliente: string | null }[]>`select situacao, stripe_cliente from assinatura`);
+  assert.deepEqual(inicio, { situacao: 'em_teste', stripe_cliente: null });
+  const cliente = `cus_web${randomUUID().replaceAll('-', '')}`;
+  await comEmpresa(a, (tx) => tx`select ligar_cliente_stripe(${cliente})`);
+  const evento = { eventoId: `evt_${randomUUID().replaceAll('-', '')}`, tipo: 'customer.subscription.created', lidaEm: new Date(),
+    cliente, assinatura: `sub_${randomUUID().replaceAll('-', '')}`, situacao: 'ativa', testeAte: null, preco: 5990 };
+  assert.equal(await registrarEventoStripe(evento), 'aplicado');
+  assert.equal(await registrarEventoStripe(evento), 'repetido');
+  // leitura mais velha que a última aplicada não volta a situação
+  assert.equal(await registrarEventoStripe({ ...evento, eventoId: `${evento.eventoId}x`, lidaEm: new Date(Date.now() - 60_000), situacao: 'atrasada' }), 'antigo');
+  assert.equal(await registrarEventoStripe({ ...evento, eventoId: `${evento.eventoId}y`, cliente: 'cus_desconhecido' }), 'desconhecido');
+  const [depois] = await comEmpresa(a, (tx) => tx<{ situacao: string; preco: string }[]>`select situacao, preco::text from assinatura`);
+  assert.deepEqual(depois, { situacao: 'ativa', preco: '5990' });
+  const [daB] = await comEmpresa(b, (tx) => tx<{ situacao: string }[]>`select situacao from assinatura`);
+  assert.equal(daB?.situacao, 'em_teste');
+  // a aplicação não grava direto
+  await assert.rejects(comEmpresa(a, (tx) => tx`update assinatura set situacao = 'cortesia'`), ErroBancoInesperado);
 });

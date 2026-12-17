@@ -240,6 +240,26 @@ export function criarAcesso(sql: Cliente) {
   }
 
   /**
+   * Aviso da Stripe (rota sem login, assinatura do aviso já conferida). A função
+   * do banco acha a loja pelo cliente da Stripe e não aplica leitura mais velha
+   * que a última (`lidaEm` é a hora em que a assinatura foi lida na Stripe).
+   */
+  async function registrarEventoStripe(e: {
+    eventoId: string; tipo: string; lidaEm: Date; cliente: string; assinatura: string;
+    situacao: string | null; testeAte: string | null; preco: number | null;
+  }): Promise<'aplicado' | 'repetido' | 'antigo' | 'desconhecido'> {
+    try {
+      const [linha] = await sql<{ r: 'aplicado' | 'repetido' | 'antigo' | 'desconhecido' }[]>`
+        select registrar_evento_stripe(${e.eventoId}, ${e.tipo}, ${e.lidaEm}, ${e.cliente}, ${e.assinatura},
+                                       ${e.situacao}, ${e.testeAte}::date, ${e.preco}) as r`;
+      if (!linha) throw new Error('registrar_evento_stripe não devolveu resultado');
+      return linha.r;
+    } catch (err) {
+      throw traduzirErroBanco(err);
+    }
+  }
+
+  /**
    * Recibo pelo link que a loja mandou ao cliente (sem login). A função do
    * banco liga só aquele token e aquela empresa, dentro da própria chamada.
    */
@@ -332,7 +352,7 @@ export function criarAcesso(sql: Cliente) {
     }
   }
 
-  return { comEmpresa, buscarSessao, criarEmpresa, ehAdministradorPlataforma, lojasParaLiberar, decidirLiberacao, registrarErroCliente, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico };
+  return { comEmpresa, buscarSessao, criarEmpresa, ehAdministradorPlataforma, lojasParaLiberar, decidirLiberacao, registrarErroCliente, registrarEventoStripe, lerReciboPublico, lerOsPublica, decidirOrcamentoPublico, lerOrcamentoPublico, aceitarOrcamentoPublico };
 }
 
 export type Acesso = ReturnType<typeof criarAcesso>;

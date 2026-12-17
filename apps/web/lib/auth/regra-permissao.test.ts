@@ -15,6 +15,8 @@ const SEM_SESSAO = new Set([
   'app/o/[token]/acoes.ts:aceitarOrcamentoAcao',
   'app/api/erro-cliente/route.ts:POST',
   'app/api/saude/route.ts:GET',
+  // aviso da Stripe: quem prova a origem é a assinatura (HMAC) do corpo
+  'app/api/stripe/aviso/route.ts:POST',
   'app/auth/confirmar/route.ts:GET',
   'app/auth/confirmar/route.ts:POST',
   'lib/auth/acoes.ts:entrar',

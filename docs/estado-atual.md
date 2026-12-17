@@ -187,8 +187,19 @@ dia sem assinar, só ver e exportar; `evento_cobranca`, somente inclusão, id do
 aviso único; a aplicação só lê e grava por `ligar_cliente_stripe`, na loja
 da sessão, e `registrar_evento_stripe`, sem login, que acha a loja pelo
 cliente da Stripe, ignora aviso repetido e não deixa aviso mais velho voltar
-a situação). Próximo: **C3** (ligação com a Stripe). A C3 precisa da conta Stripe do dono em modo de teste, com
-as chaves postas por ele na Vercel (nunca no repositório nem na conversa).
+a situação) e **C3** (ligação com a Stripe em `lib/cobranca`: ações
+`assinarAcao` e `gerenciarPagamentoAcao`, rota `/api/stripe/aviso`; o aviso
+só diz qual assinatura mudou, a situação é lida de novo na Stripe e a hora da
+leitura vai para o banco). Conta Stripe do dono no CPF: modo de teste
+"Área restrita de Givion" e produção "Givion" (Claude só consulta a
+produção). Produto Givtec e preço R$ 59,90/mês (lookup_key
+`givtec_fundador_mensal`) criados no modo de teste; na produção, criar igual.
+Falta o dono, no painel da Stripe (modo de teste): nome público "Givtec",
+portal (trocar cartão, faturas, cancelar no fim do período), Smart Retries
+sem cancelar no fim das tentativas, o webhook
+`https://<app>/api/stripe/aviso` com os avisos de `AVISOS_TRATADOS`, e as
+chaves `STRIPE_SECRET_KEY` (sk_test_) e `STRIPE_WEBHOOK_SECRET` na Vercel.
+Próximo: **C4** (tela Assinatura, com prévia para o dono aprovar).
 Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
 nos termos novos e contador (receber no CPF).
 

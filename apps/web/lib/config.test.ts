@@ -42,6 +42,13 @@ test('formatos inválidos', () => {
   assert.deepEqual(variaveis({ ...completa, NEXT_PUBLIC_SUPABASE_URL: 'abc.supabase.co' }), ['NEXT_PUBLIC_SUPABASE_URL']);
 });
 
+test('Stripe: opcional, mas as duas chaves juntas e no formato certo', () => {
+  assert.deepEqual(variaveis({ ...completa, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' }), []);
+  assert.deepEqual(variaveis({ ...completa, STRIPE_SECRET_KEY: 'sk_test_x' }), ['STRIPE_WEBHOOK_SECRET']);
+  assert.deepEqual(variaveis({ ...completa, STRIPE_WEBHOOK_SECRET: 'whsec_x' }), ['STRIPE_SECRET_KEY']);
+  assert.deepEqual(variaveis({ ...completa, STRIPE_SECRET_KEY: 'pk_live_x', STRIPE_WEBHOOK_SECRET: 'x' }), ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET']);
+});
+
 test('mensagem lista os problemas e diz o que fazer', () => {
   const m = mensagemConfig([{ variavel: 'APP_URL', problema: 'não configurada' }]);
   assert.match(m, /configuração incompleta/);
