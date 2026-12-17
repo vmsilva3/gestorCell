@@ -192,13 +192,16 @@ a situação) e **C3** (ligação com a Stripe em `lib/cobranca`: ações
 só diz qual assinatura mudou, a situação é lida de novo na Stripe e a hora da
 leitura vai para o banco). Conta Stripe do dono no CPF: modo de teste
 "Área restrita de Givion" e produção "Givion" (Claude só consulta a
-produção). Produto Givtec e preço R$ 59,90/mês (lookup_key
-`givtec_fundador_mensal`) criados no modo de teste; na produção, criar igual.
-Falta o dono, no painel da Stripe (modo de teste): nome público "Givtec",
-portal (trocar cartão, faturas, cancelar no fim do período), Smart Retries
-sem cancelar no fim das tentativas, o webhook
-`https://<app>/api/stripe/aviso` com os avisos de `AVISOS_TRATADOS`, e as
-chaves `STRIPE_SECRET_KEY` (sk_test_) e `STRIPE_WEBHOOK_SECRET` na Vercel.
+produção). Feito no painel pela ligação da Stripe (16/12/2026), no teste e na
+produção: produto Givtec e preço R$ 59,90/mês (lookup_key
+`givtec_fundador_mensal`); portal (trocar cartão, faturas, dados, cancelar
+no fim do período, sem pausar nem trocar de plano); webhook
+`https://givtec.com.br/api/stripe/aviso` com os 6 avisos de
+`AVISOS_TRATADOS`. A página de pagamento mostra "Givtec"
+(`branding_settings`). Falta o dono: novas tentativas sem cancelar no fim
+(Billing > Revenue recovery, não tem API), as chaves na Vercel e **ativar a
+conta de produção** (em 16/12/2026 a Stripe recusou a verificação de
+identidade: cobranças e repasses desligados até corrigir no painel).
 Próximo: **C4** (tela Assinatura, com prévia para o dono aprovar).
 Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
 nos termos novos e contador (receber no CPF).

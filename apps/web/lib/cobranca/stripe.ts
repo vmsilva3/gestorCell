@@ -55,6 +55,8 @@ export async function abrirCheckout(p: { cliente: string; empresaId: string; fim
       ...(p.fimDoTeste ? { trial_end: p.fimDoTeste } : {}),
     },
     locale: 'pt-BR',
+    // a conta da Stripe é da Givion; na página de pagamento aparece o produto
+    branding_settings: { display_name: 'Givtec' },
     success_url: `${p.voltar}?assinatura=ok`,
     cancel_url: `${p.voltar}?assinatura=cancelada`,
   });
