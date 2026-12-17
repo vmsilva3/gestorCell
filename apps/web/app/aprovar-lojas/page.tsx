@@ -4,7 +4,7 @@ import { lojasParaLiberar } from '@/lib/db/index.ts';
 import { decidirLoja } from '@/lib/plataforma/acoes.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 
-export const metadata: Metadata = { title: 'Aprovar lojas · Givtec', robots: { index: false } };
+export const metadata: Metadata = { title: 'Lojas novas · Givtec', robots: { index: false } };
 
 const QUANDO = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -12,32 +12,41 @@ const QUANDO = new Intl.DateTimeFormat('pt-BR', {
 
 const AVISOS: Record<string, { ok: boolean; texto: string }> = {
   aprovada: { ok: true, texto: 'Loja aprovada. No próximo acesso, o sistema abre para ela.' },
-  recusada: { ok: true, texto: 'Loja recusada. Ela continua na lista e pode ser aprovada depois.' },
-  LOJA_JA_LIBERADA: { ok: false, texto: 'Esta loja já tinha sido aprovada.' },
+  recusada: { ok: true, texto: 'Loja recusada: ela não entra mais no sistema. Continua na lista e pode ser aprovada depois.' },
+  LOJA_JA_LIBERADA: { ok: false, texto: 'Esta loja já está liberada.' },
+  LOJA_JA_RECUSADA: { ok: false, texto: 'Esta loja já está recusada.' },
   LOJA_NAO_ENCONTRADA: { ok: false, texto: 'Esta loja não existe mais.' },
 };
 
 // Tela nova (não existe no protótipo), só de quem administra o Givtec
-// (B7). Para os outros, não existe (404). Mostra as lojas esperando e as
-// recusadas, da mais antiga para a mais nova.
+// (B7). Para os outros, não existe (404). Desde a C6 a loja nova já entra
+// liberada, no teste de 7 dias; aqui ficam as criadas nos últimos 30 dias,
+// para recusar (bloquear) se preciso, e as recusadas, que podem voltar.
 export default async function AprovarLojas({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
   const login = await exigirPlataforma();
   const [lojas, { aviso }] = await Promise.all([lojasParaLiberar(login.email), searchParams]);
   const msg = aviso ? AVISOS[aviso] : undefined;
   const esperando = lojas.filter((l) => l.situacao === 'aguardando');
+  const novas = lojas.filter((l) => l.situacao === 'liberada');
   const recusadas = lojas.filter((l) => l.situacao === 'recusada');
   return (
     <main className="pagina-aprovar">
-      <h1>Aprovar lojas</h1>
+      <h1>Lojas novas</h1>
       <p className="discreto">
-        Lojas que criaram conta e esperam a liberação. Só depois de aprovada a loja usa o sistema.
+        Toda loja nova já entra liberada, com 7 dias grátis sem cartão. Recuse só se o cadastro for falso ou abusivo: a loja deixa de entrar no sistema.
       </p>
       {msg && <p className={msg.ok ? 'aviso-ok' : 'aviso-erro'} role="status">{msg.texto}</p>}
-      <section aria-labelledby="t-esperando">
-        <h2 id="t-esperando">Esperando ({esperando.length})</h2>
-        {esperando.length === 0
-          ? <p className="discreto">Nenhuma loja esperando agora.</p>
-          : <ul className="lista-aprovar">{esperando.map((l) => <Loja key={l.empresa_id} loja={l} />)}</ul>}
+      {esperando.length > 0 && (
+        <section aria-labelledby="t-esperando">
+          <h2 id="t-esperando">Esperando aprovação ({esperando.length})</h2>
+          <ul className="lista-aprovar">{esperando.map((l) => <Loja key={l.empresa_id} loja={l} />)}</ul>
+        </section>
+      )}
+      <section aria-labelledby="t-novas">
+        <h2 id="t-novas">Criadas nos últimos 30 dias ({novas.length})</h2>
+        {novas.length === 0
+          ? <p className="discreto">Nenhuma loja nova nos últimos 30 dias.</p>
+          : <ul className="lista-aprovar">{novas.map((l) => <Loja key={l.empresa_id} loja={l} />)}</ul>}
       </section>
       {recusadas.length > 0 && (
         <section aria-labelledby="t-recusadas">
@@ -66,11 +75,13 @@ function Loja({ loja }: { loja: Awaited<ReturnType<typeof lojasParaLiberar>>[num
         </p>
       </div>
       <div className="acoes-aprovar">
-        <form action={decidirLoja}>
-          <input type="hidden" name="empresa" value={loja.empresa_id} />
-          <input type="hidden" name="decisao" value="liberada" />
-          <button type="submit" className="botao-principal">Aprovar</button>
-        </form>
+        {loja.situacao !== 'liberada' && (
+          <form action={decidirLoja}>
+            <input type="hidden" name="empresa" value={loja.empresa_id} />
+            <input type="hidden" name="decisao" value="liberada" />
+            <button type="submit" className="botao-principal">Aprovar</button>
+          </form>
+        )}
         {!recusada && (
           <form action={decidirLoja}>
             <input type="hidden" name="empresa" value={loja.empresa_id} />

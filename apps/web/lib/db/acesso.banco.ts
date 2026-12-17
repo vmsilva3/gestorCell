@@ -121,8 +121,8 @@ test('buscarSessao acha empresa, usuário e permissões pelo login', async () =>
   assert.equal(s.usuarioNome, 'Carla');
   assert.equal(s.perfilNome, 'Dono');
   assert.deepEqual([...s.permissoes].sort(), [...PERFIS_PADRAO.dono.permissoes].sort());
-  // loja nova espera a aprovação de quem administra o Givtec (0055)
-  assert.equal(s.situacao, 'aguardando');
+  // loja nova já começa liberada, no teste de 7 dias (0063)
+  assert.equal(s.situacao, 'liberada');
 });
 
 test('a aplicação não aprova loja: só quem está em administrador_plataforma', async () => {

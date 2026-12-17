@@ -17,7 +17,7 @@ export default async function ConcluirCadastro() {
   return (
     <main className="cartao-entrada">
       <h1>Falta criar sua loja</h1>
-      <p className="discreto">Confira os dados. Você poderá mudar depois em Configurações.</p>
+      <p className="discreto">Confira os dados. Você poderá mudar depois em Configurações. Os 7 dias grátis começam quando a loja for criada, sem cartão.</p>
       <FormularioConcluir inicial={guardados} aceitoEm={aceite ? dataDoAceite(aceite.aceito_em) : null} />
       <div className="separador" />
       <p className="discreto">Trabalha numa loja que já usa o Givtec? Peça ao dono para cadastrar seu e-mail em Configurações, Usuários.</p>

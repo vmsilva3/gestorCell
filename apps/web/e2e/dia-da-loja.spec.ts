@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { aceitarLink, aprovarLoja, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
+import { aceitarLink, emailUnico, imeiAleatorio, linkDoEmail, pronta, semRolagemLateral } from './apoio.ts';
 
 // A13 · o dia completo de uma loja, do caixa aberto ao caixa fechado, numa loja nova.
 // Dinheiro na gaveta no fim: troco R$ 100 + OS entregue em dinheiro R$ 250 +
@@ -37,10 +37,7 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
-    // loja nova espera a aprovação de quem administra o Givtec (B7)
-    await expect(page.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
-    await (await aprovarLoja(browser, dono, page.viewportSize())).context().close();
-    await page.goto('/');
+    // loja nova já entra liberada, no teste de 7 dias (C6)
     await expect(page.getByRole('heading', { name: 'Bem-vindo, Dono' })).toBeVisible();
     await pronta(page);
     await page.getByRole('button', { name: 'Apagar dados de exemplo' }).click();

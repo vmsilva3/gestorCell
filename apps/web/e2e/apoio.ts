@@ -156,8 +156,8 @@ async function entrarNaPlataforma(p: Page): Promise<void> {
   await p.getByLabel('Senha', { exact: true }).fill(SENHA_PLATAFORMA);
   await p.getByRole('button', { name: 'Entrar' }).click();
   const naoExiste = p.getByText('E-mail ou senha não conferem. Confira e tente de novo.');
-  // a loja da própria plataforma nunca é aprovada: entrando, cai na tela de espera
-  await expect(naoExiste.or(p.getByRole('heading', { name: 'Recebemos seu cadastro' }))).toBeVisible();
+  // a loja da própria plataforma entra liberada (C6): entrando, cai no Início
+  await expect(naoExiste.or(p.getByRole('heading', { name: /^(Bem-vindo|Boa|Bom)/ }))).toBeVisible();
   if (!(await naoExiste.isVisible())) return;
   await p.goto('/criar-conta');
   await pronta(p);
@@ -171,21 +171,25 @@ async function entrarNaPlataforma(p: Page): Promise<void> {
   await aceitarLink(p, await linkDoEmail(EMAIL_PLATAFORMA), 'Confirmar e-mail');
   await pronta(p);
   await p.getByRole('button', { name: 'Criar minha loja' }).click();
-  await expect(p.getByRole('heading', { name: 'Recebemos seu cadastro' })).toBeVisible();
+  await expect(p.getByRole('heading', { name: /^Bem-vindo/ })).toBeVisible();
 }
 
-/** Quem administra o Givtec aprova a loja do dono `email` (B7). */
-export async function aprovarLoja(browser: Browser, email: string, viewport: { width: number; height: number } | null): Promise<Page> {
-  const contexto = await browser.newContext({ baseURL: 'http://localhost:3000', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport });
-  const p = await contexto.newPage();
-  await entrarNaPlataforma(p);
+/**
+ * Quem administra o Givtec recusa ou aprova de novo a loja do dono `email`
+ * (B7; desde a C6 a loja nova já entra liberada). Devolve a página da plataforma.
+ */
+export async function decidirLojaNaPlataforma(browser: Browser, email: string, decisao: 'Recusar' | 'Aprovar', viewport: { width: number; height: number } | null, p?: Page): Promise<Page> {
+  if (!p) {
+    const contexto = await browser.newContext({ baseURL: 'http://localhost:3000', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport });
+    p = await contexto.newPage();
+    await entrarNaPlataforma(p);
+  }
   await p.goto('/aprovar-lojas');
-  await expect(p.getByRole('heading', { level: 1, name: 'Aprovar lojas' })).toBeVisible();
+  await expect(p.getByRole('heading', { level: 1, name: 'Lojas novas' })).toBeVisible();
   const loja = p.getByRole('listitem').filter({ hasText: email });
   await expect(loja).toHaveCount(1);
-  await loja.getByRole('button', { name: 'Aprovar' }).click();
-  await expect(p.getByText('Loja aprovada. No próximo acesso, o sistema abre para ela.')).toBeVisible();
-  await expect(p.getByRole('listitem').filter({ hasText: email })).toHaveCount(0);
+  await loja.getByRole('button', { name: decisao }).click();
+  await expect(p.getByText(decisao === 'Recusar' ? 'Loja recusada' : 'Loja aprovada', { exact: false })).toBeVisible();
   return p;
 }
 

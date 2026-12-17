@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C6 (migração 0063): a loja nova entra liberada
+  sozinha ao criar a conta, com 7 dias grátis sem cartão; não espera mais a
+  aprovação. A tela de quem administra (`/aprovar-lojas`) virou "Lojas
+  novas": as criadas nos últimos 30 dias podem ser recusadas (a loja deixa de
+  entrar) e as recusadas, aprovadas de novo. O cadastro avisa "São 7 dias
+  grátis, sem cartão".
 - Cobrança do plano, parte C5: faixa no topo das telas da loja quando o teste
   grátis está acabando (2 dias), quando o pagamento não passou (com o prazo) e
   quando a loja fica só para ver e exportar. Quem cuida da conta vê o botão
