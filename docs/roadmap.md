@@ -288,7 +288,7 @@ fica para depois. Uma parte por PR:
     Aviso por e-mail de loja nova fica para depois do SMTP próprio
 - [ ] **5-2 · Nota fiscal** (NFC-e, NF-e, NFS-e): depende do provedor da API
   fiscal e de um certificado A1 de teste (decisão do dono do produto)
-- [ ] **5-3 · Assinatura e cobrança do plano** pela Stripe, sem beta grátis
+- [x] **5-3 · Assinatura e cobrança do plano** pela Stripe, sem beta grátis
   (decisões do dono em 16/12/2026, ADR 0005: R$ 59,90/mês de fundador, 7 dias
   de teste sem cartão, só ver e exportar após 15 dias de atraso, nada apagado
   por atraso). Uma parte por PR:
@@ -330,6 +330,10 @@ A12):
   pelo sistema nem para IMEI que já voltou ao estoque.
 - [ ] **Valor sugerido na troca** por tabela de avaliação por modelo:
   **depois do beta** (decisão do dono do produto em 09/12/2026).
+
+- [ ] **5-4 · Lançamento** (cobrar a primeira loja): passos do dono e o que
+  falta de código em `docs/estado-atual.md` ("Próximo passo: lançar") e no
+  cronograma de 17/12/2026.
 
 Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
 produto (fornecedores, preços e planos a decidir com calma). Antes delas,

@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cronograma do lançamento (17/12/2026): o que falta para cobrar a primeira
+  loja, separado entre passos do dono e programação, com ordem e datas, em
+  `docs/estado-atual.md` ("Próximo passo: lançar"), no `docs/roadmap.md`
+  (5-3 concluída, 5-4 Lançamento) e no `docs/beta.md` (domínio no ar).
 - Cortesia pela tela "Lojas novas" (migração 0065): quem administra o Givtec
   vê todas as lojas, em grupos (esperando, últimos 30 dias, em cortesia,
   demais e recusadas), com a situação da assinatura, e tem os botões "Dar

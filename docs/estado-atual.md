@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 16/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 17/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 **Nome:** o sistema se chama **Givtec** desde 16/12/2026 (decisão do dono,
@@ -126,8 +126,8 @@ navegador (microfone, localização, tela embutida), ajuste ali.
 
 - Novo nome Givtec (ADR 0004): colar de novo os 3 modelos de
   `supabase/templates/` no painel do Supabase (Authentication > Emails) e
-  trocar ali os assuntos para "Givtec". Domínio `givtec.com.br`: ainda não
-  registrado em 16/12/2026. O dono registra no Registro.br, adiciona em
+  trocar ali os assuntos para "Givtec". Domínio `givtec.com.br`: responde desde
+  17/12/2026 (`/api/saude` conferido); falta confirmar os passos abaixo. O dono registra no Registro.br, adiciona em
   Vercel › givtec › Settings › Domains e cria os registros DNS que a
   Vercel mostrar; com `https://givtec.com.br/api/saude` respondendo, trocar
   `APP_URL` e o Site URL e acrescentar os Redirect URLs (autorizado pelo dono
@@ -247,7 +247,44 @@ suporte.givion@gmail.com, Resend para os e-mails. O componente `ADefinir`
 saiu. `VERSAO_TERMOS` = `2026-12-18` (data do merge; se o merge sair em
 outro dia, use a data dele): quem cuida da conta aceita de novo. Próximo: trocar as chaves da Stripe pelas reais e testar um pagamento.
 
-## Próximo passo: terminar as telas, depois o beta
+## Próximo passo: lançar (cobrar a primeira loja)
+
+Cronograma de 17/12/2026, com datas e o que anda em paralelo:
+https://claude.ai/artifact/PbGcbBdkKecPdFeKCg8oLG. O código da cobrança
+(C1 a C7) está pronto e no ar com as chaves de teste da Stripe. Meta
+proposta: primeira loja entra até 23/12/2026 e paga a primeira mensalidade
+7 dias depois (por volta de 30/12).
+
+**Do dono, trava a primeira cobrança:**
+
+1. Vercel Pro (antes das chaves reais: o Hobby é só uso não comercial).
+2. Supabase Pro e proteção contra senhas vazadas.
+3. Confirmar o endereço: `givtec.com.br` já responde (`/api/saude`
+   conferido em 17/12/2026); falta confirmar `APP_URL` na Vercel, Site URL e
+   Redirect URLs no Supabase (`docs/deploy.md`, "Domínio").
+4. Colar os 3 modelos de `supabase/templates/` no Supabase e trocar os
+   assuntos para "Givtec" (o SMTP, Resend, já está configurado).
+5. Chaves reais da Stripe só no ambiente Production da Vercel
+   (`STRIPE_SECRET_KEY` `sk_live_` e `STRIPE_WEBHOOK_SECRET` do webhook
+   "(produção)"; Preview fica com as de teste), Redeploy e um pagamento real:
+   loja nova de teste (as 4 de hoje estão em `cortesia`), assinar com o
+   cartão do dono, encerrar o teste da assinatura no painel da Stripe para
+   gerar a cobrança, conferir a situação no Givtec, reembolsar e cancelar.
+   Trocar antes de loja real assinar: o `stripe_cliente` criado com a chave
+   de teste não existe na conta real (em 17/12/2026 nenhuma loja tinha).
+6. Contador: receber a mensalidade no CPF.
+7. Teste num Android de verdade.
+8. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
+   "antes de dado real").
+9. Autorizar as correções da revisão de segurança (passo 3) que o dono
+   deixou para depois em 10/12/2026.
+
+**Programação:** as correções do item 9 (1 sessão, com o OK do dono), o que
+o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`,
+depois que o dono criar a conta de armazenamento). Não travam: aviso por
+e-mail de loja nova, nota fiscal (depende do CNPJ), valor sugerido na troca.
+
+## Telas e código do beta (feito)
 
 Plano combinado com o dono do produto (dez/2026): terminar 100% das telas e
 funções do protótipo (A1 a A13 em `docs/roadmap.md`, começando por
