@@ -16,7 +16,7 @@ import { abrirCheckout, abrirPortal, criarClienteStripe } from './stripe.ts';
 // que ela volta a ficar em dia.
 
 /** Para onde a Stripe devolve a pessoa. */
-const TELA = '/configuracoes';
+const TELA = '/configuracoes?aba=assinatura';
 
 export interface EstadoAssinaturaAcao { erro?: string }
 

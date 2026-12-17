@@ -43,6 +43,13 @@ async function precoDoPlano(): Promise<string> {
   return preco.id;
 }
 
+/** O endereço de volta com o recado da tela (?assinatura=ok|cancelada). */
+function comRecado(voltar: string, recado: 'ok' | 'cancelada'): string {
+  const u = new URL(voltar);
+  u.searchParams.set('assinatura', recado);
+  return u.toString();
+}
+
 /** Página de pagamento da Stripe para assinar o plano. Devolve o endereço (dura pouco: usar na hora). */
 export async function abrirCheckout(p: { cliente: string; empresaId: string; fimDoTeste: number | null; voltar: string }): Promise<string> {
   const sessao = await stripe().checkout.sessions.create({
@@ -57,8 +64,8 @@ export async function abrirCheckout(p: { cliente: string; empresaId: string; fim
     locale: 'pt-BR',
     // a conta da Stripe é da Givion; na página de pagamento aparece o produto
     branding_settings: { display_name: 'Givtec' },
-    success_url: `${p.voltar}?assinatura=ok`,
-    cancel_url: `${p.voltar}?assinatura=cancelada`,
+    success_url: comRecado(p.voltar, 'ok'),
+    cancel_url: comRecado(p.voltar, 'cancelada'),
   });
   if (!sessao.url) throw new Error('A Stripe não devolveu o endereço da página de pagamento.');
   return sessao.url;

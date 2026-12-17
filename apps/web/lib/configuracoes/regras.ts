@@ -37,8 +37,9 @@ export function lerNumeracao(chave: unknown, texto: unknown): { chave: ChaveNume
 }
 
 // Abas da tela de Configurações, na ordem do protótipo; "Loja" (dados, Pix,
-// pós-venda) não está no protótipo e foi pedida pelo dono do produto.
-export type AbaConfig = 'permissoes' | 'maquininhas' | 'garantia' | 'checklist' | 'margens' | 'listas' | 'loja';
+// pós-venda) e "Assinatura" (o plano do Givtec, prévia aprovada em 16/12/2026)
+// não estão no protótipo e foram pedidas pelo dono do produto.
+export type AbaConfig = 'permissoes' | 'maquininhas' | 'garantia' | 'checklist' | 'margens' | 'listas' | 'loja' | 'assinatura';
 export const ABAS_CONFIG: readonly { chave: AbaConfig; rotulo: string }[] = [
   { chave: 'permissoes', rotulo: 'Usuários e permissões' },
   { chave: 'maquininhas', rotulo: 'Maquininhas e taxas' },
@@ -47,16 +48,17 @@ export const ABAS_CONFIG: readonly { chave: AbaConfig; rotulo: string }[] = [
   { chave: 'margens', rotulo: 'Margens-alvo' },
   { chave: 'listas', rotulo: 'Listas e numeração' },
   { chave: 'loja', rotulo: 'Loja' },
+  { chave: 'assinatura', rotulo: 'Assinatura' },
 ];
 
-/** Abas que a pessoa vê: "Usuários e permissões" só com config.usuarios. */
-export function abasVisiveis(verPerfis: boolean): readonly { chave: AbaConfig; rotulo: string }[] {
-  return ABAS_CONFIG.filter((a) => verPerfis || a.chave !== 'permissoes');
+/** Abas que a pessoa vê: "Usuários e permissões" só com config.usuarios; "Assinatura" só com config.assinatura. */
+export function abasVisiveis(verPerfis: boolean, verAssinatura = false): readonly { chave: AbaConfig; rotulo: string }[] {
+  return ABAS_CONFIG.filter((a) => (verPerfis || a.chave !== 'permissoes') && (verAssinatura || a.chave !== 'assinatura'));
 }
 
 /** Aba pedida na URL, se a pessoa pode vê-la; senão a primeira que ela vê. */
-export function escolherAba(pedida: unknown, verPerfis: boolean): AbaConfig {
-  const abas = abasVisiveis(verPerfis);
+export function escolherAba(pedida: unknown, verPerfis: boolean, verAssinatura = false): AbaConfig {
+  const abas = abasVisiveis(verPerfis, verAssinatura);
   return abas.find((a) => a.chave === pedida)?.chave ?? abas[0]!.chave;
 }
 
