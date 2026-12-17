@@ -1,12 +1,12 @@
 import { ErroDominio, gerarCsv, hojeNoFuso, lerPeriodo } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { CABECALHO_CONTADOR, linhasContador, nomeArquivoContador } from '@/lib/financeiro/contador.ts';
 import { movimentosDoPeriodo } from '@/lib/financeiro/dados.ts';
 
 // Exportar para o contador: pagamentos e recebimentos do período (padrão: o mês até hoje).
 export async function GET(req: Request): Promise<Response> {
-  const s = await exigirPermissao('financeiro.ver');
+  const s = await exigirPermissaoConsulta('financeiro.ver');
   const url = new URL(req.url);
   let periodo;
   try { periodo = lerPeriodo(url.searchParams.get('de') ?? undefined, url.searchParams.get('ate') ?? undefined, hojeNoFuso()); }

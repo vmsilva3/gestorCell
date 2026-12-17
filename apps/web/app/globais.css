@@ -1886,6 +1886,13 @@ body:has(.documento-legal) { background: var(--fundo-relevo); }
 .duvidas-assinatura dt:first-child { margin-top: 4px; }
 .duvidas-assinatura dd { margin: 2px 0 0; color: var(--texto-3); font-size: 14px; }
 
+/* Faixa da assinatura no topo das telas da loja (C5) */
+.faixa-assinatura { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 20px; padding: 12px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+.faixa-assinatura p { margin: 0; flex: 1 1 280px; }
+.faixa-assinatura .botao-pequeno { flex: none; }
+.faixa-assinatura-atencao { background: var(--atencao-suave); color: var(--atencao-texto); }
+.faixa-assinatura-erro { background: var(--erro-suave); color: var(--alerta); }
+
 /* ───────── Tema escuro ─────────
    Só na tela: impressão (recibo, etiquetas, termos, relatórios) sai sempre clara.
    O data-tema é posto no <html> antes da primeira pintura (lib/tema/regras.ts). */

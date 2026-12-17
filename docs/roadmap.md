@@ -308,7 +308,7 @@ fica para depois. Uma parte por PR:
     assinatura do aviso e lê a assinatura de novo na Stripe
   - [x] C4 · Tela "Assinatura" em Configurações (fora do protótipo: prévia
     aprovada pelo dono em 16/12/2026), só com `config.assinatura`
-  - [ ] C5 · Aviso na casca e só leitura (`exigirPermissao` usa `conferirAcao`)
+  - [x] C5 · Aviso na casca e só leitura (`exigirPermissao` usa `conferirAcao`)
   - [ ] C6 · Cadastro: loja nova começa os 7 dias grátis sem cartão e fica
     liberada sozinha; cadastra o cartão para continuar; `/aprovar-lojas`
     continua para recusar

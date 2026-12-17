@@ -1,11 +1,11 @@
 import { ErroDominio, formatarPercentualBps, gerarCsv, hojeNoFuso, lerPeriodo, pode, ROTULO_FORMA_VENDA, type FormaVenda, type ValorCsv } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { relatorioComissao, relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
 
 // Planilha (CSV para Excel em português) do relatório escolhido.
 export async function GET(req: Request): Promise<Response> {
-  const s = await exigirPermissao('relatorios.ver');
+  const s = await exigirPermissaoConsulta('relatorios.ver');
   const url = new URL(req.url);
   const tipo = url.searchParams.get('tipo') ?? 'vendas';
   const hoje = hojeNoFuso();

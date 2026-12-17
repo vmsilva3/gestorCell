@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { ErroDominio, lerWhatsapp } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissao, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { reciboDaVenda, salvarConfigRecibo, tokenDoRecibo } from './dados.ts';
@@ -17,7 +17,7 @@ function mensagem(e: unknown): string {
 
 /** Link do recibo para o cliente e a mensagem pronta do WhatsApp. */
 export async function linkDoReciboAcao(vendaId: string): Promise<{ link?: string; whatsapp?: string; erro?: string }> {
-  const s = await exigirPermissao('venda.ver');
+  const s = await exigirPermissaoConsulta('venda.ver');
   try {
     const h = await headers();
     const origem = origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));

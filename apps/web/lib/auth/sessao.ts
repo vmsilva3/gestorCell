@@ -1,7 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import { pode, type Permissao } from '@gestorcell/core';
+import { conferirAcao, pode, type Permissao } from '@gestorcell/core';
+import { acessoAtual } from '@/lib/cobranca/acesso.ts';
 import { buscarSessao, ehAdministradorPlataforma, type ContextoBanco, type SessaoBanco } from '@/lib/db/index.ts';
 import { clienteAuth } from './supabase.ts';
 import { garantirPermissao } from './regras.ts';
@@ -79,8 +80,24 @@ export async function exigirPermissaoTela(chave: Permissao): Promise<Sessao> {
   return s;
 }
 
-/** Sessão + permissão conferida no servidor. Use em toda ação que grava. */
+/**
+ * Sessão + permissão conferida no servidor. Use em toda ação que grava. Com a
+ * loja só para ver e exportar (assinatura, C5), recusa tudo menos exportar e
+ * cuidar da assinatura (`conferirAcao` do core).
+ */
 export async function exigirPermissao(chave: Permissao): Promise<Sessao> {
+  const s = await exigirSessao();
+  garantirPermissao(s.permissoes, chave);
+  conferirAcao(await acessoAtual(contexto(s)), chave);
+  return s;
+}
+
+/**
+ * Como exigirPermissao, mas para o que só consulta (baixar planilha, gerar o
+ * link de algo que já existe): funciona com a loja só para ver e exportar.
+ * Quem usa está na lista CONSULTAS de `regra-permissao.test.ts`.
+ */
+export async function exigirPermissaoConsulta(chave: Permissao): Promise<Sessao> {
   const s = await exigirSessao();
   garantirPermissao(s.permissoes, chave);
   return s;

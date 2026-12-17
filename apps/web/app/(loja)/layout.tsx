@@ -4,6 +4,8 @@ import { pode } from '@gestorcell/core';
 import { Casca } from '@/components/Casca.tsx';
 import { contexto, exigirSessao } from '@/lib/auth/sessao.ts';
 import { avisoDoCaixa } from '@/lib/caixa/dados.ts';
+import { acessoAtual } from '@/lib/cobranca/acesso.ts';
+import { faixaAssinatura } from '@/lib/cobranca/tela.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { documentosAceitos } from '@/lib/termos/dados.ts';
 import { aceitaPelaLoja, faltaAceite } from '@/lib/termos/regras.ts';
@@ -23,5 +25,9 @@ export default async function LayoutLoja({ children }: { children: ReactNode }) 
     }))
     : { caixa: null, termosPendentes: false };
   if (termosPendentes) redirect('/aceitar-termos');
-  return <Casca sessao={sessao} caixa={caixa}>{children}</Casca>;
+  // a faixa da assinatura (teste acabando, pagamento atrasado, só ver e exportar)
+  const acesso = await acessoAtual(contexto(sessao));
+  const podeCuidar = pode(sessao.permissoes, 'config.assinatura');
+  const assinatura = { faixa: faixaAssinatura(acesso.aviso, podeCuidar), soLeitura: acesso.acesso === 'so_leitura', podeCuidar };
+  return <Casca sessao={sessao} caixa={caixa} assinatura={assinatura}>{children}</Casca>;
 }

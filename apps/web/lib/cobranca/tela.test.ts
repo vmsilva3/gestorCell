@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diaMes, recadoDaVolta, telaAssinatura, type AssinaturaParaTela } from './tela.ts';
+import { diaMes, faixaAssinatura, recadoDaVolta, telaAssinatura, type AssinaturaParaTela } from './tela.ts';
 
 const HOJE = '2026-12-16';
 const base: AssinaturaParaTela = { situacao: 'em_teste', testeAte: '2026-12-22', atrasadaDesde: null, stripeAssinatura: null };
@@ -76,4 +76,27 @@ test('recado da volta da página de pagamento', () => {
   assert.match(recadoDaVolta('cancelada')?.texto ?? '', /Nada foi cobrado/);
   assert.equal(recadoDaVolta('xyz'), null);
   assert.equal(recadoDaVolta(undefined), null);
+});
+
+test('faixa no topo: fim do teste, só para quem não assinou', () => {
+  assert.equal(faixaAssinatura(null, true), null);
+  assert.equal(faixaAssinatura({ tipo: 'fim_do_teste', dias: 1, ate: '2026-12-17', assinou: true }, true), null);
+  const f = faixaAssinatura({ tipo: 'fim_do_teste', dias: 2, ate: '2026-12-18', assinou: false }, true);
+  assert.match(f?.texto ?? '', /acaba em 2 dias \(18\/12\)/);
+  assert.equal(f?.tom, 'atencao');
+  assert.equal(f?.link?.rotulo, 'Assinar');
+  assert.match(faixaAssinatura({ tipo: 'fim_do_teste', dias: 0, ate: '2026-12-16', assinou: false }, true)?.texto ?? '', /acaba hoje/);
+});
+
+test('faixa no topo: quem não cuida da conta é orientado a avisar, sem link', () => {
+  const f = faixaAssinatura({ tipo: 'so_leitura', motivo: 'teste_acabou' }, false);
+  assert.equal(f?.link, null);
+  assert.match(f?.texto ?? '', /Avise quem cuida da conta da loja\.$/);
+});
+
+test('faixa no topo: atraso e só leitura por motivo', () => {
+  assert.match(faixaAssinatura({ tipo: 'pagamento_atrasado', diasParaTravar: 5 }, true)?.texto ?? '', /em até 5 dias/);
+  assert.match(faixaAssinatura({ tipo: 'pagamento_atrasado', diasParaTravar: 1 }, true)?.texto ?? '', /até hoje/);
+  assert.equal(faixaAssinatura({ tipo: 'so_leitura', motivo: 'atraso' }, true)?.link?.rotulo, 'Atualizar cartão');
+  assert.equal(faixaAssinatura({ tipo: 'so_leitura', motivo: 'cancelada' }, true)?.link?.rotulo, 'Assinar de novo');
 });

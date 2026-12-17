@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { ErroDominio, mensagemOsPronta } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissao, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { lerOs, tokenDaOs } from '@/lib/os/dados.ts';
@@ -36,7 +36,7 @@ export async function dispensarPassoAcao(_a: EstadoPasso, form: FormData): Promi
 
 /** Mensagem pronta do WhatsApp: "seu aparelho está pronto", com o link de acompanhamento. */
 export async function avisarOsProntaAcao(id: string): Promise<{ whatsapp?: string; erro?: string }> {
-  const s = await exigirPermissao('os.ver');
+  const s = await exigirPermissaoConsulta('os.ver');
   try {
     const h = await headers();
     const origem = origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));

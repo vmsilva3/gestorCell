@@ -208,7 +208,15 @@ só entram no lançamento, depois da C7.
 (https://claude.ai/artifact/QpfBCDN4mPaiwYVaisNNTW). O que aparece em cada
 situação mora em `lib/cobranca/tela.ts` (com teste); a Stripe devolve para
 `/configuracoes?aba=assinatura&assinatura=ok|cancelada`.
-Próximo: **C5** (aviso na casca e só leitura).
+**C5** (aviso e só leitura): `exigirPermissao` confere também o acesso da
+loja (`lib/cobranca/acesso.ts`, uma leitura por requisição); só ver e
+exportar recusa tudo menos `dados.exportar` e `config.assinatura`. O que só
+consulta usa `exigirPermissaoConsulta` (lista CONSULTAS em
+`regra-permissao.test.ts`). A casca mostra a faixa (teste acabando em 2 dias,
+pagamento atrasado, só ver e exportar); a ação recusada cai na tela de erro,
+que explica a assinatura. O e2e muda a assinatura direto no banco local
+(`mudarAssinatura` em `e2e/apoio.ts`).
+Próximo: **C6** (cadastro: o teste de 7 dias sem cartão).
 Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
 nos termos novos e contador (receber no CPF).
 

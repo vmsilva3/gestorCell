@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cobrança do plano, parte C5: faixa no topo das telas da loja quando o teste
+  grátis está acabando (2 dias), quando o pagamento não passou (com o prazo) e
+  quando a loja fica só para ver e exportar. Quem cuida da conta vê o botão
+  para a aba Assinatura; os outros, "avise quem cuida da conta". Com a loja só
+  para ver e exportar, toda ação que grava é recusada no servidor
+  (`exigirPermissao`), menos exportar e cuidar da assinatura; baixar
+  planilhas e mandar o link de recibo, OS ou orçamento continuam. A venda
+  feita sem internet fica guardada com o aviso.
 - Cobrança do plano, parte C4: aba **Assinatura** em Configurações, só para
   quem tem `config.assinatura` (o Dono). Mostra a situação da loja (teste
   grátis com os dias que faltam, em dia, pagamento pendente com a data limite,

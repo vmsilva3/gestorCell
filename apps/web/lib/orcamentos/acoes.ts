@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { ErroDominio, pode } from '@gestorcell/core';
-import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
+import { contexto, exigirPermissao, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
@@ -41,7 +41,7 @@ export async function salvarOrcamentoAcao(estadoBruto: unknown, dias: number, es
 
 /** Link do cliente e a mensagem pronta do WhatsApp. */
 export async function linkDoOrcamentoAcao(id: string): Promise<{ link?: string; whatsapp?: string; erro?: string }> {
-  const s = await exigirPermissao('venda.ver');
+  const s = await exigirPermissaoConsulta('venda.ver');
   try {
     const h = await headers();
     const origem = origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));
