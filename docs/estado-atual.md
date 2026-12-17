@@ -139,9 +139,6 @@ navegador (microfone, localização, tela embutida), ajuste ali.
   impressora de recibo de 80 mm, planilha real de fornecedor e de estoque de
   sistema antigo, taxas reais da maquininha, e o link do recibo aberto no
   WhatsApp de um cliente.
-- **Revisão jurídica** dos textos padrão do termo de garantia
-  (`TERMO_GARANTIA_PADRAO`) e do termo de responsabilidade da troca
-  (`termoDaTroca`) antes de usar com cliente real.
 - Testar o Pix copia e cola do sinal num app de banco real (valor pequeno,
   para a própria chave da loja) e a página de fotos da OS no celular pelo QR.
 - A pessoa que viu "Algo deu errado" no Edge ia tentar de novo: conferir o
@@ -228,10 +225,15 @@ para mudar o preço), privacidade com a Stripe, `VERSAO_TERMOS` = `2026-12-17`
 (quem cuida da conta aceita de novo no próximo acesso), tela "Cadastro não
 aprovado" sem "beta" e com "Falar com o suporte", `docs/beta.md` atualizado.
 Cobrança do plano (C1 a C7) completa. Falta, do dono, antes da primeira
-cobrança real: advogado (devolução de valores e o resto do "A definir"),
-Vercel Pro, Supabase Pro, contador e as chaves reais da Stripe na Vercel.
-Antes da primeira cobrança real, do dono: Vercel Pro, Supabase Pro, advogado
-nos termos novos e contador (receber no CPF).
+cobrança real: Vercel Pro, Supabase Pro, contador (receber no CPF) e as
+chaves reais da Stripe na Vercel.
+**Termos finais** (17/12/2026, sem migração): o dono decidiu não contratar
+advogado e respondeu cada "A definir". Termos e privacidade sem a faixa de
+rascunho: fornecedora Givion (sem CNPJ), sem devolução de valores pagos,
+sem nota fiscal enquanto não houver CNPJ (recibo da Stripe), responsabilidade
+limitada ao pago nos últimos 12 meses, contato e encarregado pelo e-mail
+suporte.givion@gmail.com, Resend para os e-mails. O componente `ADefinir`
+saiu. Próximo: trocar as chaves da Stripe pelas reais e testar um pagamento.
 
 ## Próximo passo: terminar as telas, depois o beta
 
@@ -286,9 +288,8 @@ guardado da versão em vigor, a caixa aparece no Concluir cadastro. Versão em
 `VERSAO_TERMOS` (`lib/termos/regras.ts`): mudou o texto, troque a versão.
 Links em Entrar, Criar conta e no fim das Configurações.
 Texto com as regras do beta (versão 09/12/2026, decisões do dono listadas em
-`docs/beta.md`). Ainda "A definir": empresa e CNPJ, e-mail de contato,
-encarregado, fornecedor de e-mail e valor máximo da responsabilidade. O dono
-leva o texto ao advogado. O valor sugerido na troca ficou para depois do beta
+`docs/beta.md`). Os "A definir" foram resolvidos no texto final de
+17/12/2026 (acima), sem advogado. O valor sugerido na troca ficou para depois do beta
 (decisão do dono, 09/12/2026).
 
 **B2 · Aceite no próximo acesso** (sem migração): o layout da loja confere,

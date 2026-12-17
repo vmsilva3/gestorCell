@@ -264,8 +264,8 @@ fica para depois. Uma parte por PR:
     gravado com data e versão (migração 0054) e links em Entrar, Criar conta
     e Configurações. Regras do beta no texto (versão 09/12/2026: 3 meses,
     lojas por convite, desconto vitalício, 30 dias para exportar, foro
-    Valinhos-SP). Falta: empresa e CNPJ, e-mail, encarregado, fornecedor de
-    e-mail, valor máximo da responsabilidade e a revisão do advogado
+    Valinhos-SP). Texto final em 17/12/2026, sem advogado (decisão do dono):
+    fornecedora Givion, contato suporte.givion@gmail.com, Resend
   - [x] B2 · Quem já tem conta (ou a versão dos termos mudou) aceita no
     próximo acesso (quem cuida da conta aceita pela loja)
   - [x] B3 · Canal de suporte no app (WhatsApp por variável de ambiente

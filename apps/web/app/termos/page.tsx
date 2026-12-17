@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ADefinir, DocumentoLegal } from '@/components/DocumentoLegal.tsx';
+import { DocumentoLegal } from '@/components/DocumentoLegal.tsx';
 
-// Rascunho para revisão jurídica (B1). Mudou o texto? Troque VERSAO_TERMOS em
+// Texto final, decidido pelo dono do produto (sem advogado). Mudou o texto? Troque VERSAO_TERMOS em
 // lib/termos/regras.ts: quem aceitou a versão anterior aceita de novo.
 export const metadata: Metadata = { title: 'Termos de uso · Givtec' };
 
@@ -16,8 +16,8 @@ export default function Termos() {
       <h2>1. Quem fornece o sistema</h2>
       <p>
         O Givtec é um sistema de gestão para lojas de celular (estoque por IMEI, vendas com troca, assistência
-        técnica, financeiro e relatórios), usado pela internet. Ele é fornecido por{' '}
-        <ADefinir>razão social, CNPJ e endereço da empresa fornecedora (a empresa ainda será aberta)</ADefinir>, chamada aqui de “fornecedora”.
+        técnica, financeiro e relatórios), usado pela internet. Ele é fornecido por <strong>Givion</strong>,
+        chamada aqui de “fornecedora”.
         O nome comercial do sistema pode mudar; estes termos continuam valendo.
       </p>
 
@@ -67,15 +67,19 @@ export default function Termos() {
         </li>
         <li>
           <strong>Cancelar:</strong> o dono da conta cancela quando quiser, em Configurações, Assinatura, sem multa. O
-          acesso completo continua até o fim do mês já pago; depois, a loja só vê e exporta.{' '}
-          <ADefinir>devolução de valores já pagos, a ser escrita com o advogado (o direito de arrependimento do Código de Defesa do Consumidor pode valer)</ADefinir>
+          acesso completo continua até o fim do mês já pago; depois, a loja só vê e exporta.
+        </li>
+        <li>
+          <strong>Devolução:</strong> não há devolução de valores já pagos: os 7 dias grátis servem para conhecer o
+          sistema antes de pagar. Ao cancelar, o acesso completo continua até o fim do mês já pago.
         </li>
         <li>
           <strong>Mudança de preço:</strong> avisaremos dentro do sistema e por e-mail com pelo menos 30 dias de
           antecedência. A loja pode cancelar antes de o novo preço valer.
         </li>
         <li>
-          <strong>Nota fiscal:</strong> <ADefinir>emissão da nota fiscal do plano, quando a fornecedora tiver CNPJ</ADefinir>.
+          <strong>Nota fiscal:</strong> enquanto a fornecedora não tiver CNPJ, não há nota fiscal; o recibo de cada
+          cobrança chega por e-mail, enviado pela Stripe.
         </li>
       </ul>
 
@@ -133,8 +137,9 @@ export default function Termos() {
       <h2>11. Limites de responsabilidade</h2>
       <p>
         A fornecedora responde pelos danos que causar, nos limites da lei. Não responde por decisões da loja tomadas a
-        partir dos dados que ela mesma cadastrou, nem por falhas da internet, do aparelho ou da impressora da loja.{' '}
-        <ADefinir>valor máximo da responsabilidade, a ser escrito com o advogado (sugestão: o valor pago pela loja nos últimos 12 meses)</ADefinir>
+        partir dos dados que ela mesma cadastrou, nem por falhas da internet, do aparelho ou da impressora da loja.
+        Em qualquer caso, a responsabilidade da fornecedora fica limitada ao valor pago pela loja nos últimos 12
+        meses, salvo o que a lei não permite limitar.
       </p>
 
       <h2>12. Mudanças nestes termos</h2>
@@ -152,7 +157,7 @@ export default function Termos() {
       <h2>14. Contato</h2>
       <p>
         Dúvidas, pedidos e suporte: pelo botão “Falar com o suporte” no Início do sistema (WhatsApp) ou pelo e-mail{' '}
-        <ADefinir>e-mail de contato (e-mail próprio da empresa, a criar)</ADefinir>.
+        <a href="mailto:suporte.givion@gmail.com">suporte.givion@gmail.com</a>.
       </p>
     </DocumentoLegal>
   );

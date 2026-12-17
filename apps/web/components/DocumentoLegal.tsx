@@ -4,8 +4,7 @@ import { versaoPorExtenso } from '@/lib/termos/regras.ts';
 
 /**
  * Página pública de um documento legal (Termos de uso, Política de
- * privacidade). Abre sem login. Enquanto o texto não passar pelo advogado,
- * mostra a faixa de rascunho.
+ * privacidade). Abre sem login.
  */
 export function DocumentoLegal({ titulo, resumo, outro, children }: {
   titulo: string;
@@ -16,10 +15,6 @@ export function DocumentoLegal({ titulo, resumo, outro, children }: {
   return (
     <main className="documento-legal">
       <div className="marca-acesso" aria-hidden="true"><span className="logo">G</span><span>Givtec</span></div>
-      <p className="aviso documento-rascunho" role="note">
-        <strong>Rascunho em revisão jurídica.</strong> Este texto ainda passa por advogado antes do uso com lojas
-        e clientes reais. Os trechos marcados como “A definir” dependem de decisão do dono do produto.
-      </p>
       <h1>{titulo}</h1>
       <p className="discreto">Versão de {versaoPorExtenso()}. {resumo}</p>
       {children}
@@ -29,9 +24,4 @@ export function DocumentoLegal({ titulo, resumo, outro, children }: {
       </p>
     </main>
   );
-}
-
-/** Trecho que depende de decisão do dono do produto: aparece destacado no rascunho. */
-export function ADefinir({ children }: { children: ReactNode }) {
-  return <mark className="a-definir">A definir: {children}</mark>;
 }
