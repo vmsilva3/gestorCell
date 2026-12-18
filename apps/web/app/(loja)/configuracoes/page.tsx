@@ -10,6 +10,7 @@ import { motivoParaNaoEditarPerfil } from '@/lib/perfis/regras.ts';
 import { FormularioPerfil } from './FormularioPerfil.tsx';
 import { PainelMaquininhas } from './maquininhas/PainelMaquininhas.tsx';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { podeExportarTudo } from '@/lib/exportar/regras.ts';
 import { lerListas } from '@/lib/listas/dados.ts';
 import { adicionarFornecedorAcao, definirAtivoFornecedorAcao } from '@/lib/fornecedores/acoes.ts';
 import { LISTAS_FORNECEDOR, lerFornecedores, ROTULO_FORNECEDOR } from '@/lib/fornecedores/dados.ts';
@@ -276,7 +277,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <ConfigAvaliacao link={avaliacao} />
           </section>
 
-          {pode(s.permissoes, 'dados.exportar') ? (
+          {podeExportarTudo(s.permissoes) ? (
             <section className="painel" aria-labelledby="t-exportar">
               <h2 id="t-exportar">Exportar dados da loja</h2>
               <p className="discreto">Um arquivo .zip com uma planilha por assunto: clientes e fornecedores, aparelhos, produtos, serviços, vendas, ordens de serviço e financeiro. Abre no Excel. As fotos não vão no arquivo.</p>
