@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Avaliação do teste completo do sistema no ar (18/12/2026), conferida no
+  código: entra no cronograma e em `docs/estado-atual.md` um passo do dono
+  que trava (`www.givtec.com.br` sem certificado) e melhorias que não travam
+  ("Quanto sobrou" com repasse da maquininha contado duas vezes, aviso ao
+  sair do Vender, aviso de caixa aberto há mais de 24 horas e acertos
+  pequenos de texto e conta).
 - Cronograma do lançamento refeito em 18/12/2026, com o bloco "Seu próximo
   passo" no topo (teste num Android). Saem as correções de segurança (no
   ar), o endereço givtec.com.br e o contador (confirmados pelo dono). O

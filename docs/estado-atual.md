@@ -292,6 +292,11 @@ assine, estorne e cancele no painel da Stripe.
    Meta: decidir até 21/12/2026.
 3. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
    "antes de dado real").
+4. Fazer `www.givtec.com.br` abrir: hoje o certificado só vale para
+   `givtec.com.br` e o navegador mostra erro de segurança (conferido em
+   18/12/2026). Na Vercel, Settings › Domains: acrescentar
+   `www.givtec.com.br` com redirecionamento para `givtec.com.br`. Não trava,
+   no mesmo lugar: `givtec.vercel.app` levar para `givtec.com.br`.
 
 **Supabase fica no Free** (decisão do dono em 18/12/2026, até as lojas
 pagarem): banco com 18 MB de 500 MB e fotos com 388 KB de 1 GB nesse dia.
@@ -306,9 +311,31 @@ o aviso de senhas vazadas; é esperado.
 
 **Programação:** as duas proteções acima (sessões abertas em 18/12/2026), o
 que o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`, depois que o dono criar a conta de
-armazenamento). Não travam: PR #172 (botões sem sublinhado, esperando o
-dono), aviso por e-mail de loja nova, nota fiscal (depende do CNPJ), valor
-sugerido na troca.
+armazenamento). Não travam: aviso por e-mail de loja nova, nota fiscal
+(depende do CNPJ), valor sugerido na troca.
+
+**Teste completo do sistema no ar (18/12/2026)**, avaliado e conferido no
+código da `main`. Só o `www` trava (item 4 acima). Não travam:
+
+- "Quanto sobrou" (`lib/financeiro/resultado.ts`, `dadosDre`): toda conta a
+  receber manual entra em "Outras receitas"; um "Repasse da maquininha"
+  lançado à mão conta a venda no cartão duas vezes. Decisão do dono: aviso
+  na tela ou categoria de repasse fora da conta.
+- Vender (`vender/Pdv.tsx`): sair da tela sem "Guardar para depois" perde os
+  itens, sem aviso.
+- Caixa aberto há mais de 24 horas sem aviso (`lib/caixa/dados.ts`,
+  `avisoDoCaixa` só mostra "desde").
+- Acertos pequenos, numa sessão: `formatarReais` (core) usa hífen no
+  negativo, enquanto o resto usa "−"; simulador da página de venda
+  (`public/site/index.html`) sem o ajuste fino de `cobrarParaReceber` (mostra
+  R$ 849,01 em vez de R$ 849,00 com a taxa repassada) e parcela arredondada
+  para cima; IMEI com número inválido no Vender mostra "Nada à venda" em vez
+  de "IMEI inválido"; "Esqueci minha senha" sem título próprio na aba.
+- Depois: endereço inexistente leva para o Entrar em vez de uma página de
+  "não encontrado"; faltam `robots.txt` e `sitemap.xml`.
+
+Fica de fora: clientes do crediário importado com "Compras 0" (o número está
+certo; as compras foram no sistema anterior).
 
 ## Telas e código do beta (feito)
 
