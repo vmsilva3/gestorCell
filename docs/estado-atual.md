@@ -287,9 +287,9 @@ estorne e cancele no painel da Stripe.
 6. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
    "antes de dado real").
 7. ~~Autorizar as correções da revisão de segurança (passo 3)~~: autorizadas
-   em 17/12/2026. Em andamento, em 3 PRs: privacidade nos links e perfis,
-   relatórios conforme as permissões e prazo dos links do cliente
-   (`feat/prazo-links-cliente`, migração 0066).
+   em 17/12/2026. Em 3 PRs: privacidade nos links e perfis (PR #173) e
+   relatórios conforme as permissões (PR #174), juntados em 18/12/2026; prazo
+   dos links do cliente (`feat/prazo-links-cliente`, migração 0066).
 
 **Programação:** as correções do item 7 (em andamento), o que
 o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`,

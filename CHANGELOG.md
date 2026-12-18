@@ -20,6 +20,24 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   confere o prazo na leitura pelo link (`link_recibo_aberto`,
   `link_os_aberto`, `link_orcamento_aberto`; prazos iguais aos do core em
   `links.ts`).
+- Relatórios conforme as permissões do perfil (17/12/2026, sem migração):
+  o relatório de vendas e a planilha dele pedem "Ver faturamento da loja";
+  o lucro de vendas e OS pede "Ver faturamento da loja" e "Ver custo e
+  lucro"; a comissão também pede as duas; o faturado das OS aparece só com
+  "Ver faturamento da loja"; o crediário em aberto pede "Ver financeiro",
+  como no painel da loja; o custo do estoque continua com "Ver custo e
+  lucro". Cartões, abas e planilhas seguem as mesmas regras, conferidas no
+  servidor. "Exportar todos os dados" pede também "Ver faturamento da loja"
+  e "Ver custo e lucro" (o Dono tem as três por padrão).
+- Privacidade nos links do cliente e nos perfis (17/12/2026, sem migração):
+  o link do recibo (`/r/…`) mostra o CPF do cliente mascarado
+  (`***.982.247-**`), também no termo da troca; o recibo impresso dentro da
+  loja continua completo. O cartão "Vendas hoje" do Caixa aparece só para
+  quem tem "Ver faturamento da loja". Na lista e na ficha do cliente, total
+  gasto, valor de cada compra e crediário aparecem só para quem tem "Ver
+  financeiro" ou "Ver faturamento da loja" (Vendedor e Técnico, por padrão,
+  veem o cadastro, as compras e as OS sem valores). O registro de erros do
+  navegador guarda o endereço dos links do cliente sem o código do link.
 - Cronograma atualizado no fim de 17/12/2026: chaves reais da Stripe no ar
   com um pagamento real testado e modelos de e-mail colados no Supabase
   (feitos pelo dono); Vercel Pro passa a ser o próximo passo, antes de

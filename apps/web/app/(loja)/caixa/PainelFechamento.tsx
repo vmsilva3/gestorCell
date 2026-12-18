@@ -10,7 +10,8 @@ import { Confirmar } from '@/components/Confirmar.tsx';
 import { MovimentarCaixa } from './FormulariosCaixa.tsx';
 
 export interface Topo {
-  vendas: { quantidade: number; total: Centavos };
+  /** null: a pessoa não vê o faturamento da loja (`dados.faturamento`). */
+  vendas: { quantidade: number; total: Centavos } | null;
   entradas: Centavos;
   saidas: Centavos;
   rotuloSaidas: string;
@@ -67,11 +68,13 @@ export function PainelFechamento({ id, dia, esperado, topo, children }: {
   return (
     <>
       <section className="cartoes-resumo cartoes-caixa" aria-label="Resumo do caixa">
-        <div className="cartao-numero">
-          <span className="discreto">Vendas hoje</span>
-          <strong className="numero">{formatarReais(topo.vendas.total)}</strong>
-          <span className="discreto">{topo.vendas.quantidade} {topo.vendas.quantidade === 1 ? 'venda' : 'vendas'}</span>
-        </div>
+        {topo.vendas ? (
+          <div className="cartao-numero">
+            <span className="discreto">Vendas hoje</span>
+            <strong className="numero">{formatarReais(topo.vendas.total)}</strong>
+            <span className="discreto">{topo.vendas.quantidade} {topo.vendas.quantidade === 1 ? 'venda' : 'vendas'}</span>
+          </div>
+        ) : null}
         <div className="cartao-numero">
           <span className="discreto">Entradas no caixa</span>
           <strong className="numero">{formatarReais(topo.entradas)}</strong>

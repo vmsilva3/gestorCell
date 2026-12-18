@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatarReais, hojeNoFuso, pode, ROTULO_STATUS_OS, type StatusOs } from '@gestorcell/core';
+import { formatarReais, hojeNoFuso, pode, podeVerValoresDoCliente, ROTULO_STATUS_OS, type StatusOs } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { lerCliente } from '@/lib/clientes/dados.ts';
+import { soCadastro } from '@/lib/clientes/regras.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { FormCliente } from '../FormCliente.tsx';
 
@@ -16,6 +17,8 @@ export default async function FichaCliente({ params, searchParams }: { params: P
   const [c, origens] = await comEmpresa(contexto(s), async (tx) => [await lerCliente(tx, id, hojeNoFuso()), await opcoesAtivas(tx, 'origem_cliente')] as const);
   if (!c) notFound();
   const podeEditar = pode(s.permissoes, 'clientes.editar');
+  // gasto e crediário: só quem vê financeiro ou faturamento (o técnico e o vendedor, por padrão, não)
+  const verValores = podeVerValoresDoCliente(s.permissoes);
   return (
     <div className="pagina">
       <header className="cabecalho-pagina">
@@ -29,10 +32,10 @@ export default async function FichaCliente({ params, searchParams }: { params: P
       </header>
       {novo ? <p className="aviso-ok" role="status">Cliente cadastrado.</p> : null}
       <div className="cartoes-resumo">
-        <div className="cartao-numero"><span className="discreto">Total gasto</span><strong className="numero">{formatarReais(c.totalGasto)}</strong></div>
+        {verValores ? <div className="cartao-numero"><span className="discreto">Total gasto</span><strong className="numero">{formatarReais(c.totalGasto)}</strong></div> : null}
         <div className="cartao-numero"><span className="discreto">Compras</span><strong className="numero">{c.compras.filter((v) => v.status === 'concluida').length}</strong></div>
         <div className="cartao-numero"><span className="discreto">Ordens de serviço</span><strong className="numero">{c.os.length}</strong></div>
-        <div className="cartao-numero"><span className="discreto">Crediário</span><strong className={c.devendo ? 'numero texto-alerta' : 'numero'}>{c.devendo ? `deve ${formatarReais(c.devendo)}` : c.limite !== null ? `limite ${formatarReais(c.limite)}` : 'sem limite'}</strong></div>
+        {verValores ? <div className="cartao-numero"><span className="discreto">Crediário</span><strong className={c.devendo ? 'numero texto-alerta' : 'numero'}>{c.devendo ? `deve ${formatarReais(c.devendo)}` : c.limite !== null ? `limite ${formatarReais(c.limite)}` : 'sem limite'}</strong></div> : null}
       </div>
       <div className="colunas">
         <section className="painel painel-largo" aria-labelledby="t-garantias">
@@ -47,7 +50,7 @@ export default async function FichaCliente({ params, searchParams }: { params: P
                 <li key={v.id} className="linha-historico">
                   <Link href={`/vendas/${v.id}`}>VD {String(v.numero).padStart(6, '0')}</Link>
                   <span className="discreto">{v.quando}</span>
-                  <span className={v.status === 'cancelada' ? 'discreto' : 'numero'}>{v.status === 'cancelada' ? 'cancelada' : formatarReais(v.total)}</span>
+                  {v.status === 'cancelada' ? <span className="discreto">cancelada</span> : verValores ? <span className="numero">{formatarReais(v.total)}</span> : null}
                 </li>
               ))}
             </ul>
@@ -73,7 +76,7 @@ export default async function FichaCliente({ params, searchParams }: { params: P
         </section>
         <section className="painel coluna-acoes" aria-labelledby="t-dados-cliente">
           <h2 id="t-dados-cliente">Dados do cliente</h2>
-          {podeEditar ? <FormCliente id={c.id} dados={c} origens={origens} indicadoPor={c.indicadoPor?.nome ?? null} /> : (
+          {podeEditar ? <FormCliente id={c.id} dados={soCadastro(c)} origens={origens} indicadoPor={c.indicadoPor?.nome ?? null} /> : (
             <dl className="lista-dados">
               <dt>WhatsApp</dt><dd>{c.whatsapp ?? '—'}</dd>
               <dt>E-mail</dt><dd>{c.email ?? '—'}</dd>

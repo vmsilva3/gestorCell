@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
 import {
-  formatarReais, formatarWhatsapp, hojeNoFuso, MARCOS_POS_VENDA, mensagemAniversario, mensagemPosVenda, pode, ROTULO_STATUS_OS, rotuloAniversario,
+  formatarReais, formatarWhatsapp, hojeNoFuso, MARCOS_POS_VENDA, mensagemAniversario, mensagemPosVenda, pode, podeVerValoresDoCliente, ROTULO_STATUS_OS, rotuloAniversario,
   SUGESTAO_POS_VENDA, type MarcoPosVenda, type StatusOs,
 } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
@@ -31,6 +31,8 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   const busca = (q.busca ?? '').slice(0, 80);
   const hoje = hojeNoFuso();
   const podeEditar = pode(s.permissoes, 'clientes.editar');
+  // gasto e crediário: só quem vê financeiro ou faturamento (o técnico e o vendedor, por padrão, não)
+  const verValores = podeVerValoresDoCliente(s.permissoes);
 
   const dados = await comEmpresa(contexto(s), async (tx) => {
     if (ver === 'posvenda') return { ver, lista: await listaPosVenda(tx, hoje), avaliacao: await linkAvaliacao(tx) } as const;
@@ -49,7 +51,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       <header className="cabecalho-pagina cabecalho-com-acoes">
         <div>
           <h1>Clientes</h1>
-          <p className="discreto">Quem compra, quanto já gastou e com quem falar hoje.</p>
+          <p className="discreto">{verValores ? 'Quem compra, quanto já gastou e com quem falar hoje.' : 'Quem compra e com quem falar hoje.'}</p>
         </div>
         {podeEditar ? (
           <div className="acoes-cabecalho">
@@ -90,27 +92,31 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                   <thead>
                     <tr>
                       <th scope="col">Cliente e WhatsApp</th><th scope="col">Origem</th><th scope="col" className="direita">Compras</th>
-                      <th scope="col" className="direita">Total gasto</th><th scope="col">Crediário</th><th scope="col" className="direita" title="Garantias ativas">Garantias</th>
+                      {verValores ? <><th scope="col" className="direita">Total gasto</th><th scope="col">Crediário</th></> : null}<th scope="col" className="direita" title="Garantias ativas">Garantias</th>
                     </tr>
                   </thead>
                   <tbody>
                     {dados.lista.map((c) => {
-                      const cred = situacaoCrediarioCliente(c, formatarReais);
+                      const cred = verValores ? situacaoCrediarioCliente(c, formatarReais) : null;
                       return (
                         <tr key={c.id} aria-current={c.id === dados.ficha?.id ? 'true' : undefined}>
                           <td data-rotulo="Cliente" className="celula-cliente">
                             <Link href={`${urlTodos({ cliente: c.id })}#resumo`} className="link-cliente">{c.nome}</Link>
                             <span className="zap-cliente numero">{c.whatsapp ? formatarWhatsapp(c.whatsapp) : 'sem WhatsApp'}</span>
                             <span className="numeros-celular numero">
-                              {plural(c.compras, 'compra', 'compras')} · {formatarReais(c.totalGasto)} · {plural(c.garantias, 'garantia ativa', 'garantias ativas')}
+                              {plural(c.compras, 'compra', 'compras')}{verValores ? ` · ${formatarReais(c.totalGasto)}` : ''} · {plural(c.garantias, 'garantia ativa', 'garantias ativas')}
                             </span>
                           </td>
                           <td data-rotulo="Origem" className={c.origem ? undefined : 'celula-vazia'}><Origem origem={c.origem} /></td>
                           <td data-rotulo="Compras" className="direita numero so-computador">{c.compras}</td>
-                          <td data-rotulo="Total gasto" className="direita numero so-computador">{formatarReais(c.totalGasto)}</td>
-                          <td data-rotulo="Crediário" className={cred ? undefined : 'celula-vazia'}>
-                            {cred ? <span className={cred.atraso ? 'selo-cred selo-cred-grave' : 'cred-texto'}>{cred.texto}</span> : '—'}
-                          </td>
+                          {verValores ? (
+                            <>
+                              <td data-rotulo="Total gasto" className="direita numero so-computador">{formatarReais(c.totalGasto)}</td>
+                              <td data-rotulo="Crediário" className={cred ? undefined : 'celula-vazia'}>
+                                {cred ? <span className={cred.atraso ? 'selo-cred selo-cred-grave' : 'cred-texto'}>{cred.texto}</span> : '—'}
+                              </td>
+                            </>
+                          ) : null}
                           <td data-rotulo="Garantias ativas" className="direita numero so-computador">{c.garantias}</td>
                         </tr>
                       );
@@ -130,7 +136,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                 <h2 id="t-resumo-cliente">{f.nome}</h2>
                 <dl className="lista-resumo">
                   <dt>Cliente desde</dt><dd>{f.criadoEm.slice(3)}</dd>
-                  <dt>Compras</dt><dd className="numero">{concluidas} · {formatarReais(f.totalGasto)}</dd>
+                  <dt>Compras</dt><dd className="numero">{concluidas}{verValores ? ` · ${formatarReais(f.totalGasto)}` : ''}</dd>
                   <dt>Indicou</dt><dd>{f.indicou ? plural(f.indicou, 'cliente', 'clientes') : '—'}</dd>
                   {f.indicadoPor ? <><dt>Indicado por</dt><dd><Link href={`${urlTodos({ cliente: f.indicadoPor.id })}#resumo`}>{f.indicadoPor.nome}</Link></dd></> : null}
                   <dt>Último aparelho</dt><dd>{f.aparelhos[0]?.descricao.split(' · ')[0] ?? '—'}</dd>
@@ -207,13 +213,13 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           {dados.lista.length === 0 ? <p className="estado-vazio">Nenhum aniversariante nos próximos 30 dias. O aniversário entra no cadastro do cliente.</p> : (
             <div className="tabela-rolavel">
               <table className="tabela tabela-clientes">
-                <thead><tr><th scope="col">Cliente</th><th scope="col">Aniversário</th><th scope="col" className="direita">Total gasto</th><th scope="col">Origem</th><th scope="col"><span className="visualmente-oculto">Ação</span></th></tr></thead>
+                <thead><tr><th scope="col">Cliente</th><th scope="col">Aniversário</th>{verValores ? <th scope="col" className="direita">Total gasto</th> : null}<th scope="col">Origem</th><th scope="col"><span className="visualmente-oculto">Ação</span></th></tr></thead>
                 <tbody>
                   {dados.lista.map((a) => (
                     <tr key={a.id}>
                       <td data-rotulo="Cliente"><Link href={`/clientes?cliente=${a.id}#resumo`} className="link-cliente">{a.nome}</Link></td>
                       <td data-rotulo="Aniversário" className="numero">{rotuloAniversario(a.aniversario, hoje)}</td>
-                      <td data-rotulo="Total gasto" className="direita numero">{formatarReais(a.totalGasto)}</td>
+                      {verValores ? <td data-rotulo="Total gasto" className="direita numero">{formatarReais(a.totalGasto)}</td> : null}
                       <td data-rotulo="Origem"><Origem origem={a.origem} /></td>
                       <td data-rotulo="" className="direita celula-acao">
                         {a.whatsapp ? (

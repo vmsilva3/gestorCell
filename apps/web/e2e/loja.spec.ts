@@ -752,6 +752,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const entradas = page.locator('.cartao-numero').filter({ hasText: 'Entradas no caixa' });
     const saidas = page.locator('.cartao-numero').filter({ hasText: 'Saídas' });
     await expect(entradas).toContainText('R$ 200,00');
+    // o dono vê o faturamento do dia
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Vendas hoje' })).toBeVisible();
     await pronta(page);
 
     await page.getByRole('button', { name: 'Sangria', exact: true }).click();
@@ -1733,6 +1735,37 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'João Teste' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Maria Souza', exact: true })).toBeVisible();
     await semRolagemLateral(page);
+  });
+
+  await test.step('a vendedora não vê faturamento no caixa nem gasto e crediário do cliente', async () => {
+    const contexto = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
+    const outra = await contexto.newPage();
+    await outra.goto('/entrar');
+    await pronta(outra);
+    await outra.getByLabel('E-mail').fill(vendedora);
+    await outra.getByLabel('Senha', { exact: true }).fill(SENHA);
+    await outra.getByRole('button', { name: 'Entrar' }).click();
+    await expect(outra.getByRole('heading', { name: /^(Bem-vindo|Boa|Bom)/ })).toBeVisible();
+    await outra.goto('/caixa');
+    await expect(outra.getByRole('heading', { name: 'Caixa e contas' })).toBeVisible();
+    await expect(outra.getByText('Vendas hoje')).toHaveCount(0);
+    await outra.goto('/clientes');
+    await pronta(outra);
+    await expect(outra.getByRole('columnheader', { name: 'Total gasto' })).toHaveCount(0);
+    await expect(outra.getByRole('columnheader', { name: 'Crediário' })).toHaveCount(0);
+    await outra.getByRole('link', { name: 'Maria Souza' }).first().click();
+    const resumo = outra.getByRole('region', { name: 'Maria Souza' });
+    await expect(resumo.getByText('Cliente desde')).toBeVisible();
+    await expect(resumo.getByText(/R\$/)).toHaveCount(0);
+    await resumo.getByRole('link', { name: 'Ver ficha completa' }).click();
+    await pronta(outra);
+    await expect(outra.getByRole('heading', { name: 'Maria Souza', level: 1 })).toBeVisible();
+    await expect(outra.locator('.cartao-numero').filter({ hasText: 'Compras' })).toBeVisible();
+    await expect(outra.locator('.cartao-numero').filter({ hasText: 'Total gasto' })).toHaveCount(0);
+    await expect(outra.locator('.cartao-numero').filter({ hasText: 'Crediário' })).toHaveCount(0);
+    await expect(outra.getByRole('region', { name: 'Garantias ativas' }).getByText(/R\$/)).toHaveCount(0);
+    await semRolagemLateral(outra);
+    await contexto.close();
   });
 
   await test.step('relatórios: catálogo do protótipo, vendas, estoque, assistência, crediário e planilha', async () => {
