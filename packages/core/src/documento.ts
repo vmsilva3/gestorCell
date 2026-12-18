@@ -93,3 +93,12 @@ export function lerCpf(texto: string): string {
 export function formatarCpf(d: string): string {
   return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : d;
 }
+
+/**
+ * CPF para mostrar fora da loja (link do cliente): só os 6 dígitos do meio,
+ * como "***.982.247-**". CNPJ é dado público da empresa e sai como está.
+ */
+export function mascararCpf(d: string): string {
+  const n = d.replace(/\D/g, '');
+  return n.length === 11 ? `***.${n.slice(3, 6)}.${n.slice(6, 9)}-**` : d;
+}

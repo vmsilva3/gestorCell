@@ -1,5 +1,5 @@
 import type { TransactionSql } from 'postgres';
-import { ErroDominio, perfisParaCadastro, type ResumoOrcamentoVenda, type SituacaoAssinatura, type StatusOrcamentoVenda } from '@gestorcell/core';
+import { ErroDominio, mascararCpf, perfisParaCadastro, type ResumoOrcamentoVenda, type SituacaoAssinatura, type StatusOrcamentoVenda } from '@gestorcell/core';
 import type { Cliente } from './conexao.ts';
 import { traduzirErroBanco } from './erros.ts';
 
@@ -272,7 +272,9 @@ export function criarAcesso(sql: Cliente) {
     if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null;
     try {
       const [linha] = await sql<{ r: ReciboPublico | null }[]>`select recibo_publico(${token}) as r`;
-      return linha?.r ?? null;
+      const r = linha?.r ?? null;
+      // o link sai da loja (WhatsApp, encaminhado): CPF só mascarado; o recibo impresso na loja continua completo
+      return r && r.cliente_documento ? { ...r, cliente_documento: mascararCpf(r.cliente_documento) } : r;
     } catch (e) {
       throw traduzirErroBanco(e);
     }
