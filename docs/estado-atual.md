@@ -307,14 +307,17 @@ de senha vazada testada pelo dono no Criar conta da produção.
 
 1. **Teste num Android de verdade, o próximo passo** (instalar pelo Chrome,
    venda, foto na ficha, IMEI pela câmera).
-2. Hospedagem: o Hobby da Vercel é só uso não comercial e a chave real já
-   está no ar. O dono não quer pagar antes de a loja dar receita e está
-   estudando: Vercel Pro (US$ 20/mês, nada muda no sistema) ou Netlify
-   grátis (permite uso comercial; 1 a 2 sessões para trocar; conferir
-   créditos por mês e a região, longe de São Paulo as telas ficam lentas).
-   Meta: decidir até 21/12/2026.
-3. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
-   "antes de dado real").
+2. Criar as contas das cópias de segurança (decisão do dono em 18/12/2026:
+   repositório GitHub **privado** só para as cópias e também a **Backblaze
+   B2**, 10 GB grátis, sem cartão, bucket privado com Object Lock). O dono
+   cria o repositório, a conta, o bucket e uma chave só desse bucket, e cola
+   nos segredos do repositório novo `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` e
+   as chaves da B2. No repositório novo, subir a guarda de artefatos para 400
+   dias.
+
+**Hospedagem decidida** (dono, 18/12/2026): fica na Vercel Hobby por
+enquanto. Os termos do Hobby não permitem uso comercial; Vercel Pro (US$
+20/mês, nada muda no sistema) quando a receita cobrir ou se a Vercel avisar.
 
 `www.givtec.com.br`: o teste de 18/12/2026 achou o endereço sem certificado;
 o dono resolveu no mesmo dia (abre com cadeado, conferido). Não trava: o
@@ -332,9 +335,13 @@ pelo servidor (Pwned Passwords por faixa, só o prefixo do SHA-1; **no ar**, PR 
 do Supabase só existe no Pro. O verificador de segurança continua mostrando
 o aviso de senhas vazadas; é esperado.
 
-**Programação:** (as duas proteções já estão no ar) o
-que o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`, depois que o dono criar a conta de
-armazenamento). Não travam: aviso por e-mail de loja nova, nota fiscal
+**Programação:** (as duas proteções já estão no ar) trava 1 sessão: levar a
+cópia diária e o teste mensal de restauração para o repositório privado e
+mandar cada cópia também para a B2 (`docs/backup.md`), depois que o dono criar
+as contas; se couber, incluir as fotos do Storage, que hoje não entram na
+cópia. Também o que o teste do Android achar. Cada cópia tinha 138 KB em
+18/12/2026: os 500 MB do GitHub privado grátis dão para umas 10 a 20 lojas.
+Não travam: aviso por e-mail de loja nova, nota fiscal
 (depende do CNPJ), valor sugerido na troca.
 
 **Teste completo do sistema no ar (18/12/2026)**, avaliado e conferido no

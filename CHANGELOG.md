@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Decisões do dono em 18/12/2026 no cronograma e em `docs/estado-atual.md`:
+  a hospedagem fica na Vercel grátis por enquanto, e as cópias de segurança
+  vão para um repositório GitHub privado e também para a Backblaze B2
+  (`docs/backup.md`).
 - Segunda conversa do teste do sistema no ar (18/12/2026, telas e uso),
   conferida no código: nada trava; entram no cronograma e em
   `docs/estado-atual.md` o campo "Contado" do caixa sem estilo, seta e Enter
