@@ -11,7 +11,7 @@ import { criarProduto } from '../produtos/dados.ts';
 import { cancelarVenda, criarClienteRapido, finalizarVenda, listarVendas } from '../vendas/dados.ts';
 import { guardarEspera, lerEstadoPdv, retomarEspera } from '../vendas/espera.ts';
 import type { Carrinho } from '../vendas/regras.ts';
-import { cancelarOrcamento, contarAceitos, listarOrcamentos, orcamentoParaEnviar, retomarOrcamento, salvarOrcamento } from './dados.ts';
+import { cancelarOrcamento, contarAceitos, listarOrcamentos, orcamentoParaEnviar, retomarOrcamento, salvarOrcamento, tokenDoOrcamento } from './dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -135,4 +135,16 @@ test('troca pelo catálogo e espera com IMEI pendente', async () => {
   const r = await acesso.comEmpresa(ctx, (tx) => retomarEspera(tx, e, true));
   assert.equal(r!.itens[0]!.pendente, true);
   assert.match(r!.itens[0]!.detalhe, /^IMEI pendente · /);
+});
+
+test('link do orçamento: o mesmo enquanto abre; "Gerar link novo" troca e o anterior para de abrir', async () => {
+  const { id } = await acesso.comEmpresa(ctx, (tx) => salvarOrcamento(tx, estado(), 7, vendedor, q()));
+  const { token } = await acesso.comEmpresa(ctx, (tx) => orcamentoParaEnviar(tx, id));
+  assert.equal(await acesso.comEmpresa(ctx, (tx) => tokenDoOrcamento(tx, id)), token);
+  const novo = await acesso.comEmpresa(ctx, (tx) => tokenDoOrcamento(tx, id, true));
+  assert.notEqual(novo, token);
+  assert.equal(await acesso.lerOrcamentoPublico(token), null);
+  assert.ok(await acesso.lerOrcamentoPublico(novo));
+  // outra loja não troca o link de orçamento que não é dela
+  await assert.rejects(acesso.comEmpresa(outra, (tx) => tokenDoOrcamento(tx, id, true)), erro('ORCAMENTO_NAO_ENCONTRADO'));
 });

@@ -14,7 +14,7 @@ export default async function ReciboDoCliente({ params }: { params: Promise<{ to
     return (
       <main className="pagina">
         <h1>Recibo não encontrado</h1>
-        <p className="discreto">Confira o link que a loja mandou ou peça um novo.</p>
+        <p className="discreto">Confira o link que a loja mandou. Link vencido ou trocado não abre mais: peça um novo à loja.</p>
       </main>
     );
   }

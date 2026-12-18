@@ -94,6 +94,17 @@ export async function orcamentoParaEnviar(tx: Transacao, id: string): Promise<Or
   return o;
 }
 
+/** Token do link do orçamento: o mesmo enquanto o link abre; vencido ou `novo`, troca (o anterior para de abrir). */
+export async function tokenDoOrcamento(tx: Transacao, id: string, novo = false): Promise<string> {
+  const [o] = !UUID.test(id) ? [] : await tx<{ token: string; aberto: boolean }[]>`
+    select token, link_orcamento_aberto(validade, coalesce(token_em, criado_em)) as aberto from orcamento_venda where id = ${id} for update`;
+  if (!o) throw new ErroDominio('ORCAMENTO_NAO_ENCONTRADO', 'Orçamento não encontrado.');
+  if (o.aberto && !novo) return o.token;
+  const token = randomBytes(32).toString('base64url');
+  await tx`update orcamento_venda set token = ${token} where id = ${id}`;
+  return token;
+}
+
 export async function cancelarOrcamento(tx: Transacao, id: string): Promise<void> {
   const r = !UUID.test(id) ? null : await tx`update orcamento_venda set status = 'cancelado' where id = ${id} and status in ('aberto', 'aceito')`;
   if (!r || r.count === 0) throw new ErroDominio('ORCAMENTO_FECHADO', 'Este orçamento já foi vendido ou cancelado.');

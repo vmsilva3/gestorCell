@@ -32,3 +32,4 @@ export * from './inicio.ts';
 export * from './etiqueta.ts';
 export * from './venda-guardada.ts';
 export * from './assinatura.ts';
+export * from './links.ts';

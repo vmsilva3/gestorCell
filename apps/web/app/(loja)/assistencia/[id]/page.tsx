@@ -58,7 +58,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
       {cancelada && os.status === 'cancelada' ? <p className="aviso-ok" role="status">{numero} cancelada. O motivo ficou no histórico.</p> : null}
       <section className="painel" aria-labelledby="t-comprovante">
         <h2 id="t-comprovante">Comprovante de entrada</h2>
-        <BotoesOs id={os.id} temWhatsapp={Boolean(os.cliente.whatsapp)} />
+        <BotoesOs id={os.id} temWhatsapp={Boolean(os.cliente.whatsapp)} podeGerarLink={pode(s.permissoes, 'os.criar')} />
       </section>
       {entrega && (os.status === 'pronto' || os.status === 'sem_conserto') ? (
         <section className="painel" aria-labelledby="t-entregar-os">

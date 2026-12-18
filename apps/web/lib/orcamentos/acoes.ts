@@ -9,7 +9,7 @@ import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { descartarEspera, lerEstadoPdv } from '@/lib/vendas/espera.ts';
-import { cancelarOrcamento, orcamentoParaEnviar, salvarOrcamento } from './dados.ts';
+import { cancelarOrcamento, orcamentoParaEnviar, tokenDoOrcamento, salvarOrcamento } from './dados.ts';
 import { mensagemOrcamento } from './regras.ts';
 
 function mensagem(e: unknown): string {
@@ -45,7 +45,7 @@ export async function linkDoOrcamentoAcao(id: string): Promise<{ link?: string; 
   try {
     const h = await headers();
     const origem = origemDoApp(process.env, h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));
-    const o = await comEmpresa(contexto(s), (tx) => orcamentoParaEnviar(tx, String(id)));
+    const o = await comEmpresa(contexto(s), async (tx) => ({ ...(await orcamentoParaEnviar(tx, String(id))), token: await tokenDoOrcamento(tx, String(id)) }));
     const link = `${origem}/o/${o.token}`;
     return { link, whatsapp: linkWhatsapp(o.whatsapp, mensagemOrcamento(o, link)) };
   } catch (e) {

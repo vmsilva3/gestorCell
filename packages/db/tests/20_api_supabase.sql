@@ -51,5 +51,8 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT aceitar_orcamento_publico('x')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT registrar_compra_cliente('{}')$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT desfazer_compra_cliente(gen_random_uuid(), 'x')$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT link_recibo_aberto(now())$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT link_os_aberto('pronto', now(), now())$q$, 'permission denied');
+  PERFORM teste_esperar_erro($q$SELECT link_orcamento_aberto(current_date, now())$q$, 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'

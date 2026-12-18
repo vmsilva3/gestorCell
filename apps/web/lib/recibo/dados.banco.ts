@@ -61,3 +61,14 @@ test('link: o token é criado uma vez e abre o recibo sem login; token errado n�
   // a outra empresa não gera token para venda que não é dela
   await assert.rejects(acesso.comEmpresa(outra, (tx) => tokenDoRecibo(tx, venda)));
 });
+
+test('link do recibo: "Gerar link novo" troca o token e o anterior para de abrir', async () => {
+  const antigo = await acesso.comEmpresa(ctx, (tx) => tokenDoRecibo(tx, venda));
+  const novo = await acesso.comEmpresa(ctx, (tx) => tokenDoRecibo(tx, venda, true));
+  assert.notEqual(novo, antigo);
+  assert.equal(await acesso.lerReciboPublico(antigo), null);
+  assert.equal((await acesso.lerReciboPublico(novo))!.total, 3000);
+  assert.equal(await acesso.lerLogoDoLink('recibo', antigo), null);
+  // sem pedir link novo, reaproveita o que ainda abre
+  assert.equal(await acesso.comEmpresa(ctx, (tx) => tokenDoRecibo(tx, venda)), novo);
+});

@@ -194,11 +194,14 @@ export async function senhaCifradaDaOs(tx: Transacao, id: string, q: Quem): Prom
   return o.s;
 }
 
-export async function tokenDaOs(tx: Transacao, id: string): Promise<string> {
+/** Token do link de acompanhamento: reaproveita enquanto o link abre; vencido ou `novo`, troca (o anterior para de abrir). */
+export async function tokenDaOs(tx: Transacao, id: string, novo = false): Promise<string> {
   if (!UUID.test(id)) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
-  const [o] = await tx<{ token: string | null }[]>`select acompanhar_token as token from os where id = ${id} for update`;
+  const [o] = await tx<{ token: string | null; aberto: boolean }[]>`
+    select acompanhar_token as token, link_os_aberto(status, atualizado_em, coalesce(acompanhar_token_em, criado_em)) as aberto
+      from os where id = ${id} for update`;
   if (!o) throw new ErroDominio('OS_NAO_ENCONTRADA', 'OS não encontrada.');
-  if (o.token) return o.token;
+  if (o.token && o.aberto && !novo) return o.token;
   const token = randomBytes(32).toString('base64url');
   await tx`update os set acompanhar_token = ${token} where id = ${id}`;
   return token;
