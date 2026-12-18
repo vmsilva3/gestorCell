@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cronograma atualizado no fim de 17/12/2026: chaves reais da Stripe no ar
+  com um pagamento real testado e modelos de e-mail colados no Supabase
+  (feitos pelo dono); Vercel Pro passa a ser o próximo passo, antes de
+  qualquer loja real assinar.
 - Cronograma do lançamento (17/12/2026): o que falta para cobrar a primeira
   loja, separado entre passos do dono e programação, com ordem e datas, em
   `docs/estado-atual.md` ("Próximo passo: lançar"), no `docs/roadmap.md`
