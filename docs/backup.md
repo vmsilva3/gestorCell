@@ -41,10 +41,13 @@ cópia. Segue as boas práticas de mercado para um SaaS com dados de clientes.
 
 - **Supabase Pro**: backup do próprio Supabase e, como adicional, a
   recuperação de qualquer minuto (PITR).
-- **Cópia fora do GitHub** (regra 3-2-1): armazenamento de objetos barato
-  (Backblaze B2 ou Cloudflare R2), com apagamento automático pela mesma
-  retenção e bloqueio contra apagar antes do prazo (object lock). A conta e
+- **Repositório privado e Backblaze B2** (decisão do dono em 18/12/2026,
+  antes da primeira loja): a cópia diária e o teste de restauração passam
+  para um repositório GitHub privado só das cópias, e cada cópia vai também
+  para a B2 (10 GB grátis, bucket privado, apagamento automático pela mesma
+  retenção e bloqueio contra apagar antes do prazo, o object lock). A conta e
   as chaves são do dono do produto; as chaves vão só nos segredos do GitHub.
+  Avaliar incluir as fotos do Storage, que hoje não entram na cópia.
 - **Política de privacidade** dizendo o prazo de guarda das cópias (LGPD):
   dado apagado do sistema continua nas cópias até elas vencerem (até 12
   meses).
