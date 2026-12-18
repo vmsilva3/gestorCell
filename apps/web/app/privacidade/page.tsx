@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DocumentoLegal } from '@/components/DocumentoLegal.tsx';
+import { enderecoCompleto } from '@/lib/site/endereco.ts';
 
 // Texto final, decidido pelo dono do produto (sem advogado), segundo a LGPD (Lei 13.709/2018).
 // Mudou o texto? Troque VERSAO_TERMOS em lib/termos/regras.ts.
-export const metadata: Metadata = { title: 'Política de privacidade · Givtec' };
+export const metadata: Metadata = {
+  title: 'Política de privacidade · Givtec',
+  description: 'Como o Givtec, sistema para loja de celular, guarda e protege os dados da loja e dos clientes dela.',
+  alternates: { canonical: enderecoCompleto('/privacidade') },
+};
 
 export default function Privacidade() {
   return (

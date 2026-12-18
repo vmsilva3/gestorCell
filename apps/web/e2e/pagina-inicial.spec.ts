@@ -15,6 +15,11 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await print.scrollIntoViewIfNeeded();
   await expect.poll(() => print.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
+  // no celular o navegador escolhe a versão menor do print
+  if (info.project.name === 'celular') {
+    expect(await print.evaluate((img: HTMLImageElement) => img.currentSrc)).not.toMatch(/venda\.webp$/);
+  }
+
   // cartões das perdas e abas das telas funcionam
   await page.getByRole('tab', { name: 'Assistência' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('Conserto no quadro');
@@ -39,6 +44,44 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await page.getByRole('main').getByRole('link', { name: 'Começar o teste grátis' }).first().click();
   await expect(page).toHaveURL(/\/criar-conta$/);
   await expect(page.getByRole('heading', { name: 'Criar conta da loja' })).toBeVisible();
+});
+
+test('o Google lê a página, o robots.txt e o sitemap.xml sem login', async ({ page, request }) => {
+  const robots = await request.get('/robots.txt', { maxRedirects: 0 });
+  expect(robots.status()).toBe(200);
+  const regras = await robots.text();
+  expect(regras).toContain('Sitemap: https://givtec.com.br/sitemap.xml');
+  expect(regras).toContain('Disallow: /api/');
+  // bloquear aqui impediria o Google de ler o "noindex" dos links de cliente
+  expect(regras).not.toMatch(/Disallow: \/(r|o|acompanhar)?\s*$/m);
+
+  const mapa = await request.get('/sitemap.xml', { maxRedirects: 0 });
+  expect(mapa.status()).toBe(200);
+  const enderecos = [...(await mapa.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!));
+  expect(enderecos.length).toBe(3);
+  for (const e of enderecos) {
+    expect(e.origin).toBe('https://givtec.com.br');
+    const pagina = await request.get(e.pathname, { maxRedirects: 0 });
+    expect(pagina.status(), e.pathname).toBe(200);
+    expect(await pagina.text(), e.pathname).not.toMatch(/<meta name="robots" content="[^"]*noindex/);
+  }
+
+  // "/" e "/site/index.html" são a mesma página: as duas apontam para "/"
+  for (const caminho of ['/', '/site/index.html']) {
+    await page.goto(caminho);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://givtec.com.br/');
+  }
+  await expect(page).toHaveTitle('Sistema para loja de celular com estoque por IMEI | Givtec');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /loja de celular/);
+  const imagem = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect((await request.get(new URL(imagem!).pathname, { maxRedirects: 0 })).headers()['content-type']).toBe('image/png');
+});
+
+test('links de cliente ficam fora do Google', async ({ page }) => {
+  for (const caminho of ['/r/nao-existe', '/o/nao-existe', '/acompanhar/nao-existe']) {
+    await page.goto(caminho);
+    await expect(page.locator('meta[name="robots"]').first(), caminho).toHaveAttribute('content', /noindex/);
+  }
 });
 
 test('rota interna sem login continua indo para Entrar', async ({ page }) => {

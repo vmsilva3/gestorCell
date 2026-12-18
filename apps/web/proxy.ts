@@ -53,6 +53,7 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   // Tudo, menos arquivos estáticos do Next, ícones e o manifesto do app
-  // (precisam abrir sem login para o celular instalar o app).
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icone|icon|apple-icon|manifest.webmanifest|.*\\.(?:png|svg|jpg|jpeg|webp|ico)$).*)'],
+  // (precisam abrir sem login para o celular instalar o app) e os arquivos
+  // que o Google lê (robots.txt e sitemap.xml).
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icone|icon|apple-icon|manifest.webmanifest|robots.txt$|sitemap.xml$|.*\\.(?:png|svg|jpg|jpeg|webp|ico)$).*)'],
 };

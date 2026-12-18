@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- A página de venda fica pronta para o Google (decisão do dono em
+  18/12/2026: aparecer já): título e descrição com "sistema para loja de
+  celular com estoque por IMEI", `robots.txt` e `sitemap.xml` abertos sem
+  login, endereço oficial `givtec.com.br` (canônico), dados estruturados só
+  com o que a página mostra e imagem ao compartilhar no WhatsApp. O texto das
+  seis telas já vem no HTML, e os prints têm versões de 800 e 1200 px,
+  carregadas só quando aparecem. Preço e oferta não mudaram. Recibo,
+  orçamento e acompanhamento continuam fora do Google, agora com teste.
 - Cópias de segurança na Backblaze B2 (decisão do dono em 18/12/2026): a
   cópia diária vai criptografada para o bucket privado do dono, bloqueada
   contra apagar até vencer (Object Lock; diária 30 dias, domingo 90, dia 1º
