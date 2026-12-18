@@ -77,6 +77,9 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
       # número de teste (não existe): mostra o "Falar com o suporte" (B3)
       SUPORTE_WHATSAPP: '11900000000'
+      # senha vazada sem chamar o serviço de verdade: só a senha de teste conta
+      # como vazada (lib/auth/senha-vazada.ts)
+      SENHA_VAZADA_CONFERENCIA: simulada
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

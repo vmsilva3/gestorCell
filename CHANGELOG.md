@@ -16,6 +16,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   `givtec_sinal_de_vida` do pg_cron. A migração liga o pg_cron onde ele
   existe (Supabase) e pula o agendamento no Postgres puro do teste do
   banco. Teste 72 e conferência do job no ponta a ponta do CI.
+- Senha vazada recusada pelo servidor (18/12/2026, sem migração; o Supabase
+  fica no plano Free, que não tem essa proteção): no "Criar conta" e no
+  "Definir senha" (convite e "Esqueci minha senha"), uma senha que já
+  apareceu em vazamentos de outros sites é recusada com "Essa senha já
+  apareceu em vazamentos de outros sites. Escolha outra." A conferência usa a
+  API Pwned Passwords por faixa: só os 5 primeiros caracteres do SHA-1 da
+  senha saem do servidor e a comparação é feita aqui (`senha-vazada.ts` no
+  core e em `apps/web/lib/auth`). Se o serviço falhar ou passar de 2 s, o
+  cadastro segue e o log registra só o motivo. `SENHA_VAZADA_CONFERENCIA`
+  (`simulada` ou `desligada`) existe para testes; o ponta a ponta do CI roda
+  simulado. O verificador de segurança do Supabase continua mostrando o
+  aviso de senhas vazadas (ele só olha a opção do plano): é esperado.
 - Cronograma do lançamento refeito em 18/12/2026, com o bloco "Seu próximo
   passo" no topo (teste num Android). Saem as correções de segurança (no
   ar), o endereço givtec.com.br e o contador (confirmados pelo dono). O

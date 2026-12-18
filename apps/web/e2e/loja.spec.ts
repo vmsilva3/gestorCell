@@ -5,6 +5,10 @@ import { aceitarLink, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico,
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
+// No CI a conferência de senha vazada roda simulada (SENHA_VAZADA_CONFERENCIA=simulada):
+// só esta senha conta como vazada, sem chamar o serviço de verdade.
+const SENHA_VAZADA = 'senha-vazada-de-teste-123';
+const MENSAGEM_VAZADA = 'Essa senha já apareceu em vazamentos de outros sites. Escolha outra.';
 // PNG de 2 × 2 pixels, para testar o envio de foto sem arquivo no repositório
 const PNG_2X2 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
 
@@ -30,6 +34,12 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByText('Para criar a conta, leia e aceite os Termos de uso e a Política de privacidade.')).toBeVisible();
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
+    // senha que já apareceu em vazamentos: o servidor recusa e diz o que fazer
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_VAZADA);
+    await aceite.check();
+    await page.getByRole('button', { name: 'Criar conta da loja' }).click();
+    await expect(page.getByText(MENSAGEM_VAZADA)).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/criar-conta-senha-vazada.png`, fullPage: true });
     await page.getByLabel('Senha', { exact: true }).fill(SENHA);
     await aceite.check();
     await semRolagemLateral(page);
@@ -351,6 +361,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await aceitarLink(outra, await linkDoEmail(vendedora), 'Aceitar convite');
     await expect(outra.getByRole('heading', { name: 'Bem-vindo à Loja E2E' })).toBeVisible();
     await pronta(outra);
+    await outra.getByLabel('Senha', { exact: true }).fill(SENHA_VAZADA);
+    await outra.getByLabel('Repita a senha').fill(SENHA_VAZADA);
+    await outra.getByRole('button', { name: 'Salvar senha e entrar' }).click();
+    await expect(outra.getByText(MENSAGEM_VAZADA)).toBeVisible();
     await outra.getByLabel('Senha', { exact: true }).fill(SENHA);
     await outra.getByLabel('Repita a senha').fill(SENHA);
     await outra.getByRole('button', { name: 'Salvar senha e entrar' }).click();
