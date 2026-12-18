@@ -28,6 +28,15 @@ cópia. Segue as boas práticas de mercado para um SaaS com dados de clientes.
 4. **Alerta**: se a cópia ou o teste falhar, abre um aviso (issue) no
    repositório, e o GitHub avisa o dono por e-mail e no app.
 
+5. **Sinal de vida** (migração 0067): o plano Free pausa o projeto depois de
+   uma semana sem uso, e o GitHub desliga a cópia diária se o repositório
+   ficar 60 dias sem mudança. Por isso o próprio banco grava a hora em
+   `controle.sinal_de_vida` todo dia às 06:23 de Brasília (job
+   `givtec_sinal_de_vida` do pg_cron). Se a cópia diária parar de rodar, o
+   projeto continua no ar, mas sem cópia: o alerta do item 4 não dispara
+   quando o agendamento é desligado, então reative o workflow no GitHub
+   (Actions › backup › Enable) se o GitHub avisar por e-mail.
+
 ## Próximos passos (antes de lojas pagantes)
 
 - **Supabase Pro**: backup do próprio Supabase e, como adicional, a
