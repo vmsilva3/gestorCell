@@ -10,10 +10,21 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Avaliação do teste completo do sistema no ar (18/12/2026), conferida no
   código: o `www.givtec.com.br` sem certificado (resolvido pelo dono no
   mesmo dia) e melhorias que não travam, que entram no cronograma e em
-  `docs/estado-atual.md`
-  ("Quanto sobrou" com repasse da maquininha contado duas vezes, aviso ao
-  sair do Vender, aviso de caixa aberto há mais de 24 horas e acertos
-  pequenos de texto e conta).
+  `docs/estado-atual.md` ("Quanto sobrou" com repasse da maquininha contado
+  duas vezes, aviso ao sair do Vender, aviso de caixa aberto há mais de 24
+  horas e acertos pequenos de texto e conta).
+- Senha vazada recusada pelo servidor (18/12/2026, sem migração; o Supabase
+  fica no plano Free, que não tem essa proteção): no "Criar conta" e no
+  "Definir senha" (convite e "Esqueci minha senha"), uma senha que já
+  apareceu em vazamentos de outros sites é recusada com "Essa senha já
+  apareceu em vazamentos de outros sites. Escolha outra." A conferência usa a
+  API Pwned Passwords por faixa: só os 5 primeiros caracteres do SHA-1 da
+  senha saem do servidor e a comparação é feita aqui (`senha-vazada.ts` no
+  core e em `apps/web/lib/auth`). Se o serviço falhar ou passar de 2 s, o
+  cadastro segue e o log registra só o motivo. `SENHA_VAZADA_CONFERENCIA`
+  (`simulada` ou `desligada`) existe para testes; o ponta a ponta do CI roda
+  simulado. O verificador de segurança do Supabase continua mostrando o
+  aviso de senhas vazadas (ele só olha a opção do plano): é esperado.
 - Cronograma do lançamento refeito em 18/12/2026, com o bloco "Seu próximo
   passo" no topo (teste num Android). Saem as correções de segurança (no
   ar), o endereço givtec.com.br e o contador (confirmados pelo dono). O
