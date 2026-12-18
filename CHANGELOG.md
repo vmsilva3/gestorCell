@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Avaliação do teste completo do sistema no ar (18/12/2026), conferida no
+  código: o `www.givtec.com.br` sem certificado (resolvido pelo dono no
+  mesmo dia) e melhorias que não travam, que entram no cronograma e em
+  `docs/estado-atual.md` ("Quanto sobrou" com repasse da maquininha contado
+  duas vezes, aviso ao sair do Vender, aviso de caixa aberto há mais de 24
+  horas e acertos pequenos de texto e conta).
 - Sinal de vida diário do banco (migração 0067, decisão do dono em
   18/12/2026 de ficar no plano Free do Supabase até as lojas pagarem): o
   Free pausa o projeto depois de uma semana sem consultas, e o agendamento
