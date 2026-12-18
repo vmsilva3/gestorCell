@@ -21,6 +21,14 @@ de botão usada em link: ponha "botao" no nome ou acrescente na regra (o teste
 `apps/web/lib/botoes-sem-sublinhado.test.ts` avisa). Os cabeçalhos ficam em `apps/web/next.config.ts`; ao usar algo novo do
 navegador (microfone, localização, tela embutida), ajuste ali.
 
+Senha vazada: o Supabase fica no plano Free (decisão do dono em
+18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
+"Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,
+parte pura em `packages/core/src/senha-vazada.ts`). Tela nova que define
+senha chama `senhaJaVazou`. O aviso "Leaked password protection" no
+verificador de segurança do Supabase continua e é esperado. No CI,
+`SENHA_VAZADA_CONFERENCIA=simulada` (não chama o serviço).
+
 ## Como chegamos aqui
 
 1. Estudo de mercado e de viabilidade de um sistema para lojas de celular.

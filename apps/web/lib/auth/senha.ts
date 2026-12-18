@@ -1,8 +1,10 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { MENSAGEM_SENHA_VAZADA } from '@gestorcell/core';
 import { SENHA_MINIMA } from '@/lib/cadastro/regras.ts';
 import { lerLogin } from './sessao.ts';
+import { senhaJaVazou } from './senha-vazada.ts';
 import { clienteAuth } from './supabase.ts';
 
 export interface EstadoSenha { erro?: string }
@@ -14,6 +16,7 @@ export async function definirSenha(_a: EstadoSenha, form: FormData): Promise<Est
   if (senha.length < SENHA_MINIMA) return { erro: `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.` };
   if (senha.length > 72) return { erro: 'Use no máximo 72 caracteres na senha.' };
   if (senha !== repetida) return { erro: 'As duas senhas não são iguais. Digite de novo.' };
+  if (await senhaJaVazou(senha)) return { erro: MENSAGEM_SENHA_VAZADA };
   const supabase = await clienteAuth();
   const { error } = await supabase.auth.updateUser({ password: senha });
   if (error) {

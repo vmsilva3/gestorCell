@@ -4,7 +4,9 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { buscarSessao, comEmpresa, criarEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { carregarExemplos } from '@/lib/exemplos/dados.ts';
+import { MENSAGEM_SENHA_VAZADA } from '@gestorcell/core';
 import { clienteAuth } from '@/lib/auth/supabase.ts';
+import { senhaJaVazou } from '@/lib/auth/senha-vazada.ts';
 import { lerLogin } from '@/lib/auth/sessao.ts';
 import {
   aceitouNoFormulario, ipDaRequisicao, lerAceiteGuardado, MENSAGEM_ACEITE_OBRIGATORIO, navegadorDaRequisicao, novoAceite,
@@ -71,6 +73,7 @@ export async function criarConta(_anterior: EstadoCriarConta, form: FormData): P
   const valores = { loja: dados.loja, nome: dados.nome, email: dados.email };
   if (!aceitouNoFormulario(form.get('aceite'))) erros.aceite = MENSAGEM_ACEITE_OBRIGATORIO;
   if (temErros(erros)) return { erros, valores };
+  if (await senhaJaVazou(dados.senha)) return { erros: { senha: MENSAGEM_SENHA_VAZADA }, valores };
   const aceite = novoAceite(new Date());
 
   const h = await headers();

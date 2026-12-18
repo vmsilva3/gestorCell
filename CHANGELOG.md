@@ -7,6 +7,18 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Senha vazada recusada pelo servidor (18/12/2026, sem migração; o Supabase
+  fica no plano Free, que não tem essa proteção): no "Criar conta" e no
+  "Definir senha" (convite e "Esqueci minha senha"), uma senha que já
+  apareceu em vazamentos de outros sites é recusada com "Essa senha já
+  apareceu em vazamentos de outros sites. Escolha outra." A conferência usa a
+  API Pwned Passwords por faixa: só os 5 primeiros caracteres do SHA-1 da
+  senha saem do servidor e a comparação é feita aqui (`senha-vazada.ts` no
+  core e em `apps/web/lib/auth`). Se o serviço falhar ou passar de 2 s, o
+  cadastro segue e o log registra só o motivo. `SENHA_VAZADA_CONFERENCIA`
+  (`simulada` ou `desligada`) existe para testes; o ponta a ponta do CI roda
+  simulado. O verificador de segurança do Supabase continua mostrando o
+  aviso de senhas vazadas (ele só olha a opção do plano): é esperado.
 - Correções da revisão de segurança (passo 3) no ar em 18/12/2026 (PRs #173,
   #174 e #175, migração 0066 aplicada antes do merge); o item sai do
   cronograma do lançamento em `docs/estado-atual.md`.
