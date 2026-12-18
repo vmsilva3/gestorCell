@@ -2274,4 +2274,62 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '71. prazo dos links do cliente: data do link pelo banco, prazo nas regras e link novo fecha o anterior'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a_71', :'emp_a', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cx uuid;
+  v_prod uuid;
+  v_v uuid;
+  v_em timestamptz;
+BEGIN
+  -- regras do prazo: recibo 1 ano; OS aberta sempre, encerrada 90 dias; orçamento 90 dias depois de vencer
+  IF NOT link_recibo_aberto(now() - interval '364 days') OR link_recibo_aberto(now() - interval '366 days') THEN RAISE EXCEPTION 'prazo do recibo errado'; END IF;
+  IF NOT link_os_aberto('em_reparo', now() - interval '400 days', now() - interval '400 days') THEN RAISE EXCEPTION 'OS aberta devia abrir'; END IF;
+  IF NOT link_os_aberto('entregue', now() - interval '89 days', now() - interval '400 days')
+     OR link_os_aberto('entregue', now() - interval '91 days', now() - interval '400 days')
+     OR link_os_aberto('cancelada', now() - interval '91 days', now() - interval '91 days')
+     OR link_os_aberto('sem_conserto', now() - interval '91 days', now() - interval '92 days') THEN
+    RAISE EXCEPTION 'prazo da OS encerrada errado';
+  END IF;
+  -- link gerado de novo depois de encerrar: conta de quando foi gerado
+  IF NOT link_os_aberto('entregue', now() - interval '200 days', now() - interval '1 day') THEN RAISE EXCEPTION 'link novo da OS devia abrir'; END IF;
+  IF NOT link_orcamento_aberto(current_date - 89, now() - interval '400 days')
+     OR link_orcamento_aberto(current_date - 92, now() - interval '400 days')
+     OR NOT link_orcamento_aberto(current_date - 200, now() - interval '2 days') THEN
+    RAISE EXCEPTION 'prazo do orçamento errado';
+  END IF;
+
+  -- a data do link é do banco, na hora em que o token muda; a aplicação não grava a data
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Capinha link', 'acessorio', 5000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 1, 100);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_v := (registrar_venda(jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 5000, 'desconto', 0, 'total', 5000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 5000)))) ->> 'venda_id')::uuid;
+  IF (SELECT recibo_token_em FROM venda WHERE id = v_v) IS NOT NULL THEN RAISE EXCEPTION 'venda sem link não tem data do link'; END IF;
+  PERFORM teste_esperar_erro(format($q$UPDATE venda SET recibo_token_em = now() WHERE id = %L$q$, v_v), 'permission denied');
+  UPDATE venda SET recibo_token = repeat('k', 40) WHERE id = v_v;
+  v_em := (SELECT recibo_token_em FROM venda WHERE id = v_v);
+  IF v_em IS NULL THEN RAISE EXCEPTION 'link sem data'; END IF;
+  -- mudar outra coisa da venda não muda a data do link
+  UPDATE venda SET recibo_token = recibo_token WHERE id = v_v;
+  IF (SELECT recibo_token_em FROM venda WHERE id = v_v) IS DISTINCT FROM v_em THEN RAISE EXCEPTION 'data do link mudou sem trocar o link'; END IF;
+
+  -- link novo: o anterior para de abrir, o novo abre (recibo e logo)
+  PERFORM set_config('app.empresa_id', '', true);
+  IF recibo_publico(repeat('k', 40)) IS NULL THEN RAISE EXCEPTION 'link do recibo devia abrir'; END IF;
+  PERFORM set_config('app.empresa_id', current_setting('teste.emp_a_71'), true);
+  UPDATE venda SET recibo_token = repeat('m', 40) WHERE id = v_v;
+  PERFORM set_config('app.empresa_id', '', true);
+  IF recibo_publico(repeat('k', 40)) IS NOT NULL THEN RAISE EXCEPTION 'link antigo do recibo continuou abrindo'; END IF;
+  IF recibo_publico(repeat('m', 40)) IS NULL THEN RAISE EXCEPTION 'link novo do recibo não abriu'; END IF;
+  IF coalesce(current_setting('app.empresa_id', true), '') <> '' OR coalesce(current_setting('app.recibo_token', true), '') <> '' THEN
+    RAISE EXCEPTION 'empresa ou token ficou ligado depois da função';
+  END IF;
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

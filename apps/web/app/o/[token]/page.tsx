@@ -18,7 +18,7 @@ export default async function OrcamentoDoCliente({ params }: { params: Promise<{
     return (
       <main className="pagina">
         <h1>Orçamento não encontrado</h1>
-        <p className="discreto">Confira o link que a loja mandou ou peça um novo.</p>
+        <p className="discreto">Confira o link que a loja mandou. Link vencido ou trocado não abre mais: peça um novo à loja.</p>
       </main>
     );
   }

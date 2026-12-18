@@ -7,6 +7,19 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Prazo dos links do cliente e "Gerar link novo" (migração 0066, decisões do
+  dono em 17/12/2026): o link do recibo (`/r/…`) abre por 1 ano; o de
+  acompanhar a OS (`/acompanhar/…`), enquanto a OS está aberta e por 90 dias
+  depois de entregue, sem conserto ou cancelada; o do orçamento (`/o/…`),
+  até 90 dias depois de vencer. Vale também para os links já enviados. Na
+  venda, na OS e no orçamento, "Gerar link novo" (com confirmação) troca o
+  link: o anterior para de abrir na hora. Enviar ou copiar um link vencido
+  já gera um novo sozinho. Link vencido ou trocado mostra "não encontrado"
+  com a orientação de pedir um novo à loja. O banco guarda quando cada link
+  foi gerado (`recibo_token_em`, `acompanhar_token_em`, `token_em`) e
+  confere o prazo na leitura pelo link (`link_recibo_aberto`,
+  `link_os_aberto`, `link_orcamento_aberto`; prazos iguais aos do core em
+  `links.ts`).
 - Relatórios conforme as permissões do perfil (17/12/2026, sem migração):
   o relatório de vendas e a planilha dele pedem "Ver faturamento da loja";
   o lucro de vendas e OS pede "Ver faturamento da loja" e "Ver custo e

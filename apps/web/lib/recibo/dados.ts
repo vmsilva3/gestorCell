@@ -33,12 +33,18 @@ export async function reciboDaVenda(tx: Transacao, id: string): Promise<ReciboPu
   return r?.r ?? null;
 }
 
-/** Token do link do recibo: cria na primeira vez e reaproveita depois. 32 bytes aleatórios (impossível de adivinhar). */
-export async function tokenDoRecibo(tx: Transacao, id: string): Promise<string> {
+/**
+ * Token do link do recibo: cria na primeira vez e reaproveita enquanto o link
+ * abre (prazo em PRAZO_LINK_RECIBO_DIAS). Vencido ou `novo` ("Gerar link
+ * novo"): troca o token, e o link anterior para de abrir. 32 bytes aleatórios
+ * (impossível de adivinhar).
+ */
+export async function tokenDoRecibo(tx: Transacao, id: string, novo = false): Promise<string> {
   if (!UUID.test(id)) throw new ErroDominio('VENDA_NAO_ENCONTRADA', 'Venda não encontrada.');
-  const [v] = await tx<{ token: string | null }[]>`select recibo_token as token from venda where id = ${id} for update`;
+  const [v] = await tx<{ token: string | null; aberto: boolean }[]>`
+    select recibo_token as token, link_recibo_aberto(coalesce(recibo_token_em, criado_em)) as aberto from venda where id = ${id} for update`;
   if (!v) throw new ErroDominio('VENDA_NAO_ENCONTRADA', 'Venda não encontrada.');
-  if (v.token) return v.token;
+  if (v.token && v.aberto && !novo) return v.token;
   const token = randomBytes(32).toString('base64url');
   await tx`update venda set recibo_token = ${token} where id = ${id}`;
   return token;

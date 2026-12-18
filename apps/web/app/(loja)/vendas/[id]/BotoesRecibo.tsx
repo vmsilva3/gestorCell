@@ -3,8 +3,9 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { linkDoReciboAcao } from '@/lib/recibo/acoes.ts';
+import { GerarLinkNovo } from '@/components/GerarLinkNovo.tsx';
 
-export function BotoesRecibo({ vendaId, temWhatsapp }: { vendaId: string; temWhatsapp: boolean }) {
+export function BotoesRecibo({ vendaId, temWhatsapp, podeGerarLink }: { vendaId: string; temWhatsapp: boolean; podeGerarLink: boolean }) {
   const [aviso, setAviso] = useState('');
   const [enviando, iniciar] = useTransition();
 
@@ -40,6 +41,7 @@ export function BotoesRecibo({ vendaId, temWhatsapp }: { vendaId: string; temWha
         {temWhatsapp ? 'Enviar recibo pelo WhatsApp' : 'Mandar recibo no WhatsApp'}
       </button>
       <button type="button" className="link-botao" onClick={copiar} disabled={enviando}>Copiar link do recibo</button>
+      {podeGerarLink ? <GerarLinkNovo tipo="recibo" id={vendaId} /> : null}
       <p className="ajuda" role="status" aria-live="polite">{aviso}</p>
     </div>
   );

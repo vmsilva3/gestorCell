@@ -941,6 +941,19 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(aba);
     await aba.goto(link.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')));
     await expect(aba.getByRole('heading', { name: 'Recibo não encontrado' })).toBeVisible();
+    // gerar link novo: o anterior para de abrir na hora, o novo abre
+    await page.getByRole('button', { name: 'Gerar link novo' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Gerar link novo' }).click();
+    const novo = page.locator('.gerar-link-novo a');
+    await expect(novo).toHaveAttribute('href', /\/r\/[A-Za-z0-9_-]{43}$/);
+    const linkNovo = (await novo.getAttribute('href'))!;
+    expect(linkNovo).not.toBe(link);
+    await semRolagemLateral(page);
+    await aba.goto(link);
+    await expect(aba.getByRole('heading', { name: 'Recibo não encontrado' })).toBeVisible();
+    await expect(aba.getByText('Link vencido ou trocado não abre mais')).toBeVisible();
+    await aba.goto(linkNovo);
+    await expect(aba.getByRole('heading', { name: 'Recibo de venda VD 000001' })).toBeVisible();
     await cliente.close();
   });
 

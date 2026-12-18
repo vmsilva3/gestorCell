@@ -18,7 +18,7 @@ export default async function Acompanhar({ params }: { params: Promise<{ token: 
     return (
       <main className="pagina">
         <h1>Ordem de serviço não encontrada</h1>
-        <p className="discreto">Confira o link que a loja mandou ou peça um novo.</p>
+        <p className="discreto">Confira o link que a loja mandou. Link vencido ou trocado não abre mais: peça um novo à loja.</p>
       </main>
     );
   }

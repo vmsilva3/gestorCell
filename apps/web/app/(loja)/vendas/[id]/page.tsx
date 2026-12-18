@@ -120,7 +120,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
       ) : null}
       <section className="painel" aria-labelledby="t-recibo">
         <h2 id="t-recibo">Recibo e garantia</h2>
-        <BotoesRecibo vendaId={v.id} temWhatsapp={Boolean(v.cliente?.whatsapp)} />
+        <BotoesRecibo vendaId={v.id} temWhatsapp={Boolean(v.cliente?.whatsapp)} podeGerarLink={pode(s.permissoes, 'venda.criar')} />
       </section>
       {verCusto ? <ValoresSensiveis rotulo="lucro">{conteudo}</ValoresSensiveis> : conteudo}
       {v.devolucoes.length ? (

@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Formulario } from '@/components/Formulario.tsx';
+import { GerarLinkNovo } from '@/components/GerarLinkNovo.tsx';
 import { cancelarOrcamentoAcao, linkDoOrcamentoAcao, type EstadoCancelarOrcamento } from '@/lib/orcamentos/acoes.ts';
 
 export function BotoesOrcamento({ id, numero, podeVender }: { id: string; numero: string; podeVender: boolean }) {
@@ -39,6 +40,7 @@ export function BotoesOrcamento({ id, numero, podeVender }: { id: string; numero
       <button type="button" className="botao-neutro botao-pequeno" onClick={whatsapp} disabled={enviando}>Enviar no WhatsApp</button>
       {podeVender ? <Link href={`/vender?orcamento=${id}`} className="botao-principal botao-pequeno" aria-label={`Virar venda ${numero}`}>Virar venda</Link> : null}
       <button type="button" className="link-botao" onClick={copiar} disabled={enviando} aria-label={`Copiar link do ${numero}`}>Copiar link</button>
+      {podeVender ? <GerarLinkNovo tipo="orcamento" id={id} /> : null}
       {podeVender ? (
         <Formulario action={acaoCancelar} estado={cancelar}>
           <input type="hidden" name="id" value={id} />

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { linkDaOsAcao, verSenhaAcao } from '@/lib/os/acoes.ts';
+import { GerarLinkNovo } from '@/components/GerarLinkNovo.tsx';
 
 export function VerSenha({ id }: { id: string }) {
   const [senha, setSenha] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export function VerSenha({ id }: { id: string }) {
   );
 }
 
-export function BotoesOs({ id, temWhatsapp }: { id: string; temWhatsapp: boolean }) {
+export function BotoesOs({ id, temWhatsapp, podeGerarLink }: { id: string; temWhatsapp: boolean; podeGerarLink: boolean }) {
   const [aviso, setAviso] = useState('');
   const [enviando, iniciar] = useTransition();
   function whatsapp() {
@@ -46,6 +47,7 @@ export function BotoesOs({ id, temWhatsapp }: { id: string; temWhatsapp: boolean
       <Link href={`/comprovante/${id}?formato=80mm`} className="botao-neutro botao-pequeno">Imprimir (80 mm)</Link>
       <button type="button" className="botao-principal botao-pequeno" onClick={whatsapp} disabled={enviando}>{temWhatsapp ? 'Enviar pelo WhatsApp' : 'Mandar no WhatsApp'}</button>
       <button type="button" className="link-botao" onClick={copiar} disabled={enviando}>Copiar link de acompanhamento</button>
+      {podeGerarLink ? <GerarLinkNovo tipo="os" id={id} /> : null}
       <p className="ajuda" role="status" aria-live="polite">{aviso}</p>
     </div>
   );
