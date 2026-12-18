@@ -51,13 +51,9 @@ navegador (microfone, localização, tela embutida), ajuste ali.
 
 - Logo nos documentos: migração 0064 (`logo_do_link`) aplicada na produção
   em 17/12/2026 e PR #168 juntado.
-- Prazo dos links do cliente (`feat/prazo-links-cliente`): precisa da
-  migração 0066 (data de criação do link, regras `link_*_aberto` e o prazo
-  nas políticas de leitura pelo link; só acrescenta, nenhum dado muda).
-  Aplicar na produção depois do CI verde e antes do merge, só com
-  autorização do dono. Ao aplicar, links de recibo com mais de 1 ano e de
-  OS encerrada ou orçamento vencido há mais de 90 dias deixam de abrir
-  (decisão do dono: vale para os links já enviados).
+- Prazo dos links do cliente: migração 0066 aplicada na produção em
+  18/12/2026, antes do merge do PR #175, com autorização do dono. Nenhum link
+  já enviado estava fora do prazo.
 - Cortesia (`feat/cortesia-lojas-novas`): precisa da migração 0065
   (`lojas_da_plataforma`, `definir_cortesia` e uma política de leitura que
   só vale dentro das funções da plataforma; só acrescenta). Aplicar na
@@ -286,12 +282,8 @@ estorne e cancele no painel da Stripe.
 5. Teste num Android de verdade.
 6. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
    "antes de dado real").
-7. ~~Autorizar as correções da revisão de segurança (passo 3)~~: autorizadas
-   em 17/12/2026. Em 3 PRs: privacidade nos links e perfis (PR #173) e
-   relatórios conforme as permissões (PR #174), juntados em 18/12/2026; prazo
-   dos links do cliente (`feat/prazo-links-cliente`, migração 0066).
 
-**Programação:** as correções do item 7 (em andamento), o que
+**Programação:** o que
 o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`,
 depois que o dono criar a conta de armazenamento). Não travam: aviso por
 e-mail de loja nova, nota fiscal (depende do CNPJ), valor sugerido na troca.

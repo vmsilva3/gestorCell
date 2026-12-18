@@ -7,6 +7,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Correções da revisão de segurança (passo 3) no ar em 18/12/2026 (PRs #173,
+  #174 e #175, migração 0066 aplicada antes do merge); o item sai do
+  cronograma do lançamento em `docs/estado-atual.md`.
 - Prazo dos links do cliente e "Gerar link novo" (migração 0066, decisões do
   dono em 17/12/2026): o link do recibo (`/r/…`) abre por 1 ano; o de
   acompanhar a OS (`/acompanhar/…`), enquanto a OS está aberta e por 90 dias
