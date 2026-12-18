@@ -16,6 +16,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   `givtec_sinal_de_vida` do pg_cron. A migração liga o pg_cron onde ele
   existe (Supabase) e pula o agendamento no Postgres puro do teste do
   banco. Teste 72 e conferência do job no ponta a ponta do CI.
+- Cronograma do lançamento refeito em 18/12/2026, com o bloco "Seu próximo
+  passo" no topo (teste num Android). Saem as correções de segurança (no
+  ar), o endereço givtec.com.br e o contador (confirmados pelo dono). O
+  Supabase fica no Free até as lojas pagarem (decisão do dono), com sinal de
+  vida diário no banco e conferência de senha vazada pelo servidor no lugar
+  do Pro. Faltam do dono: teste num Android, escolher a hospedagem (Vercel
+  Pro ou Netlify grátis) e a decisão das cópias de segurança.
 - Correções da revisão de segurança (passo 3) no ar em 18/12/2026 (PRs #173,
   #174 e #175, migração 0066 aplicada antes do merge); o item sai do
   cronograma do lançamento em `docs/estado-atual.md`.
