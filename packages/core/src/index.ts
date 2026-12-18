@@ -33,3 +33,4 @@ export * from './etiqueta.ts';
 export * from './venda-guardada.ts';
 export * from './assinatura.ts';
 export * from './links.ts';
+export * from './senha-vazada.ts';
