@@ -277,17 +277,30 @@ assine, estorne e cancele no painel da Stripe.
 
 **Do dono, trava a primeira loja real:**
 
-1. **Vercel Pro, o próximo passo** (Settings › Billing › Upgrade to Pro no
-   projeto `givtec`): a chave real entrou antes dele, e o Hobby é só uso não
-   comercial. Se a Vercel pedir para criar um time novo ou transferir o
-   projeto, conferir antes o domínio e as variáveis.
-2. Supabase Pro e proteção contra senhas vazadas (conferido: ainda Free).
-3. Teste num Android de verdade.
-4. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
+1. **Teste num Android de verdade, o próximo passo** (instalar pelo Chrome,
+   venda, foto na ficha, IMEI pela câmera).
+2. Hospedagem: o Hobby da Vercel é só uso não comercial e a chave real já
+   está no ar. O dono não quer pagar antes de a loja dar receita e está
+   estudando: Vercel Pro (US$ 20/mês, nada muda no sistema) ou Netlify
+   grátis (permite uso comercial; 1 a 2 sessões para trocar; conferir
+   créditos por mês e a região, longe de São Paulo as telas ficam lentas).
+   Meta: decidir até 21/12/2026.
+3. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
    "antes de dado real").
 
-**Programação:** nada fixo trava. O que o teste do Android achar e a cópia
-do banco fora do GitHub (`docs/backup.md`, depois que o dono criar a conta de
+**Supabase fica no Free** (decisão do dono em 18/12/2026, até as lojas
+pagarem): banco com 18 MB de 500 MB e fotos com 388 KB de 1 GB nesse dia.
+Trocar para o Pro quando o banco passar de ~350 MB ou as fotos de ~700 MB.
+No lugar do Pro, duas partes de programação que travam a primeira loja:
+sinal de vida diário no banco por `pg_cron` (o Free pausa após 1 semana sem
+consultas; a cópia diária do GitHub também conta, mas o GitHub desliga
+agendamentos após 60 dias sem mudança) e conferência de senha vazada feita
+pelo servidor (Pwned Passwords por faixa, só o prefixo do SHA-1), porque a
+do Supabase só existe no Pro. O verificador de segurança continua mostrando
+o aviso de senhas vazadas; é esperado.
+
+**Programação:** as duas proteções acima (sessões abertas em 18/12/2026), o
+que o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`, depois que o dono criar a conta de
 armazenamento). Não travam: PR #172 (botões sem sublinhado, esperando o
 dono), aviso por e-mail de loja nova, nota fiscal (depende do CNPJ), valor
 sugerido na troca.
