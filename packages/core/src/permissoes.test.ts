@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PERFIS_PADRAO, TODAS_PERMISSOES, ehPermissao, perfisParaCadastro, pode } from './permissoes.ts';
+import { PERFIS_PADRAO, TODAS_PERMISSOES, ehPermissao, perfisParaCadastro, pode, podeVerValoresDoCliente } from './permissoes.ts';
 
 test('perfisParaCadastro lista os perfis padrão com chave, dono primeiro', () => {
   const lista = perfisParaCadastro();
@@ -29,4 +29,13 @@ test('gerente não gerencia assinatura, não exclui definitivamente, não cancel
   assert.ok(!pode(gerente, 'estoque.estornar_baixa')); // estornar baixa: só o Dono, por padrão
   assert.ok(pode(PERFIS_PADRAO.dono.permissoes, 'estoque.estornar_baixa'));
   assert.ok(pode(gerente, 'estoque.entrada'));
+});
+
+test('valores do cliente (gasto e crediário): só com financeiro ou faturamento', () => {
+  assert.ok(podeVerValoresDoCliente(PERFIS_PADRAO.dono.permissoes));
+  assert.ok(podeVerValoresDoCliente(PERFIS_PADRAO.gerente.permissoes));
+  assert.ok(!podeVerValoresDoCliente(PERFIS_PADRAO.vendedor.permissoes));
+  assert.ok(!podeVerValoresDoCliente(PERFIS_PADRAO.tecnico.permissoes));
+  assert.ok(podeVerValoresDoCliente(['clientes.ver', 'financeiro.ver']));
+  assert.ok(podeVerValoresDoCliente(['clientes.ver', 'dados.faturamento']));
 });

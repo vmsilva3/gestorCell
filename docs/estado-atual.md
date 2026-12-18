@@ -280,12 +280,13 @@ estorne e cancele no painel da Stripe.
 6. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
    "antes de dado real").
 7. ~~Autorizar as correções da revisão de segurança (passo 3)~~: autorizadas
-   em 17/12/2026. Em andamento, em 3 PRs: privacidade nos links e perfis,
-   relatórios conforme as permissões (`fix/relatorios-permissoes`, sem
-   migração) e prazo dos links do cliente (decidido pelo dono em 17/12/2026:
-   recibo abre por 1 ano depois da venda; acompanhar a OS e orçamento, por
-   90 dias depois de entregar, cancelar ou vencer; botão "Gerar link novo"
-   na venda, na OS e no orçamento; vale também para os links já enviados).
+   em 17/12/2026. Em andamento, em 3 PRs: privacidade nos links e perfis
+   (PR #173, juntado em 18/12/2026), relatórios conforme as permissões
+   (`fix/relatorios-permissoes`, sem migração) e prazo dos links do cliente
+   (decidido pelo dono em 17/12/2026: recibo abre por 1 ano depois da
+   venda; acompanhar a OS e orçamento, por 90 dias depois de entregar,
+   cancelar ou vencer; botão "Gerar link novo" na venda, na OS e no
+   orçamento; vale também para os links já enviados).
 
 **Programação:** as correções do item 7 (em andamento), o que
 o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`,

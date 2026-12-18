@@ -53,3 +53,12 @@ test('CPF: dígitos verificadores, máscara e sequências repetidas', async () =
   assert.throws(() => lerCpf('000'), /CPF/);
   assert.equal(formatarCpf('52998224725'), '529.982.247-25');
 });
+
+test('CPF mascarado para o link do cliente; CNPJ sai como está', async () => {
+  const { mascararCpf, formatarCpf } = await import('./documento.ts');
+  assert.equal(mascararCpf('52998224725'), '***.982.247-**');
+  assert.equal(mascararCpf('529.982.247-25'), '***.982.247-**');
+  assert.equal(mascararCpf('11222333000181'), '11222333000181');
+  // o recibo formata de novo: a máscara não pode voltar a ser o CPF
+  assert.equal(formatarCpf(mascararCpf('52998224725')), '***.982.247-**');
+});
