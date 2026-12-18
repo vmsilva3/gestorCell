@@ -332,7 +332,7 @@ A12):
 
 - [ ] **5-4 · Lançamento** (cobrar a primeira loja): passos do dono e o que
   falta de código em `docs/estado-atual.md` ("Próximo passo: lançar") e no
-  cronograma de 17/12/2026.
+  cronograma de 18/12/2026 (próximo passo do dono: Vercel Pro).
 
 Nota fiscal e cobrança do plano ficam para o fim, por decisão do dono do
 produto (fornecedores, preços e planos a decidir com calma). Antes delas,

@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cronograma do lançamento refeito em 18/12/2026, com o bloco "Seu próximo
+  passo" no topo (contratar a Vercel Pro). Saem as correções de segurança
+  (no ar), o endereço givtec.com.br e o contador (confirmados pelo dono).
+  Faltam do dono: Vercel Pro, Supabase Pro com proteção contra senhas
+  vazadas, teste num Android e a decisão das cópias de segurança.
 - Correções da revisão de segurança (passo 3) no ar em 18/12/2026 (PRs #173,
   #174 e #175, migração 0066 aplicada antes do merge); o item sai do
   cronograma do lançamento em `docs/estado-atual.md`.
