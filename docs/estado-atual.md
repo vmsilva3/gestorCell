@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 17/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 18/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 **Nome:** o sistema se chama **Givtec** desde 16/12/2026 (decisão do dono,
@@ -135,11 +135,9 @@ navegador (microfone, localização, tela embutida), ajuste ali.
 - Novo nome Givtec (ADR 0004): os 3 modelos de `supabase/templates/` foram
   colados no painel do Supabase em 17/12/2026, segundo o dono; conferir se
   os assuntos dizem "Givtec". Domínio `givtec.com.br`: responde desde
-  17/12/2026 (`/api/saude` conferido); falta confirmar os passos abaixo. O dono registra no Registro.br, adiciona em
-  Vercel › givtec › Settings › Domains e cria os registros DNS que a
-  Vercel mostrar; com `https://givtec.com.br/api/saude` respondendo, trocar
-  `APP_URL` e o Site URL e acrescentar os Redirect URLs (autorizado pelo dono
-  em 16/12/2026; passo a passo e riscos em `docs/deploy.md`, seção "Domínio").
+  17/12/2026 (`/api/saude` conferido); `APP_URL` e Site URL em
+  givtec.com.br confirmados pelo dono em 18/12/2026 (passo a passo e riscos
+  em `docs/deploy.md`, seção "Domínio"; os Redirect URLs entram junto).
   O endereço antigo fica no ar. Em 16/12/2026 o projeto da Vercel já se
   chamava `givtec` (https://givtec.vercel.app) e `gestorcell.vercel.app`
   redirecionava para ele. Os prints da página de venda já dizem Givtec (só o nome foi
@@ -242,9 +240,8 @@ R$ 59,90/mês, Stripe, atraso de 15 dias, cancelar sem multa, aviso de 30 dias
 para mudar o preço), privacidade com a Stripe, `VERSAO_TERMOS` = `2026-12-17`
 (quem cuida da conta aceita de novo no próximo acesso), tela "Cadastro não
 aprovado" sem "beta" e com "Falar com o suporte", `docs/beta.md` atualizado.
-Cobrança do plano (C1 a C7) completa; chaves reais no ar desde 17/12/2026. Falta, do dono, antes da primeira
-cobrança real: Vercel Pro, Supabase Pro, contador (receber no CPF) e as
-chaves reais da Stripe na Vercel.
+Cobrança do plano (C1 a C7) completa; chaves reais no ar desde 17/12/2026. O que ainda falta do dono está em
+"Próximo passo: lançar".
 **Termos finais** (17/12/2026, sem migração): o dono decidiu não contratar
 advogado e respondeu cada "A definir". Termos e privacidade sem a faixa de
 rascunho: fornecedora GIVION Technology & Innovation (giviontech.com.br, sem CNPJ;
@@ -257,41 +254,61 @@ outro dia, use a data dele): quem cuida da conta aceita de novo. Chaves reais da
 
 ## Próximo passo: lançar (cobrar a primeira loja)
 
-Cronograma de 17/12/2026, com datas e o que anda em paralelo:
-https://claude.ai/artifact/PbGcbBdkKecPdFeKCg8oLG. O código da cobrança
-(C1 a C7) está pronto e no ar com as chaves de teste da Stripe. Meta
+Cronograma de 18/12/2026, com datas, o que anda em paralelo e o próximo
+passo do dono no topo: https://claude.ai/artifact/PbGcbBdkKecPdFeKCg8oLG.
+O código da cobrança (C1 a C7) está no ar com a chave real da Stripe. Meta
 proposta: primeira loja entra até 23/12/2026 e paga a primeira mensalidade
 7 dias depois (por volta de 30/12).
 
-**Feito em 17/12/2026:** chave real da Stripe na Vercel, só em Production
-(chave restrita `rk_live_`, "Acesso total exceto operações sensíveis",
-aceita por `lib/config.ts`, e o `whsec_` do webhook de produção), com
-Redeploy; pagamento real de ponta a ponta na Loja Teste (assinou, o teste foi
-encerrado no painel, R$ 59,90 cobrados, estorno e cancelamento; os 6 avisos
-foram aplicados, `em_teste` → `ativa` → `cancelada`, e a loja voltou para
-`cortesia`). Os 3 modelos de `supabase/templates/` colados no Supabase,
-segundo o dono (os assuntos "Givtec" não foram confirmados). A Stripe já
-cobra de verdade: qualquer loja que assinar paga. Para testar de novo, tire
-a cortesia de uma loja em "Lojas novas" (ganha 7 dias de teste), assine,
-estorne e cancele no painel da Stripe.
+**Feito:** chave real da Stripe na Vercel, só em Production (chave restrita
+`rk_live_`, "Acesso total exceto operações sensíveis", aceita por
+`lib/config.ts`, e o `whsec_` do webhook de produção), com pagamento real de
+ponta a ponta na Loja Teste em 17/12/2026 (R$ 59,90 cobrados, estorno e
+cancelamento; os 6 avisos aplicados, `em_teste` → `ativa` → `cancelada`, e a
+loja voltou para `cortesia`). Os 3 modelos de `supabase/templates/` colados
+no Supabase em 17/12/2026, segundo o dono (os assuntos "Givtec" não foram
+confirmados). Correções da revisão de segurança (passo 3) no ar em
+18/12/2026. Em 18/12/2026 o dono confirmou `APP_URL` e Site URL em
+givtec.com.br e disse que já conversou com o contador (receber no CPF).
+
+Conferido em 18/12/2026: `https://givtec.com.br/api/saude` responde; no
+banco, as 4 lojas estão em `cortesia` (nenhuma assinatura paga) e a última
+migração é a 0066; o Supabase continua no plano Free e o verificador de
+segurança só acusa a proteção contra senhas vazadas desligada.
+
+A Stripe já cobra de verdade: qualquer loja que assinar paga. Para testar de
+novo, tire a cortesia de uma loja em "Lojas novas" (ganha 7 dias de teste),
+assine, estorne e cancele no painel da Stripe.
 
 **Do dono, trava a primeira loja real:**
 
-1. **Vercel Pro, primeiro**: as chaves reais entraram antes dele, e o Hobby
-   é só uso não comercial. Precisa vir antes de qualquer loja real assinar.
-2. Supabase Pro e proteção contra senhas vazadas.
-3. Confirmar o endereço: `givtec.com.br` já responde (`/api/saude`
-   conferido em 17/12/2026); falta confirmar `APP_URL` na Vercel, Site URL e
-   Redirect URLs no Supabase (`docs/deploy.md`, "Domínio").
-4. Contador: receber a mensalidade no CPF.
-5. Teste num Android de verdade.
-6. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
+1. **Teste num Android de verdade, o próximo passo** (instalar pelo Chrome,
+   venda, foto na ficha, IMEI pela câmera).
+2. Hospedagem: o Hobby da Vercel é só uso não comercial e a chave real já
+   está no ar. O dono não quer pagar antes de a loja dar receita e está
+   estudando: Vercel Pro (US$ 20/mês, nada muda no sistema) ou Netlify
+   grátis (permite uso comercial; 1 a 2 sessões para trocar; conferir
+   créditos por mês e a região, longe de São Paulo as telas ficam lentas).
+   Meta: decidir até 21/12/2026.
+3. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
    "antes de dado real").
 
-**Programação:** o que
-o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`,
-depois que o dono criar a conta de armazenamento). Não travam: aviso por
-e-mail de loja nova, nota fiscal (depende do CNPJ), valor sugerido na troca.
+**Supabase fica no Free** (decisão do dono em 18/12/2026, até as lojas
+pagarem): banco com 18 MB de 500 MB e fotos com 388 KB de 1 GB nesse dia.
+Trocar para o Pro quando o banco passar de ~350 MB ou as fotos de ~700 MB.
+No lugar do Pro, duas partes de programação que travam a primeira loja:
+sinal de vida diário no banco por `pg_cron` (o Free pausa após 1 semana sem
+consultas; a cópia diária do GitHub também conta, mas o GitHub desliga
+agendamentos após 60 dias sem mudança) e conferência de senha vazada feita
+pelo servidor (Pwned Passwords por faixa, só o prefixo do SHA-1), porque a
+do Supabase só existe no Pro. O verificador de segurança continua mostrando
+o aviso de senhas vazadas; é esperado.
+
+**Programação:** as duas proteções acima (sessões abertas em 18/12/2026), o
+que o teste do Android achar e a cópia do banco fora do GitHub (`docs/backup.md`, depois que o dono criar a conta de
+armazenamento). Não travam: PR #172 (botões sem sublinhado, esperando o
+dono), aviso por e-mail de loja nova, nota fiscal (depende do CNPJ), valor
+sugerido na troca.
 
 ## Telas e código do beta (feito)
 
