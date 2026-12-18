@@ -314,12 +314,13 @@ enquanto. Os termos do Hobby não permitem uso comercial; Vercel Pro (US$
 20/mês, nada muda no sistema) quando a receita cobrir ou se a Vercel avisar.
 
 `www.givtec.com.br`: o teste de 18/12/2026 achou o endereço sem certificado;
-o dono resolveu no mesmo dia (abre com cadeado, conferido). **Trava**: à
-noite o `givtec.com.br` passou a redirecionar (308) para o `www`. Tem que ser
-o contrário (Vercel, Settings › Domains: `givtec.com.br` em Production e
-`www` redirecionando para ele): a Stripe conta redirecionamento como falha e
-o aviso dela vai para `https://givtec.com.br/api/stripe/aviso`. Depois de
-corrigir, ver na Stripe se algum aviso falhou e reenviar.
+o dono resolveu no mesmo dia. Endereço oficial: `givtec.com.br`, e o `www`
+redireciona (308) para ele, nunca o contrário: a Stripe conta
+redirecionamento como falha e o aviso dela vai para
+`https://givtec.com.br/api/stripe/aviso`. Em 18/12/2026 ficou invertido por
+um tempo; o dono corrigiu na Vercel (conferido). Falta ver na Stripe se
+algum aviso falhou nesse tempo e reenviar. O `givtec.vercel.app` continua
+abrindo o site, por causa dos links antigos.
 
 **Supabase fica no Free** (decisão do dono em 18/12/2026, até as lojas
 pagarem): banco com 18 MB de 500 MB e fotos com 388 KB de 1 GB nesse dia.
