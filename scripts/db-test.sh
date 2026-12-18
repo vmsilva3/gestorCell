@@ -64,6 +64,7 @@ PGUSER="$APP" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/10_
 PGUSER="$APP" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/30_isolamento.sql
 PGUSER="$ANON" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/20_api_supabase.sql
 PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/40_erro_cliente.sql
+PGUSER="$DONO" PGPASSWORD="$SENHA" "${PSQL[@]}" -d "$DB" -f packages/db/tests/50_sinal_de_vida.sql
 
 # Testes de integração da camada de acesso do apps/web (lib/db), como o papel
 # da aplicação. Precisam das dependências instaladas (pnpm install). No CI,
