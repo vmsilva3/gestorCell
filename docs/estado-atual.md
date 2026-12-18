@@ -287,13 +287,21 @@ confirmados). Correções da revisão de segurança (passo 3) no ar em
 givtec.com.br e disse que já conversou com o contador (receber no CPF).
 
 Conferido em 18/12/2026: `https://givtec.com.br/api/saude` responde; no
-banco, as 4 lojas estão em `cortesia` (nenhuma assinatura paga) e a última
-migração é a 0066; o Supabase continua no plano Free e o verificador de
+banco, as 4 lojas estão em `cortesia` (nenhuma assinatura paga); o Supabase continua no plano Free e o verificador de
 segurança só acusa a proteção contra senhas vazadas desligada.
 
 A Stripe já cobra de verdade: qualquer loja que assinar paga. Para testar de
 novo, tire a cortesia de uma loja em "Lojas novas" (ganha 7 dias de teste),
 assine, estorne e cancele no painel da Stripe.
+
+Conferido no fim de 18/12/2026 (só leitura): na produção a última migração é
+a 0067 e o job `givtec_sinal_de_vida` está agendado e ativo (`23 9 * * *`,
+ainda sem execução: a primeira roda em 19/12 às 06:23 de Brasília); a Vercel
+publicou os commits da senha vazada (#179) e do cronograma (#180) com
+sucesso. Nenhuma parte de programação confirmada trava a primeira loja.
+Ainda não conferido: a primeira gravação automática do sinal de vida
+(`SELECT * FROM controle.sinal_de_vida` depois de 19/12 às 06:23) e a recusa
+de senha vazada testada pelo dono no Criar conta da produção.
 
 **Do dono, trava a primeira loja real:**
 
@@ -349,8 +357,38 @@ código da `main`. Nada trava (o `www` já foi resolvido). Não travam:
 - Depois: endereço inexistente leva para o Entrar em vez de uma página de
   "não encontrado"; faltam `robots.txt` e `sitemap.xml`.
 
+Segunda conversa do teste (telas e uso, 18/12/2026), conferida na `main`
+36cff4c. Nada trava. Não travam:
+
+- Campo "Contado" do fechamento do caixa sem estilo (o mais visível, meia
+  sessão): `.campo-tabela` (`globais.css`) só define largura; o visual dos
+  campos vale para `.campo input`. Usado em `caixa/PainelFechamento.tsx`.
+- Simulador da página de venda: o "Cliente paga" (`#o-paga` em
+  `public/site/index.html`) fica fixo em R$ 2.449,00; o script nunca o
+  atualiza. Junta com os acertos do simulador acima.
+- Vender: as sugestões de produto não respondem a seta e Enter (`Pdv.tsx`
+  sem navegação por teclado nem `listbox`/`aria-activedescendant`).
+- "Cadastrar cliente novo" em cor de alerta: `.link-botao` usa
+  `var(--alerta)`; aparece no Vender, na Nova OS e na Entrada. Passar para o
+  verde, como `.botoes-recibo` e `.dispensar-passo`.
+- Criar conta (`app/criar-conta`) sem o logo, sem o olho da senha e sem link
+  para o site. Decisão do dono: a marca do site (celular) e a do sistema
+  ("G") são diferentes.
+- Página de venda sem `og:image`, `og:*` e `canonical`: o link no WhatsApp
+  sai sem prévia.
+- Print da seção "Veja como fica" ilegível no celular (recorte ou ampliar ao
+  tocar).
+- Pequenos: lista de parcelas do Vender com `Math.floor` (`Pdv.tsx`, só no
+  texto da opção); menu de baixo do celular com letra pequena; busca da
+  barra lateral quebra em 2 linhas (`components/AbrirBusca.tsx`); coluna
+  Crediário em Clientes mistura "R$ … em atraso" e "0 de 1 pagas".
+
 Fica de fora: clientes do crediário importado com "Compras 0" (o número está
-certo; as compras foram no sistema anterior).
+certo; as compras foram no sistema anterior); a caixinha "Repassar a taxa"
+(o rótulo inteiro é clicável, `.repasse{min-height:44px}`); o botão
+"Cliente" do Vender no celular (atalho de propósito, `so-celular`); o efeito
+de impressão do cupom (animação). A caixinha dos termos e os links do rodapé
+pequenos entram junto com o Criar conta, se for mexer.
 
 ## Telas e código do beta (feito)
 

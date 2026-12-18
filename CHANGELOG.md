@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Segunda conversa do teste do sistema no ar (18/12/2026, telas e uso),
+  conferida no código: nada trava; entram no cronograma e em
+  `docs/estado-atual.md` o campo "Contado" do caixa sem estilo, seta e Enter
+  nas sugestões do Vender, "Cadastrar cliente novo" em cor de alerta, Criar
+  conta sem logo, olho da senha e link para o site, prévia no WhatsApp
+  (`og:image`), print ilegível no celular, o "Cliente paga" fixo no
+  simulador e acertos pequenos. Cronograma atualizado com o sinal de vida
+  (0067) e a senha vazada conferidos no ar.
 - Avaliação do teste completo do sistema no ar (18/12/2026), conferida no
   código: o `www.givtec.com.br` sem certificado (resolvido pelo dono no
   mesmo dia) e melhorias que não travam, que entram no cronograma e em
