@@ -138,7 +138,9 @@ test('troca pelo catálogo e espera com IMEI pendente', async () => {
 });
 
 test('link do orçamento: o mesmo enquanto abre; "Gerar link novo" troca e o anterior para de abrir', async () => {
-  const { id } = await acesso.comEmpresa(ctx, (tx) => salvarOrcamento(tx, estado(), 7, vendedor, q()));
+  // um orçamento dos testes anteriores (o aparelho deles já foi vendido)
+  const [o] = await acesso.comEmpresa(ctx, (tx) => listarOrcamentos(tx));
+  const id = o!.id;
   const { token } = await acesso.comEmpresa(ctx, (tx) => orcamentoParaEnviar(tx, id));
   assert.equal(await acesso.comEmpresa(ctx, (tx) => tokenDoOrcamento(tx, id)), token);
   const novo = await acesso.comEmpresa(ctx, (tx) => tokenDoOrcamento(tx, id, true));
