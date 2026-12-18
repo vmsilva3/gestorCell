@@ -292,11 +292,11 @@ assine, estorne e cancele no painel da Stripe.
    Meta: decidir até 21/12/2026.
 3. Decidir as cópias de segurança (assunto adiado pelo dono em 10/12/2026,
    "antes de dado real").
-4. Fazer `www.givtec.com.br` abrir: hoje o certificado só vale para
-   `givtec.com.br` e o navegador mostra erro de segurança (conferido em
-   18/12/2026). Na Vercel, Settings › Domains: acrescentar
-   `www.givtec.com.br` com redirecionamento para `givtec.com.br`. Não trava,
-   no mesmo lugar: `givtec.vercel.app` levar para `givtec.com.br`.
+
+`www.givtec.com.br`: o teste de 18/12/2026 achou o endereço sem certificado;
+o dono resolveu no mesmo dia (abre com cadeado, conferido). Não trava: o
+`www` e o `givtec.vercel.app` ainda abrem o site sem levar para
+`givtec.com.br` (Vercel, Settings › Domains).
 
 **Supabase fica no Free** (decisão do dono em 18/12/2026, até as lojas
 pagarem): banco com 18 MB de 500 MB e fotos com 388 KB de 1 GB nesse dia.
@@ -315,7 +315,7 @@ armazenamento). Não travam: aviso por e-mail de loja nova, nota fiscal
 (depende do CNPJ), valor sugerido na troca.
 
 **Teste completo do sistema no ar (18/12/2026)**, avaliado e conferido no
-código da `main`. Só o `www` trava (item 4 acima). Não travam:
+código da `main`. Nada trava (o `www` já foi resolvido). Não travam:
 
 - "Quanto sobrou" (`lib/financeiro/resultado.ts`, `dadosDre`): toda conta a
   receber manual entra em "Outras receitas"; um "Repasse da maquininha"
