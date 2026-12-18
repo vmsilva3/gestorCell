@@ -1,18 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ErroDominio, faixaParado, formatarPercentualBps, formatarReais, hojeNoFuso, lerPeriodo, pode, ROTULO_FORMA_VENDA, type FormaVenda, type Periodo } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
-import { catalogoVisivel } from '@/lib/relatorios/catalogo.ts';
+import { acessoRelatorios, catalogoVisivel, type TipoRelatorio } from '@/lib/relatorios/catalogo.ts';
 import { relatorioComissao, relatorioCrediario, relatorioEstoque, relatorioOs, relatorioVendas } from '@/lib/relatorios/dados.ts';
 import { BotaoImprimir } from '@/app/etiquetas/BotaoImprimir.tsx';
 import { Catalogo } from './Catalogo.tsx';
 
 export const metadata: Metadata = { title: 'Relatórios · Givtec' };
 
-const TIPOS = [['vendas', 'Vendas'], ['estoque', 'Estoque'], ['os', 'Assistência'], ['crediario', 'Crediário'], ['comissao', 'Comissão']] as const;
-type Tipo = (typeof TIPOS)[number][0];
+const ROTULO_TIPO: Record<TipoRelatorio, string> = { vendas: 'Vendas', estoque: 'Estoque', os: 'Assistência', crediario: 'Crediário', comissao: 'Comissão' };
 const data = (iso: string) => iso.split('-').reverse().join('/');
 const margem = (lucro: number, total: number) => (total ? formatarPercentual(Math.round((lucro * 10_000) / total)) : '—');
 
@@ -20,11 +20,16 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const s = await exigirPermissaoTela('relatorios.ver');
   const q = await searchParams;
   if (!q.tipo) return <Catalogo grupos={catalogoVisivel(s.permissoes)} contador={pode(s.permissoes, 'financeiro.ver')} />;
-  const tipo: Tipo = (TIPOS.map((t) => t[0]) as string[]).includes(q.tipo ?? '') ? (q.tipo as Tipo) : 'vendas';
+  // faturamento, lucro, comissão e crediário: só com a permissão de ver (o servidor confere, não só o menu)
+  const acesso = acessoRelatorios(s.permissoes);
+  const tipo = acesso.tipos.find((t) => t === q.tipo);
+  if (!tipo) redirect('/relatorios');
   const hoje = hojeNoFuso();
   let periodo: Periodo; let erroPeriodo = '';
   try { periodo = lerPeriodo(q.de, q.ate, hoje); } catch (e) { if (!(e instanceof ErroDominio)) throw e; erroPeriodo = e.message; periodo = lerPeriodo(undefined, undefined, hoje); }
-  const verLucro = pode(s.permissoes, 'dados.custo_lucro');
+  const verLucro = acesso.lucro;
+  const verCusto = acesso.custo;
+  const verFaturado = acesso.faturamento;
   const r = await comEmpresa(contexto(s), async (tx) => ({
     vendas: tipo === 'vendas' ? await relatorioVendas(tx, periodo) : null,
     estoque: tipo === 'estoque' ? await relatorioEstoque(tx, hoje) : null,
@@ -48,7 +53,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         </div>
       </header>
       <nav className="abas-estoque nao-imprimir" aria-label="Tipo de relatório">
-        {TIPOS.map(([v, rot]) => <Link key={v} href={`/relatorios?${new URLSearchParams({ tipo: v, de: periodo.de, ate: periodo.ate })}`} className="aba" aria-current={tipo === v ? 'page' : undefined}>{rot}</Link>)}
+        {acesso.tipos.map((v) => <Link key={v} href={`/relatorios?${new URLSearchParams({ tipo: v, de: periodo.de, ate: periodo.ate })}`} className="aba" aria-current={tipo === v ? 'page' : undefined}>{ROTULO_TIPO[v]}</Link>)}
       </nav>
       {comPeriodo ? (
         <form className="barra-filtros filtro-periodo nao-imprimir" action="/relatorios">
@@ -94,14 +99,14 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         <>
           <div className="cartoes-resumo">
             <div className="cartao-numero"><span className="discreto">Aparelhos na loja</span><strong className="numero">{r.estoque.length}</strong></div>
-            {verLucro ? <div className="cartao-numero"><span className="discreto">Custo do estoque</span><strong className="numero">{formatarReais(r.estoque.reduce((a, i) => a + i.custo, 0))}</strong></div> : null}
+            {verCusto ? <div className="cartao-numero"><span className="discreto">Custo do estoque</span><strong className="numero">{formatarReais(r.estoque.reduce((a, i) => a + i.custo, 0))}</strong></div> : null}
             <div className="cartao-numero"><span className="discreto">Valor de venda</span><strong className="numero">{formatarReais(r.estoque.reduce((a, i) => a + (i.preco ?? 0), 0))}</strong></div>
             <div className="cartao-numero"><span className="discreto">Parados há 90+ dias</span><strong className="numero texto-alerta">{r.estoque.filter((i) => i.dias >= 90).length}</strong></div>
           </div>
           <section className="painel" aria-labelledby="t-estoque-rel">
             <h2 id="t-estoque-rel">Aparelhos no estoque (mais parados primeiro)</h2>
             {r.estoque.length === 0 ? <p className="estado-vazio">Nenhum aparelho no estoque.</p> : (
-              <div className="tabela-rolavel"><table className="tabela"><thead><tr><th scope="col">Aparelho</th><th scope="col">IMEI ou série</th><th scope="col" className="direita">Dias</th>{verLucro ? <th scope="col" className="direita">Custo</th> : null}<th scope="col" className="direita">Preço</th>{verLucro ? <th scope="col" className="direita">Margem</th> : null}</tr></thead>
+              <div className="tabela-rolavel"><table className="tabela"><thead><tr><th scope="col">Aparelho</th><th scope="col">IMEI ou série</th><th scope="col" className="direita">Dias</th>{verCusto ? <th scope="col" className="direita">Custo</th> : null}<th scope="col" className="direita">Preço</th>{verCusto ? <th scope="col" className="direita">Margem</th> : null}</tr></thead>
                 <tbody>{r.estoque.map((i) => {
                   const f = faixaParado(i.dias);
                   return (
@@ -109,9 +114,9 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
                       <td data-rotulo="Aparelho"><Link href={`/estoque/${i.id}`} className="link-aparelho">{i.descricao}</Link> <span className="discreto">{i.condicao}</span></td>
                       <td data-rotulo="IMEI ou série" className="numero">{i.imei ?? '—'}</td>
                       <td data-rotulo="Dias" className={f === 'parado' ? 'direita numero texto-alerta forte' : f === 'atencao' ? 'direita numero forte' : 'direita numero'}>{i.dias}</td>
-                      {verLucro ? <td data-rotulo="Custo" className="direita numero">{formatarReais(i.custo)}</td> : null}
+                      {verCusto ? <td data-rotulo="Custo" className="direita numero">{formatarReais(i.custo)}</td> : null}
                       <td data-rotulo="Preço" className="direita numero">{i.preco === null ? 'sem preço' : formatarReais(i.preco)}</td>
-                      {verLucro ? <td data-rotulo="Margem" className="direita numero">{i.preco === null ? '—' : margem(i.preco - i.custo, i.preco)}</td> : null}
+                      {verCusto ? <td data-rotulo="Margem" className="direita numero">{i.preco === null ? '—' : margem(i.preco - i.custo, i.preco)}</td> : null}
                     </tr>
                   );
                 })}</tbody></table></div>
@@ -124,8 +129,8 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         <section className="painel" aria-labelledby="t-os-rel">
           <h2 id="t-os-rel">Assistência por técnico</h2>
           {r.os.length === 0 ? <p className="estado-vazio">Nenhuma OS no período.</p> : (
-            <div className="tabela-rolavel"><table className="tabela"><thead><tr><th scope="col">Técnico</th><th scope="col" className="direita">Entregues no período</th><th scope="col" className="direita">Faturado</th>{verLucro ? <th scope="col" className="direita">Lucro</th> : null}<th scope="col" className="direita">Abertas agora</th></tr></thead>
-              <tbody>{r.os.map((t) => <tr key={t.tecnico}><td data-rotulo="Técnico">{t.tecnico}</td><td data-rotulo="Entregues" className="direita numero">{t.entregues}</td><td data-rotulo="Faturado" className="direita numero">{formatarReais(t.faturado)}</td>{verLucro ? <td data-rotulo="Lucro" className="direita numero">{formatarReais(t.lucro)}</td> : null}<td data-rotulo="Abertas" className="direita numero">{t.abertas}</td></tr>)}</tbody></table></div>
+            <div className="tabela-rolavel"><table className="tabela"><thead><tr><th scope="col">Técnico</th><th scope="col" className="direita">Entregues no período</th>{verFaturado ? <th scope="col" className="direita">Faturado</th> : null}{verLucro ? <th scope="col" className="direita">Lucro</th> : null}<th scope="col" className="direita">Abertas agora</th></tr></thead>
+              <tbody>{r.os.map((t) => <tr key={t.tecnico}><td data-rotulo="Técnico">{t.tecnico}</td><td data-rotulo="Entregues" className="direita numero">{t.entregues}</td>{verFaturado ? <td data-rotulo="Faturado" className="direita numero">{formatarReais(t.faturado)}</td> : null}{verLucro ? <td data-rotulo="Lucro" className="direita numero">{formatarReais(t.lucro)}</td> : null}<td data-rotulo="Abertas" className="direita numero">{t.abertas}</td></tr>)}</tbody></table></div>
           )}
         </section>
       ) : null}

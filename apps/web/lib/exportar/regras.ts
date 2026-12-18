@@ -6,8 +6,17 @@
 // e a senha do aparelho guardada na OS nunca entra.
 import {
   formatarCnpj, formatarCpf, formatarWhatsapp, gerarCsv, ROTULO_CATEGORIA, ROTULO_FORMA_VENDA, ROTULO_MOVIMENTO_CAIXA,
-  ROTULO_NATUREZA, ROTULO_STATUS, ROTULO_STATUS_OS, ROTULO_TIPO_LANCAMENTO, type ValorCsv,
+  ROTULO_NATUREZA, ROTULO_STATUS, ROTULO_STATUS_OS, ROTULO_TIPO_LANCAMENTO, pode, type ValorCsv,
 } from '@gestorcell/core';
+
+/**
+ * O arquivo leva tudo, com custo, lucro e faturamento: além de "Exportar
+ * dados", pede "Ver faturamento da loja" e "Ver custo e lucro" (o Dono tem
+ * as três por padrão).
+ */
+export function podeExportarTudo(permissoes: readonly string[]): boolean {
+  return pode(permissoes, 'dados.exportar') && pode(permissoes, 'dados.faturamento') && pode(permissoes, 'dados.custo_lucro');
+}
 
 export interface ClienteExp {
   nome: string; ehCliente: boolean; ehFornecedor: boolean; ehFornecedorConta: boolean; tipoPessoa: string; documento: string | null; whatsapp: string | null;

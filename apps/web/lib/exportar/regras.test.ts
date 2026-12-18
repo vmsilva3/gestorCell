@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PERFIS_PADRAO } from '@gestorcell/core';
 import {
-  arquivosDaExportacao, documentoFormatado, NOME_LEIA_ME, nomeArquivoExportacao, planilhaAparelhos, planilhaClientes, planilhaContas,
+  arquivosDaExportacao, podeExportarTudo, documentoFormatado, NOME_LEIA_ME, nomeArquivoExportacao, planilhaAparelhos, planilhaClientes, planilhaContas,
   planilhaItensOs, planilhaVendas, planilhasDaLoja, resumoExportacao, type DadosExportacao,
 } from './regras.ts';
 import { gerarZip, lerZip } from './zip.ts';
@@ -101,4 +102,12 @@ test('resumo da auditoria só conta linhas', () => {
   assert.equal(r.clientes, 1);
   assert.equal(r.vendas, 0);
   assert.equal(Object.keys(r).length, 14);
+});
+
+test('exportar tudo: precisa também de faturamento e de custo e lucro', () => {
+  assert.ok(podeExportarTudo(PERFIS_PADRAO.dono.permissoes));
+  assert.ok(!podeExportarTudo(PERFIS_PADRAO.gerente.permissoes));
+  assert.ok(!podeExportarTudo(['dados.exportar']));
+  assert.ok(!podeExportarTudo(['dados.exportar', 'dados.faturamento']));
+  assert.ok(podeExportarTudo(['dados.exportar', 'dados.faturamento', 'dados.custo_lucro']));
 });

@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Relatórios conforme as permissões do perfil (17/12/2026, sem migração):
+  o relatório de vendas e a planilha dele pedem "Ver faturamento da loja";
+  o lucro de vendas e OS pede "Ver faturamento da loja" e "Ver custo e
+  lucro"; a comissão também pede as duas; o faturado das OS aparece só com
+  "Ver faturamento da loja"; o crediário em aberto pede "Ver financeiro",
+  como no painel da loja; o custo do estoque continua com "Ver custo e
+  lucro". Cartões, abas e planilhas seguem as mesmas regras, conferidas no
+  servidor. "Exportar todos os dados" pede também "Ver faturamento da loja"
+  e "Ver custo e lucro" (o Dono tem as três por padrão).
 - Privacidade nos links do cliente e nos perfis (17/12/2026, sem migração):
   o link do recibo (`/r/…`) mostra o CPF do cliente mascarado
   (`***.982.247-**`), também no termo da troca; o recibo impresso dentro da
