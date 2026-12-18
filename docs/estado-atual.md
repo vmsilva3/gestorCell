@@ -299,6 +299,9 @@ a 0067 e o job `givtec_sinal_de_vida` está agendado e ativo (`23 9 * * *`,
 ainda sem execução: a primeira roda em 19/12 às 06:23 de Brasília); a Vercel
 publicou os commits da senha vazada (#179) e do cronograma (#180) com
 sucesso. Nenhuma parte de programação confirmada trava a primeira loja.
+Ainda não conferido: a primeira gravação automática do sinal de vida
+(`SELECT * FROM controle.sinal_de_vida` depois de 19/12 às 06:23) e a recusa
+de senha vazada testada pelo dono no Criar conta da produção.
 
 **Do dono, trava a primeira loja real:**
 
