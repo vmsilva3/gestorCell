@@ -57,7 +57,7 @@ verificador de segurança do Supabase continua e é esperado. No CI,
 | `packages/db` | Migrações 0001 a 0067. Testes do banco numerados de 1 a 72 (RLS, isolamento de toda tabela por loja, regras, API pública fechada, `search_path`, sessão, CNPJ, produtos, inventário, importação, fotos, exemplos, maquininhas, caixa, venda, recibo pelo link, troca, cancelamento, OS, quadro, orçamento, entrega, sinal, fotos da OS, contas a pagar/receber, contas do dinheiro, crediário, clientes, comissão, crediário importado, IMEI pendente, catálogo e modelo da loja, devolução parcial, recebimento do crediário no caixa, orçamento de venda, passos dispensados, cancelar OS, devolver valor da entrega da OS, indicação e pós-venda feito, marcadores do aparelho, lista de etiquetas de aparelho, produto de qualquer tipo, compra de cliente, modelos de etiqueta, WhatsApp do dono, checklist de entrada e margens-alvo, apagar exemplos com cliente em uso, apagar exemplos usados na assistência, aceite dos termos, liberação de loja nova, estornar baixa, venda guardada sem internet, teto do registro de erros, fornecedores de aparelhos e de contas, editar conta, ajustar saldo, assinatura e avisos da Stripe, logo pelo link do cliente, cortesia, prazo dos links do cliente, sinal de vida diário). |
 | `apps/web` | Next.js 16 na Vercel (`gru1`). `lib/db`: única porta para o banco (`comEmpresa`; `lerReciboPublico` para o link do cliente). `lib/auth`: login (Supabase Auth; o Entrar repassa o endereço de quem tenta, o que depende de "IP Address Forwarding" ligado no painel), `exigirSessao`, `exigirPermissao` (ações) e `exigirPermissaoTela` (páginas). Telas: Entrar, Criar conta (com o aceite dos termos), Concluir cadastro, Aceitar termos (próximo acesso, só quem cuida da conta), Termos de uso e Política de privacidade (`/termos` e `/privacidade`, públicas, rascunho), Esqueci minha senha, Início ("Bem-vindo" e "Começar a usar" enquanto falta passo, com "Fazer agora" em cada passo pendente e "O que já vem pronto" com apagar exemplos e suporte; depois, saudação, atalhos, "Precisa de você hoje", vendas de hoje e mês até agora), Vender (PDV com troca e espera), Vendas e detalhe da venda (recibo, cancelamento), Orçamentos de venda (salvos no PDV; enviar no WhatsApp, virar venda) e o link do cliente `/o/<token>` ("Quero comprar"), Recibo (A4 e 80 mm) e o link público `/r/<token>`, Caixa e contas como no protótipo (abrir; cartões do topo; fechamento na mesma tela contando só o dinheiro, com Pix e cartões já conferidos; sangria, suprimento; resumo do fechamento no WhatsApp do dono; onde está o dinheiro, com o a receber das maquininhas), Calculadora de cobrança (página e painel no Vender com "Usar na venda"), Estoque (aparelhos, acessórios e peças, inventário com câmera no celular e planilha), Entrada de aparelhos (com planilha; compra de fornecedor, compra de cliente usado com checklist, pagamento pelo caixa e termo de compra `/termo-compra/<id>` com "Desfazer compra", e estoque que já tenho), Ficha do aparelho (com fotos e "Estornar baixa"), Ficha do produto, Importar acessórios, Etiquetas (modelos da loja com prévia, QR Code que abre a ficha, logo (que também sai no topo do recibo, do comprovante da OS, do termo de compra e do orçamento, e se envia também em Configurações › Loja), preço parcelado pela maquininha padrão, 5 tamanhos e impressão em lote), Configurações em abas como no protótipo (Usuários e permissões, Maquininhas e taxas, Termos de garantia, Checklist de entrada, Margens-alvo, Listas e numeração e Loja: dados, numeração, garantia e desconto, recibo e termo, Pix e sinal, pós-venda, maquininhas, listas, dados de exemplo, perfis) e Equipe. Assistência: quadro e lista, Nova OS, ficha (orçamento, sinal, entrega, fotos com QR Code, andamento, histórico), Serviços e preços, fotos pelo celular, comprovante (A4 e 80 mm) e o link do cliente `/acompanhar/<token>` (aprova o orçamento e vê o Pix do sinal). Estados e mensagens da tela 23 em todas as telas: busca sem resultado e lista vazia com o que fazer (`SemResultado`), esqueleto de tabela ao carregar (`CarregandoLista`), erro e página não encontrada dentro da loja com o menu, confirmação só para o que não volta (`Confirmar`, janela com a ação no botão) e aviso com Desfazer por 8 segundos (`mostrarAviso`, em preço e situação da OS); venda sem internet no Vender (guarda no aparelho, comprovante provisório e envio quando a conexão volta). PWA instalável. |
 | CI | GitHub Actions: tipos, mais de 200 testes de unidade (inclui `regra-permissao.test.ts`: tela, ação ou rota nova sem conferência de login e permissão reprova), build, testes do banco e de integração (`*.banco.ts`) em Postgres 17, e ponta a ponta (Playwright) contra um Supabase local (banco, login, e-mail e Storage) em celular, tablet e computador, com checagem de rolagem lateral. Os testes de unidade também travam os limites de tamanho de listas e envios. |
-| Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas; retenção diária 30 dias, semanal 90, mensal 365. Teste de restauração automático todo mês (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
+| Backup | `backup.yml` diário às 03:17 (Brasília), criptografado, com contagem de linhas, guardado só na Backblaze B2 (bucket `givtec-copias`, bloqueado contra apagar até vencer: diária 30 dias, semanal 90, mensal 365). Teste de restauração automático todo mês a partir da B2 (`restaurar-backup.yml`) e aviso (issue) se falhar. Ver `docs/backup.md`. |
 | Produção | App: https://gestorcell.vercel.app (Vercel, projeto `gestorcell`, `docs/deploy.md`). Banco, login e arquivos: Supabase, projeto **GestorCell** (o identificador fica só no painel do Supabase), São Paulo (`sa-east-1`), Postgres 17, plano Free. |
 
 ### Banco de produção
@@ -143,7 +143,8 @@ verificador de segurança do Supabase continua e é esperado. No CI,
 - Erros do navegador ficam em `erro_cliente` (só o suporte lê, pelo painel ou
   `execute_sql`). A linha 1 é um teste do deploy.
 - Segredos do GitHub Actions: `SUPABASE_DB_URL` (session pooler, usuário
-  `postgres`) e `BACKUP_PASSPHRASE`.
+  `postgres`), `BACKUP_PASSPHRASE`, `B2_KEY_ID`, `B2_APPLICATION_KEY` e
+  `B2_BUCKET`.
 
 ## Pendências fora do código
 
@@ -158,9 +159,9 @@ verificador de segurança do Supabase continua e é esperado. No CI,
   redirecionava para ele. Os prints da página de venda já dizem Givtec (só o nome foi
   trocado na imagem; os dados são os mesmos da conta de teste).
 
-- Backup: subir o limite de retenção do repositório para 400 dias (para a
-  cópia mensal valer 12 meses) e, antes de lojas pagantes, Supabase Pro e
-  cópia fora do GitHub (`docs/backup.md`).
+- Backup: o dono confere que a `BACKUP_PASSPHRASE` do GitHub é a senha que
+  ele tem guardada (sem ela nenhuma cópia abre); antes de lojas pagantes,
+  Supabase Pro; fotos do Storage na cópia (`docs/backup.md`).
 - Testes que dependem do dono do produto: leitor de código de barras (PDV e
   inventário), impressora de etiquetas (A4 6180 e térmicas 50 × 25, 50 × 30, 60 × 40 e 100 × 50 mm, com o "Imprimir teste"; o QR Code lido pelo celular),
   impressora de recibo de 80 mm, planilha real de fornecedor e de estoque de
@@ -307,13 +308,6 @@ de senha vazada testada pelo dono no Criar conta da produção.
 
 1. **Teste num Android de verdade, o próximo passo** (instalar pelo Chrome,
    venda, foto na ficha, IMEI pela câmera).
-2. Criar as contas das cópias de segurança (decisão do dono em 18/12/2026:
-   repositório GitHub **privado** só para as cópias e também a **Backblaze
-   B2**, 10 GB grátis, sem cartão, bucket privado com Object Lock). O dono
-   cria o repositório, a conta, o bucket e uma chave só desse bucket, e cola
-   nos segredos do repositório novo `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` e
-   as chaves da B2. No repositório novo, subir a guarda de artefatos para 400
-   dias.
 
 **Hospedagem decidida** (dono, 18/12/2026): fica na Vercel Hobby por
 enquanto. Os termos do Hobby não permitem uso comercial; Vercel Pro (US$
@@ -335,13 +329,17 @@ pelo servidor (Pwned Passwords por faixa, só o prefixo do SHA-1; **no ar**, PR 
 do Supabase só existe no Pro. O verificador de segurança continua mostrando
 o aviso de senhas vazadas; é esperado.
 
-**Programação:** (as duas proteções já estão no ar) trava 1 sessão: levar a
-cópia diária e o teste mensal de restauração para o repositório privado e
-mandar cada cópia também para a B2 (`docs/backup.md`), depois que o dono criar
-as contas; se couber, incluir as fotos do Storage, que hoje não entram na
-cópia. Também o que o teste do Android achar. Cada cópia tinha 138 KB em
-18/12/2026: os 500 MB do GitHub privado grátis dão para umas 10 a 20 lojas.
-Não travam: aviso por e-mail de loja nova, nota fiscal
+**Cópias na Backblaze B2** (18/12/2026, PR #183): o repositório GitHub
+privado não deu certo (o GitHub recusa rodar rotinas em repositório privado
+de conta sem cartão), e o dono decidiu ficar só com a B2, sem cartão. A
+cópia diária roda no repositório do sistema, mas não guarda nada no GitHub:
+vai criptografada para a B2, bloqueada até vencer, e o teste mensal restaura
+a partir dela. Conferido no ramo: cópia enviada com bloqueio e ciclo de vida
+do bucket ajustado; restauração verde a partir da B2. Fotos do Storage ainda
+fora da cópia (próximo passo em `docs/backup.md`).
+
+**Programação:** (as duas proteções e as cópias já estão no ar) trava só o
+que o teste do Android achar. Não travam: aviso por e-mail de loja nova, nota fiscal
 (depende do CNPJ), valor sugerido na troca.
 
 **Teste completo do sistema no ar (18/12/2026)**, avaliado e conferido no

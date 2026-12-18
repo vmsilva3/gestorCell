@@ -17,14 +17,22 @@ cópia. Segue as boas práticas de mercado para um SaaS com dados de clientes.
    (`auth.users` e `auth.identities`), com a contagem de linhas de cada
    tabela. Criptografada (AES-256) com a senha `BACKUP_PASSPHRASE`, que fica
    **fora** do GitHub com o dono do produto.
-2. **Retenção escalonada**: a diária fica 30 dias, a de domingo 90 dias e a
-   do dia 1º 365 dias. Para os 365 dias valerem, o limite do repositório
-   precisa ser de 400 dias (Settings › Actions › General › Artifact and log
-   retention); com o limite padrão de 90 dias, a mensal fica 90 dias.
+2. **Guardada na Backblaze B2** (decisão do dono em 18/12/2026), no bucket
+   privado `givtec-copias`, conta do dono, 10 GB grátis. O GitHub não guarda
+   a cópia: só roda a rotina e envia para a B2 (`scripts/b2.sh`). Cada
+   arquivo vai em `<tipo>/<número da execução>/` e fica **bloqueado contra
+   apagar** (Object Lock, modo compliance: nem o dono da conta apaga antes do
+   prazo) pelo tempo de guarda: a diária 30 dias, a de domingo (`semanal`) 90
+   e a do dia 1º (`mensal`) 365. Vencido o prazo, o ciclo de vida do bucket
+   apaga a cópia (a rotina confere as regras a cada execução e também apaga
+   as vencidas). Segredos: `B2_KEY_ID` e `B2_APPLICATION_KEY` (chave só desse
+   bucket, leitura e escrita) e `B2_BUCKET`. As cópias guardadas como
+   artefato do GitHub até 18/12/2026 vencem sozinhas.
 3. **Teste de restauração mensal** (`.github/workflows/restaurar-backup.yml`),
-   no dia 2: restaura a cópia mais recente num Postgres 17 descartável, exige
-   restauração sem erro, as tabelas principais e as mesmas linhas da contagem
-   do dia da cópia. Não roda em PR (repositório público).
+   no dia 2: baixa da B2 a cópia mais recente, restaura num Postgres 17
+   descartável, exige restauração sem erro, as tabelas principais e as
+   mesmas linhas da contagem do dia da cópia. Não roda em PR. O log é
+   público: mostra só nomes de tabela, nunca quantidades.
 4. **Alerta**: se a cópia ou o teste falhar, abre um aviso (issue) no
    repositório, e o GitHub avisa o dono por e-mail e no app.
 
@@ -41,16 +49,12 @@ cópia. Segue as boas práticas de mercado para um SaaS com dados de clientes.
 
 - **Supabase Pro**: backup do próprio Supabase e, como adicional, a
   recuperação de qualquer minuto (PITR).
-- **Repositório privado e Backblaze B2** (decisão do dono em 18/12/2026,
-  antes da primeira loja): a cópia diária e o teste de restauração passam
-  para um repositório GitHub privado só das cópias, e cada cópia vai também
-  para a B2 (10 GB grátis, bucket privado, apagamento automático pela mesma
-  retenção e bloqueio contra apagar antes do prazo, o object lock). A conta e
-  as chaves são do dono do produto; as chaves vão só nos segredos do GitHub.
-  Avaliar incluir as fotos do Storage, que hoje não entram na cópia.
-- **Política de privacidade** dizendo o prazo de guarda das cópias (LGPD):
-  dado apagado do sistema continua nas cópias até elas vencerem (até 12
-  meses).
+- **Fotos do Storage na cópia**: hoje só o banco entra (as fotos tinham
+  388 KB em 18/12/2026). Precisa de uma chave de acesso S3 do Storage do
+  Supabase (Project Settings › Storage), criada pelo dono e colada como
+  segredo; a rotina copiaria para a B2 só as fotos novas.
+- A política de privacidade já diz o prazo de guarda das cópias (até 12
+  meses), que ficam criptografadas e em fornecedor fora do Brasil.
 
 ## Como restaurar (passo a passo)
 
@@ -58,8 +62,10 @@ Para recuperar um dado apagado ou voltar o banco depois de um desastre.
 Sempre restaure primeiro num banco à parte e confira antes de mexer na
 produção.
 
-1. Em Actions › Backup diário do banco, escolha a execução do dia desejado e
-   baixe o artefato `backup-…`.
+1. Na Backblaze (conta do dono), Buckets › `givtec-copias` › Upload/Download,
+   entre em `diario`, `semanal` ou `mensal` e na pasta da execução do dia
+   desejado (o número está em Actions › Backup diário do banco) e baixe os
+   três arquivos `.gpg`.
 2. Descriptografe cada arquivo:
    `gpg --pinentry-mode loopback --decrypt public-AAAA-MM-DDTHHMMZ.dump.gpg > public.dump`
    (pede a `BACKUP_PASSPHRASE`).

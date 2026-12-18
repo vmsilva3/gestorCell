@@ -1,16 +1,18 @@
 name: Backup diário do banco
 
-# Cópia completa do banco de produção, criptografada, guardada como artefato
-# do GitHub com retenção escalonada: a diária por 30 dias, a de domingo por
-# 90 e a do dia 1º por 365 (o limite do repositório precisa permitir:
-# Settings → Actions → General → Artifact and log retention). Junto vai a
-# contagem de linhas de cada tabela, que o teste mensal de restauração
+# Cópia completa do banco de produção, criptografada (AES-256) e guardada na
+# Backblaze B2, bloqueada contra apagar até vencer (Object Lock): a diária
+# por 30 dias, a de domingo por 90 e a do dia 1º por 365. Nada fica guardado
+# no GitHub, e o log não mostra dados das lojas. Junto vai a contagem de
+# linhas de cada tabela (criptografada), que o teste mensal de restauração
 # confere (restaurar-backup.yml). Se falhar, abre um aviso (issue) no
 # repositório. Complementa o backup do Supabase. Ver docs/backup.md.
 #
 # Segredos necessários (Settings → Secrets and variables → Actions):
-#   SUPABASE_DB_URL     conexão direta ou pooler de sessão (porta 5432), usuário postgres
+#   SUPABASE_DB_URL     pooler de sessão (porta 5432), usuário postgres
 #   BACKUP_PASSPHRASE   senha longa para criptografar o arquivo (guarde fora do GitHub)
+#   B2_KEY_ID, B2_APPLICATION_KEY   chave da B2 só do bucket, leitura e escrita
+#   B2_BUCKET           nome do bucket (privado, com Object Lock)
 # Sem os segredos, o job termina sem erro e avisa.
 
 on:
@@ -32,12 +34,17 @@ jobs:
     env:
       DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+      B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+      B2_BUCKET: ${{ secrets.B2_BUCKET }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Conferir segredos
         id: segredos
         run: |
-          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
-            echo "::notice::Backup não configurado: defina SUPABASE_DB_URL e BACKUP_PASSPHRASE."
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ] || [ -z "$B2_KEY_ID" ] || [ -z "$B2_APPLICATION_KEY" ] || [ -z "$B2_BUCKET" ]; then
+            echo "::notice::Backup não configurado: defina SUPABASE_DB_URL, BACKUP_PASSPHRASE, B2_KEY_ID, B2_APPLICATION_KEY e B2_BUCKET."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -78,7 +85,6 @@ jobs:
               --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
             rm "$f"
           done
-          ls -lh backup
 
       - name: Escolher a retenção (diária, semanal ou mensal)
         if: steps.segredos.outputs.ok == 'true'
@@ -92,14 +98,11 @@ jobs:
             echo "tipo=diario" >> "$GITHUB_OUTPUT"; echo "dias=30" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Guardar a cópia
+      - name: Enviar para a Backblaze B2 (bloqueada até vencer)
         if: steps.segredos.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: backup-${{ steps.retencao.outputs.tipo }}-${{ github.run_id }}
-          path: backup/*.gpg
-          retention-days: ${{ steps.retencao.outputs.dias }}
-          if-no-files-found: error
+        run: |
+          scripts/b2.sh enviar "${{ steps.retencao.outputs.tipo }}/${{ github.run_id }}" "${{ steps.retencao.outputs.dias }}" backup/*.gpg
+          scripts/b2.sh limpar
 
   alerta:
     needs: backup

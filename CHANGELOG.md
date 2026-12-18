@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cópias de segurança na Backblaze B2 (decisão do dono em 18/12/2026): a
+  cópia diária vai criptografada para o bucket privado do dono, bloqueada
+  contra apagar até vencer (Object Lock; diária 30 dias, domingo 90, dia 1º
+  365) e apagada depois pelo ciclo de vida do bucket. O GitHub só roda a
+  rotina e não guarda mais a cópia. O teste mensal de restauração baixa da
+  B2 e o log não mostra quantidades. Novo `scripts/b2.sh`; ver
+  `docs/backup.md`.
 - Decisões do dono em 18/12/2026 no cronograma e em `docs/estado-atual.md`:
   a hospedagem fica na Vercel grátis por enquanto, e as cópias de segurança
   vão para um repositório GitHub privado e também para a Backblaze B2
