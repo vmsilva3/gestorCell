@@ -54,5 +54,6 @@ BEGIN
   PERFORM teste_esperar_erro($q$SELECT link_recibo_aberto(now())$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT link_os_aberto('pronto', now(), now())$q$, 'permission denied');
   PERFORM teste_esperar_erro($q$SELECT link_orcamento_aberto(current_date, now())$q$, 'permission denied');
+  PERFORM teste_esperar_erro('SELECT em FROM controle.sinal_de_vida', 'permission denied');
 END $$;
 \echo 'ok: API pública fechada'

@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Sinal de vida diário do banco (migração 0067, decisão do dono em
+  18/12/2026 de ficar no plano Free do Supabase até as lojas pagarem): o
+  Free pausa o projeto depois de uma semana sem consultas, e o agendamento
+  do GitHub para depois de 60 dias sem mudança no repositório. Agora o
+  próprio banco grava a hora em `controle.sinal_de_vida` (uma linha só, sem
+  acesso da API nem da aplicação) todo dia às 06:23 de Brasília, pelo job
+  `givtec_sinal_de_vida` do pg_cron. A migração liga o pg_cron onde ele
+  existe (Supabase) e pula o agendamento no Postgres puro do teste do
+  banco. Teste 72 e conferência do job no ponta a ponta do CI.
 - Senha vazada recusada pelo servidor (18/12/2026, sem migração; o Supabase
   fica no plano Free, que não tem essa proteção): no "Criar conta" e no
   "Definir senha" (convite e "Esqueci minha senha"), uma senha que já
