@@ -24,12 +24,13 @@ function recebe(c: ContaFinanceira): string {
 export default async function Caixa() {
   const s = await exigirPermissaoTela('venda.criar');
   const verFinanceiro = pode(s.permissoes, 'financeiro.ver');
+  const verFaturamento = pode(s.permissoes, 'dados.faturamento');
   const { caixa, historico, vendas, contas, maquininhas } = await comEmpresa(contexto(s), async (tx) => {
     const id = await caixaAbertoId(tx);
     return {
       caixa: id ? await lerCaixa(tx, id) : null,
       historico: verFinanceiro ? await historicoCaixas(tx) : [],
-      vendas: await vendasDeHoje(tx),
+      vendas: verFaturamento ? await vendasDeHoje(tx) : null,
       contas: verFinanceiro ? await listarContasFinanceiras(tx, true) : [],
       maquininhas: verFinanceiro ? await aReceberDasMaquininhas(tx) : [],
     };

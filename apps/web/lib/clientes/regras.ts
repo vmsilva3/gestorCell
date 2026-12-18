@@ -6,6 +6,14 @@ export interface DadosCliente {
   aniversario: string | null; endereco: string | null; origem: string | null; observacao: string | null;
 }
 
+/** Só o cadastro, para o formulário (que vai ao navegador): sem gasto, dívida nem histórico. */
+export function soCadastro(c: DadosCliente): DadosCliente {
+  return {
+    nome: c.nome, tipoPessoa: c.tipoPessoa, documento: c.documento, whatsapp: c.whatsapp, email: c.email,
+    aniversario: c.aniversario, endereco: c.endereco, origem: c.origem, observacao: c.observacao,
+  };
+}
+
 /** Confere e normaliza o que veio do formulário. Nome e WhatsApp obrigatórios. */
 export function lerDadosCliente(f: Record<string, string>, hoje: string, exigirWhatsapp = true): DadosCliente {
   const nome = (f.nome ?? '').replace(/\s+/g, ' ').trim();

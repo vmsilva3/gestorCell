@@ -57,6 +57,14 @@ export function pode(permissoesDoPerfil: readonly string[], chave: Permissao): b
   return permissoesDoPerfil.includes(chave);
 }
 
+/**
+ * Quanto o cliente gastou e quanto deve (crediário): só quem vê o financeiro
+ * ou o faturamento da loja. Os outros veem o cadastro, as compras e as OS sem valores.
+ */
+export function podeVerValoresDoCliente(permissoesDoPerfil: readonly string[]): boolean {
+  return pode(permissoesDoPerfil, 'financeiro.ver') || pode(permissoesDoPerfil, 'dados.faturamento');
+}
+
 export type ChavePerfil = keyof typeof PERFIS_PADRAO;
 
 export interface PerfilParaCadastro {

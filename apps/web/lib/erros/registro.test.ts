@@ -24,3 +24,18 @@ test('sem mensagem ou corpo inválido não grava; digest estranho é descartado'
   assert.equal(lerRegistroErro('texto', null), null);
   assert.equal(lerRegistroErro({ mensagem: 'x', digest: '<script>' }, null)?.digest, null);
 });
+
+test('o código dos links do cliente não fica no registro', () => {
+  const cod = 'Ab3_dE-fGhIjKlMnOpQrStUvWxYz0123456789abcd';
+  assert.equal(limparRota(`/r/${cod}`), '/r/…');
+  assert.equal(limparRota(`https://gestorcell.vercel.app/acompanhar/${cod}?x=1`), '/acompanhar/…');
+  assert.equal(limparRota(`/o/${cod}`), '/o/…');
+  // telas da loja não mudam
+  assert.equal(limparRota('/estoque/produtos'), '/estoque/produtos');
+  assert.equal(limparRota('/recibo/0b6f0f1e-6d3a-4c1a-9f3e-1a2b3c4d5e6f'), '/recibo/0b6f0f1e-6d3a-4c1a-9f3e-1a2b3c4d5e6f');
+  const r = lerRegistroErro({ mensagem: `Falhou ao abrir /r/${cod}`, pilha: `at https://x/acompanhar/${cod}:1:2`, rota: `/o/${cod}` }, null);
+  assert.ok(r);
+  assert.ok(!JSON.stringify(r).includes(cod));
+  assert.equal(r.mensagem, 'Falhou ao abrir /r/…');
+  assert.equal(r.pilha, 'at https://x/acompanhar/…:1:2');
+});
