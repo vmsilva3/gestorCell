@@ -13,7 +13,12 @@ troque sem autorização do dono (a ADR diz o que cada troca exige).
 
 O teste `apps/web/lib/auth/regra-navegador.test.ts` guarda as regras de
 proteção do navegador (rotas, ações do servidor, cabeçalhos e cookie do
-login). Os cabeçalhos ficam em `apps/web/next.config.ts`; ao usar algo novo do
+login).
+
+Link com cara de botão não leva sublinhado: a regra fica no começo do
+`apps/web/app/globais.css` (`a:is([class*='botao'], .atalho, ...)`). Classe nova
+de botão usada em link: ponha "botao" no nome ou acrescente na regra (o teste
+`apps/web/lib/botoes-sem-sublinhado.test.ts` avisa). Os cabeçalhos ficam em `apps/web/next.config.ts`; ao usar algo novo do
 navegador (microfone, localização, tela embutida), ajuste ali.
 
 ## Como chegamos aqui

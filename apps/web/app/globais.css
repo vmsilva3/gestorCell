@@ -160,6 +160,10 @@ a { color: var(--verde-escuro); }
 .botao-principal:disabled { opacity: 0.7; cursor: progress; }
 .botao-neutro { background: var(--superficie); color: var(--grafite); border: 1px solid var(--linha); }
 .botao-neutro:hover { background: var(--vidro); }
+/* Link com cara de botão não leva sublinhado (como no protótipo); em qualquer estado.
+   Link no meio do texto continua sublinhado. O foco pelo teclado segue com o contorno de :focus-visible. */
+a:is([class*='botao'], .atalho, .atalho-vender, .pilula, .aba, .aba-clientes, .filtro-conta),
+a:is([class*='botao'], .atalho, .atalho-vender, .pilula, .aba, .aba-clientes, .filtro-conta):is(:hover, :focus-visible, :visited, :active) { text-decoration: none; }
 
 /* Estrutura das telas da loja */
 .pular { position: absolute; left: -9999px; top: 8px; background: var(--superficie); padding: 8px 12px; border-radius: 8px; z-index: 10; }

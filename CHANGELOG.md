@@ -224,6 +224,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- Botões que são links ("Falar com o suporte", "Fazer agora", atalhos, abas)
+  apareciam com o texto sublinhado. Agora nenhum link com cara de botão tem
+  sublinhado, em nenhum estado, como no protótipo; uma regra central no
+  `globais.css` cobre todas as telas e o teste
+  `apps/web/lib/botoes-sem-sublinhado.test.ts` guarda isso. Link no meio do
+  texto (ex.: "Termos de uso") continua sublinhado, e o contorno do foco pelo
+  teclado continua visível.
 - Crediário: cliente com mais de uma compra em aberto só conseguia fazer
   "Baixa parcial" na parcela mais antiga. Agora cada parcela que tem "Receber"
   tem também "Baixa parcial" (ajuste de protótipo autorizado pelo dono do
