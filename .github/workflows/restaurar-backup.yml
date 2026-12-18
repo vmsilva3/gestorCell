@@ -1,10 +1,11 @@
 name: Teste de restauração do backup
 
-# Todo mês restaura a cópia mais recente num Postgres descartável e confere
-# que ela volta inteira: estrutura sem erro, tabelas principais presentes e,
-# quando a cópia traz a contagem, as mesmas linhas em cada tabela. Se falhar,
-# abre um aviso (issue). Backup que nunca foi restaurado não conta.
-# Não roda em PR: com o repositório público, PR de fora não deve tocar nas cópias.
+# Todo mês baixa da Backblaze B2 a cópia mais recente, restaura num Postgres
+# descartável e confere que ela volta inteira: estrutura sem erro, tabelas
+# principais presentes e as mesmas linhas em cada tabela da contagem do dia
+# da cópia. Se falhar, abre um aviso (issue). Backup que nunca foi restaurado
+# não conta. Não roda em PR: PR de fora não deve tocar nas cópias. O log e o
+# resumo são públicos: mostram só nomes de tabela, nunca quantidades.
 # Ver docs/backup.md.
 
 on:
@@ -14,7 +15,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   restaurar:
@@ -30,12 +30,15 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+      B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+      B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+      B2_BUCKET: ${{ secrets.B2_BUCKET }}
       PGHOST: localhost
       PGUSER: postgres
       PGPASSWORD: restauracao
     steps:
+      - uses: actions/checkout@v4
+
       - name: Instalar o cliente do Postgres 17
         run: |
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
@@ -47,13 +50,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$PASSPHRASE" ]; then echo "::error::Falta o segredo BACKUP_PASSPHRASE."; exit 1; fi
-          RUN=$(gh run list --workflow backup.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
-          if [ -z "$RUN" ]; then echo "::error::Nenhum backup com sucesso encontrado."; exit 1; fi
-          echo "Cópia da execução $RUN"
-          echo "run=$RUN" >> "$GITHUB_OUTPUT"
-          gh run download "$RUN" --dir copia
+          scripts/b2.sh baixar-ultima copia | tee b2.txt
+          echo "pasta=$(sed -n 's/^Cópia mais recente na B2: //p' b2.txt)" >> "$GITHUB_OUTPUT"
           find copia -name '*.gpg' -exec sh -c 'gpg --batch --quiet --pinentry-mode loopback --passphrase "$PASSPHRASE" --output "${1%.gpg}" --decrypt "$1"' _ {} \;
-          ls -lR copia
+          for p in public auth contagem; do
+            ls copia/$p-* >/dev/null 2>&1 || { echo "::error::Falta o arquivo $p na cópia."; exit 1; }
+          done
 
       - name: Restaurar num banco vazio
         run: |
@@ -84,22 +86,19 @@ jobs:
              WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
              ORDER BY 1" > restaurado.txt
           echo "### Teste de restauração" >> "$GITHUB_STEP_SUMMARY"
-          echo "Cópia da execução ${{ steps.copia.outputs.run }}: $(wc -l < restaurado.txt) tabelas restauradas." >> "$GITHUB_STEP_SUMMARY"
+          echo "Cópia ${{ steps.copia.outputs.pasta }} da Backblaze B2: $(wc -l < restaurado.txt) tabelas restauradas." >> "$GITHUB_STEP_SUMMARY"
           for t in empresa usuario pessoa item_serializado venda venda_item os lancamento; do
             grep -q "^$t;" restaurado.txt || { echo "::error::Tabela $t não voltou."; exit 1; }
           done
           if [ "$(grep '^empresa;' restaurado.txt | cut -d';' -f2)" -lt 1 ]; then echo "::error::Nenhuma loja na cópia."; exit 1; fi
           CONTAGEM=$(find copia -name 'contagem-*.txt' | head -1)
-          if [ -n "$CONTAGEM" ]; then
-            if diff <(sort "$CONTAGEM") <(sort restaurado.txt) > diferencas.txt; then
-              echo "Linhas iguais à contagem do dia da cópia em todas as tabelas." >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "::error::Linhas diferentes da contagem do dia da cópia (< no dia, > restaurado):"; cat diferencas.txt; exit 1
-            fi
+          if diff <(sort "$CONTAGEM") <(sort restaurado.txt) > diferencas.txt; then
+            echo "Linhas iguais à contagem do dia da cópia em todas as tabelas." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "Cópia antiga, sem contagem: conferidas só as tabelas principais." >> "$GITHUB_STEP_SUMMARY"
+            # Só os nomes: as quantidades não podem aparecer no log público.
+            echo "::error::Tabelas com linhas diferentes da contagem do dia da cópia: $(grep '^[<>]' diferencas.txt | cut -c3- | cut -d';' -f1 | sort -u | tr '\n' ' ')"
+            exit 1
           fi
-          echo '```' >> "$GITHUB_STEP_SUMMARY"; cat restaurado.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
 
   alerta:
     needs: restaurar
