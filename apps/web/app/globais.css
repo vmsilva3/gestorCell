@@ -559,7 +559,7 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 
 /* PDV */
 .pdv { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; }
-.pdv-principal { display: grid; gap: 16px; min-width: 0; }
+.pdv-principal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .pdv-resumo { position: sticky; top: 16px; display: grid; gap: 12px; }
 .resultados-pdv, .carrinho, .pagamentos-pdv { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .resultado-pdv { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; text-align: left; padding: 10px 12px;
@@ -843,7 +843,7 @@ fieldset.campo > legend + * { margin-top: 0; }
 .aba-clientes[aria-current='page'] { background: var(--grafite); color: var(--sobre-grafite); }
 /* Lista e resumo: lado a lado quando cabem (resumo com 300px); senão, um embaixo do outro */
 .pagina-clientes { container-type: inline-size; }
-.colunas-clientes { flex-direction: column; align-items: stretch; }
+.colunas-clientes { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .clientes-lista { flex: none; display: flex; flex-direction: column; gap: 14px; }
 .clientes-resumo { flex: none; display: flex; flex-direction: column; gap: 14px; }
 @container (min-width: 960px) {

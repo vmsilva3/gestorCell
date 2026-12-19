@@ -122,8 +122,10 @@ export async function fotoEscura(page: Page, caminho: string): Promise<void> {
 /** Nenhuma tela pode ter rolagem para o lado (responsividade) nem texto ilegível no escuro. */
 export async function semRolagemLateral(page: Page): Promise<void> {
   await legivelNoEscuro(page);
-  const larguras = await page.evaluate(() => ({ conteudo: document.documentElement.scrollWidth, tela: window.innerWidth }));
-  expect(larguras.conteudo, `rolagem lateral em ${page.url()}`).toBeLessThanOrEqual(larguras.tela);
+  // No celular emulado o `innerWidth` cresce junto com a página e esconderia a sobra: vale a largura do aparelho.
+  const tela = page.viewportSize()?.width ?? await page.evaluate(() => window.innerWidth);
+  const conteudo = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(conteudo, `rolagem lateral em ${page.url()}`).toBeLessThanOrEqual(tela);
 }
 
 /** Logo da loja no topo do documento (recibo, comprovante, termo), com a imagem carregada do link assinado. */
