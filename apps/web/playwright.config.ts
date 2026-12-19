@@ -9,7 +9,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   // o fluxo da loja inteira já levava 2 minutos por largura
-  timeout: 240_000,
+  // A "loja do zero" no celular leva de 3,2 a 4 min no CI, conforme a máquina: folga para não reprovar só pelo relógio.
+  timeout: 360_000,
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
