@@ -38,6 +38,13 @@ const APARELHOS = [
 ] as const;
 
 test('prints da página de venda', async ({ page }) => {
+  page.setDefaultTimeout(20_000);
+  // uma tela que falha não impede as outras; o teste reprova no fim
+  const falhas: string[] = [];
+  const tela = (nome: string, fazer: () => Promise<void>) => test.step(nome, async () => {
+    try { await fazer(); } catch (e) { falhas.push(`${nome}: ${String(e).slice(0, 600)}`); }
+  });
+
   await test.step('loja fictícia, sem os dados de exemplo', async () => {
     const dono = emailUnico('prints');
     await page.goto('/criar-conta');
@@ -78,7 +85,7 @@ test('prints da página de venda', async ({ page }) => {
     await expect(page.getByText('"Maquininha do balcão" cadastrada.')).toBeVisible();
   });
 
-  await test.step('estoque', async () => {
+  await tela('estoque', async () => {
     await page.goto('/estoque/entrada');
     await pronta(page);
     await page.getByLabel('Fornecedor').fill('Distribuidora Central');
@@ -100,7 +107,7 @@ test('prints da página de venda', async ({ page }) => {
     await foto(page, 'estoque');
   });
 
-  await test.step('venda no crédito em 10x, com o lucro à vista', async () => {
+  await tela('venda no crédito em 10x, com o lucro à vista', async () => {
     await page.goto('/vender');
     await pronta(page);
     await page.getByLabel('Buscar aparelho ou produto').fill('Estelar');
@@ -114,7 +121,7 @@ test('prints da página de venda', async ({ page }) => {
     await foto(page, 'venda');
   });
 
-  await test.step('assistência: três ordens, uma esperando o cliente aprovar', async () => {
+  await tela('assistência: três ordens, uma esperando o cliente aprovar', async () => {
     await page.goto('/assistencia/servicos');
     await pronta(page);
     await page.getByLabel('Nome do serviço').fill('Troca de bateria');
@@ -156,9 +163,14 @@ test('prints da página de venda', async ({ page }) => {
         await orcamento.getByRole('button', { name: 'Enviar para o cliente aprovar' }).click();
         await expect(orcamento.getByText('Orçamento enviado. Mande o link ao cliente.')).toBeVisible();
       } else {
-        await page.getByLabel('Mudar situação para').selectOption(situacao);
-        await page.getByRole('button', { name: 'Mudar situação' }).click();
-        await expect(page.getByText(situacao === 'pronto' ? /→ Pronto/ : /→ Em reparo/)).toBeVisible();
+        // "pronto" só vem depois de "em reparo"
+        for (const [para, nome] of [['em_reparo', 'Em reparo'], ['pronto', 'Pronto']] as const) {
+          await page.getByLabel('Mudar situação para').selectOption(para);
+          await page.getByRole('button', { name: 'Mudar situação' }).click();
+          await expect(page.getByText(`→ ${nome}`)).toBeVisible();
+          await pronta(page);
+          if (para === situacao) break;
+        }
       }
     }
     await page.goto('/assistencia');
@@ -169,14 +181,14 @@ test('prints da página de venda', async ({ page }) => {
     await foto(page, 'assistencia');
   });
 
-  await test.step('etiquetas', async () => {
+  await tela('etiquetas', async () => {
     await page.goto('/estoque/etiquetas');
     await pronta(page);
     await expect(page.locator('.moldura-previa .etq-qr svg')).toHaveCount(1);
     await foto(page, 'etiquetas');
   });
 
-  await test.step('crediário importado da planilha', async () => {
+  await tela('crediário importado da planilha', async () => {
     const parcelas: [string, string, string, number, string][] = [
       ['Carla Mendes', '(11) 90000-0003', '2/4', -11, '350,00'], ['Carla Mendes', '(11) 90000-0003', '3/4', 19, '350,00'], ['Carla Mendes', '(11) 90000-0003', '4/4', 49, '350,00'],
       ['Rafael Costa', '(11) 90000-0001', '1/2', -4, '420,00'], ['Rafael Costa', '(11) 90000-0001', '2/2', 26, '420,00'],
@@ -200,7 +212,7 @@ test('prints da página de venda', async ({ page }) => {
     await foto(page, 'crediario');
   });
 
-  await test.step('financeiro: contas a pagar', async () => {
+  await tela('financeiro: contas a pagar', async () => {
     for (const [descricao, valor, categoria, dias] of [
       ['Aluguel da loja', '2.800,00', 'Aluguel', 4],
       ['Energia elétrica', '420,00', 'Energia', 6],
@@ -220,4 +232,6 @@ test('prints da página de venda', async ({ page }) => {
     await pronta(page);
     await foto(page, 'financeiro');
   });
+
+  expect(falhas).toEqual([]);
 });
