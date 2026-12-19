@@ -14,6 +14,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   cheio". Corrigido: a página dizia que só o dono cancela venda (o gerente
   também pode) e não dizia que a cópia diária ainda não inclui as fotos.
   Título, descrição no Google, preço e oferta não mudaram.
+- Nova identidade visual no sistema (decisão do dono em 18/12/2026,
+  `docs/decisoes/0006-identidade-visual.md`): logo e ícones da Givtec, cores
+  do manual nos temas claro e escuro, Sora nos títulos e Inter nos textos.
+  Logo completo no menu, item aberto em verde-claro e novo fundo do Entrar.
+  Um teste confere o contraste dos textos e botões nos dois temas. Recibos,
+  termos, etiquetas e logo de cada loja não mudam. Sem migração.
 - A página de venda fica pronta para o Google (decisão do dono em
   18/12/2026: aparecer já): título e descrição com "sistema para loja de
   celular com estoque por IMEI", `robots.txt` e `sitemap.xml` abertos sem

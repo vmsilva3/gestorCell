@@ -29,6 +29,13 @@ senha chama `senhaJaVazou`. O aviso "Leaked password protection" no
 verificador de segurança do Supabase continua e é esperado. No CI,
 `SENHA_VAZADA_CONFERENCIA=simulada` (não chama o serviço).
 
+**Identidade visual** (decisão do dono em 18/12/2026,
+`docs/decisoes/0006-identidade-visual.md`): parte 1, o sistema, no ramo
+`feat/identidade-visual`. Faltam a parte 2 (site sempre escuro, imagem de
+compartilhar e prints refeitos em 800, 1200 e 1600 px) e a parte 3 (e-mails
+de `supabase/templates/`, que o dono cola no painel). Cor nova: variável no
+`globais.css`, com o par escuro e o par no `contraste.test.ts`.
+
 ## Como chegamos aqui
 
 1. Estudo de mercado e de viabilidade de um sistema para lojas de celular.

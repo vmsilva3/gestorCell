@@ -1984,7 +1984,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.reload();
     await pronta(page);
     await expect(html).toHaveAttribute('data-tema', 'escuro');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#111514');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0B1220');
     // o recibo é papel: claro na tela escura e na impressão
     await page.goto('/vendas');
     await page.getByRole('link', { name: 'VD 000001' }).click();

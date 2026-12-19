@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LogoGivtec } from '@/components/LogoGivtec.tsx';
 import { versaoPorExtenso } from '@/lib/termos/regras.ts';
 
 /**
@@ -14,7 +15,7 @@ export function DocumentoLegal({ titulo, resumo, outro, children }: {
 }) {
   return (
     <main className="documento-legal">
-      <div className="marca-acesso" aria-hidden="true"><span className="logo">G</span><span>Givtec</span></div>
+      <div className="marca-acesso"><LogoGivtec /></div>
       <h1>{titulo}</h1>
       <p className="discreto">Versão de {versaoPorExtenso()}. {resumo}</p>
       {children}
