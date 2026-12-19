@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DocumentoLegal } from '@/components/DocumentoLegal.tsx';
+import { enderecoCompleto } from '@/lib/site/endereco.ts';
 
 // Texto final, decidido pelo dono do produto (sem advogado). Mudou o texto? Troque VERSAO_TERMOS em
 // lib/termos/regras.ts: quem aceitou a versão anterior aceita de novo.
-export const metadata: Metadata = { title: 'Termos de uso · Givtec' };
+export const metadata: Metadata = {
+  title: 'Termos de uso · Givtec',
+  description: 'Termos de uso do Givtec, sistema para loja de celular: teste grátis, assinatura, cancelamento e responsabilidades.',
+  alternates: { canonical: enderecoCompleto('/termos') },
+};
 
 export default function Termos() {
   return (

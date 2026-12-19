@@ -3,8 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Givtec · Sistema para loja de celular</title>
-<meta name="description" content="Estoque por IMEI, venda com troca, assistência técnica, caixa e a taxa da maquininha na conta. Feito para loja de celular. R$ 59,90 por mês, com 7 dias grátis para testar, sem cartão.">
+<title>Sistema para loja de celular com estoque por IMEI | Givtec</title>
+<meta name="description" content="Sistema para loja de celular com estoque por IMEI, venda com troca, assistência técnica e caixa. R$ 59,90 por mês, 7 dias grátis, sem cartão.">
+<link rel="canonical" href="https://givtec.com.br/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Givtec">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://givtec.com.br/">
+<meta property="og:title" content="Sistema para loja de celular com estoque por IMEI | Givtec">
+<meta property="og:description" content="Sistema para loja de celular com estoque por IMEI, venda com troca, assistência técnica e caixa. R$ 59,90 por mês, 7 dias grátis, sem cartão.">
+<meta property="og:image" content="https://givtec.com.br/site/compartilhar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Givtec, sistema para loja de celular: estoque por IMEI, venda com troca, assistência técnica e caixa.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://givtec.com.br/#site",
+   "url": "https://givtec.com.br/",
+   "name": "Givtec",
+   "inLanguage": "pt-BR"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://givtec.com.br/#sistema",
+   "name": "Givtec",
+   "url": "https://givtec.com.br/",
+   "description": "Sistema para loja de celular com estoque por IMEI, venda com troca, assistência técnica e caixa. R$ 59,90 por mês, 7 dias grátis, sem cartão.",
+   "inLanguage": "pt-BR",
+   "applicationCategory": "BusinessApplication",
+   "operatingSystem": "Web",
+   "image": "https://givtec.com.br/site/compartilhar.png",
+   "offers": {
+    "@type": "Offer",
+    "url": "https://givtec.com.br/#preco",
+    "price": "59.90",
+    "priceCurrency": "BRL",
+    "priceSpecification": {
+     "@type": "UnitPriceSpecification",
+     "price": "59.90",
+     "priceCurrency": "BRL",
+     "unitCode": "MON"
+    }
+   }
+  }
+ ]
+}
+</script>
 <meta name="theme-color" content="#0E6E55">
 <link rel="icon" href="/icon">
 <link rel="apple-touch-icon" href="/apple-icon">
@@ -123,6 +172,7 @@ p{margin:0}
 .abas button{font:600 17px var(--txt);min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid var(--linha);background:var(--bg);color:var(--ink);cursor:pointer}
 .abas button[aria-selected=true]{background:var(--verde);border-color:var(--verde);color:#fff}
 .painel{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:32px}
+.painel[hidden]{display:none}
 .painel h3{font-size:clamp(26px,3vw,34px);font-stretch:80%;font-weight:800}
 .painel ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px;color:var(--sub)}
 .painel li{display:flex;gap:10px;align-items:flex-start}
@@ -397,10 +447,33 @@ footer b{color:var(--ink)!important}
 
 <section class="band dia" id="como-funciona" aria-labelledby="t-dia">
  <div class="wrap">
-  <h2 id="t-dia">Veja como fica na sua loja</h2>
+  <h2 id="t-dia">Veja o sistema na sua loja de celular</h2>
   <p class="lead">Telas do sistema funcionando, com dados de exemplo.</p>
-  <div class="abas" role="tablist" aria-label="Telas do sistema"></div>
-  <div class="painel" id="painel" role="tabpanel" tabindex="0"></div>
+  <div class="abas" role="tablist" aria-label="Telas do sistema"><button type="button" role="tab" id="aba0" aria-controls="painel0" aria-selected="true" tabindex="0">Venda</button><button type="button" role="tab" id="aba1" aria-controls="painel1" aria-selected="false" tabindex="-1">Estoque</button><button type="button" role="tab" id="aba2" aria-controls="painel2" aria-selected="false" tabindex="-1">Assistência</button><button type="button" role="tab" id="aba3" aria-controls="painel3" aria-selected="false" tabindex="-1">Etiquetas</button><button type="button" role="tab" id="aba4" aria-controls="painel4" aria-selected="false" tabindex="-1">Financeiro</button><button type="button" role="tab" id="aba5" aria-controls="painel5" aria-selected="false" tabindex="-1">Crediário</button></div>
+  <div class="painel" id="painel0" role="tabpanel" aria-labelledby="aba0" tabindex="0">
+   <div><h3>O lucro certo antes de fechar</h3><ul><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bipe o IMEI e o aparelho entra na venda.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Escolha a forma e as parcelas: a taxa da maquininha já sai do lucro.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Troca, desconto e calculadora na mesma tela.</span></li></ul></div>
+   <figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="/site/prints/venda.webp" srcset="/site/prints/venda-800.webp 800w, /site/prints/venda-1200.webp 1200w, /site/prints/venda.webp 1600w" sizes="(max-width:820px) 90vw, (max-width:1380px) 60vw, 820px" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela de venda com um iPhone 13 de R$ 2.799,00 no crédito em 10x, taxa da maquininha de R$ 279,90 e lucro de R$ 419,10."></figure>
+  </div>
+  <div class="painel" id="painel1" role="tabpanel" aria-labelledby="aba1" tabindex="0" hidden>
+   <div><h3>Cada aparelho pelo IMEI</h3><ul><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Situação de cada aparelho: disponível, em revisão, reservado, em conserto.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Custo, markup e margem de cada um, que você mostra ou esconde com um clique.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Entrada por planilha e etiquetas na hora.</span></li></ul></div>
+   <figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="/site/prints/estoque.webp" srcset="/site/prints/estoque-800.webp 800w, /site/prints/estoque-1200.webp 1200w, /site/prints/estoque.webp 1600w" sizes="(max-width:820px) 90vw, (max-width:1380px) 60vw, 820px" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela de estoque com aparelhos, IMEI, condição, bateria, preço, custo, markup, margem e situação."></figure>
+  </div>
+  <div class="painel" id="painel2" role="tabpanel" aria-labelledby="aba2" tabindex="0" hidden>
+   <div><h3>Conserto no quadro</h3><ul><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cada OS no seu passo: orçamento, em reparo, pronto.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Checklist de entrada e orçamento na ficha.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>O cliente acompanha e aprova pelo link.</span></li></ul></div>
+   <figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="/site/prints/assistencia.webp" srcset="/site/prints/assistencia-800.webp 800w, /site/prints/assistencia-1200.webp 1200w, /site/prints/assistencia.webp 1600w" sizes="(max-width:820px) 90vw, (max-width:1380px) 60vw, 820px" width="1600" height="1000" loading="lazy" decoding="async" alt="Quadro da assistência com ordens de serviço e a ficha de uma OS com checklist de entrada e orçamento de R$ 200,00."></figure>
+  </div>
+  <div class="painel" id="painel3" role="tabpanel" aria-labelledby="aba3" tabindex="0" hidden>
+   <div><h3>Etiqueta pronta para a vitrine</h3><ul><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Preço, condição, bateria e código de barras do IMEI.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>QR Code que abre a ficha do aparelho.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cinco tamanhos e impressão em lote.</span></li></ul></div>
+   <figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="/site/prints/etiquetas.webp" srcset="/site/prints/etiquetas-800.webp 800w, /site/prints/etiquetas-1200.webp 1200w, /site/prints/etiquetas.webp 1600w" sizes="(max-width:820px) 90vw, (max-width:1380px) 60vw, 820px" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela de etiquetas com a prévia de uma etiqueta de iPhone 15 com preço e QR Code."></figure>
+  </div>
+  <div class="painel" id="painel4" role="tabpanel" aria-labelledby="aba4" tabindex="0" hidden>
+   <div><h3>Quanto entra e quanto sai</h3><ul><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Contas a pagar e a receber com vencimento, e o aviso do que está vencido.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Saldo do caixa e do banco, com transferência entre contas.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exporta os lançamentos para o contador.</span></li></ul></div>
+   <figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="/site/prints/financeiro.webp" srcset="/site/prints/financeiro-800.webp 800w, /site/prints/financeiro-1200.webp 1200w, /site/prints/financeiro.webp 1600w" sizes="(max-width:820px) 90vw, (max-width:1380px) 60vw, 820px" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do financeiro com saldo de R$ 6.200,00, contas a receber e a pagar e a lista de contas a pagar com aluguel, energia e fornecedor."></figure>
+  </div>
+  <div class="painel" id="painel5" role="tabpanel" aria-labelledby="aba5" tabindex="0" hidden>
+   <div><h3>Quem deve e quanto falta</h3><ul><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cada cliente com o valor em aberto, os dias de atraso e o próximo vencimento.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Parcela por parcela, com baixa total ou parcial quando o cliente paga.</span></li><li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Limite por cliente e multa e juros do atraso que você define.</span></li></ul></div>
+   <figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="/site/prints/crediario.webp" srcset="/site/prints/crediario-800.webp 800w, /site/prints/crediario-1200.webp 1200w, /site/prints/crediario.webp 1600w" sizes="(max-width:820px) 90vw, (max-width:1380px) 60vw, 820px" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do crediário com R$ 3.349,80 em aberto e R$ 770,00 em atraso, a lista de clientes à esquerda e, à direita, as parcelas de uma cliente com vencimento, valor, situação e o botão Receber."></figure>
+  </div>
  </div>
 </section>
 
@@ -435,7 +508,7 @@ footer b{color:var(--ink)!important}
     <h3>O que está incluso</h3>
     <div class="grupos">
     <div class="grupo">
-     <h4>Estoque</h4>
+     <h4>Estoque por IMEI</h4>
      <ul>
       <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Controle por IMEI, com aviso de IMEI repetido</span></li>
       <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Produtos, acessórios e peças</span></li>
@@ -446,7 +519,7 @@ footer b{color:var(--ink)!important}
      </ul>
     </div>
     <div class="grupo">
-     <h4>Vendas</h4>
+     <h4>Vendas e troca</h4>
      <ul>
       <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Frente de caixa com leitor de IMEI</span></li>
       <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pagamento dividido em várias formas</span></li>
@@ -537,7 +610,7 @@ footer b{color:var(--ink)!important}
    <details><summary>Preciso instalar alguma coisa?</summary><p>Não. O Givtec abre no navegador do computador ou do celular. No celular, dá para colocar na tela inicial e usar como aplicativo.</p></details>
    <details><summary>Consigo trazer o estoque que já tenho?</summary><p>Sim. Aparelhos e acessórios entram por planilha, e aparelho que ainda está sem IMEI pode ficar no estoque como "IMEI pendente" até você informar.</p></details>
    <details><summary>Meus dados ficam seguros?</summary><p>Ficam em servidor no Brasil, em São Paulo. Cada loja só enxerga os próprios dados, e há cópia de segurança criptografada todo dia.</p></details>
-   <details><summary>Serve para assistência técnica também?</summary><p>Sim. Ordem de serviço com checklist, orçamento, sinal pelo Pix, fotos, garantia do reparo e link para o cliente acompanhar.</p></details>
+   <details><summary>Serve para assistência técnica de celular?</summary><p>Sim. Ordem de serviço com checklist, orçamento, sinal pelo Pix, fotos, garantia do reparo e link para o cliente acompanhar.</p></details>
    <details><summary>Emite nota fiscal?</summary><p>Ainda não. A nota fiscal está nos planos.</p></details>
    <details><summary>Quanto custa?</summary><p>R$ 59,90 por mês, num plano só, com tudo e equipe sem limite. É o preço de loja parceira: fica enquanto a conta estiver ativa. Os primeiros 7 dias são grátis, sem cartão.</p></details>
    <details><summary>Posso cancelar?</summary><p>Quando quiser, em Configurações, na parte da assinatura. No teste não há cobrança: sem cartão, nada é cobrado. Depois do teste sem assinar, ou depois de cancelar, a loja ainda consegue ver e exportar os dados.</p></details>
@@ -585,27 +658,14 @@ footer b{color:var(--ink)!important}
  calc();
 
 
- // telas reais do sistema
- const ck='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E6E55"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- const telas=[
-  {n:'Venda',img:'/site/prints/venda.webp',t:'O lucro certo antes de fechar',p:['Bipe o IMEI e o aparelho entra na venda.','Escolha a forma e as parcelas: a taxa da maquininha já sai do lucro.','Troca, desconto e calculadora na mesma tela.'],alt:'Tela de venda com um iPhone 13 de R$ 2.799,00 no crédito em 10x, taxa da maquininha de R$ 279,90 e lucro de R$ 419,10.'},
-  {n:'Estoque',img:'/site/prints/estoque.webp',t:'Cada aparelho pelo IMEI',p:['Situação de cada aparelho: disponível, em revisão, reservado, em conserto.','Custo, markup e margem de cada um, que você mostra ou esconde com um clique.','Entrada por planilha e etiquetas na hora.'],alt:'Tela de estoque com aparelhos, IMEI, condição, bateria, preço, custo, markup, margem e situação.'},
-  {n:'Assistência',img:'/site/prints/assistencia.webp',t:'Conserto no quadro',p:['Cada OS no seu passo: orçamento, em reparo, pronto.','Checklist de entrada e orçamento na ficha.','O cliente acompanha e aprova pelo link.'],alt:'Quadro da assistência com ordens de serviço e a ficha de uma OS com checklist de entrada e orçamento de R$ 200,00.'},
-  {n:'Etiquetas',img:'/site/prints/etiquetas.webp',t:'Etiqueta pronta para a vitrine',p:['Preço, condição, bateria e código de barras do IMEI.','QR Code que abre a ficha do aparelho.','Cinco tamanhos e impressão em lote.'],alt:'Tela de etiquetas com a prévia de uma etiqueta de iPhone 15 com preço e QR Code.'},
-  {n:'Financeiro',img:'/site/prints/financeiro.webp',t:'Quanto entra e quanto sai',p:['Contas a pagar e a receber com vencimento, e o aviso do que está vencido.','Saldo do caixa e do banco, com transferência entre contas.','Exporta os lançamentos para o contador.'],alt:'Tela do financeiro com saldo de R$ 6.200,00, contas a receber e a pagar e a lista de contas a pagar com aluguel, energia e fornecedor.'},
-  {n:'Crediário',img:'/site/prints/crediario.webp',t:'Quem deve e quanto falta',p:['Cada cliente com o valor em aberto, os dias de atraso e o próximo vencimento.','Parcela por parcela, com baixa total ou parcial quando o cliente paga.','Limite por cliente e multa e juros do atraso que você define.'],alt:'Tela do crediário com R$ 3.349,80 em aberto e R$ 770,00 em atraso, a lista de clientes à esquerda e, à direita, as parcelas de uma cliente com vencimento, valor, situação e o botão Receber.'}
- ];
- const tabs=document.querySelector('.abas'),pn=document.getElementById('painel');
- tabs.innerHTML=telas.map((a,i)=>`<button role="tab" id="aba${i}" aria-controls="painel" aria-selected="${i===0}" tabindex="${i?-1:0}">${a.n}</button>`).join('');
- const mostra=(i,foco)=>{const a=telas[i];
-  tabs.querySelectorAll('button').forEach((b,k)=>{b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1});
-  pn.setAttribute('aria-labelledby','aba'+i);
-  pn.innerHTML=`<div><h3>${a.t}</h3><ul>${a.p.map(x=>`<li>${ck}<span>${x}</span></li>`).join('')}</ul></div><figure class="janela" style="margin:0"><div class="barra" aria-hidden="true"><i></i><i></i><i></i></div><img src="${a.img}" width="1600" height="1000" alt="${a.alt}"></figure>`;
-  if(foco)tabs.children[i].focus()};
- tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)mostra([...tabs.children].indexOf(b))});
- tabs.addEventListener('keydown',e=>{const i=[...tabs.children].indexOf(document.activeElement);if(i<0)return;const k={ArrowRight:(i+1)%telas.length,ArrowLeft:(i+telas.length-1)%telas.length,Home:0,End:telas.length-1}[e.key];if(k!==undefined){e.preventDefault();mostra(k,1)}});
- mostra(0);
- telas.forEach(a=>{const im=new Image();im.src=a.img});
+ // telas reais do sistema: o texto já vem no HTML (o Google lê), aqui só troca a aba
+ const abas=[...document.querySelectorAll('.abas button')],paineis=[...document.querySelectorAll('.painel')];
+ const mostra=(i,foco)=>{
+  abas.forEach((b,k)=>{b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1});
+  paineis.forEach((p,k)=>{p.hidden=k!==i});
+  if(foco)abas[i].focus()};
+ abas.forEach((b,i)=>b.addEventListener('click',()=>mostra(i)));
+ document.querySelector('.abas').addEventListener('keydown',e=>{const i=abas.indexOf(document.activeElement);if(i<0)return;const k={ArrowRight:(i+1)%abas.length,ArrowLeft:(i+abas.length-1)%abas.length,Home:0,End:abas.length-1}[e.key];if(k!==undefined){e.preventDefault();mostra(k,1)}});
  // QR desenhado (ilustrativo)
  document.querySelectorAll('svg.qr').forEach((s,k)=>{
   let r='',seed=7+k*13;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;

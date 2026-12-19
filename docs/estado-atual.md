@@ -314,9 +314,13 @@ enquanto. Os termos do Hobby não permitem uso comercial; Vercel Pro (US$
 20/mês, nada muda no sistema) quando a receita cobrir ou se a Vercel avisar.
 
 `www.givtec.com.br`: o teste de 18/12/2026 achou o endereço sem certificado;
-o dono resolveu no mesmo dia (abre com cadeado, conferido). Não trava: o
-`www` e o `givtec.vercel.app` ainda abrem o site sem levar para
-`givtec.com.br` (Vercel, Settings › Domains).
+o dono resolveu no mesmo dia. Endereço oficial: `givtec.com.br`, e o `www`
+redireciona (308) para ele, nunca o contrário: a Stripe conta
+redirecionamento como falha e o aviso dela vai para
+`https://givtec.com.br/api/stripe/aviso`. Em 18/12/2026 ficou invertido por
+um tempo; o dono corrigiu na Vercel (conferido). Falta ver na Stripe se
+algum aviso falhou nesse tempo e reenviar. O `givtec.vercel.app` continua
+abrindo o site, por causa dos links antigos.
 
 **Supabase fica no Free** (decisão do dono em 18/12/2026, até as lojas
 pagarem): banco com 18 MB de 500 MB e fotos com 388 KB de 1 GB nesse dia.
@@ -360,7 +364,7 @@ código da `main`. Nada trava (o `www` já foi resolvido). Não travam:
   para cima; IMEI com número inválido no Vender mostra "Nada à venda" em vez
   de "IMEI inválido"; "Esqueci minha senha" sem título próprio na aba.
 - Depois: endereço inexistente leva para o Entrar em vez de uma página de
-  "não encontrado"; faltam `robots.txt` e `sitemap.xml`.
+  "não encontrado".
 
 Segunda conversa do teste (telas e uso, 18/12/2026), conferida na `main`
 36cff4c. Nada trava. Não travam:
@@ -379,9 +383,7 @@ Segunda conversa do teste (telas e uso, 18/12/2026), conferida na `main`
 - Criar conta (`app/criar-conta`) sem o logo, sem o olho da senha e sem link
   para o site. Decisão do dono: a marca do site (celular) e a do sistema
   ("G") são diferentes.
-- Página de venda sem `og:image`, `og:*` e `canonical`: o link no WhatsApp
-  sai sem prévia.
-- Print da seção "Veja como fica" ilegível no celular (recorte ou ampliar ao
+- Print da seção "Veja o sistema" ilegível no celular (recorte ou ampliar ao
   tocar).
 - Pequenos: lista de parcelas do Vender com `Math.floor` (`Pdv.tsx`, só no
   texto da opção); menu de baixo do celular com letra pequena; busca da
@@ -476,7 +478,14 @@ beta): R$ 59,90 por mês de fundador e 7 dias grátis sem cartão; o preço chei
 de depois não aparece. A página já descreve a cobrança (C3 a C6), que
 ainda não existe: o dono só abre o sistema depois dela.
 Os prints são seis (venda, estoque com custo e margem à vista, assistência,
-etiquetas, financeiro e crediário). Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
+etiquetas, financeiro e crediário), cada um em 800, 1200 e 1600 px: print novo
+precisa dos três tamanhos. Google: o endereço oficial mora em
+`lib/site/endereco.ts` e se repete no `<head>` da página; `app/robots.ts` e
+`app/sitemap.ts`; título, descrição, preço dos dados estruturados e
+`site/compartilhar.png` (1200 x 630) conferidos em
+`lib/site/buscadores.test.ts`. Link de cliente fica fora do Google pelo
+`noindex`, nunca pelo `robots.txt` (bloqueado, o `noindex` não é lido). Falta
+o dono cadastrar o domínio no Google Search Console e enviar o sitemap. Teste de ponta a ponta: `e2e/pagina-inicial.spec.ts`. Decisão do dono: o
 merge do B6 só vai junto com o **B7 · Aprovação de lojas novas** (a loja
 criada fica esperando até o dono aprovar), para a página não trazer lojas
 sem aprovação.

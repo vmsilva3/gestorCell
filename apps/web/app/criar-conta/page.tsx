@@ -3,8 +3,13 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { lerAuthId } from '@/lib/auth/sessao.ts';
 import { FormularioCriarConta } from './FormularioCriarConta.tsx';
+import { enderecoCompleto } from '@/lib/site/endereco.ts';
 
-export const metadata: Metadata = { title: 'Criar conta · Givtec' };
+export const metadata: Metadata = {
+  title: 'Criar conta · Givtec',
+  description: 'Crie a conta da sua loja de celular no Givtec: 7 dias grátis para testar, sem cartão.',
+  alternates: { canonical: enderecoCompleto('/criar-conta') },
+};
 
 export default async function CriarConta() {
   if (await lerAuthId()) redirect('/');

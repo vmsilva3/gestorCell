@@ -51,6 +51,8 @@ Em Authentication › URL Configuration:
   links antigos (`/r/...`, `/acompanhar/...`, `/o/...`) continuam abrindo.
   Domínio próprio: `givtec.com.br` (ADR 0004), respondendo desde 17/12/2026
   (`/api/saude` com `{"ok":true}`). Confirmar os passos de `APP_URL` e Supabase abaixo.
+- Na Vercel, `givtec.com.br` fica em Production e `www.givtec.com.br`
+  redireciona (308) para ele. Invertido, os avisos da Stripe falham.
 - Para ligar: registrar no Registro.br; adicionar `givtec.com.br` e
   `www.givtec.com.br` em Vercel › givtec › Settings › Domains; criar no
   Registro.br os registros DNS que a Vercel mostrar; esperar a Vercel marcar

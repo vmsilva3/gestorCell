@@ -4,8 +4,13 @@ import { redirect } from 'next/navigation';
 import { caminhoSeguro } from '@/lib/auth/regras.ts';
 import { lerAuthId } from '@/lib/auth/sessao.ts';
 import { FormularioEntrar } from './FormularioEntrar.tsx';
+import { enderecoCompleto } from '@/lib/site/endereco.ts';
 
-export const metadata: Metadata = { title: 'Entrar · Givtec' };
+export const metadata: Metadata = {
+  title: 'Entrar · Givtec',
+  description: 'Entre no Givtec, o sistema da sua loja de celular.',
+  alternates: { canonical: enderecoCompleto('/entrar') },
+};
 
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ volta?: string | string[]; aviso?: string | string[] }> }) {
   const { volta, aviso } = await searchParams;
