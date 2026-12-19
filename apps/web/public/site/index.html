@@ -205,11 +205,11 @@ p{margin:0}
 .zap{background:#E7F3EE;color:#1E2328;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14px;margin-top:10px;max-width:300px}
 
 /* pronto */
-.pronto dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,5vw,72px);margin:40px 0 0}
-.pronto dl div{padding:20px 0;border-top:1px solid var(--linha)}
-.pronto dt{font-weight:700;font-size:18px}
-.pronto dd{margin:4px 0 0;color:var(--sub)}
-@media(max-width:700px){.pronto dl{grid-template-columns:1fr}}
+.pronto dl,.confianca dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,5vw,72px);margin:40px 0 0}
+.pronto dl div,.confianca dl div{padding:20px 0;border-top:1px solid var(--linha)}
+.pronto dt,.confianca dt{font-weight:700;font-size:18px}
+.pronto dd,.confianca dd{margin:4px 0 0;color:var(--sub)}
+@media(max-width:700px){.pronto dl,.confianca dl{grid-template-columns:1fr}}
 .reserva{border:2px dashed var(--linha);border-radius:12px;padding:22px;margin-top:48px;color:var(--sub);display:grid;gap:6px}
 .reserva b{color:var(--ink)}
 
@@ -328,11 +328,11 @@ footer b{color:var(--ink)!important}
 .acoes a.sec{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:999px;text-decoration:none;font-weight:700;color:var(--verde-txt);
  border:1.5px solid light-dark(rgba(14,110,85,.32),rgba(111,209,179,.32));background:var(--vidro);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:background .15s,border-color .15s}
 .acoes a.sec:hover{background:light-dark(rgba(14,110,85,.1),rgba(111,209,179,.14));border-color:var(--verde-txt)}
-/* preço de fundador */
-.fundador{margin-top:auto;display:grid;gap:8px;padding:16px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,212,59,.55);font-size:14px}
-.medalha{display:inline-flex;align-items:center;gap:7px;font:700 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--etq)}
-.medalha svg{width:16px;height:16px}
-.cartao-topo .fundador p{opacity:1}
+/* preço: vantagens e valor mantido */
+.vantagens{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px;font-weight:600}
+.vantagens li{display:flex;gap:9px;align-items:center}
+.vantagens svg{width:18px;height:18px;flex:none;color:var(--etq)}
+.cartao-topo .mantido{margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.25);font-size:14px;opacity:1}
 /* página oficial: Entrar e chamada para testar */
 .nav .entrar{margin-left:4px;font-weight:700;font-size:16px;text-decoration:none;padding:9px 16px;border-radius:999px;color:var(--ink);white-space:nowrap}
 .nav .entrar:hover{background:light-dark(rgba(14,110,85,.1),rgba(111,209,179,.13));color:var(--verde-txt)}
@@ -343,6 +343,15 @@ footer b{color:var(--ink)!important}
 .chamada .prot{text-align:center;font-size:15px}
 .chamada .prot a{color:var(--verde-txt);font-weight:700}
 @media(max-width:760px){.nav .entrar{margin-left:auto;padding:9px 10px}.nav .entrar+.btn{margin-left:0}}
+/* abertura: linha de cima e faixa do que está conectado */
+.olho{font-weight:700;font-size:16px;color:var(--verde-txt);margin-bottom:16px}
+.hero h1{font-size:clamp(42px,6.2vw,82px)}
+.tudo{margin-top:30px;padding-top:20px;border-top:1px solid var(--linha);max-width:620px}
+.tudo p{font-weight:700;font-size:15px}
+.tudo ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.tudo li{font-size:15px;font-weight:600;padding:7px 14px;border-radius:999px;background:var(--vidro);border:1px solid var(--linha)}
+.de{margin-top:20px;font-size:14px;color:var(--sub)}
+@media(max-width:480px){.vagas{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -362,19 +371,25 @@ footer b{color:var(--ink)!important}
 <section class="band hero" aria-labelledby="t-hero">
  <div class="wrap">
   <div class="hero-txt">
-   <h1 id="t-hero">Cada aparelho pelo IMEI. <strong>Cada venda com o lucro de verdade.</strong></h1>
-   <p class="lead">Sistema para loja de celular: estoque por IMEI, venda com troca, assistência técnica, caixa e a taxa da maquininha já na conta. Funciona no computador e no celular do balcão.</p>
+   <p class="olho">Sistema de gestão para loja de celular e assistência técnica</p>
+   <h1 id="t-hero">Controle cada aparelho pelo IMEI. <strong>Saiba o lucro real de cada venda.</strong></h1>
+   <p class="lead">Veja onde está cada aparelho, em que pé está cada conserto e quanto sobra depois da taxa da maquininha. No computador e no celular do balcão.</p>
    <div class="acoes">
-    <a class="btn btn-etq" href="/criar-conta">Começar o teste grátis</a>
+    <a class="btn btn-etq" href="/criar-conta">Começar teste grátis</a>
     <a class="sec" href="#como-funciona">Ver as telas do sistema</a>
    </div>
-   <p class="vagas"><b>R$ 59,90 por mês.</b> Preço de loja parceira, com 7 dias grátis para testar, sem cartão.</p>
+   <p class="vagas"><b>R$ 59,90 por mês</b> <span>7 dias grátis, sem cartão, com todos os recursos.</span></p>
+   <div class="tudo">
+    <p>Tudo conectado em um só sistema</p>
+    <ul><li>Estoque por IMEI</li><li>Vendas e trocas</li><li>Assistência técnica</li><li>Financeiro</li></ul>
+   </div>
+   <p class="de">Um produto GIVION</p>
   </div>
 
   <div class="impressora">
    <div class="fenda" aria-hidden="true"></div>
    <div class="cupom" role="group" aria-labelledby="t-cupom">
-    <p class="c" id="t-cupom"><b>SIMULAÇÃO DE VENDA</b><br><small>toque nas parcelas</small></p>
+    <p class="c" id="t-cupom"><b>QUANTO SOBRA NESTA VENDA?</b><br><small>toque nas parcelas e veja o lucro mudar</small></p>
     <hr>
     <div class="ln"><span>iPhone 13 128 GB<br><small>seminovo, IMEI conferido</small></span><span>R$ 2.899,00</span></div>
     <div class="ln"><span>Troca: Galaxy A32<br><small>checklist e termo assinados</small></span><span class="menos">− R$ 450,00</span></div>
@@ -415,31 +430,31 @@ footer b{color:var(--ink)!important}
      <span class="n">01</span>
      <span class="perda">Aparelho perdido</span>
      <h3>Sumiu e ninguém sabe se foi vendido, emprestado ou está no conserto.</h3>
-     <p class="sol"><b>No Givtec</b>Cada aparelho entra pelo IMEI, com fotos e histórico. Sem IMEI, não sai vendido.</p>
+     <p class="sol"><b>No Givtec</b> Cada aparelho entra pelo IMEI, com fotos e histórico. Sem IMEI, não sai vendido.</p>
     </li>
     <li class="caso" aria-roledescription="cartão" aria-label="2 de 5">
      <span class="n">02</span>
      <span class="perda">Troca mal avaliada</span>
-     <h3>Avaliada no olho, e o usado tinha defeito escondido.</h3>
-     <p class="sol"><b>No Givtec</b>Checklist, fotos e termo assinado pelo cliente. O usado entra no estoque pelo valor pago.</p>
+     <h3>Avaliada no olho, o usado tinha defeito escondido e a venda virou prejuízo.</h3>
+     <p class="sol"><b>No Givtec</b> Checklist, fotos e termo assinado pelo cliente. O usado entra no estoque pelo valor pago.</p>
     </li>
     <li class="caso" aria-roledescription="cartão" aria-label="3 de 5">
      <span class="n">03</span>
      <span class="perda">Taxa comendo a margem</span>
      <h3>Vendeu em 12x achando que lucrou, e a maquininha levou a margem.</h3>
-     <p class="sol"><b>No Givtec</b>Na hora da venda você vê quanto vai receber e quanto cobrar para repassar a taxa.</p>
+     <p class="sol"><b>No Givtec</b> Na hora da venda você vê quanto vai receber e quanto cobrar para repassar a taxa.</p>
     </li>
     <li class="caso" aria-roledescription="cartão" aria-label="4 de 5">
      <span class="n">04</span>
      <span class="perda">Conserto sem controle</span>
      <h3>O cliente liga três vezes por dia perguntando do celular.</h3>
-     <p class="sol"><b>No Givtec</b>O cliente acompanha o conserto e aprova o orçamento por um link.</p>
+     <p class="sol"><b>No Givtec</b> O cliente acompanha o conserto e aprova o orçamento por um link.</p>
     </li>
     <li class="caso" aria-roledescription="cartão" aria-label="5 de 5">
      <span class="n">05</span>
      <span class="perda">Caixa que não bate</span>
-     <h3>No fim do dia sobra ou falta dinheiro e ninguém explica.</h3>
-     <p class="sol"><b>No Givtec</b>Abertura, sangria e fechamento conferidos, com o resumo no seu WhatsApp.</p>
+     <h3>O caixa não fecha e ninguém sabe de onde veio a diferença.</h3>
+     <p class="sol"><b>No Givtec</b> Abertura, sangria e fechamento conferidos, com o resumo no seu WhatsApp.</p>
     </li>
    </ul>
  </div>
@@ -479,12 +494,12 @@ footer b{color:var(--ink)!important}
 
 <section class="band pronto" aria-labelledby="t-pronto">
  <div class="wrap">
-  <h2 id="t-pronto">O que já vem pronto no primeiro dia</h2>
+  <h2 id="t-pronto">Comece a organizar sua loja no primeiro dia</h2>
    <dl>
     <div><dt>Começa com dados de exemplo</dt><dd>Explore com aparelhos e vendas de mentira e apague tudo com um clique quando for usar de verdade.</dd></div>
     <div><dt>Seu estoque vem da planilha</dt><dd>Importe aparelhos e acessórios de uma vez, sem cadastrar um por um.</dd></div>
     <div><dt>Abre no celular</dt><dd>Funciona no navegador e instala na tela inicial. Não precisa baixar nada.</dd></div>
-    <div><dt>Cada funcionário vê o que pode</dt><dd>O vendedor vende, o técnico cuida dos consertos e só o dono cancela venda.</dd></div>
+    <div><dt>Cada funcionário vê o que pode</dt><dd>O vendedor vende, o técnico cuida dos consertos e você escolhe quem pode cancelar venda.</dd></div>
    </dl>
  </div>
 </section>
@@ -497,12 +512,14 @@ footer b{color:var(--ink)!important}
     <span class="selo">Preço de loja parceira</span>
     <h3>Givtec completo</h3>
     <div class="vl">R$ 59,90<small>por mês</small></div>
-    <p>7 dias grátis para testar, sem cartão. Gostou? Assine para continuar. Cancele quando quiser.</p>
-    <a class="btn btn-etq" href="/criar-conta">Começar o teste grátis</a>
-    <div class="fundador">
-     <span class="medalha"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.4 5 5.4.7-4 3.8 1 5.4L10 14l-4.8 2.7 1-5.4-4-3.8 5.4-.7z" fill="currentColor"/></svg>Para as primeiras lojas</span>
-     <p>Quem assina agora paga <strong>R$ 59,90 enquanto a conta ficar ativa</strong>. Quem entrar depois paga o preço cheio.</p>
-    </div>
+    <p>Um plano completo, com todos os recursos e funcionários sem limite.</p>
+    <ul class="vantagens">
+     <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>7 dias grátis para testar</span></li>
+     <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sem cartão para testar</span></li>
+     <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cancele quando quiser</span></li>
+    </ul>
+    <a class="btn btn-etq" href="/criar-conta">Começar teste grátis</a>
+    <p class="mantido">Preço de loja parceira: <strong>R$ 59,90 por mês enquanto a assinatura estiver ativa</strong>.</p>
    </div>
    <div class="inclui">
     <h3>O que está incluso</h3>
@@ -569,7 +586,7 @@ footer b{color:var(--ink)!important}
       <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Funciona no celular, como app</span></li>
       <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Importação por planilha</span></li>
       <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dados de exemplo para aprender</span></li>
-      <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Backup diário e servidor no Brasil</span></li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Servidor no Brasil e cópia diária dos dados</span></li>
      </ul>
     </div>
     </div>
@@ -583,12 +600,7 @@ footer b{color:var(--ink)!important}
  <div class="wrap">
   <div>
    <h2 id="t-beta">Teste 7 dias na sua loja</h2>
-   <p class="lead">Crie a conta e use tudo por 7 dias, sem cartão. Se não servir para a sua loja, é só não assinar: nada é cobrado.</p>
-   <ul>
-    <li><strong>Preço de loja parceira:</strong> R$ 59,90 por mês enquanto a conta ficar ativa.</li>
-    <li>Seu estoque importado da planilha que você já tem.</li>
-    <li>Conversa direta com quem faz o sistema: o que faltar para a sua loja entra na lista.</li>
-   </ul>
+   <p class="lead">Cadastre a equipe, traga o estoque da planilha e use tudo por 7 dias. Sem cartão, nada é cobrado no teste.</p>
   </div>
   <div class="chamada">
    <h3>Crie a conta da sua loja</h3>
@@ -597,9 +609,22 @@ footer b{color:var(--ink)!important}
     <li>Confirme o e-mail pelo link que enviamos.</li>
     <li>Use tudo por 7 dias grátis, sem cartão. Gostou? Assine para continuar.</li>
    </ol>
-   <a class="btn btn-verde" href="/criar-conta">Começar o teste grátis</a>
+   <a class="btn btn-verde" href="/criar-conta">Começar teste grátis</a>
    <p class="prot">Já tem conta? <a href="/entrar">Entrar</a></p>
   </div>
+ </div>
+</section>
+
+<section class="band confianca" aria-labelledby="t-confianca">
+ <div class="wrap">
+  <h2 id="t-confianca">Feito para a rotina da sua loja</h2>
+  <p class="lead">O Givtec é um produto da <a href="https://www.giviontech.com.br/" target="_blank" rel="noopener">GIVION Technology &amp; Innovation</a>, pensado para quem vive o balcão de uma loja de celular.</p>
+  <dl>
+   <div><dt>Os dados são da sua loja</dt><dd>Nenhuma outra loja vê. Você exporta clientes, estoque, vendas e financeiro quando quiser.</dd></div>
+   <div><dt>Suporte pelo WhatsApp</dt><dd>Fale direto com quem faz o sistema, por um botão dentro dele.</dd></div>
+   <div><dt>Você não começa do zero</dt><dd>Aparelhos e acessórios vêm da planilha que você já usa.</dd></div>
+   <div><dt>O sistema melhora com você</dt><dd>Conte o que falta para a sua loja: o pedido entra na nossa lista.</dd></div>
+  </dl>
  </div>
 </section>
 
@@ -609,10 +634,10 @@ footer b{color:var(--ink)!important}
   <div style="margin-top:32px">
    <details><summary>Preciso instalar alguma coisa?</summary><p>Não. O Givtec abre no navegador do computador ou do celular. No celular, dá para colocar na tela inicial e usar como aplicativo.</p></details>
    <details><summary>Consigo trazer o estoque que já tenho?</summary><p>Sim. Aparelhos e acessórios entram por planilha, e aparelho que ainda está sem IMEI pode ficar no estoque como "IMEI pendente" até você informar.</p></details>
-   <details><summary>Meus dados ficam seguros?</summary><p>Ficam em servidor no Brasil, em São Paulo. Cada loja só enxerga os próprios dados, e há cópia de segurança criptografada todo dia.</p></details>
+   <details><summary>Meus dados ficam seguros?</summary><p>Ficam em servidor no Brasil, em São Paulo. Cada loja só enxerga os próprios dados. Cadastros, vendas, consertos e financeiro têm cópia de segurança criptografada todo dia; as fotos ainda não entram nessa cópia.</p></details>
    <details><summary>Serve para assistência técnica de celular?</summary><p>Sim. Ordem de serviço com checklist, orçamento, sinal pelo Pix, fotos, garantia do reparo e link para o cliente acompanhar.</p></details>
    <details><summary>Emite nota fiscal?</summary><p>Ainda não. A nota fiscal está nos planos.</p></details>
-   <details><summary>Quanto custa?</summary><p>R$ 59,90 por mês, num plano só, com tudo e equipe sem limite. É o preço de loja parceira: fica enquanto a conta estiver ativa. Os primeiros 7 dias são grátis, sem cartão.</p></details>
+   <details><summary>Quanto custa?</summary><p>R$ 59,90 por mês, num plano só, com tudo e equipe sem limite. É o preço de loja parceira: fica enquanto a assinatura estiver ativa. Os primeiros 7 dias são grátis, sem cartão.</p></details>
    <details><summary>Posso cancelar?</summary><p>Quando quiser, em Configurações, na parte da assinatura. No teste não há cobrança: sem cartão, nada é cobrado. Depois do teste sem assinar, ou depois de cancelar, a loja ainda consegue ver e exportar os dados.</p></details>
    <details><summary>E se o pagamento falhar?</summary><p>Avisamos no sistema e a cobrança é tentada de novo. Depois de 15 dias sem pagamento, a loja fica só com consulta e exportação até acertar. Nada é apagado por atraso.</p></details>
   </div>

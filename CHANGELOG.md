@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Textos da página de venda mais diretos (decisão do dono em 18/12/2026):
+  abertura nova ("Controle cada aparelho pelo IMEI. Saiba o lucro real de
+  cada venda."), faixa com o que está conectado, preço com lista curta e
+  seção de confiança com a GIVION. Sai "quem entrar depois paga o preço
+  cheio". Corrigido: a página dizia que só o dono cancela venda (o gerente
+  também pode) e não dizia que a cópia diária ainda não inclui as fotos.
+  Título, descrição no Google, preço e oferta não mudaram.
 - A página de venda fica pronta para o Google (decisão do dono em
   18/12/2026: aparecer já): título e descrição com "sistema para loja de
   celular com estoque por IMEI", `robots.txt` e `sitemap.xml` abertos sem
