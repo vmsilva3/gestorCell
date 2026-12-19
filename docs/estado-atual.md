@@ -484,6 +484,11 @@ que o sistema tem. Textos de preço desde 16/12/2026 (sem
 beta): R$ 59,90 por mês de fundador e 7 dias grátis sem cartão; o preço cheio
 de depois não aparece. A página já descreve a cobrança (C3 a C6), que
 ainda não existe: o dono só abre o sistema depois dela.
+Textos revistos em 18/12/2026 com o OK do dono: "Givtec" no texto (caixa alta
+só no logo), "Um produto GIVION" na abertura e "GIVION Technology &
+Innovation" na seção de confiança (sem dizer "empresa": ainda não há CNPJ).
+"Sem taxa de implantação" só entra se o dono confirmar. Quando as fotos
+entrarem na cópia diária, ajuste a dúvida "Meus dados ficam seguros?".
 Os prints são seis (venda, estoque com custo e margem à vista, assistência,
 etiquetas, financeiro e crediário), cada um em 800, 1200 e 1600 px: print novo
 precisa dos três tamanhos. Google: o endereço oficial mora em
