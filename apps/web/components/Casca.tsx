@@ -11,6 +11,7 @@ import { AvisoCaixa } from './AvisoCaixa.tsx';
 import { FaixaDaAssinatura, ProvedorAssinatura, type AssinaturaNaCasca } from './AvisoAssinatura.tsx';
 import { AvisoFeitoArea } from './AvisoFeito.tsx';
 import { Icone } from './Icone.tsx';
+import { LogoGivtec } from './LogoGivtec.tsx';
 import { LinksMenu } from './LinksMenu.tsx';
 import { MenuLateral } from './MenuLateral.tsx';
 import { MenuMais } from './MenuMais.tsx';
@@ -20,10 +21,7 @@ import { numeroSuporte } from '@/lib/suporte/regras.ts';
 
 function Marca({ loja }: { loja: string }) {
   return (
-    <>
-      <span className="logo" aria-hidden="true">G</span>
-      <span className="marca-textos"><strong>Givtec</strong><span className="marca-sub">{loja}</span></span>
-    </>
+    <span className="marca-textos"><LogoGivtec /><span className="marca-sub">{loja}</span></span>
   );
 }
 
@@ -66,7 +64,7 @@ export function Casca({ sessao, caixa, assinatura, children }: { sessao: Sessao;
         </div>
       </MenuLateral>
       <header className="topo-celular">
-        <span className="logo" aria-hidden="true">G</span>
+        <LogoGivtec simbolo />
         <strong>{sessao.empresaNome}</strong>
         {mais.length === 0 ? <SeletorTema compacto /> : null}
         {mais.length === 0 ? <BotaoSuporte classe="botao-icone topo-suporte" soIcone /> : null}

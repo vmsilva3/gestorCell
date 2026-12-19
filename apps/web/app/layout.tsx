@@ -1,10 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { Hanken_Grotesk } from 'next/font/google';
+import { Hanken_Grotesk, Inter, Sora } from 'next/font/google';
 import { SCRIPT_TEMA } from '@/lib/tema/regras.ts';
 import './globais.css';
 
-const fonte = Hanken_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--fonte' });
+// Manual da marca: Inter nos textos e números, Sora nos títulos.
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--fonte' });
+const sora = Sora({ subsets: ['latin'], display: 'swap', variable: '--fonte-sora' });
+// Só nos papéis da loja (recibo, termo, etiqueta), que não mudam com a marca.
+const papel = Hanken_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--fonte-hanken', preload: false });
 
 export const metadata: Metadata = {
   title: 'Givtec',
@@ -29,7 +33,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     // translate="no": o sistema é só em português, e a tradução automática do
     // navegador (Chrome, Edge) altera a página por baixo do React e quebra a tela.
     // suppressHydrationWarning: o data-tema é posto pelo script antes do React
-    <html lang="pt-BR" translate="no" className={fonte.variable} suppressHydrationWarning>
+    <html lang="pt-BR" translate="no" className={`${inter.variable} ${sora.variable} ${papel.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} /></head>
       <body>{children}</body>
     </html>

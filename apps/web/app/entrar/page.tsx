@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { caminhoSeguro } from '@/lib/auth/regras.ts';
 import { lerAuthId } from '@/lib/auth/sessao.ts';
+import { LogoGivtec } from '@/components/LogoGivtec.tsx';
 import { FormularioEntrar } from './FormularioEntrar.tsx';
 import { enderecoCompleto } from '@/lib/site/endereco.ts';
 
@@ -18,7 +19,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   if (await lerAuthId()) redirect(destino);
   return (
     <main className="cartao-entrada">
-      <div className="marca-acesso" aria-hidden="true"><span className="logo">G</span><span>Givtec</span></div>
+      <div className="marca-acesso"><LogoGivtec /></div>
       <h1>Entrar</h1>
       <p className="discreto">Use o e-mail e a senha do seu acesso à loja.</p>
       {aviso === 'link' ? (

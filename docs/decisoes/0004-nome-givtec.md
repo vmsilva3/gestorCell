@@ -39,3 +39,5 @@ Bipa e Margem), passa a se chamar **Givtec**. Decisão do dono do produto em
 Trocar o que a loja vê resolve o pedido sem risco. Os nomes internos não
 aparecem para ninguém e cada um tem um custo (migração, perda de sessão, de
 venda guardada ou de senha cifrada). Ficam como estão até haver motivo.
+
+Atualização em 18/12/2026: o ícone passou a ser o símbolo da marca (ADR 0006).
