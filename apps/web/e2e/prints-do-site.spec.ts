@@ -26,7 +26,12 @@ const dia = (dias: number) => {
 /** Foto em 16:10. `largura` 1440 quando a tela precisa de mais espaço (colunas lado a lado). */
 async function foto(page: Page, nome: string, largura: 1280 | 1440 = 1280): Promise<void> {
   await page.setViewportSize({ width: largura, height: largura / 1.6 });
-  await page.evaluate(() => { scrollTo(0, 0); (document.activeElement as HTMLElement | null)?.blur(); });
+  // mudar a largura reposiciona a rolagem depois: insiste até a tela parar no topo
+  await expect(async () => {
+    await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); scrollTo({ top: 0, behavior: 'instant' }); });
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  }).toPass();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `telas/site/${nome}.png`, animations: 'disabled' });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -215,16 +220,14 @@ test('prints da página de venda', async ({ page }) => {
     await foto(page, 'crediario', 1440);
   });
 
-  await tela('financeiro: contas a pagar e o saldo de duas vendas no Pix', async () => {
-    for (const modelo of ['iPhone 14 128 GB Meia-noite', 'iPhone 12 64 GB Branco']) {
-      await page.goto('/vender');
-      await pronta(page);
-      await page.getByLabel('Buscar aparelho ou produto').fill(modelo);
-      await page.getByRole('button', { name: `Adicionar ${modelo}` }).click();
-      await page.getByRole('button', { name: 'Pix', exact: true }).click();
-      await page.getByRole('button', { name: /^Finalizar venda/ }).click();
-      await expect(page.getByRole('heading', { name: /^Venda VD \d{6}/ })).toBeVisible();
-    }
+  await tela('financeiro: contas a pagar e saldo no banco', async () => {
+    // venda só entra nas contas no fechamento do caixa: o saldo vem de uma conta com saldo inicial
+    await page.goto('/financeiro/contas');
+    await pronta(page);
+    await page.locator('#conta-fin-nome').fill('Banco da loja');
+    await page.locator('#conta-fin-saldo').fill('6.200,00');
+    await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+    await expect(page.getByText('Conta criada.')).toBeVisible();
     for (const [descricao, valor, categoria, dias] of [
       ['Aluguel da loja', '2.800,00', 'Aluguel', 4],
       ['Energia elétrica', '420,00', 'Energia', 6],
@@ -242,7 +245,7 @@ test('prints da página de venda', async ({ page }) => {
     }
     await page.goto('/financeiro');
     await pronta(page);
-    await expect(page.locator('.cartao-numero').filter({ hasText: 'Saldo em caixa e bancos' })).toContainText('R$ 5.398,00');
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Saldo em caixa e bancos' })).toContainText('R$ 6.200,00');
     await foto(page, 'financeiro');
   });
 
