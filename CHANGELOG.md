@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Nova identidade visual na página de venda (parte 2 da
+  `docs/decisoes/0006-identidade-visual.md`): sempre escura, com o logo, as
+  cores e as letras da Givtec, imagem nova ao compartilhar o link e os seis
+  prints refeitos com a marca nova e dados fictícios. Textos, título e
+  descrição no Google, preço e oferta não mudaram. Os prints agora saem do
+  CI: `[refazer-prints]` na descrição do PR e `scripts/prints-do-site.mjs`.
 - Textos da página de venda mais diretos (decisão do dono em 18/12/2026):
   abertura nova ("Controle cada aparelho pelo IMEI. Saiba o lucro real de
   cada venda."), faixa com o que está conectado, preço com lista curta e

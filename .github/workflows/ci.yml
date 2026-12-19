@@ -80,6 +80,9 @@ jobs:
       # senha vazada sem chamar o serviço de verdade: só a senha de teste conta
       # como vazada (lib/auth/senha-vazada.ts)
       SENHA_VAZADA_CONFERENCIA: simulada
+      # prints da página de venda (e2e/prints-do-site.spec.ts): só quando a
+      # descrição do PR pede com [refazer-prints]
+      PRINTS_DO_SITE: ${{ contains(github.event.pull_request.body, '[refazer-prints]') && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

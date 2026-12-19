@@ -30,11 +30,11 @@ verificador de segurança do Supabase continua e é esperado. No CI,
 `SENHA_VAZADA_CONFERENCIA=simulada` (não chama o serviço).
 
 **Identidade visual** (decisão do dono em 18/12/2026,
-`docs/decisoes/0006-identidade-visual.md`): parte 1, o sistema, no ramo
-`feat/identidade-visual`. Faltam a parte 2 (site sempre escuro, imagem de
-compartilhar e prints refeitos em 800, 1200 e 1600 px) e a parte 3 (e-mails
-de `supabase/templates/`, que o dono cola no painel). Cor nova: variável no
-`globais.css`, com o par escuro e o par no `contraste.test.ts`.
+`docs/decisoes/0006-identidade-visual.md`): parte 1, o sistema, no ar (PR
+#185). Parte 2, a página de venda sempre escura, no ramo
+`feat/identidade-site`. Falta a parte 3 (e-mails de `supabase/templates/`,
+que o dono cola no painel). Cor nova: variável no `globais.css`, com o par
+escuro e o par no `contraste.test.ts`.
 
 ## Como chegamos aqui
 
@@ -475,8 +475,8 @@ exportar dados, que entrou no B4.
 
 **B6 · Página de venda em `/`** (sem migração): a página aprovada pelo dono
 do produto (protótipo "versão F", artefato privado dele) mora em
-`apps/web/public/site` (`index.html` e `prints/*.webp`, prints reais da conta
-de teste com nome e telefone fictícios). O `proxy.ts` mostra essa página
+`apps/web/public/site` (`index.html` e `prints/*.webp`, telas reais com dados
+fictícios). O `proxy.ts` mostra essa página
 (rewrite) para quem não está logado e abre `/`; logado, `/` é o Início.
 `/site` é rota pública (`regras.ts`). A seção "Quanto custa" (`#preco`, a que o link "Preço" do menu abre) tinha ficado de fora e
 voltou depois: cartão do plano beta e "O que está incluso", conferido contra o
@@ -490,8 +490,11 @@ Innovation" na seção de confiança (sem dizer "empresa": ainda não há CNPJ).
 "Sem taxa de implantação" só entra se o dono confirmar. Quando as fotos
 entrarem na cópia diária, ajuste a dúvida "Meus dados ficam seguros?".
 Os prints são seis (venda, estoque com custo e margem à vista, assistência,
-etiquetas, financeiro e crediário), cada um em 800, 1200 e 1600 px: print novo
-precisa dos três tamanhos. Google: o endereço oficial mora em
+etiquetas, financeiro e crediário), cada um em 800, 1200 e 1600 px. Para
+refazer: ponha `[refazer-prints]` na descrição do PR, o CI monta uma loja
+fictícia e fotografa (`e2e/prints-do-site.spec.ts`), baixe o artefato `telas`
+e rode `node scripts/prints-do-site.mjs <pasta>/site`; confira se o texto
+alternativo de cada print ainda diz o que a tela mostra. Google: o endereço oficial mora em
 `lib/site/endereco.ts` e se repete no `<head>` da página; `app/robots.ts` e
 `app/sitemap.ts`; título, descrição, preço dos dados estruturados e
 `site/compartilhar.png` (1200 x 630) conferidos em
