@@ -4,7 +4,7 @@ import { aceitarLink, emailUnico, imeiAleatorio, linkDoEmail, pronta } from './a
 
 // Prints da página de venda: telas de verdade numa loja fictícia, criada no
 // banco do CI. Só roda quando a descrição do PR tem [refazer-prints]; as fotos
-// saem em telas/site (2560 x 1600) e viram os três tamanhos com
+// saem em telas/site (16:10, o dobro do tamanho) e viram os três tamanhos com
 // scripts/prints-do-site.mjs. Nome, telefone, IMEI e valores são inventados.
 test.skip(({ viewport }) => !process.env.PRINTS_DO_SITE || viewport?.width !== 1280, 'só com [refazer-prints] na descrição do PR');
 test.use({ deviceScaleFactor: 2 });
@@ -23,10 +23,13 @@ const dia = (dias: number) => {
   return { iso, br: iso.split('-').reverse().join('/') };
 };
 
-async function foto(page: Page, nome: string): Promise<void> {
+/** Foto em 16:10. `largura` 1440 quando a tela precisa de mais espaço (colunas lado a lado). */
+async function foto(page: Page, nome: string, largura: 1280 | 1440 = 1280): Promise<void> {
+  await page.setViewportSize({ width: largura, height: largura / 1.6 });
   await page.evaluate(() => { scrollTo(0, 0); (document.activeElement as HTMLElement | null)?.blur(); });
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `telas/site/${nome}.png`, animations: 'disabled' });
+  await page.setViewportSize({ width: 1280, height: 800 });
 }
 
 const APARELHOS = [
@@ -104,7 +107,7 @@ test('prints da página de venda', async ({ page }) => {
     await pronta(page);
     await page.getByRole('button', { name: 'Mostrar custo e margem' }).click();
     await expect(page.getByRole('cell', { name: 'R$ 2.100,00' })).toBeVisible();
-    await foto(page, 'estoque');
+    await foto(page, 'estoque', 1440);
   });
 
   await tela('venda no crédito em 10x, com o lucro à vista', async () => {
@@ -209,10 +212,19 @@ test('prints da página de venda', async ({ page }) => {
     await page.getByRole('region', { name: 'Clientes com crediário' }).getByRole('link', { name: 'Carla Mendes' }).click();
     await expect(page.getByRole('region', { name: 'Carla Mendes', exact: true })).toBeVisible();
     await pronta(page);
-    await foto(page, 'crediario');
+    await foto(page, 'crediario', 1440);
   });
 
-  await tela('financeiro: contas a pagar', async () => {
+  await tela('financeiro: contas a pagar e o saldo de duas vendas no Pix', async () => {
+    for (const modelo of ['iPhone 14 128 GB Meia-noite', 'iPhone 12 64 GB Branco']) {
+      await page.goto('/vender');
+      await pronta(page);
+      await page.getByLabel('Buscar aparelho ou produto').fill(modelo);
+      await page.getByRole('button', { name: `Adicionar ${modelo}` }).click();
+      await page.getByRole('button', { name: 'Pix', exact: true }).click();
+      await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+      await expect(page.getByRole('heading', { name: /^Venda VD \d{6}/ })).toBeVisible();
+    }
     for (const [descricao, valor, categoria, dias] of [
       ['Aluguel da loja', '2.800,00', 'Aluguel', 4],
       ['Energia elétrica', '420,00', 'Energia', 6],
@@ -230,6 +242,7 @@ test('prints da página de venda', async ({ page }) => {
     }
     await page.goto('/financeiro');
     await pronta(page);
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Saldo em caixa e bancos' })).toContainText('R$ 5.398,00');
     await foto(page, 'financeiro');
   });
 

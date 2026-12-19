@@ -1,4 +1,4 @@
-// Transforma as fotos do CI (telas/site/*.png, 2560 x 1600) nos prints da
+// Transforma as fotos do CI (telas/site/*.png, 16:10) nos prints da
 // página de venda, em 1600, 1200 e 800 px.
 // Uso: node scripts/prints-do-site.mjs <pasta telas/site baixada do artefato "telas">
 import { createRequire } from 'node:module';
