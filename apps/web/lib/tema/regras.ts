@@ -10,7 +10,7 @@ export const ROTULO_TEMA: Record<PreferenciaTema, string> = { automatico: 'Autom
 export const CHAVE_TEMA = 'tema';
 export const EVENTO_TEMA = 'gestorcell:tema';
 /** Cor da barra do navegador e do app instalado: o fundo de cada tema. */
-export const COR_BARRA = { claro: '#EEF1F0', escuro: '#111514' } as const;
+export const COR_BARRA = { claro: '#F3F6FA', escuro: '#0B1220' } as const;
 
 export function normalizarTema(v: unknown): PreferenciaTema {
   return v === 'claro' || v === 'escuro' ? v : 'automatico';
