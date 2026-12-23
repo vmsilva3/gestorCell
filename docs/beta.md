@@ -28,15 +28,15 @@ Custos aproximados em dez/2026; confira o preço na hora de contratar.
 
 | Item | Quem resolve | Custo aproximado | Bloqueia o beta? |
 |---|---|---|---|
-| **SMTP próprio** no Supabase (Resend, configurado pelo dono em 16/12/2026; citado na privacidade): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura. Links prontos (B5): cole os 3 modelos de `supabase/templates/` (convite, confirmação, recuperação) em Authentication > Emails no painel, depois do SMTP, e confira que o Site URL é o endereço do app | Grátis até uns 3 mil e-mails/mês | Feito: SMTP em 16/12/2026 e modelos colados em 17/12/2026, segundo o dono |
+| **SMTP próprio** no Supabase (Resend, configurado pelo dono em 16/12/2026; citado na privacidade): e-mail de confirmação e convite em português e sem o limite do e-mail de teste do Supabase | Dono contrata e configura. Links prontos (B5): cole os 3 modelos de `supabase/templates/` (convite, confirmação, recuperação) em Authentication > Emails no painel, depois do SMTP, e confira que o Site URL é o endereço do app | Grátis até uns 3 mil e-mails/mês | Feito: SMTP em 16/12/2026 e modelos colados em 17/12/2026, segundo o dono. Falta colar a versão com a nova identidade visual (23/12/2026; não trava) |
 | **Supabase Pro** e proteção contra senhas vazadas | Dono | US$ 25/mês | Não por enquanto: o dono decidiu ficar no Free até as lojas pagarem (18/12/2026), com sinal de vida diário no banco e conferência de senha vazada pelo servidor no lugar do Pro. Trocar quando o banco passar de ~350 MB ou as fotos de ~700 MB. No plano grátis o projeto pausa se ficar parado e não tem backup próprio do Supabase (o nosso backup diário continua) |
-| **Vercel Pro** | Dono | US$ 20/mês | **Sim**: as chaves reais da Stripe já estão no ar (17/12/2026) e o plano Hobby é para uso não comercial. O dono estuda a alternativa Netlify grátis (decidir até 21/12/2026) |
+| **Vercel Pro** | Dono | US$ 20/mês | Não por enquanto: o dono decidiu em 18/12/2026 ficar no Hobby (que não permite uso comercial). Trocar quando a receita cobrir ou se a Vercel avisar |
 | **Domínio** `givtec.com.br` (responde desde 17/12/2026) | Dono confirma `APP_URL` na Vercel e Site URL e Redirect URLs no Supabase (`docs/deploy.md`) | ~R$ 40/ano | Feito: `APP_URL` e Site URL confirmados pelo dono em 18/12/2026 |
 | **Termos de uso e política de privacidade** | Texto final em 17/12/2026, com as respostas do dono (fornecedora Givion, sem CNPJ; contato suporte.givion@gmail.com) | — | Feito |
 | **Advogado** | Dono decidiu não contratar (17/12/2026). Os termos de garantia e da troca são modelos que cada loja revisa (Termos de uso, item 5) | — | Não |
-| **Canal de suporte** (WhatsApp) | Dono escolhe o número; código mostra o link no app (B3) | Grátis | **Sim** |
-| **Exportar todos os dados da loja** | Código (B4) | — | **Sim**: os termos prometem que a loja leva os dados dela |
-| **Teste em Android** de verdade (PWA, fotos, leitor pela câmera) | Dono testa; código corrige | Grátis | **Sim** |
+| **Canal de suporte** (WhatsApp) | Dono escolhe o número; código mostra o link no app (B3) | Grátis | Feito (B3) |
+| **Exportar todos os dados da loja** | Código (B4) | — | Feito (B4) |
+| **Teste em Android** de verdade (PWA, fotos, leitor pela câmera) | Dono testa; código corrige | Grátis | Não: o dono decidiu em 18/12/2026 fazer depois |
 | **Testes de impressora e leitor** (etiqueta A4 6180 e térmica 50 × 30 mm, recibo 80 mm, leitor de código de barras) | Dono testa; código corrige | Grátis, com os aparelhos | Não: pode entrar no beta como "em teste" |
 | **Regras do plano** (preço, teste, atraso, cancelamento) | Decididas na ADR 0005; nos termos desde a C7 | — | Feito |
 | **Chaves reais da Stripe** (chave restrita `rk_live_` e o `whsec_` do aviso de produção) na Vercel, só em Production | Dono | — | Feito em 17/12/2026, com um pagamento real testado, estornado e cancelado |

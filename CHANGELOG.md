@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Cronograma do lançamento atualizado em 23/12/2026 (`docs/estado-atual.md`,
+  `docs/roadmap.md`, `docs/beta.md`): nada trava a primeira loja (o dono
+  deixou o teste no Android para depois), a lista do que falta foi conferida
+  no código e separada entre dono e programação, e entram o pagamento ao
+  fornecedor na entrada e as decisões em aberto. Só documentação.
 - Nova identidade visual nos e-mails (parte 3 da
   `docs/decisoes/0006-identidade-visual.md`): confirmação, convite e nova
   senha com o logo, as cores da Givtec e botão, legíveis no celular, no modo
