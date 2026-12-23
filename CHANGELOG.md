@@ -16,8 +16,8 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   `docs/decisoes/0006-identidade-visual.md`): confirmação, convite e nova
   senha com o logo, as cores da Givtec e botão, legíveis no celular, no modo
   escuro e com imagens bloqueadas. Textos, assuntos e links não mudaram. Um
-  teste confere link, logo e contraste. Vale na produção depois que o dono
-  colar os modelos no painel do Supabase (`docs/deploy.md`). Sem migração.
+  teste confere link, logo e contraste. Modelos colados pelo dono no painel do
+  Supabase em 23/12/2026 (`docs/deploy.md`). Sem migração.
 - Nova identidade visual na página de venda (parte 2 da
   `docs/decisoes/0006-identidade-visual.md`): sempre escura, com o logo, as
   cores e as letras da Givtec, imagem nova ao compartilhar o link e os seis

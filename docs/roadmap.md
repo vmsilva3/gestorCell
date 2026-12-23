@@ -334,7 +334,7 @@ A12):
   18/12/2026 (o dono deixou o teste no Android para depois). Recomendado
   antes da primeira loja: pagamento ao fornecedor na entrada (espera o OK do
   dono), campo "Contado" e aviso de caixa aberto há mais de 24 horas, aviso
-  ao sair do Vender e os modelos novos de e-mail colados pelo dono. Lista
+  ao sair do Vender e o dono conferir um e-mail recebido. Lista
   completa em `docs/estado-atual.md` ("Próximo passo: lançar") e no
   cronograma de 23/12/2026.
 

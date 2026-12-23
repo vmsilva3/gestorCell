@@ -33,9 +33,9 @@ verificador de segurança do Supabase continua e é esperado. No CI,
 `docs/decisoes/0006-identidade-visual.md`): parte 1, o sistema, no ar (PR
 #185). Parte 2, a página de venda sempre escura com os prints refeitos, no ar
 (PR #187). Parte 3, os e-mails de `supabase/templates/`: no código desde
-23/12/2026 (PR #188), com o logo já abrindo no site; falta o dono colar os 3
-modelos no painel do Supabase (passo a passo em `docs/deploy.md`, seção
-"E-mails"). Cor nova: variável no `globais.css`, com o par
+23/12/2026 (PR #188), com o logo já abrindo no site; o dono colou os 3
+modelos no painel do Supabase em 23/12/2026 e falta ele confirmar um e-mail
+recebido (Gmail e celular; `docs/deploy.md`, seção "E-mails"). Cor nova: variável no `globais.css`, com o par
 escuro e o par no `contraste.test.ts`.
 
 ## Como chegamos aqui
@@ -312,8 +312,9 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
 
 **Do dono:**
 
-- Colar os 3 modelos novos de e-mail no Supabase (recomendado antes da
-  primeira loja; sem isso os e-mails seguem com o visual antigo).
+- Confirmar um e-mail recebido de verdade, no Gmail e no celular
+  (recomendado antes da primeira loja). Os 3 modelos novos foram colados no
+  Supabase em 23/12/2026, segundo o dono.
 - Não travam: teste num Android (instalar pelo Chrome, venda, foto na ficha,
   IMEI pela câmera); ver na Stripe se algum aviso falhou em 18/12/2026,
   quando o `www` ficou invertido por um tempo, e reenviar; testar no Criar
