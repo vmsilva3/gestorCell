@@ -6,9 +6,10 @@ import { digitoLuhn, ErroDominio } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { montarEntrada, type DadosFormulario } from './formulario.ts';
+import { listarContasFinanceiras } from '../financeiro/contas.ts';
 import { abrirCaixa } from '../caixa/dados.ts';
 import { desfazerCompra, lerCompraCliente } from './compra.ts';
-import { buscarVendedores, conferirDuplicados, mensagemJaEmEstoque, opcoesDaEntrada, salvarEntrada } from './salvar.ts';
+import { buscarVendedores, conferirDuplicados, mensagemJaEmEstoque, opcoesDaEntrada, pagamentoDaEntrada, salvarEntrada } from './salvar.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -95,6 +96,40 @@ test('IMEI que já está em estoque é recusado e nada é gravado', async () => 
   });
   assert.equal(depois.itens, antes[0]?.n);
   assert.equal(depois.forn, 0);
+});
+
+test('paga agora: quita a conta, tira o valor do saldo da conta escolhida e não mexe nas outras; a prazo não mexe no saldo', async () => {
+  const saldos = () => acesso.comEmpresa(ctx, async (tx) => new Map((await listarContasFinanceiras(tx)).map((c) => [c.id, c.saldo])));
+  const { contas, contaPadrao } = await acesso.comEmpresa(ctx, (tx) => opcoesDaEntrada(tx));
+  const escolhida = contas.find((c) => c.id !== contaPadrao)!;
+  const item = (b: string) => [{ modeloId: 'iphone-13-128-estelar', imei: imei(b), serial: '', condicao: 'usado', bateria: '', custo: '700,00', preco: '' }];
+  const antes = await saldos();
+
+  const paga = await salvar(dados({ pagamento: 'agora', contaPagamento: escolhida.id, vencimento: '', data: '2026-11-24', itens: item('35555555555555') }));
+  const depois = await saldos();
+  assert.equal(depois.get(escolhida.id), antes.get(escolhida.id)! - 73000); // aparelho + frete
+  assert.equal(depois.get(contaPadrao), antes.get(contaPadrao));
+  const [l] = await acesso.comEmpresa(ctx, (tx) => tx<{ valor_pago: number; pago_em: string; baixas: number }[]>`
+    select valor_pago, pago_em::text, (select count(*)::int from lancamento_baixa b where b.lancamento_id = l.id) as baixas
+      from lancamento l where origem_id = ${paga.entradaId}`);
+  assert.deepEqual(l, { valor_pago: 73000, pago_em: '2026-11-24', baixas: 1 });
+  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => pagamentoDaEntrada(tx, paga.numero)),
+    { valor: 73000, vencimento: '24/11/2026', pago: true, conta: escolhida.nome });
+
+  const prazo = await salvar(dados({ itens: item('35666666666666') }));
+  assert.deepEqual(await saldos(), depois);
+  assert.deepEqual(await acesso.comEmpresa(ctx, (tx) => pagamentoDaEntrada(tx, prazo.numero)),
+    { valor: 73000, vencimento: '05/12/2026', pago: false, conta: null });
+});
+
+test('conta de outra loja ou que não existe: recusa e a entrada inteira é desfeita', async () => {
+  const contar = () => acesso.comEmpresa(ctx, (tx) => tx<{ n: number }[]>`select count(*)::int as n from entrada`);
+  const antes = await contar();
+  await assert.rejects(
+    salvar(dados({ pagamento: 'agora', contaPagamento: randomUUID(), itens: [{ modeloId: 'iphone-13-128-estelar', imei: imei('35777777777777'), serial: '', condicao: 'usado', bateria: '', custo: '700,00', preco: '' }] })),
+    (e: unknown) => e instanceof ErroDominio && e.codigo === 'CONTA_NAO_ENCONTRADA',
+  );
+  assert.deepEqual(await contar(), antes);
 });
 
 test('estoque inicial (ajuste) não cria conta a pagar e pode entrar em revisão', async () => {

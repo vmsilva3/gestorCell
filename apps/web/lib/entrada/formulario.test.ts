@@ -12,12 +12,13 @@ const B = imei('35112093887650');
 const HOJE = '2026-11-26';
 const FORN = '0b7f5c1e-9a1d-4c2b-8f3e-1a2b3c4d5e6f';
 
+const CONTA = '22222222-2222-4222-8222-222222222222';
 const linha = (o: Partial<LinhaFormulario> = {}): LinhaFormulario => ({
   modeloId: 'iphone-13-128-estelar', imei: A, serial: '', condicao: 'seminovo', bateria: '91', custo: '2.650,00', preco: '', ...o,
 });
 const dados = (o: Partial<DadosFormulario> = {}): DadosFormulario => ({
   tipo: 'compra', fornecedorId: FORN, fornecedorNovo: '', data: HOJE, moeda: 'BRL', cotacao: '', custosExtras: '35,00',
-  margem: '22', statusInicial: 'disponivel', pagamento: 'agora', vencimento: '', observacao: '', itens: [linha()], ...o,
+  margem: '22', statusInicial: 'disponivel', pagamento: 'agora', contaPagamento: CONTA, vencimento: '', observacao: '', itens: [linha()], ...o,
 });
 
 test('cotação e margem como o lojista digita', () => {
@@ -48,12 +49,23 @@ test('entrada de compra paga agora: rateio, preço sugerido e conta paga', () =>
   assert.equal(e.calculada.total, 265000 + 298000 + 3500);
   assert.equal(e.calculada.itens[1]?.precoVenda, 339000);
   assert.ok((e.calculada.itens[0]?.precoVenda ?? 0) > 265000);
-  assert.deepEqual(e.pagamento, { vencimento: HOJE, pagoEm: HOJE });
+  assert.deepEqual(e.pagamento, { vencimento: HOJE, pagoEm: HOJE, contaId: CONTA });
   assert.deepEqual(e.fornecedor, { id: FORN });
   const corpo = paraRegistrarEntrada(e, 'loja-1', FORN);
   assert.equal(corpo.total, corpo.itens.reduce((s, i) => s + i.custo + i.custo_extra, 0));
   assert.equal(corpo.custos_extras, 3500);
-  assert.deepEqual(corpo.pagamento, { vencimento: HOJE, pago_em: HOJE });
+  // nasce em aberto: quem quita é a baixa, que tira o valor da conta escolhida
+  assert.deepEqual(corpo.pagamento, { vencimento: HOJE });
+});
+
+test('compra exige dizer se já pagou e, paga agora, de qual conta saiu', () => {
+  const campos = (o: Partial<DadosFormulario>) => {
+    const r = montarEntrada(dados(o), HOJE);
+    return r.ok ? [] : r.problemas.map((p) => `${p.campo}:${p.codigo}`);
+  };
+  assert.deepEqual(campos({ pagamento: '' }), ['pagamento:SEM_PAGAMENTO']);
+  assert.deepEqual(campos({ contaPagamento: '' }), ['contaPagamento:SEM_CONTA']);
+  assert.deepEqual(campos({}), []);
 });
 
 test('a prazo exige vencimento; ajuste não tem fornecedor nem pagamento', () => {

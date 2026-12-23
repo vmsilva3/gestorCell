@@ -34,8 +34,8 @@ verificador de segurança do Supabase continua e é esperado. No CI,
 #185). Parte 2, a página de venda sempre escura com os prints refeitos, no ar
 (PR #187). Parte 3, os e-mails de `supabase/templates/`: no código desde
 23/12/2026 (PR #188), com o logo já abrindo no site; o dono colou os 3
-modelos no painel do Supabase em 23/12/2026 e falta ele confirmar um e-mail
-recebido (Gmail e celular; `docs/deploy.md`, seção "E-mails"). Cor nova: variável no `globais.css`, com o par
+modelos no painel do Supabase em 23/12/2026 e confirmou o e-mail de nova
+senha recebido com o logo. As 3 partes estão concluídas. Cor nova: variável no `globais.css`, com o par
 escuro e o par no `contraste.test.ts`.
 
 ## Como chegamos aqui
@@ -287,42 +287,30 @@ mensalidade 7 dias depois (por volta de 05/01/2027).
 Android fica para depois e não trava. A cobrança (C1 a C7) está no ar com a
 chave real da Stripe: qualquer loja que assinar paga.
 
-Conferido em 23/12/2026: PRs #183 a #188 juntados e nenhum aberto antes deste
-cronograma; `/api/saude` responde e o `www` redireciona (308) para
+Conferido em 23/12/2026: PRs #183 a #188 e #190 juntados; `/api/saude` responde e o `www` redireciona (308) para
 `givtec.com.br`; na produção (só leitura), a última migração é a 0067, o sinal
 de vida rodou nos 5 dias (19 a 23/12), as 4 lojas estão em `cortesia` e o
 banco tem 18 MB; a cópia do dia chegou à Backblaze.
 
 **Recomendado antes da primeira loja, nesta ordem:**
 
-1. **Pagamento ao fornecedor na entrada** (investigado em 23/12/2026; espera
-   o OK do dono). A conta a pagar é criada, mas "Pago agora" já vem marcado
-   (`estoque/entrada/FormularioEntrada.tsx`), então ela nasce paga e só
-   aparece no filtro "Pagas". Correção proposta: nenhuma opção marcada; a
-   mensagem ao salvar diz se a conta ficou paga ou em aberto; botão "Ainda
-   não paguei" que pede o vencimento e reabre a conta que nasceu paga pela
-   entrada (migração nova, sem mudar dados existentes).
-2. Campo "Contado" do fechamento do caixa sem estilo: `.campo-tabela`
+1. Campo "Contado" do fechamento do caixa sem estilo: `.campo-tabela`
    (`globais.css`) só define largura e alinhamento; o visual dos campos vale para
    `.campo input`. Usado em `caixa/PainelFechamento.tsx`.
-3. Caixa aberto há mais de 24 horas sem aviso (`lib/caixa/dados.ts`,
+2. Caixa aberto há mais de 24 horas sem aviso (`lib/caixa/dados.ts`,
    `avisoDoCaixa` só mostra "desde").
-4. Sair do Vender (`vender/Pdv.tsx`) sem "Guardar para depois" perde os
+3. Sair do Vender (`vender/Pdv.tsx`) sem "Guardar para depois" perde os
    itens, sem aviso.
 
 **Do dono:**
 
-- Confirmar um e-mail recebido de verdade, no Gmail e no celular
-  (recomendado antes da primeira loja). Os 3 modelos novos foram colados no
-  Supabase em 23/12/2026, segundo o dono.
 - Não travam: teste num Android (instalar pelo Chrome, venda, foto na ficha,
   IMEI pela câmera); ver na Stripe se algum aviso falhou em 18/12/2026,
   quando o `www` ficou invertido por um tempo, e reenviar; testar no Criar
   conta uma senha conhecida, que deve ser recusada; Google Search Console;
   impressoras, leitor, taxas reais e planilha real ("Pendências fora do
   código").
-- Decisões em aberto: de qual conta sai o dinheiro no "Pago agora" (hoje não
-  mexe em nenhum saldo); se a entrada de produtos e acessórios cria conta a
+- Decisões em aberto: se a entrada de produtos e acessórios cria conta a
   pagar (hoje não cria e não avisa); repasse da maquininha no "Quanto
   sobrou" (aviso na tela ou categoria fora da conta); alarme externo grátis
   das cópias (sugestão: Healthchecks.io).
@@ -355,7 +343,10 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
   loja nova, nota fiscal (depende do CNPJ), valor sugerido na troca.
 
 Resolvidos desde 18/12/2026: `robots.txt`, `sitemap.xml` e prévia do link no
-WhatsApp (PR #184).
+WhatsApp (PR #184); pagamento ao fornecedor na entrada (PR #190: nada vem
+marcado e o "Pago agora" sai do saldo da conta escolhida; compras antigas que
+nasceram pagas não mudam, e não há botão para reabri-las); e-mails com a nova
+identidade (PR #188 e modelos colados e testados pelo dono em 23/12/2026).
 
 **Decisões do dono que continuam valendo:**
 
@@ -685,6 +676,12 @@ Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|cr
 `/financeiro/contador?de=&ate=` (padrão: o mês até hoje), pelas baixas
 (`lancamento_baixa`) e, para a conta que já nasce paga (entrada paga na hora),
 pelo `pago_em`: essa conta não tem baixa.
+
+Pagamento da entrada (compra de fornecedor): nenhuma opção vem marcada. A conta
+nasce sempre em aberto em `registrar_entrada`; no "Pago agora", `salvarEntrada`
+dá a baixa na mesma transação (`baixar_lancamento`), na conta escolhida em
+"Saiu de" e na data da entrada. As entradas pagas de antes dessa mudança
+(PR de 23/12/2026) têm `pago_em` sem baixa e não saíram de saldo nenhum.
 
 Entrada (`app/(loja)/estoque/entrada`): aparelhos numa tabela (`.tabela-entrada`;
 no celular cada linha vira um cartão); os campos têm `aria-label` "… do aparelho N"

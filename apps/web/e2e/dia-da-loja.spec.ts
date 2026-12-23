@@ -72,10 +72,12 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await page.locator('#custo-1').fill('2.000,00');
     await page.locator('#preco-1').fill('3.000,00');
     await expect(page.getByText('R$ 4.000,00').first()).toBeVisible(); // total do resumo
+    await page.getByRole('radio', { name: 'Pago agora' }).click();
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
     await expect(page.getByText(/Entrada EN \d+ salva/)).toBeVisible();
+    await expect(page.getByText('Pagamento de R$ 4.000,00 ao fornecedor lançado: saiu de Conta bancária.')).toBeVisible();
   });
 
   await test.step('venda com troca: cliente novo, checklist, CPF no termo e Pix', async () => {
