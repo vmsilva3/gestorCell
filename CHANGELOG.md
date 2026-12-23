@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Entrada de aparelhos: o pagamento ao fornecedor não vem mais marcado como
+  "Pago agora" (relato do dono em 23/12/2026: a conta nascia paga sem ninguém
+  notar). Agora a pessoa escolhe: "Pago agora" pede de qual conta saiu e tira
+  o valor do saldo dela (antes não saía de lugar nenhum); "A prazo" fica em
+  aberto em Contas a pagar. Depois de salvar, o aviso diz o que aconteceu com
+  o pagamento. Entradas antigas não mudam. Sem migração.
 - Nova identidade visual nos e-mails (parte 3 da
   `docs/decisoes/0006-identidade-visual.md`): confirmação, convite e nova
   senha com o logo, as cores da Givtec e botão, legíveis no celular, no modo

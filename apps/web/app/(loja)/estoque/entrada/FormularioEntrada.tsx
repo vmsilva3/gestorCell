@@ -20,7 +20,7 @@ const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const linhaVazia = (imei = ''): LinhaFormulario => ({ modeloId: '', imei, serial: '', condicao: 'seminovo', bateria: '', custo: '', preco: '' });
 
 interface Props {
-  opcoes: Pick<OpcoesFormulario, 'fornecedores' | 'modelos' | 'marcas'>;
+  opcoes: Pick<OpcoesFormulario, 'fornecedores' | 'modelos' | 'marcas' | 'contas' | 'contaPadrao'>;
   hoje: string;
   mapaPlanilha: MapaSalvo | null;
   /** Veio pelo "Importar planilha" do Estoque: abre o importador. */
@@ -41,7 +41,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
   const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
     fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
-    margem: '', pagamento: 'agora', vencimento: '', observacao: '', imeiPendente: '',
+    margem: '', pagamento: '', contaPagamento: opcoes.contaPadrao, vencimento: '', observacao: '', imeiPendente: '',
     clienteId: '', clienteCpf: '', formaCompra: 'dinheiro', ...inicioDoTipo(tipoInicial),
   });
   const [vendedor, setVendedor] = useState<Vendedor | null>(null);
@@ -134,6 +134,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
   const escolherTipo = (t: TipoInicial) => setD((x) => ({ ...x, ...inicioDoTipo(t) }));
   const marcar = (i: number, chave: string, ok: boolean) =>
     setItens((xs) => xs.map((x, n) => (n === i ? { ...x, checklist: { ...x.checklist, [chave]: ok } } : x)));
+  const contaPagamento = opcoes.contas.find((c) => c.id === d.contaPagamento)?.nome;
   const qtd = `${itens.length} ${itens.length === 1 ? 'aparelho' : 'aparelhos'}`;
 
   return (
@@ -398,8 +399,21 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
                 {geral('vencimento') ? <p className="erro">{geral('vencimento')}</p> : null}
               </>
             ) : null}
+            {d.pagamento === 'agora' ? (
+              <>
+                <label htmlFor="conta-pagamento">Saiu de</label>
+                <select id="conta-pagamento" value={d.contaPagamento} onChange={(e) => muda('contaPagamento', e.target.value)}
+                  aria-invalid={geral('contaPagamento') ? true : undefined} aria-describedby="pagamento-ajuda">
+                  {opcoes.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </select>
+                {geral('contaPagamento') ? <p className="erro">{geral('contaPagamento')}</p> : null}
+              </>
+            ) : null}
+            {geral('pagamento') ? <p className="erro">{geral('pagamento')}</p> : null}
             <p id="pagamento-ajuda" className="ajuda">
-              {d.pagamento === 'prazo' ? 'Entra em Contas a pagar, para pagar no vencimento.' : 'Fica lançado como pago na data da entrada.'}
+              {d.pagamento === 'prazo' ? 'Fica em aberto em Contas a pagar até você pagar.'
+                : d.pagamento === 'agora' ? 'O valor sai do saldo desta conta, na data da entrada.'
+                  : 'Escolha: já pagou o fornecedor ou vai pagar depois?'}
             </p>
           </div>
         ) : null}
@@ -438,7 +452,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
         <button type="submit" className="botao-principal" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar entrada'}</button>
         <p className="ajuda centro">
           {d.tipo === 'compra'
-            ? `Cria ${qtd} no estoque e ${d.pagamento === 'prazo' ? `a conta a pagar${d.vencimento ? ` em ${dataCurta(d.vencimento)}` : ''}` : 'o pagamento ao fornecedor'}.`
+            ? `Cria ${qtd} no estoque e ${d.pagamento === 'prazo' ? `a conta a pagar${d.vencimento ? ` em ${dataCurta(d.vencimento)}` : ''}` : d.pagamento === 'agora' ? `o pagamento ao fornecedor${contaPagamento ? `, saindo de ${contaPagamento}` : ''}` : 'o pagamento ao fornecedor'}.`
             : doCliente
               ? `Cria ${qtd} no estoque, a saída do caixa em ${d.formaCompra === 'pix' ? 'Pix' : 'dinheiro'} e o termo para o cliente assinar.`
               : `Cria ${qtd} no estoque, sem conta a pagar.`}

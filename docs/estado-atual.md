@@ -706,6 +706,12 @@ Financeiro (`lib/financeiro/contas-regras.ts`): abas por `?tipo=pagar|receber|cr
 (`lancamento_baixa`) e, para a conta que já nasce paga (entrada paga na hora),
 pelo `pago_em`: essa conta não tem baixa.
 
+Pagamento da entrada (compra de fornecedor): nenhuma opção vem marcada. A conta
+nasce sempre em aberto em `registrar_entrada`; no "Pago agora", `salvarEntrada`
+dá a baixa na mesma transação (`baixar_lancamento`), na conta escolhida em
+"Saiu de" e na data da entrada. As entradas pagas de antes dessa mudança
+(PR de 23/12/2026) têm `pago_em` sem baixa e não saíram de saldo nenhum.
+
 Entrada (`app/(loja)/estoque/entrada`): aparelhos numa tabela (`.tabela-entrada`;
 no celular cada linha vira um cartão); os campos têm `aria-label` "… do aparelho N"
 e mantêm os ids `modelo-N`, `imei-N`, `custo-N`. "Sem IMEI? Nº de série" abre o

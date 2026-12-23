@@ -7,6 +7,7 @@ import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
+import { pagamentoDaEntrada } from '@/lib/entrada/salvar.ts';
 import { consultarEstoque } from '@/lib/estoque/consulta.ts';
 import { enderecoEstoque, lerFiltros, POR_PAGINA, SITUACOES, type Situacao } from '@/lib/estoque/filtros.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
@@ -20,12 +21,16 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
   const brutos = await searchParams;
   const filtros = lerFiltros(brutos);
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
-  const { itens, total, resumo } = await comEmpresa(contexto(s), (tx) => consultarEstoque(tx, filtros, verCusto));
+  const entradaSalva = typeof brutos.entrada === 'string' && /^\d{1,9}$/.test(brutos.entrada) ? Number(brutos.entrada) : null;
+  const verFinanceiro = pode(s.permissoes, 'financeiro.ver');
+  const [{ itens, total, resumo }, pagamento] = await comEmpresa(contexto(s), async (tx) => [
+    await consultarEstoque(tx, filtros, verCusto),
+    entradaSalva && verFinanceiro ? await pagamentoDaEntrada(tx, entradaSalva) : null,
+  ] as const);
   const textoBusca = typeof brutos.busca === 'string' ? brutos.busca.slice(0, 80) : '';
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const temFiltro = filtros.situacao !== 'estoque' || filtros.busca.tipo !== 'nenhuma';
   const podeEntrada = pode(s.permissoes, 'estoque.entrada');
-  const entradaSalva = typeof brutos.entrada === 'string' && /^\d{1,9}$/.test(brutos.entrada) ? Number(brutos.entrada) : null;
 
   const conteudo = (
     <>
@@ -109,6 +114,11 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
       {entradaSalva ? (
         <p className="aviso-ok" role="status">
           Entrada EN {String(entradaSalva).padStart(6, '0')} salva. Os aparelhos já estão na lista.{' '}
+          {pagamento ? (
+            pagamento.pago
+              ? <>Pagamento de {formatarReais(pagamento.valor)} ao fornecedor lançado{pagamento.conta ? `: saiu de ${pagamento.conta}` : ''}. </>
+              : <>Conta de {formatarReais(pagamento.valor)} em aberto, vence em {pagamento.vencimento}. <Link href="/financeiro?tipo=pagar">Ver em Contas a pagar</Link>. </>
+          ) : null}
           <Link href={`/etiquetas?entrada=${entradaSalva}`}>Imprimir etiquetas desta entrada</Link>
         </p>
       ) : null}

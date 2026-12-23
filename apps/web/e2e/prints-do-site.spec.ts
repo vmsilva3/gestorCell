@@ -106,6 +106,7 @@ test('prints da página de venda', async ({ page }) => {
       await page.locator(`#custo-${i}`).fill(custo);
       await page.locator(`#preco-${i}`).fill(preco);
     }
+    await page.getByRole('radio', { name: 'Pago agora' }).click();
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page.getByText(/Entrada EN \d+ salva/)).toBeVisible();
     await page.goto('/estoque');
@@ -222,10 +223,11 @@ test('prints da página de venda', async ({ page }) => {
 
   await tela('financeiro: contas a pagar e saldo no banco', async () => {
     // venda só entra nas contas no fechamento do caixa: o saldo vem de uma conta com saldo inicial
+    // (19.780,00 menos os 13.580,00 da entrada paga, que saíram da conta bancária = 6.200,00)
     await page.goto('/financeiro/contas');
     await pronta(page);
     await page.locator('#conta-fin-nome').fill('Banco da loja');
-    await page.locator('#conta-fin-saldo').fill('6.200,00');
+    await page.locator('#conta-fin-saldo').fill('19.780,00');
     await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
     await expect(page.getByText('Conta criada.')).toBeVisible();
     for (const [descricao, valor, categoria, dias] of [

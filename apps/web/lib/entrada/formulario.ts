@@ -28,7 +28,10 @@ export interface DadosFormulario {
   custosExtras: string;
   margem: string;
   statusInicial: string;
+  /** Compra de fornecedor: 'agora' (sai de uma conta da loja) ou 'prazo' (fica em Contas a pagar). */
   pagamento: string;
+  /** Pago agora: conta (caixa ou banco) de onde o dinheiro saiu. */
+  contaPagamento?: string;
   vencimento: string;
   observacao: string;
   /** 'sim': aceita aparelho sem IMEI nem série (IMEI pendente, informado na venda). */
@@ -47,7 +50,8 @@ export interface EntradaPronta {
   fornecedor: { id: string } | { novo: string } | null;
   data: string;
   statusInicial: 'disponivel' | 'em_revisao';
-  pagamento: { vencimento: string; pagoEm: string | null } | null;
+  /** Paga agora: `pagoEm` e `contaId` preenchidos (a baixa sai dessa conta); a prazo: os dois nulos. */
+  pagamento: { vencimento: string; pagoEm: string | null; contaId: string | null } | null;
   observacao: string | null;
   /** Só na compra de cliente; checklists na ordem dos itens. */
   cliente: { id: string; cpf: string; forma: FormaCompra; checklists: Checklist[]; itens: ItemChecklist[] } | null;
@@ -183,9 +187,13 @@ export function montarEntrada(d: DadosFormulario, hoje: string, config: ConfigEn
   if (tipo === 'compra') {
     if (d.pagamento === 'prazo') {
       if (!dataValida(d.vencimento)) geral('vencimento', 'VENCIMENTO_INVALIDO', 'Informe o vencimento da conta a pagar.');
-      else pagamento = { vencimento: d.vencimento, pagoEm: null };
-    } else if (dataValida(d.data)) {
-      pagamento = { vencimento: d.data, pagoEm: d.data };
+      else pagamento = { vencimento: d.vencimento, pagoEm: null, contaId: null };
+    } else if (d.pagamento === 'agora') {
+      const contaId = d.contaPagamento ?? '';
+      if (!UUID.test(contaId)) geral('contaPagamento', 'SEM_CONTA', 'Escolha de qual conta o dinheiro saiu.');
+      else if (dataValida(d.data)) pagamento = { vencimento: d.data, pagoEm: d.data, contaId };
+    } else {
+      geral('pagamento', 'SEM_PAGAMENTO', 'Diga se já pagou o fornecedor ou se é a prazo.');
     }
   }
 
@@ -239,7 +247,7 @@ export function montarEntrada(d: DadosFormulario, hoje: string, config: ConfigEn
   };
 }
 
-/** Corpo da função registrar_entrada do banco. */
+/** Corpo da função registrar_entrada do banco. A conta nasce em aberto; a paga agora é baixada em seguida (salvarEntrada). */
 export function paraRegistrarEntrada(e: EntradaPronta, lojaId: string, fornecedorId: string | null) {
   return {
     loja_id: lojaId,
@@ -250,7 +258,7 @@ export function paraRegistrarEntrada(e: EntradaPronta, lojaId: string, fornecedo
     total: e.calculada.total,
     status_inicial: e.statusInicial,
     ...(e.observacao ? { observacao: e.observacao } : {}),
-    ...(e.pagamento ? { pagamento: { vencimento: e.pagamento.vencimento, ...(e.pagamento.pagoEm ? { pago_em: e.pagamento.pagoEm } : {}) } } : {}),
+    ...(e.pagamento ? { pagamento: { vencimento: e.pagamento.vencimento } } : {}),
     itens: e.calculada.itens.map((i) => ({
       modelo_id: i.modeloId,
       imei1: i.imei1,
