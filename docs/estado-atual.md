@@ -360,7 +360,8 @@ identidade (PR #188 e modelos colados e testados pelo dono em 23/12/2026).
 - **Cópias só na Backblaze B2** (PR #183), criptografadas e bloqueadas até
   vencer; o teste mensal restaura a partir dela. Em 23/12/2026 o dono decidiu
   manter o repositório público por enquanto e não retomar um repositório
-  separado para as cópias.
+  separado para as cópias. Deixar privado de graça fica como pendência, para
+  ele avaliar mais para frente (`docs/roadmap.md`, "Repositório privado").
 - **Endereço oficial**: `givtec.com.br`; o `www` redireciona para ele, nunca
   o contrário, porque a Stripe conta redirecionamento como falha (o aviso vai
   para `https://givtec.com.br/api/stripe/aviso`). `givtec.vercel.app`

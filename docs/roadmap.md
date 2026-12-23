@@ -329,6 +329,18 @@ A12):
   pelo sistema nem para IMEI que já voltou ao estoque.
 - [ ] **Valor sugerido na troca** por tabela de avaliação por modelo:
   **depois do beta** (decisão do dono do produto em 09/12/2026).
+- [ ] **Repositório privado sem pagar e sem cartão**: o dono avalia mais para
+  frente (23/12/2026); até lá, fica público. Pesquisa de 23/12/2026:
+  - No GitHub privado sem cartão, a cópia diária e o CI não iniciaram.
+  - CI: 5.039 minutos de 1 a 20/12/2026 (4.102 do `e2e`); não cabe em
+    nenhuma cota grátis vista (CircleCI 3.000 min/mês com 2 CPUs, GitHub
+    cerca de 2.000, GitLab 400). Com o `e2e` uma vez por PR e sem repetir na
+    `main`, cerca de 2.050, medidos em máquina de 4 CPUs.
+  - Primeiro passo ao retomar: medir o `e2e` no CircleCI com o repositório
+    ainda público. Só fechar se couber.
+  - Cópia: caberia no GitLab ou no CircleCI (não testado; o GitLab pode pedir
+    cartão para confirmar a conta). Levar e testar antes de fechar.
+  - Conferir de novo os preços e as cotas, que mudam.
 
 - [ ] **5-4 · Lançamento** (cobrar a primeira loja): nada trava desde
   18/12/2026 (o dono deixou o teste no Android para depois). Recomendado
