@@ -32,8 +32,9 @@ verificador de segurança do Supabase continua e é esperado. No CI,
 **Identidade visual** (decisão do dono em 18/12/2026,
 `docs/decisoes/0006-identidade-visual.md`): parte 1, o sistema, no ar (PR
 #185). Parte 2, a página de venda sempre escura com os prints refeitos, no ar
-(PR #187). Falta a parte 3 (e-mails de `supabase/templates/`,
-que o dono cola no painel). Cor nova: variável no `globais.css`, com o par
+(PR #187). Parte 3, os e-mails de `supabase/templates/`: feita no código;
+falta o dono colar os 3 modelos no painel do Supabase, só depois do merge
+(passo a passo em `docs/deploy.md`, seção "E-mails"). Cor nova: variável no `globais.css`, com o par
 escuro e o par no `contraste.test.ts`.
 
 ## Como chegamos aqui

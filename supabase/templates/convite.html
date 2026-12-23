@@ -1,5 +1,49 @@
-<!-- Modelo do e-mail "Você foi convidado para o Givtec" (B5). O link abre a tela "Aceitar" do app: o token só é gasto quando a pessoa toca no botão. -->
-<h2>Você foi convidado para o Givtec</h2>
-<p>Uma loja convidou você para usar o Givtec. Abra o link abaixo e toque em Aceitar para criar sua senha.</p>
-<p><a href="{{ .SiteURL }}/auth/aceitar?token_hash={{ .TokenHash }}&amp;type=invite">Abrir convite</a></p>
-<p>Se você não esperava este e-mail, pode ignorá-lo.</p>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- Modelo do e-mail "Você foi convidado para o Givtec" (B5). O link abre a tela "Aceitar" do app: o token só é gasto quando a pessoa toca no botão. Visual: docs/decisoes/0006-identidade-visual.md. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Você foi convidado para o Givtec</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .fundo { background-color: #0B1220 !important; }
+  .cartao { background-color: #162033 !important; }
+  .titulo, .texto { color: #F3F6FA !important; }
+  .aviso { color: #B4C0D0 !important; }
+  .botao { background-color: #12E39D !important; color: #0B1220 !important; }
+}
+</style>
+</head>
+<body class="fundo" style="margin:0;padding:0;background-color:#F3F6FA;">
+<table class="fundo" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F6FA" style="background-color:#F3F6FA;">
+<tr>
+<td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+<tr>
+<td bgcolor="#0B1220" style="background-color:#0B1220;border-bottom:4px solid #12E39D;border-radius:12px 12px 0 0;padding:24px;">
+<img src="https://givtec.com.br/marca/givtec-email.png" width="168" height="40" alt="Givtec" style="display:block;border:0;background-color:#0B1220;color:#FFFFFF;font-family:Sora,Inter,Arial,sans-serif;font-size:24px;font-weight:700;line-height:40px;">
+</td>
+</tr>
+<tr>
+<td class="cartao" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:0 0 12px 12px;padding:32px 24px;">
+<h2 class="titulo" style="margin:0 0 16px;color:#0B1220;font-family:Sora,Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:24px;font-weight:700;line-height:32px;">Você foi convidado para o Givtec</h2>
+<p class="texto" style="margin:0 0 24px;color:#162033;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:24px;">Uma loja convidou você para usar o Givtec. Abra o link abaixo e toque em Aceitar para criar sua senha.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+<tr>
+<td class="botao" align="center" bgcolor="#078358" style="background-color:#078358;border-radius:10px;mso-padding-alt:14px 28px;">
+<a class="botao" href="{{ .SiteURL }}/auth/aceitar?token_hash={{ .TokenHash }}&amp;type=invite" style="display:inline-block;padding:14px 28px;border-radius:10px;background-color:#078358;color:#FFFFFF;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:600;line-height:20px;text-decoration:none;">Abrir convite</a>
+</td>
+</tr>
+</table>
+<p class="aviso" style="margin:0;color:#4A5768;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14px;line-height:20px;">Se você não esperava este e-mail, pode <span style="white-space:nowrap;">ignorá-lo.</span></p>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</body>
+</html>
