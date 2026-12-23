@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 18/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 23/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 **Nome:** o sistema se chama **Givtec** desde 16/12/2026 (decisão do dono,
@@ -32,9 +32,10 @@ verificador de segurança do Supabase continua e é esperado. No CI,
 **Identidade visual** (decisão do dono em 18/12/2026,
 `docs/decisoes/0006-identidade-visual.md`): parte 1, o sistema, no ar (PR
 #185). Parte 2, a página de venda sempre escura com os prints refeitos, no ar
-(PR #187). Parte 3, os e-mails de `supabase/templates/`: feita no código;
-falta o dono colar os 3 modelos no painel do Supabase, só depois do merge
-(passo a passo em `docs/deploy.md`, seção "E-mails"). Cor nova: variável no `globais.css`, com o par
+(PR #187). Parte 3, os e-mails de `supabase/templates/`: no código desde
+23/12/2026 (PR #188), com o logo já abrindo no site; o dono colou os 3
+modelos no painel do Supabase em 23/12/2026 e confirmou o e-mail de nova
+senha recebido com o logo. As 3 partes estão concluídas. Cor nova: variável no `globais.css`, com o par
 escuro e o par no `contraste.test.ts`.
 
 ## Como chegamos aqui
@@ -167,9 +168,8 @@ escuro e o par no `contraste.test.ts`.
   redirecionava para ele. Os prints da página de venda já dizem Givtec (só o nome foi
   trocado na imagem; os dados são os mesmos da conta de teste).
 
-- Backup: o dono confere que a `BACKUP_PASSPHRASE` do GitHub é a senha que
-  ele tem guardada (sem ela nenhuma cópia abre); antes de lojas pagantes,
-  Supabase Pro; fotos do Storage na cópia (`docs/backup.md`).
+- Backup: a `BACKUP_PASSPHRASE` está anotada fora do GitHub (confirmado pelo
+  dono em 18/12/2026); faltam as fotos do Storage na cópia (`docs/backup.md`).
 - Testes que dependem do dono do produto: leitor de código de barras (PDV e
   inventário), impressora de etiquetas (A4 6180 e térmicas 50 × 25, 50 × 30, 60 × 40 e 100 × 50 mm, com o "Imprimir teste"; o QR Code lido pelo celular),
   impressora de recibo de 80 mm, planilha real de fornecedor e de estoque de
@@ -278,132 +278,103 @@ outro dia, use a data dele): quem cuida da conta aceita de novo. Chaves reais da
 
 ## Próximo passo: lançar (cobrar a primeira loja)
 
-Cronograma de 18/12/2026, com datas, o que anda em paralelo e o próximo
-passo do dono no topo: https://claude.ai/artifact/PbGcbBdkKecPdFeKCg8oLG.
-O código da cobrança (C1 a C7) está no ar com a chave real da Stripe. Meta
-proposta: primeira loja entra até 23/12/2026 e paga a primeira mensalidade
-7 dias depois (por volta de 30/12).
+Cronograma de 23/12/2026, com datas, o que falta do dono e da programação e o
+próximo passo no topo: https://claude.ai/artifact/PbGcbBdkKecPdFeKCg8oLG.
+Meta proposta: primeira loja entra em 29/12/2026 e paga a primeira
+mensalidade 7 dias depois (por volta de 05/01/2027).
 
-**Feito:** chave real da Stripe na Vercel, só em Production (chave restrita
-`rk_live_`, "Acesso total exceto operações sensíveis", aceita por
-`lib/config.ts`, e o `whsec_` do webhook de produção), com pagamento real de
-ponta a ponta na Loja Teste em 17/12/2026 (R$ 59,90 cobrados, estorno e
-cancelamento; os 6 avisos aplicados, `em_teste` → `ativa` → `cancelada`, e a
-loja voltou para `cortesia`). Os 3 modelos de `supabase/templates/` colados
-no Supabase em 17/12/2026, segundo o dono (os assuntos "Givtec" não foram
-confirmados). Correções da revisão de segurança (passo 3) no ar em
-18/12/2026. Em 18/12/2026 o dono confirmou `APP_URL` e Site URL em
-givtec.com.br e disse que já conversou com o contador (receber no CPF).
+**Nada trava a primeira loja.** Em 18/12/2026 o dono decidiu que o teste no
+Android fica para depois e não trava. A cobrança (C1 a C7) está no ar com a
+chave real da Stripe: qualquer loja que assinar paga.
 
-Conferido em 18/12/2026: `https://givtec.com.br/api/saude` responde; no
-banco, as 4 lojas estão em `cortesia` (nenhuma assinatura paga); o Supabase continua no plano Free e o verificador de
-segurança só acusa a proteção contra senhas vazadas desligada.
+Conferido em 23/12/2026: PRs #183 a #188 e #190 juntados; `/api/saude` responde e o `www` redireciona (308) para
+`givtec.com.br`; na produção (só leitura), a última migração é a 0067, o sinal
+de vida rodou nos 5 dias (19 a 23/12), as 4 lojas estão em `cortesia` e o
+banco tem 18 MB; a cópia do dia chegou à Backblaze.
 
-A Stripe já cobra de verdade: qualquer loja que assinar paga. Para testar de
-novo, tire a cortesia de uma loja em "Lojas novas" (ganha 7 dias de teste),
-assine, estorne e cancele no painel da Stripe.
+**Recomendado antes da primeira loja, nesta ordem:**
 
-Conferido no fim de 18/12/2026 (só leitura): na produção a última migração é
-a 0067 e o job `givtec_sinal_de_vida` está agendado e ativo (`23 9 * * *`,
-ainda sem execução: a primeira roda em 19/12 às 06:23 de Brasília); a Vercel
-publicou os commits da senha vazada (#179) e do cronograma (#180) com
-sucesso. Nenhuma parte de programação confirmada trava a primeira loja.
-Ainda não conferido: a primeira gravação automática do sinal de vida
-(`SELECT * FROM controle.sinal_de_vida` depois de 19/12 às 06:23) e a recusa
-de senha vazada testada pelo dono no Criar conta da produção.
+1. Campo "Contado" do fechamento do caixa sem estilo: `.campo-tabela`
+   (`globais.css`) só define largura e alinhamento; o visual dos campos vale para
+   `.campo input`. Usado em `caixa/PainelFechamento.tsx`.
+2. Caixa aberto há mais de 24 horas sem aviso (`lib/caixa/dados.ts`,
+   `avisoDoCaixa` só mostra "desde").
+3. Sair do Vender (`vender/Pdv.tsx`) sem "Guardar para depois" perde os
+   itens, sem aviso.
 
-**Do dono, trava a primeira loja real:**
+**Do dono:**
 
-1. **Teste num Android de verdade, o próximo passo** (instalar pelo Chrome,
-   venda, foto na ficha, IMEI pela câmera).
+- Não travam: teste num Android (instalar pelo Chrome, venda, foto na ficha,
+  IMEI pela câmera); ver na Stripe se algum aviso falhou em 18/12/2026,
+  quando o `www` ficou invertido por um tempo, e reenviar; testar no Criar
+  conta uma senha conhecida, que deve ser recusada; Google Search Console;
+  impressoras, leitor, taxas reais e planilha real ("Pendências fora do
+  código").
+- Decisões em aberto: se a entrada de produtos e acessórios cria conta a
+  pagar (hoje não cria e não avisa); repasse da maquininha no "Quanto
+  sobrou" (aviso na tela ou categoria fora da conta); alarme externo grátis
+  das cópias (sugestão: Healthchecks.io).
 
-**Hospedagem decidida** (dono, 18/12/2026): fica na Vercel Hobby por
-enquanto. Os termos do Hobby não permitem uso comercial; Vercel Pro (US$
-20/mês, nada muda no sistema) quando a receita cobrir ou se a Vercel avisar.
-
-`www.givtec.com.br`: o teste de 18/12/2026 achou o endereço sem certificado;
-o dono resolveu no mesmo dia. Endereço oficial: `givtec.com.br`, e o `www`
-redireciona (308) para ele, nunca o contrário: a Stripe conta
-redirecionamento como falha e o aviso dela vai para
-`https://givtec.com.br/api/stripe/aviso`. Em 18/12/2026 ficou invertido por
-um tempo; o dono corrigiu na Vercel (conferido). Falta ver na Stripe se
-algum aviso falhou nesse tempo e reenviar. O `givtec.vercel.app` continua
-abrindo o site, por causa dos links antigos.
-
-**Supabase fica no Free** (decisão do dono em 18/12/2026, até as lojas
-pagarem): banco com 18 MB de 500 MB e fotos com 388 KB de 1 GB nesse dia.
-Trocar para o Pro quando o banco passar de ~350 MB ou as fotos de ~700 MB.
-No lugar do Pro, duas partes de programação que travam a primeira loja:
-sinal de vida diário no banco por `pg_cron` (o Free pausa após 1 semana sem
-consultas; a cópia diária do GitHub também conta, mas o GitHub desliga
-agendamentos após 60 dias sem mudança; **no ar desde 18/12/2026**, PR #178) e conferência de senha vazada feita
-pelo servidor (Pwned Passwords por faixa, só o prefixo do SHA-1; **no ar**, PR #179), porque a
-do Supabase só existe no Pro. O verificador de segurança continua mostrando
-o aviso de senhas vazadas; é esperado.
-
-**Cópias na Backblaze B2** (18/12/2026, PR #183): o repositório GitHub
-privado não deu certo (o GitHub recusa rodar rotinas em repositório privado
-de conta sem cartão), e o dono decidiu ficar só com a B2, sem cartão. A
-cópia diária roda no repositório do sistema, mas não guarda nada no GitHub:
-vai criptografada para a B2, bloqueada até vencer, e o teste mensal restaura
-a partir dela. Conferido no ramo: cópia enviada com bloqueio e ciclo de vida
-do bucket ajustado; restauração verde a partir da B2. Fotos do Storage ainda
-fora da cópia (próximo passo em `docs/backup.md`).
-
-**Programação:** (as duas proteções e as cópias já estão no ar) trava só o
-que o teste do Android achar. Não travam: aviso por e-mail de loja nova, nota fiscal
-(depende do CNPJ), valor sugerido na troca.
-
-**Teste completo do sistema no ar (18/12/2026)**, avaliado e conferido no
-código da `main`. Nada trava (o `www` já foi resolvido). Não travam:
+**Programação que pode vir depois da primeira loja** (dos testes de
+18/12/2026, conferida de novo no código em 23/12/2026):
 
 - "Quanto sobrou" (`lib/financeiro/resultado.ts`, `dadosDre`): toda conta a
-  receber manual entra em "Outras receitas"; um "Repasse da maquininha"
-  lançado à mão conta a venda no cartão duas vezes. Decisão do dono: aviso
-  na tela ou categoria de repasse fora da conta.
-- Vender (`vender/Pdv.tsx`): sair da tela sem "Guardar para depois" perde os
-  itens, sem aviso.
-- Caixa aberto há mais de 24 horas sem aviso (`lib/caixa/dados.ts`,
-  `avisoDoCaixa` só mostra "desde").
-- Acertos pequenos, numa sessão: `formatarReais` (core) usa hífen no
-  negativo, enquanto o resto usa "−"; simulador da página de venda
-  (`public/site/index.html`) sem o ajuste fino de `cobrarParaReceber` (mostra
-  R$ 849,01 em vez de R$ 849,00 com a taxa repassada) e parcela arredondada
-  para cima; IMEI com número inválido no Vender mostra "Nada à venda" em vez
-  de "IMEI inválido"; "Esqueci minha senha" sem título próprio na aba.
-- Depois: endereço inexistente leva para o Entrar em vez de uma página de
-  "não encontrado".
-
-Segunda conversa do teste (telas e uso, 18/12/2026), conferida na `main`
-36cff4c. Nada trava. Não travam:
-
-- Campo "Contado" do fechamento do caixa sem estilo (o mais visível, meia
-  sessão): `.campo-tabela` (`globais.css`) só define largura; o visual dos
-  campos vale para `.campo input`. Usado em `caixa/PainelFechamento.tsx`.
-- Simulador da página de venda: o "Cliente paga" (`#o-paga` em
-  `public/site/index.html`) fica fixo em R$ 2.449,00; o script nunca o
-  atualiza. Junta com os acertos do simulador acima.
+  receber manual entra em "Outras receitas"; um repasse lançado à mão conta a
+  venda no cartão duas vezes. Espera a decisão acima.
 - Vender: as sugestões de produto não respondem a seta e Enter (`Pdv.tsx`
-  sem navegação por teclado nem `listbox`/`aria-activedescendant`).
-- "Cadastrar cliente novo" em cor de alerta: `.link-botao` usa
-  `var(--alerta)`; aparece no Vender, na Nova OS e na Entrada. Passar para o
-  verde, como `.botoes-recibo` e `.dispensar-passo`.
-- Criar conta (`app/criar-conta`) sem o logo, sem o olho da senha e sem link
-  para o site. Decisão do dono: a marca do site (celular) e a do sistema
-  ("G") são diferentes.
-- Print da seção "Veja o sistema" ilegível no celular (recorte ou ampliar ao
-  tocar).
-- Pequenos: lista de parcelas do Vender com `Math.floor` (`Pdv.tsx`, só no
-  texto da opção); menu de baixo do celular com letra pequena; busca da
-  barra lateral quebra em 2 linhas (`components/AbrirBusca.tsx`); coluna
-  Crediário em Clientes mistura "R$ … em atraso" e "0 de 1 pagas".
+  sem `listbox`/`aria-activedescendant`; a `BuscaGeral.tsx` já tem).
+- Criar conta (`app/criar-conta`) sem o logo (`LogoGivtec`), sem o olho da
+  senha e sem link para o site; a caixinha dos termos e os links do rodapé
+  pequenos entram junto. A marca está decidida na ADR 0006.
+- Simulador da página de venda (`public/site/index.html`): "Cliente paga"
+  (`#o-paga`) fixo em R$ 2.449,00; sem o ajuste fino de `cobrarParaReceber`
+  (1 centavo a mais com a taxa repassada); parcela arredondada para cima.
+- Prints da página de venda refeitos (PR #187), mas ainda sem ampliar ao
+  tocar no celular.
+- Pequenos: "Cadastrar cliente novo" em cor de alerta (`.link-botao`);
+  `formatarReais` (core) com hífen no negativo, enquanto o resto usa "−";
+  IMEI inválido no Vender mostra "Nada à venda"; "Esqueci minha senha" sem
+  título próprio na aba; lista de parcelas com `Math.floor` (`Pdv.tsx`, só no
+  texto); menu de baixo do celular com letra pequena; busca do menu em 2
+  linhas (`components/AbrirBusca.tsx`); coluna Crediário em Clientes mistura
+  "R$ … em atraso" e "0 de 1 pagas".
+- Fotos do Storage na cópia (`docs/backup.md`; precisa de uma chave criada
+  pelo dono), endereço inexistente leva para o Entrar, aviso por e-mail de
+  loja nova, nota fiscal (depende do CNPJ), valor sugerido na troca.
 
-Fica de fora: clientes do crediário importado com "Compras 0" (o número está
-certo; as compras foram no sistema anterior); a caixinha "Repassar a taxa"
-(o rótulo inteiro é clicável, `.repasse{min-height:44px}`); o botão
-"Cliente" do Vender no celular (atalho de propósito, `so-celular`); o efeito
-de impressão do cupom (animação). A caixinha dos termos e os links do rodapé
-pequenos entram junto com o Criar conta, se for mexer.
+Resolvidos desde 18/12/2026: `robots.txt`, `sitemap.xml` e prévia do link no
+WhatsApp (PR #184); pagamento ao fornecedor na entrada (PR #190: nada vem
+marcado e o "Pago agora" sai do saldo da conta escolhida; compras antigas que
+nasceram pagas não mudam, e não há botão para reabri-las); e-mails com a nova
+identidade (PR #188 e modelos colados e testados pelo dono em 23/12/2026).
+
+**Decisões do dono que continuam valendo:**
+
+- **Hospedagem**: Vercel Hobby por enquanto. Os termos do Hobby não permitem
+  uso comercial; Vercel Pro (US$ 20/mês, nada muda no sistema) quando a
+  receita cobrir ou se a Vercel avisar.
+- **Supabase no Free** até as lojas pagarem. Trocar para o Pro quando o banco
+  passar de ~350 MB ou as fotos de ~700 MB. No lugar do Pro: sinal de vida
+  diário por `pg_cron` (PR #178) e senha vazada conferida pelo servidor (PR
+  #179). O aviso de senhas vazadas no verificador do Supabase é esperado.
+- **Cópias só na Backblaze B2** (PR #183), criptografadas e bloqueadas até
+  vencer; o teste mensal restaura a partir dela. Em 23/12/2026 o dono decidiu
+  manter o repositório público por enquanto e não retomar um repositório
+  separado para as cópias.
+- **Endereço oficial**: `givtec.com.br`; o `www` redireciona para ele, nunca
+  o contrário, porque a Stripe conta redirecionamento como falha (o aviso vai
+  para `https://givtec.com.br/api/stripe/aviso`). `givtec.vercel.app`
+  continua abrindo, por causa dos links antigos.
+
+Pagamento real de ponta a ponta feito em 17/12/2026 na Loja Teste (cobrança,
+estorno e cancelamento, com os avisos aplicados). Para testar de novo, tire a
+cortesia de uma loja em "Lojas novas" (ganha 7 dias de teste), assine,
+estorne e cancele no painel da Stripe.
+
+Dos testes de 18/12/2026 não é defeito: clientes do crediário importado com
+"Compras 0" (as compras foram no sistema anterior); a caixinha "Repassar a
+taxa" (o rótulo inteiro é clicável); o botão "Cliente" do Vender no celular
+(atalho de propósito); o efeito de impressão do cupom (animação).
 
 ## Telas e código do beta (feito)
 
