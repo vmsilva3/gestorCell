@@ -1,7 +1,6 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { ErroDominio, type ProblemaLinha } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
@@ -13,6 +12,8 @@ import { buscarVendedores, conferirDuplicados, configDaEntrada, opcoesDaEntrada,
 export interface EstadoEntrada {
   problemas?: ProblemaLinha[];
   erroGeral?: string;
+  /** Entrada salva: a tela apaga o rascunho e abre este endereço (um redirect aqui não daria essa certeza a ela). */
+  destino?: string;
 }
 
 const MAX_LINHAS = 200;
@@ -92,9 +93,9 @@ export async function salvarEntradaAcao(_anterior: EstadoEntrada, form: FormData
   }
   const etiquetas = form.get('etiquetas') === '1';
   // compra de cliente: abre o termo para o cliente assinar (de lá saem as etiquetas)
-  if (m.entrada.tipo === 'cliente') redirect(`/termo-compra/${entradaId}${etiquetas ? '?etiquetas=1' : ''}`);
+  if (m.entrada.tipo === 'cliente') return { destino: `/termo-compra/${entradaId}${etiquetas ? '?etiquetas=1' : ''}` };
   // "Imprimir etiquetas ao salvar": vai direto para as etiquetas desta entrada
-  redirect(etiquetas ? `/etiquetas?entrada=${numero}` : `/estoque?entrada=${numero}`);
+  return { destino: etiquetas ? `/etiquetas?entrada=${numero}` : `/estoque?entrada=${numero}` };
 }
 
 /** Compra de cliente: acha quem está vendendo o aparelho. */

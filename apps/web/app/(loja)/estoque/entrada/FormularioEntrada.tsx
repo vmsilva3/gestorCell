@@ -1,16 +1,21 @@
 'use client';
 
-import { Fragment, useActionState, useMemo, useState } from 'react';
+import { Fragment, useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { formatarReais, type ProblemaLinha } from '@gestorcell/core';
 import { salvarEntradaAcao, type EstadoEntrada } from '@/lib/entrada/acoes.ts';
 import { CONFIG_ENTRADA_PADRAO, montarEntrada, separarImeis, type ConfigEntrada, type DadosFormulario, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
+import {
+  chaveDoRascunhoEntrada, horaDoRascunho, lerRascunhoEntrada, limparVencidos, resumoDoRascunho, temConteudo, type RascunhoEntrada,
+} from '@/lib/entrada/rascunho.ts';
 import type { OpcoesFormulario, VendedorCliente as Vendedor } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho, formatarPercentual } from '@/lib/formato.ts';
 import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
 import { VendedorCliente } from './VendedorCliente.tsx';
+import { AvisoSairEntrada } from './AvisoSairEntrada.tsx';
 
 export type TipoInicial = 'compra' | 'cliente' | 'ajuste';
 
@@ -20,6 +25,9 @@ const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const linhaVazia = (imei = ''): LinhaFormulario => ({ modeloId: '', imei, serial: '', condicao: 'seminovo', bateria: '', custo: '', preco: '' });
 
 interface Props {
+  /** Dono do rascunho guardado neste aparelho. */
+  empresaId: string;
+  usuarioId: string;
   opcoes: Pick<OpcoesFormulario, 'fornecedores' | 'modelos' | 'marcas' | 'contas' | 'contaPadrao'>;
   hoje: string;
   mapaPlanilha: MapaSalvo | null;
@@ -36,14 +44,16 @@ interface Props {
 /** Usado comprado de cliente entra em revisão (testar antes de vender). */
 const inicioDoTipo = (t: TipoInicial) => ({ tipo: t, statusInicial: t === 'cliente' ? 'em_revisao' : 'disponivel', ...(t === 'cliente' ? { moeda: 'BRL' } : {}) });
 
-export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = false, tipoInicial = 'compra', caixaAberto = true, config = CONFIG_ENTRADA_PADRAO }: Props) {
+export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlanilha, abrirImportar = false, tipoInicial = 'compra', caixaAberto = true, config = CONFIG_ENTRADA_PADRAO }: Props) {
   const itensChecklist = config.itensTroca.filter((c) => c.ativo);
   const [estado, acao, enviando] = useActionState<EstadoEntrada, FormData>(salvarEntradaAcao, {});
-  const [d, setD] = useState<Omit<DadosFormulario, 'itens'>>({
+  const router = useRouter();
+  const dadosIniciais = (): Omit<DadosFormulario, 'itens'> => ({
     fornecedorId: '', fornecedorNovo: '', data: hoje, moeda: 'BRL', cotacao: '', custosExtras: '',
     margem: '', pagamento: '', contaPagamento: opcoes.contaPadrao, vencimento: '', observacao: '', imeiPendente: '',
     clienteId: '', clienteCpf: '', formaCompra: 'dinheiro', ...inicioDoTipo(tipoInicial),
   });
+  const [d, setD] = useState(dadosIniciais);
   const [vendedor, setVendedor] = useState<Vendedor | null>(null);
   const doCliente = d.tipo === 'cliente';
   const [itens, setItens] = useState<LinhaFormulario[]>([linhaVazia()]);
@@ -99,6 +109,104 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
     mudaLinha(i, 'modeloId', rotulos.porRotulo.get(texto.trim().toLowerCase()) ?? '');
   }
 
+  // ---- rascunho neste aparelho (sem o CPF nem o WhatsApp do cliente) ----
+  const chaveRascunho = chaveDoRascunhoEntrada(empresaId, usuarioId);
+  const rascunho: RascunhoEntrada = {
+    tipo: d.tipo as TipoInicial, statusInicial: d.statusInicial, fornecedor: nomeFornecedor, data: d.data === hoje ? '' : d.data,
+    moeda: d.moeda, cotacao: d.cotacao, custosExtras: d.custosExtras, margem: d.margem, pagamento: d.pagamento,
+    contaPagamento: d.contaPagamento ?? '', vencimento: d.vencimento, observacao: d.observacao, imeiPendente: d.imeiPendente ?? '',
+    formaCompra: d.formaCompra ?? '', vendedor: vendedor ? { id: vendedor.id, nome: vendedor.nome } : null,
+    etiquetas: imprimirEtiquetas, colados, linhas: itens.map((l, i) => ({ ...l, modelo: textoModelo[i] ?? '' })),
+  };
+  const conteudo = JSON.stringify(rascunho);
+  const pelaMetade = temConteudo(rascunho);
+  const salva = Boolean(estado.destino);
+  const [salvoEm, setSalvoEm] = useState<number | null>(null);
+  const [semEspaco, setSemEspaco] = useState(false);
+  const [retomado, setRetomado] = useState<{ resumo: string; faltaCpf: boolean } | null>(null);
+  const carregou = useRef(false);
+  /** Último conteúdo guardado: abrir a tela sem mexer não renova o prazo. */
+  const guardado = useRef('');
+  const acabouDeRetomar = useRef(false);
+  const inicioDoFormulario = useRef<HTMLHeadingElement>(null);
+
+  function guardarRascunho(): boolean {
+    if (salva || !pelaMetade || conteudo === guardado.current) return !semEspaco;
+    const agora = Date.now();
+    try {
+      localStorage.setItem(chaveRascunho, JSON.stringify({ ...rascunho, salvoEm: agora }));
+    } catch {
+      setSemEspaco(true); // navegador sem espaço ou sem armazenamento: segue sem rascunho
+      return false;
+    }
+    guardado.current = conteudo;
+    setSalvoEm(agora);
+    setSemEspaco(false);
+    return true;
+  }
+  function apagarRascunho() {
+    try { localStorage.removeItem(chaveRascunho); } catch { /* nada */ }
+    guardado.current = '';
+    setSalvoEm(null);
+  }
+
+  /** Põe na tela o que estava guardado; o que não existe mais no cadastro volta a ser escolhido. */
+  function retomar(r: RascunhoEntrada) {
+    const { linhas, vendedor: v, etiquetas, colados: c, fornecedor, data, contaPagamento: conta, ...resto } = r;
+    setD({
+      ...dadosIniciais(), ...resto, data: data && data <= hoje ? data : hoje, clienteId: v?.id ?? '',
+      contaPagamento: opcoes.contas.some((x) => x.id === conta) ? conta : opcoes.contaPadrao,
+    });
+    escolherFornecedor(fornecedor);
+    setVendedor(v ? { ...v, whatsapp: null, documento: null } : null);
+    const base = linhas.length > 0 ? linhas : [{ ...linhaVazia(), modelo: '' }];
+    setItens(base.map(({ modelo, ...l }) => ({ ...l, modeloId: rotulos.porId.has(l.modeloId) ? l.modeloId : rotulos.porRotulo.get(modelo.trim().toLowerCase()) ?? '' })));
+    setTextoModelo(base.map((l) => l.modelo));
+    setColados(c);
+    setImprimirEtiquetas(etiquetas);
+    setComSerial(new Set());
+    setCadastrando(null);
+  }
+
+  useEffect(() => {
+    try {
+      const agora = Date.now();
+      limparVencidos(localStorage, agora);
+      const r = lerRascunhoEntrada(localStorage.getItem(chaveRascunho), agora);
+      if (r) {
+        const { salvoEm: quando, ...dadosGuardados } = r;
+        retomar(dadosGuardados);
+        acabouDeRetomar.current = true;
+        setSalvoEm(quando);
+        setRetomado({ resumo: resumoDoRascunho(r, agora), faltaCpf: r.tipo === 'cliente' && r.vendedor !== null });
+      }
+    } catch { /* navegador sem armazenamento: segue sem rascunho */ }
+    carregou.current = true;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!carregou.current || salva) return;
+    if (!pelaMetade) { if (guardado.current) apagarRascunho(); return; }
+    if (acabouDeRetomar.current) { acabouDeRetomar.current = false; guardado.current = conteudo; return; }
+    const h = setTimeout(guardarRascunho, 600);
+    return () => clearTimeout(h);
+  }, [conteudo, salva]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // entrada salva de verdade: só agora o rascunho some
+  useEffect(() => {
+    if (!estado.destino) return;
+    apagarRascunho();
+    router.replace(estado.destino); // no lugar da entrada a mais que o aviso de saída pôs no histórico
+  }, [estado]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function continuar() { setRetomado(null); inicioDoFormulario.current?.focus(); }
+  function comecarDoZero() {
+    apagarRascunho();
+    setD(dadosIniciais()); setNomeFornecedor(''); setVendedor(null); setItens([linhaVazia()]); setTextoModelo(['']);
+    setColados(''); setImprimirEtiquetas(false); setComSerial(new Set()); setCadastrando(null);
+    continuar();
+  }
+
   function adicionarColados() {
     const lista = separarImeis(colados);
     if (lista.length === 0) return;
@@ -140,9 +248,22 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
   return (
     <form action={acao} className="entrada" noValidate onSubmit={() => setEnviadoComo(formularioAtual)}>
       <input type="hidden" name="dados" value={formularioAtual} />
+      <AvisoSairEntrada ativo={pelaMetade && !enviando && !salva} guardar={guardarRascunho} perdeCpf={doCliente && Boolean(d.clienteCpf?.trim())} />
+      {retomado ? (
+        <section className="aviso-ok aviso-rascunho" aria-labelledby="t-rascunho">
+          <div>
+            <h2 id="t-rascunho">Continuamos de onde você parou</h2>
+            <p>{retomado.resumo}{retomado.faltaCpf ? ' O CPF do cliente não fica guardado: digite de novo.' : ''}</p>
+          </div>
+          <div className="aviso-rascunho-botoes">
+            <button type="button" className="botao-neutro" onClick={comecarDoZero}>Começar do zero</button>
+            <button type="button" className="botao-principal" onClick={continuar}>Continuar</button>
+          </div>
+        </section>
+      ) : null}
       <div className="entrada-principal">
         <section className="painel" aria-labelledby="t-origem">
-          <h2 id="t-origem">De onde vêm os aparelhos</h2>
+          <h2 id="t-origem" ref={inicioDoFormulario} tabIndex={-1}>De onde vêm os aparelhos</h2>
           <div role="radiogroup" aria-label="De quem você está comprando" className="filtros-situacao">
             {([['compra', 'Compra de fornecedor'], ['cliente', 'Compra de cliente (usado)']] as const).map(([v, r]) => (
               <button key={v} type="button" role="radio" aria-checked={d.tipo === v} className="pilula"
@@ -362,6 +483,10 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
           <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setItens((xs) => [...xs, linhaVazia()]); setTextoModelo((xs) => [...xs, '']); }}>
             Adicionar aparelho
           </button>
+          <p className="ajuda rascunho-entrada" role="status">
+            {semEspaco ? 'Este navegador não conseguiu guardar o rascunho. Salve a entrada antes de sair.'
+              : salvoEm !== null ? `Rascunho salvo neste aparelho às ${horaDoRascunho(salvoEm)}${doCliente ? ', sem o CPF do cliente' : ''}` : null}
+          </p>
         </section>
       </div>
 
@@ -449,7 +574,7 @@ export function FormularioEntrada({ opcoes, hoje, mapaPlanilha, abrirImportar = 
         ) : null}
         {erroGeralServidor ? <p className="erro" role="alert">{erroGeralServidor}</p> : null}
 
-        <button type="submit" className="botao-principal" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar entrada'}</button>
+        <button type="submit" className="botao-principal" disabled={enviando || salva}>{enviando || salva ? 'Salvando…' : 'Salvar entrada'}</button>
         <p className="ajuda centro">
           {d.tipo === 'compra'
             ? `Cria ${qtd} no estoque e ${d.pagamento === 'prazo' ? `a conta a pagar${d.vencimento ? ` em ${dataCurta(d.vencimento)}` : ''}` : d.pagamento === 'agora' ? `o pagamento ao fornecedor${contaPagamento ? `, saindo de ${contaPagamento}` : ''}` : 'o pagamento ao fornecedor'}.`

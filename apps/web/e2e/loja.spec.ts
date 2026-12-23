@@ -664,6 +664,22 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Modelos que não achei no catálogo')).toHaveCount(0);
     await page.getByRole('button', { name: 'Adicionar 1 aparelho à entrada' }).click();
     await expect(page.locator('#modelo-0')).toHaveValue('iPhone 13 128 GB Meia-noite');
+    // a linha da planilha também fica no rascunho; "Começar do zero" apaga
+    await expect(page.getByText(/^Rascunho salvo neste aparelho às \d{2}:\d{2}$/)).toBeVisible();
+    await page.reload();
+    await pronta(page);
+    await expect(page.getByRole('region', { name: 'Continuamos de onde você parou' })).toContainText(/1 aparelho digitado hoje às \d{2}:\d{2}\./);
+    await expect(page.locator('#modelo-0')).toHaveValue('iPhone 13 128 GB Meia-noite');
+    await expect(page.locator('#imei-0')).toHaveValue(c);
+    await expect(page.locator('#custo-0')).toHaveValue('2.250,00');
+    await page.getByRole('button', { name: 'Começar do zero' }).click();
+    await expect(page.locator('#modelo-0')).toHaveValue('');
+    await expect(page.locator('#imei-0')).toHaveValue('');
+    await expect(page.getByText(/Rascunho salvo neste aparelho/)).toHaveCount(0);
+    await page.reload();
+    await pronta(page);
+    await expect(page.getByRole('heading', { name: 'Continuamos de onde você parou' })).toHaveCount(0);
+    await expect(page.locator('#imei-0')).toHaveValue('');
   });
 
   await test.step('importar acessórios de planilha: problema por linha, depois novo e entrada no que já existe', async () => {
@@ -1061,6 +1077,20 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('IMEI do aparelho 1').fill(imeiUsado);
     await page.getByLabel('Valor pago (R$)').fill('900,00');
     await expect(page.locator('.entrada-resumo')).toContainText('R$ 900,00');
+    // o rascunho volta com o cliente, mas o CPF não fica guardado no aparelho
+    await expect(page.getByText(/^Rascunho salvo neste aparelho às \d{2}:\d{2}, sem o CPF do cliente$/)).toBeVisible();
+    await page.waitForTimeout(800); // a última tecla também já foi guardada
+    const guardado = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('gestorcell.entrada.rascunho')).map(([, v]) => v).join());
+    expect(guardado).toContain(imeiUsado);
+    expect(guardado.replace(/\D/g, '')).not.toContain('52998224725');
+    await page.reload();
+    await pronta(page);
+    await expect(page.getByRole('region', { name: 'Continuamos de onde você parou' })).toContainText('O CPF do cliente não fica guardado: digite de novo.');
+    await expect(page.locator('.cliente-escolhido')).toContainText('Maria Souza');
+    await expect(page.getByLabel('Valor pago (R$)')).toHaveValue('900,00');
+    await expect(page.getByLabel('CPF de quem vende')).toHaveValue('');
+    await page.getByLabel('CPF de quem vende').fill('529.982.247-25');
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
     // sem a conta desvinculada a loja não compra
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page.getByText('Sem "iCloud ou conta Google desvinculada" a loja não compra o aparelho.')).toBeVisible();
@@ -2290,6 +2320,84 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Venda guardada enviada.')).toBeVisible();
     await page.goto('/vendas');
     await expect(page.getByRole('row').filter({ hasText: 'R$ 19,90' }).first()).toBeVisible();
+  });
+
+  await test.step('entrada pela metade: avisa ao sair, guarda o rascunho, continua, salva e o rascunho some', async () => {
+    const [a, b] = [imeiAleatorio(), imeiAleatorio()];
+    const aviso = page.getByRole('region', { name: 'Continuamos de onde você parou' });
+    const janela = page.getByRole('alertdialog', { name: 'Sair sem salvar a entrada?' });
+    const salvo = page.getByText(/^Rascunho salvo neste aparelho às \d{2}:\d{2}$/);
+    const chaves = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('gestorcell.entrada.rascunho')).length);
+    await page.goto('/estoque');
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByLabel('Fornecedor').fill('Fornecedor E2E');
+    await page.getByLabel('Modelo (catálogo)').fill('iPhone 13 128 GB Estelar');
+    await page.getByLabel('Custo (R$)').fill('1.000,00');
+    await page.getByLabel('Bipe, digite ou cole vários IMEIs').fill(`${a}\n${b}`);
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    // a linha com custo fica; os IMEIs colados viram duas linhas novas
+    await page.getByRole('button', { name: 'Remover aparelho 1' }).click();
+    await expect(page.locator('#imei-1')).toHaveValue(b);
+    await expect(salvo).toBeVisible();
+
+    // recarregar: volta tudo
+    await page.reload();
+    await pronta(page);
+    await expect(aviso).toContainText(/2 aparelhos digitados hoje às \d{2}:\d{2}\./);
+    await expect(page.getByLabel('Fornecedor')).toHaveValue('Fornecedor E2E');
+    await expect(page.locator('#imei-0')).toHaveValue(a);
+    await expect(page.locator('#modelo-1')).toHaveValue('iPhone 13 128 GB Estelar');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-entrada-rascunho.png`, fullPage: true });
+    await legivelNoEscuro(page);
+    await aviso.getByRole('button', { name: 'Continuar' }).click();
+    await expect(aviso).toBeHidden();
+    await expect(page.locator('#imei-1')).toHaveValue(b);
+
+    // link, "voltar" e busca geral perguntam antes; continuar não perde nada
+    await page.getByRole('link', { name: '‹ Estoque' }).click();
+    await expect(janela).toContainText('O rascunho fica neste aparelho para você continuar depois.');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-entrada-sair.png` });
+    await janela.getByRole('button', { name: 'Continuar a entrada' }).click();
+    await expect(janela).toBeHidden();
+    await page.evaluate(() => window.history.back());
+    await expect(janela).toBeVisible();
+    await janela.getByRole('button', { name: 'Continuar a entrada' }).click();
+    await page.keyboard.press('Control+k');
+    await page.getByLabel('Texto da busca geral').fill('Maria');
+    await expect(page.getByRole('option', { name: /Maria/ }).first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(janela).toBeVisible();
+    await janela.getByRole('button', { name: 'Continuar a entrada' }).click();
+    await expect(page.locator('#imei-0')).toHaveValue(a);
+
+    // sair pelo "voltar" depois de recarregar chega ao Estoque; ao abrir de novo, continua
+    await page.evaluate(() => window.history.back());
+    await janela.getByRole('button', { name: 'Sair e continuar depois' }).click();
+    await expect(page).toHaveURL(/\/estoque$/);
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await expect(aviso).toContainText('2 aparelhos digitados');
+
+    // salvamento recusado (sem custo e sem dizer como pagou): o rascunho continua
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page.getByText(/^Corrija os \d+ campos marcados e salve de novo\.$/)).toBeVisible();
+    expect(await chaves()).toBe(1);
+    await page.locator('#custo-0').fill('1.000,00');
+    await page.locator('#custo-1').fill('1.100,00');
+    await page.getByRole('radio', { name: 'Pago agora' }).click();
+    await page.getByLabel('Saiu de').selectOption({ label: 'Conta bancária' });
+    await expect(salvo).toBeVisible();
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
+    await expect(page.getByText(/Entrada EN \d+ salva/)).toBeVisible();
+    expect(await chaves()).toBe(0);
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await expect(aviso).toHaveCount(0);
+    await expect(page.locator('#imei-0')).toHaveValue('');
   });
 
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {

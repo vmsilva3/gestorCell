@@ -23,7 +23,7 @@ export default async function Entrada({ searchParams }: { searchParams: Promise<
         <h1>Entrada de aparelhos</h1>
         <p className="discreto">Uma tela só: ao salvar, o sistema cria os aparelhos no estoque e o pagamento (conta do fornecedor ou saída do caixa).</p>
       </header>
-      <FormularioEntrada opcoes={{ fornecedores: opcoes.fornecedores, modelos: opcoes.modelos, marcas: opcoes.marcas, contas: opcoes.contas, contaPadrao: opcoes.contaPadrao }} hoje={hoje} mapaPlanilha={mapaPlanilha} abrirImportar={importar === '1'} tipoInicial={tipoInicial} caixaAberto={caixa !== null} config={config} />
+      <FormularioEntrada empresaId={s.empresaId} usuarioId={s.usuarioId} opcoes={{ fornecedores: opcoes.fornecedores, modelos: opcoes.modelos, marcas: opcoes.marcas, contas: opcoes.contas, contaPadrao: opcoes.contaPadrao }} hoje={hoje} mapaPlanilha={mapaPlanilha} abrirImportar={importar === '1'} tipoInicial={tipoInicial} caixaAberto={caixa !== null} config={config} />
     </div>
   );
 }

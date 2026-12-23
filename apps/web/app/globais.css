@@ -294,6 +294,14 @@ a:is([class*='botao'], .atalho, .atalho-vender, .pilula, .aba, .aba-clientes, .f
 .voltar { font-size: 14px; text-decoration: none; font-weight: 500; display: inline-flex; min-height: 32px; align-items: center; }
 .pagina-larga { max-width: 90rem; }
 .entrada { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.aviso-rascunho { flex: 1 1 100%; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; font-weight: 400; }
+.aviso-rascunho h2 { margin: 0 0 2px; font-size: 16px; }
+.aviso-rascunho p { margin: 0; }
+.aviso-rascunho-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex: 0 1 340px; }
+.aviso-rascunho-botoes button { margin: 0; padding: 10px 12px; }
+.rascunho-entrada { margin-top: 10px; }
+.rascunho-entrada:empty { display: none; }
+.entrada h2[tabindex='-1']:focus { outline: none; }
 .entrada-principal { flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .entrada-resumo { flex: 1 1 300px; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
 .grade-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }

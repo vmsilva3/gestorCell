@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { chaveDoRascunhoEntrada } from '../entrada/rascunho.ts';
 import { apagarRascunhos, CHAVE_RASCUNHO_ANTIGA, chaveDoRascunho } from './rascunho.ts';
 
 test('cada loja e usuário têm o próprio rascunho', () => {
@@ -9,7 +10,7 @@ test('cada loja e usuário têm o próprio rascunho', () => {
 
 test('Sair apaga os rascunhos e não mexe no resto', () => {
   const dados = new Map([
-    [CHAVE_RASCUNHO_ANTIGA, 'x'], [chaveDoRascunho('l', 'a'), 'x'], [chaveDoRascunho('l', 'b'), 'x'],
+    [CHAVE_RASCUNHO_ANTIGA, 'x'], [chaveDoRascunho('l', 'a'), 'x'], [chaveDoRascunho('l', 'b'), 'x'], [chaveDoRascunhoEntrada('l', 'a'), 'x'],
     ['gestorcell:vendas-guardadas:l:a', 'x'], ['gestorcell.tema', 'escuro'],
   ]);
   apagarRascunhos({
