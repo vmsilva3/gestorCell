@@ -12,6 +12,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   deixou o teste no Android para depois), a lista do que falta foi conferida
   no código e separada entre dono e programação, com as decisões em
   aberto. Só documentação.
+- Vender: sair com a venda pela metade agora pergunta antes ("Continuar
+  vendendo", "Guardar e sair" ou "Sair sem guardar"). Vale para o menu, os
+  links, a busca geral e o "voltar"; ao fechar ou recarregar a página, o aviso
+  é o do navegador. Antes os itens sumiam sem aviso. Sem migração.
 - Entrada de aparelhos: o pagamento ao fornecedor não vem mais marcado como
   "Pago agora" (relato do dono em 23/12/2026: a conta nascia paga sem ninguém
   notar). Agora a pessoa escolhe: "Pago agora" pede de qual conta saiu e tira

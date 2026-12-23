@@ -299,8 +299,8 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
    `.campo input`. Usado em `caixa/PainelFechamento.tsx`.
 2. Caixa aberto há mais de 24 horas sem aviso (`lib/caixa/dados.ts`,
    `avisoDoCaixa` só mostra "desde").
-3. Sair do Vender (`vender/Pdv.tsx`) sem "Guardar para depois" perde os
-   itens, sem aviso.
+3. Feito: sair do Vender com a venda pela metade pergunta antes e deixa
+   guardar (`vender/AvisoSair.tsx`).
 
 **Do dono:**
 
