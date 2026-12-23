@@ -188,7 +188,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     // frete rateado na linha do aparelho, como no protótipo
     await expect(page.getByRole('cell', { name: 'R$ 20,00' })).toBeVisible();
     await page.getByLabel('Imprimir etiquetas ao salvar').check();
+    // nenhuma opção vem marcada: sem dizer se já pagou, não salva
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page.getByText('Diga se já pagou o fornecedor ou se é a prazo.')).toBeVisible();
+    await page.getByRole('radio', { name: 'Pago agora' }).click();
+    await page.getByLabel('Saiu de').selectOption({ label: 'Conta bancária' });
+    await expect(page.getByText('o pagamento ao fornecedor, saindo de Conta bancária.')).toBeVisible();
     await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-entrada-pago.png`, fullPage: true });
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
   });
 
@@ -2085,6 +2092,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('a conta a pagar em 05/12')).toBeVisible();
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page).toHaveURL(/\/estoque\?entrada=\d+$/);
+    await expect(page.getByText('Conta de R$ 1.500,00 em aberto, vence em 05/12/2099.')).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-entrada-salva.png` });
     await page.getByRole('row').filter({ hasText: 'IMEI pendente' }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { name: 'IMEI pendente' })).toBeVisible();
     await page.getByLabel('IMEI do aparelho (ou número de série)').fill(imeiDepois);

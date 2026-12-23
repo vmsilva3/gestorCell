@@ -26,9 +26,10 @@ async function empresa(nome: string) {
 before(async () => {
   ctx = await empresa('Ficha (teste web)');
   outra = await empresa('Ficha outra (teste web)');
+  const { contaPadrao } = await acesso.comEmpresa(ctx, (tx) => opcoesDaEntrada(tx));
   const m = montarEntrada({
     tipo: 'compra', fornecedorId: '', fornecedorNovo: 'Forn Ficha', data: '2026-11-20', moeda: 'BRL', cotacao: '', custosExtras: '20,00',
-    margem: '', statusInicial: 'em_revisao', pagamento: 'agora', vencimento: '', observacao: '',
+    margem: '', statusInicial: 'em_revisao', pagamento: 'agora', contaPagamento: contaPadrao, vencimento: '', observacao: '',
     itens: [{ modeloId: 'iphone-13-128-estelar', imei: imei('35444444444444'), serial: '', condicao: 'seminovo', bateria: '89', custo: '2.000,00', preco: '2.600,00' }],
   }, '2026-11-26');
   assert.ok(m.ok);

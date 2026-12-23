@@ -7,6 +7,8 @@ import { escaparLike } from '../estoque/filtros.ts';
 import { paraCompraCliente, paraRegistrarEntrada, type ConfigEntrada, type EntradaPronta } from './formulario.ts';
 import { checklistDaLoja, lerMargensAlvo } from '../checklist/dados.ts';
 import { acharOuCriarFornecedor } from '../fornecedores/dados.ts';
+import { contaPadraoDaBaixa, listarContasFinanceiras } from '../financeiro/contas.ts';
+import { baixarConta } from '../financeiro/dados.ts';
 
 export interface EntradaSalva {
   entradaId: string;
@@ -19,6 +21,9 @@ export interface OpcoesFormulario {
   fornecedores: { id: string; nome: string }[];
   modelos: { id: string; nome: string; capacidadeGb: number | null; cor: string | null }[];
   marcas: string[];
+  /** Contas ativas de onde o pagamento pode sair (só o nome: o saldo não vai para a tela). */
+  contas: { id: string; nome: string }[];
+  contaPadrao: string;
 }
 
 /** Dados para montar a tela: loja, fornecedores, catálogo ativo (com os modelos da loja) e marcas. */
@@ -38,7 +43,10 @@ export async function opcoesDaEntrada(tx: Transacao): Promise<OpcoesFormulario> 
      where m.ativo
      order by ma.nome, m.nome, m.capacidade_gb nulls first, m.cor nulls first`;
   const marcas = await tx<{ nome: string }[]>`select nome from marca order by (nome = 'Outra'), (nome <> 'Apple'), nome`;
-  return { lojaId: loja.id, fornecedores: [...fornecedores], modelos: [...modelos], marcas: marcas.map((m) => m.nome) };
+  const contas = (await listarContasFinanceiras(tx, true)).map((c) => ({ id: c.id, nome: c.nome }));
+  const padrao = await contaPadraoDaBaixa(tx);
+  const contaPadrao = (contas.find((c) => c.id === padrao) ?? contas[0])?.id ?? '';
+  return { contas, contaPadrao, lojaId: loja.id, fornecedores: [...fornecedores], modelos: [...modelos], marcas: marcas.map((m) => m.nome) };
 }
 
 export async function salvarEntrada(tx: Transacao, e: EntradaPronta, lojaId: string, empresaId: string): Promise<EntradaSalva> {
@@ -53,7 +61,26 @@ export async function salvarEntrada(tx: Transacao, e: EntradaPronta, lojaId: str
   const [r] = await tx<{ r: { entrada_id: string; numero: number; itens: number } }[]>`
     select registrar_entrada(${tx.json(corpo)}) as r`;
   if (!r) throw new Error('registrar_entrada não devolveu resultado');
+  // paga agora: a conta é baixada na mesma transação e o valor sai do saldo da conta escolhida
+  if (e.pagamento?.pagoEm && e.pagamento.contaId && e.calculada.total > 0) {
+    const [l] = await tx<{ id: string }[]>`select id from lancamento where origem = 'entrada' and origem_id = ${r.r.entrada_id}`;
+    if (!l) throw new Error('registrar_entrada não criou a conta do fornecedor');
+    await baixarConta(tx, l.id, e.calculada.total, e.pagamento.pagoEm, '', e.pagamento.contaId);
+  }
   return { entradaId: r.r.entrada_id, numero: Number(r.r.numero), itens: Number(r.r.itens) };
+}
+
+export interface PagamentoDaEntrada { valor: number; vencimento: string; pago: boolean; conta: string | null }
+
+/** O que aconteceu com o pagamento ao fornecedor, para o aviso depois de salvar. Sem conta (estoque que já tinha, compra de cliente): null. */
+export async function pagamentoDaEntrada(tx: Transacao, numero: number): Promise<PagamentoDaEntrada | null> {
+  const [p] = await tx<PagamentoDaEntrada[]>`
+    select l.valor::int as valor, to_char(l.vencimento, 'DD/MM/YYYY') as vencimento, l.pago_em is not null as pago,
+           (select c.nome from conta_movimento m join conta_financeira c on c.empresa_id = m.empresa_id and c.id = m.conta_id
+             where m.empresa_id = l.empresa_id and m.origem_id = l.id and m.origem = 'baixa' order by m.id desc limit 1) as conta
+      from entrada e join lancamento l on l.empresa_id = e.empresa_id and l.origem = 'entrada' and l.origem_id = e.id
+     where e.numero = ${numero} and l.cancelado_em is null`;
+  return p ?? null;
 }
 
 /**
