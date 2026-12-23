@@ -12,6 +12,10 @@ Decisão do dono do produto em 18/12/2026, sobre uma proposta com imagens.
   autorização: logo completo no topo do menu, item aberto em verde-claro e
   brilho verde no fundo das telas de acesso.
 - **Site:** sempre escuro. Texto, preço, oferta e título no Google não mudam.
+- **E-mails:** faixa navy com o logo em PNG de fundo navy (`givtec-email.png`,
+  gerado por `scripts/logo-dos-emails.mjs`; SVG não abre em e-mail), botão
+  Verde Givtec com letra branca e, no modo escuro, mint com letra navy.
+  `lib/marca/emails.test.ts` confere link, logo e contraste.
 - **Não muda:** logo, recibos, termos e etiquetas de cada loja (seguem na
   fonte Hanken Grotesk, em que as medidas foram ajustadas), a etiqueta amarela
   do IMEI e as cores de aviso.

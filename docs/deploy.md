@@ -43,6 +43,23 @@ Em Authentication › URL Configuration:
   computador. O `/auth/aceitar` é o que os e-mails de confirmação, nova senha
   e convite abrem: sem ele, esses links não entram.
 
+## E-mails
+
+Os modelos ficam em `supabase/templates/` e são colados à mão no painel do
+Supabase (Authentication › Emails › Templates). O logo vem de
+`https://givtec.com.br/marca/givtec-email.png`: cole só depois que esse
+endereço abrir (depois do merge e do deploy).
+
+| Modelo no painel | Arquivo | Assunto |
+|---|---|---|
+| Confirm signup | `confirmacao.html` | Confirme seu e-mail no Givtec |
+| Invite user | `convite.html` | Você foi convidado para o Givtec |
+| Reset password | `recuperacao.html` | Crie uma nova senha no Givtec |
+
+Em cada um: confira o assunto, abra o código do corpo (Source), apague tudo,
+cole o arquivo inteiro e salve. Depois, peça uma nova senha em "Esqueci minha
+senha" para ver o e-mail chegar e o botão abrir a tela "Aceitar".
+
 ## Domínio
 
 - Hoje (visto em 16/12/2026): o projeto da Vercel se chama `givtec` e o app
