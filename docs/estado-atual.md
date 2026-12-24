@@ -60,6 +60,11 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
+Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
+tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
+Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
+comprovante e o passo Orçamento da Nova OS não mudaram.
+
 Vermelho só para o que apaga (melhoria 10 do mesmo backlog): `.link-botao` é
 verde; o que apaga, desativa ou cancela de vez leva também `link-perigo`. O
 teste `lib/vermelho-so-apaga.test.ts` confere cada botão das telas.
