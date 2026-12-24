@@ -43,6 +43,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   cartão "A receber" soma as duas. A data mostra o ano quando a conta é de
   outro ano. "Este mês" agora traz só o que está em aberto, "Próximos 7 dias"
   saiu, e a busca procura em todas as datas. Sem migração.
+- Entrada de aparelhos mais rápida: "Adicionar igual" repete modelo, condição,
+  custo e preço digitado do último aparelho, com a etiqueta "Repetido do
+  anterior", e leva o cursor para o IMEI. IMEI, número de série, bateria e
+  checklist ficam vazios. "Adicionar em branco" continua como antes. No celular
+  e no tablet, cada aparelho tem a câmera para ler o IMEI: código que não é
+  IMEI, ou que já está em outro aparelho da lista, não entra e a tela diz por
+  quê. O rascunho guarda os repetidos. Sem migração.
 - Vendas com busca (número, cliente ou IMEI, inclusive o da troca), atalhos de
   período (Hoje, 7 dias, 30 dias e Período) e filtros de vendedor e situação.
   Mostra a quantidade e o total do filtro inteiro: cancelada não entra na soma

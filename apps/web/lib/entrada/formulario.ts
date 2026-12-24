@@ -16,7 +16,12 @@ export interface LinhaFormulario {
   preco: string;
   /** Só na compra de cliente: checklist da avaliação (mesmo da troca). */
   checklist?: Partial<Record<string, boolean>>;
+  /** Só na tela: veio do "Adicionar igual" e nada do que foi repetido mudou. */
+  repetido?: boolean;
 }
+
+/** Campos de texto da linha do aparelho. */
+export type CampoLinha = Exclude<keyof LinhaFormulario, 'checklist' | 'repetido'>;
 
 export interface DadosFormulario {
   tipo: string;

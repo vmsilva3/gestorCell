@@ -78,6 +78,7 @@ export function lerRascunhoEntrada(bruto: string | null, agora: number): Rascunh
       condicao: umDe(l.condicao, ['lacrado', 'seminovo', 'usado'], 'seminovo'),
       bateria: texto(l.bateria), custo: texto(l.custo), preco: texto(l.preco),
       ...(marcados.length > 0 ? { checklist: Object.fromEntries(marcados) } : {}),
+      ...(l.repetido === true ? { repetido: true } : {}),
     };
   });
   const r: RascunhoGuardado = {

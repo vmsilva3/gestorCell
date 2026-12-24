@@ -98,7 +98,7 @@ test('prints da página de venda', async ({ page }) => {
     await pronta(page);
     await page.getByLabel('Fornecedor').fill('Distribuidora Central');
     for (const [i, [modelo, condicao, bateria, custo, preco]] of APARELHOS.entries()) {
-      if (i > 0) await page.getByRole('button', { name: 'Adicionar aparelho' }).click();
+      if (i > 0) await page.getByRole('button', { name: 'Adicionar em branco' }).click();
       await page.locator(`#modelo-${i}`).fill(modelo);
       await page.locator(`#imei-${i}`).fill(imeiFicticio(i + 1));
       await page.locator(`#condicao-${i}`).selectOption(condicao);

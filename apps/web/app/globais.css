@@ -1775,6 +1775,12 @@ a.marca-loja:hover { background: var(--hover); }
 .tabela-entrada .ajuda, .tabela-entrada .erro { margin: 4px 0 0; font-size: 12px; }
 .tabela-entrada .campo-serial { margin-top: 6px; }
 .tabela-entrada .link-serial { font-size: 12px; margin-top: 6px; min-height: 24px; }
+.tabela-entrada .imei-camera { display: flex; gap: 8px; }
+.tabela-entrada .imei-camera input { flex: 1; min-width: 0; }
+.botao-camera-imei { display: none; }
+.selo-repetido { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--azul-suave); color: var(--azul-texto); white-space: nowrap; }
+@media (min-width: 900px) { .tabela-entrada .cel-modelo .selo-repetido { display: inline-block; margin-top: 6px; } }
+.adicionar-aparelho { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .cel-remover { width: 40px; }
 .botao-remover { width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--discreto); font-size: 22px; line-height: 1; cursor: pointer; }
 .botao-remover:hover { background: var(--erro-suave); color: var(--alerta); }
@@ -1802,9 +1808,12 @@ a.marca-loja:hover { background: var(--hover); }
   .tabela-entrada td, .tabela-entrada td.direita, .tabela-entrada td:nth-child(4) { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 4px; width: auto; padding: 0; text-align: left; }
   .tabela-entrada td::before { color: var(--grafite); font-weight: 600; font-size: 14px; }
   .tabela-entrada input, .tabela-entrada select { font-size: 16px; min-height: 44px; }
-  .tabela-entrada td.cel-num { order: -2; display: flex; justify-content: flex-start; align-items: center; gap: 6px; color: var(--grafite); font-weight: 600; font-size: 16px; }
+  .tabela-entrada td.cel-num { order: -2; grid-column: 1 / -1; grid-row: 1; padding-right: 44px; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px; color: var(--grafite); font-weight: 600; font-size: 16px; }
   .tabela-entrada td.cel-num::before { content: 'Aparelho'; font-size: 16px; }
-  .tabela-entrada td.cel-remover { order: -1; justify-items: end; }
+  .tabela-entrada td.cel-remover { order: -1; grid-column: 2; grid-row: 1; justify-items: end; }
+  .botao-camera-imei { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 8px 12px; font-size: 14px; }
+  .botao-camera-imei svg { width: 20px; height: 20px; }
+  .adicionar-aparelho .botao-neutro { flex: 1 1 auto; justify-content: center; padding: 8px; }
   .tabela-entrada td.cel-modelo, .tabela-entrada td.cel-imei { grid-column: 1 / -1; }
   .tabela-entrada td.cel-imei, .tabela-entrada td.cel-valor, .tabela-entrada td.cel-curta, .tabela-entrada td.cel-num, .tabela-entrada td.cel-remover { width: auto; }
   .tabela-entrada tbody tr.linha-com-checklist { padding-bottom: 6px; }

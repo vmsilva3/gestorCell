@@ -2,6 +2,7 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto';
 import { digitoLuhn } from '@gestorcell/core';
 import postgres from 'postgres';
+import { svgCodigoDeBarras } from '../lib/etiquetas/codigo.ts';
 
 /** Caixa de e-mail falsa do Supabase local (Mailpit). */
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
@@ -300,4 +301,33 @@ export async function caixaAbertoHaHoras(email: string, horas: number): Promise<
   } finally {
     await sql.end();
   }
+}
+
+/** Troca a câmera por uma imagem com o código de barras das nossas etiquetas: o leitor do app lê de verdade. */
+export async function cameraMostra(page: Page, codigo: string): Promise<void> {
+  await page.evaluate((svg) => {
+    const el = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+    const [, , largura = 1, altura = 1] = (el.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    const tracos = [...el.querySelectorAll('path')].map((p) => ({ d: new Path2D(p.getAttribute('d') ?? ''), linha: Number(p.getAttribute('stroke-width') ?? 0) }));
+    navigator.mediaDevices.getUserMedia = async () => {
+      const tela = document.createElement('canvas');
+      [tela.width, tela.height] = [1280, 720];
+      const c = tela.getContext('2d')!;
+      const desenhar = () => {
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, tela.width, tela.height);
+        c.setTransform(1000 / largura, 0, 0, 400 / altura, 140, 160);
+        c.fillStyle = c.strokeStyle = '#000';
+        for (const t of tracos) {
+          if (t.linha) { c.lineWidth = t.linha; c.stroke(t.d); } else c.fill(t.d);
+        }
+      };
+      desenhar();
+      const h = setInterval(desenhar, 100);
+      const imagem = tela.captureStream(10);
+      for (const t of imagem.getTracks()) { const parar = t.stop.bind(t); t.stop = () => { clearInterval(h); parar(); }; }
+      return imagem;
+    };
+  }, svgCodigoDeBarras(codigo));
 }
