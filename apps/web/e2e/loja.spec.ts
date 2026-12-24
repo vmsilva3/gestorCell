@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
 import { aceitarLink, caixaAbertoHaHoras, cameraMostra, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
@@ -219,6 +219,77 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await page.goto('/estoque?situacao=vendido&ordem=parado');
       await expect(page.getByLabel('Ordem').locator('option')).toHaveText(['Mais novo', 'Menor preço', 'Maior preço']);
       expect((await page.request.post('/api/estoque/contagem', { data: { filtros: 'bateria=95' } })).status()).toBe(200);
+    });
+    await test.step('mudar o preço de vários aparelhos: escolher, mudar, conferir e salvar', async () => {
+      const foto = (nome: string) => page.screenshot({ path: `telas/${info.project.name}/${nome}.png`, fullPage: true });
+      const precos = page.locator('td[data-rotulo="Preço"]');
+      const TODOS = ['R$ 1.699,00', 'R$ 2.799,00', 'R$ 3.699,00', 'R$ 7.499,00'];
+      await page.goto('/estoque?ordem=menor_preco');
+      await pronta(page);
+      await foto('estoque-botao-mudar-precos');
+      await page.getByRole('link', { name: 'Mudar preços' }).click();
+      await expect(page).toHaveURL(/\/estoque\/precos\?ordem=menor_preco$/);
+      await pronta(page);
+      await page.getByRole('button', { name: 'Continuar' }).click();
+      await expect(page.getByText('Escolha pelo menos um aparelho.')).toBeVisible();
+      await page.getByRole('checkbox').nth(1).check();
+      await page.getByRole('checkbox').nth(2).check();
+      await expect(page.getByText('2 escolhidos')).toBeVisible();
+      await foto('precos-1-escolher');
+      await semRolagemLateral(page);
+      await page.getByRole('checkbox', { name: 'Todos os 4 aparelhos' }).check();
+      await expect(page.getByText('4 escolhidos')).toBeVisible();
+      await page.getByRole('button', { name: 'Continuar' }).click();
+
+      await expect(page.getByRole('heading', { name: 'Mudar preço de 4 aparelhos' })).toBeFocused();
+      const valor = page.getByLabel('Quanto');
+      await valor.fill('99.999');
+      await page.getByRole('button', { name: 'Conferir' }).click();
+      await expect(page.getByText('4 aparelhos ficariam com preço zero ou negativo.', { exact: false })).toBeVisible();
+      await valor.fill('1.600,00');
+      await foto('precos-2-mudar');
+      await semRolagemLateral(page);
+      await page.getByRole('button', { name: 'Conferir' }).click();
+
+      await expect(page.getByRole('heading', { name: 'Confira antes de salvar' })).toBeFocused();
+      await expect(page.getByText('abaixo do custo. Você pode salvar mesmo assim.', { exact: false })).toBeVisible();
+      await expect(page.locator('.preco-linha strong')).toHaveCount(4);
+      await foto('precos-3-conferir');
+      await semRolagemLateral(page);
+      await fotoEscura(page, `telas/${info.project.name}/precos-3-conferir-escuro.jpg`);
+      await page.getByRole('button', { name: 'Voltar' }).click();
+      await expect(valor).toHaveValue('1.600,00'); // voltar não perde o que foi digitado
+      await page.getByRole('button', { name: 'Conferir' }).click();
+      await page.getByRole('button', { name: 'Salvar 4 preços' }).click();
+      await expect(page).toHaveURL(/\/estoque\?ordem=menor_preco&precos=4$/);
+      await expect(page.getByText('4 preços salvos.', { exact: false })).toBeVisible();
+      await expect(precos).toHaveText(['R$ 99,00', 'R$ 1.199,00', 'R$ 2.099,00', 'R$ 5.899,00']);
+
+      // duas pessoas ao mesmo tempo: quem salva depois é avisado e nada muda
+      const ateConferir = async (p: Page, tipo: string, quanto: string) => {
+        await p.goto('/estoque/precos?ordem=menor_preco');
+        await pronta(p);
+        await p.getByRole('checkbox', { name: 'Todos os 4 aparelhos' }).check();
+        await p.getByRole('button', { name: 'Continuar' }).click();
+        await p.locator('label.pilula-radio', { hasText: tipo }).click();
+        await p.getByLabel('Quanto').fill(quanto);
+        await p.getByRole('button', { name: 'Conferir' }).click();
+        await expect(p.getByRole('button', { name: 'Salvar 4 preços' })).toBeVisible();
+      };
+      await ateConferir(page, 'Baixar', '10,00');
+      const outraAba = await page.context().newPage();
+      await ateConferir(outraAba, 'Aumentar', '1.600,00');
+      await outraAba.getByRole('button', { name: 'Salvar 4 preços' }).click();
+      await expect(outraAba.getByText('4 preços salvos.', { exact: false })).toBeVisible();
+      await outraAba.close();
+      await page.getByRole('button', { name: 'Salvar 4 preços' }).click();
+      // na barra fixa, à vista mesmo com a lista longa
+      await expect(page.locator('.barra-precos').getByText('Nada foi salvo. Enquanto você conferia:', { exact: false })).toBeInViewport({ ratio: 1 });
+      await foto('precos-4-desatualizado');
+      await page.getByRole('button', { name: 'Atualizar a lista' }).click();
+      await expect(page.locator('label .preco-linha')).toHaveText(TODOS);
+      await page.goto('/estoque?ordem=menor_preco');
+      await expect(precos).toHaveText(TODOS);
     });
     await page.goto('/estoque/produtos');
     await expect(page.getByRole('link', { name: 'Capinha iPhone 13 (exemplo)' })).toBeVisible();
@@ -475,6 +546,11 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(outra.getByText('Toque no aparelho para ver o fornecedor e o histórico.')).toBeVisible();
       await expect(outra.locator('.dica-lista')).not.toContainText('custo');
     }
+    // mudar preços: só quem edita o estoque
+    await expect(outra.getByRole('link', { name: 'Mudar preços' })).toHaveCount(0);
+    await outra.goto('/estoque/precos');
+    await expect(outra.getByRole('heading', { name: 'Sem acesso a esta tela' })).toBeVisible();
+    await outra.goto('/estoque');
     // vendedor não vê custo nem margem
     await expect(outra.getByRole('button', { name: /Mostrar custo/ })).toHaveCount(0);
     // exportar todos os dados (B4): só quem tem "Exportar dados" (por padrão, só o Dono)
@@ -1060,6 +1136,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await barra.getByRole('button', { name: 'Ver o que falta' }).click();
       await expect(page.getByRole('button', { name: 'Adicionar outra forma' })).toBeFocused();
       await expect(barra).toBeInViewport({ ratio: 1 });
+      // espera a rolagem suave parar: o campo fica acima da barra, não atrás dela
+      await expect.poll(async () => {
+        const [antes, topo] = [await page.evaluate(() => window.scrollY), (await barra.boundingBox())!.y];
+        const campo = (await page.getByRole('button', { name: 'Adicionar outra forma' }).boundingBox())!;
+        await page.waitForTimeout(150);
+        return campo.y > 0 && campo.y + campo.height <= topo && antes === await page.evaluate(() => window.scrollY);
+      }).toBe(true);
       await page.screenshot({ path: `telas/${info.project.name}/vender-barra-falta.png` });
     } else {
       await expect(barra).toBeHidden();
@@ -1079,6 +1162,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(barra.getByRole('button', { name: 'Finalizar venda' })).toBeInViewport({ ratio: 1 });
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await expect(barra.getByRole('button', { name: 'Finalizar venda' })).toBeInViewport({ ratio: 1 });
+      // no fim da página a barra continua encostada no menu, sem vão
+      const [caixaBarra, caixaMenu] = await Promise.all([barra.boundingBox(), page.locator('.barra-inferior').boundingBox()]);
+      expect(Math.abs(caixaBarra!.y + caixaBarra!.height - caixaMenu!.y)).toBeLessThan(6);
       await page.getByRole('button', { name: 'Custos da venda', exact: true }).click();
       await barra.getByRole('button', { name: 'Finalizar venda' }).click();
       await expect(barra.getByRole('alert')).toHaveText('Adicione ou cancele o custo que está aberto antes de finalizar.');

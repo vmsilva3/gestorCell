@@ -14,6 +14,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   falta" e leva até o campo. O erro ao finalizar aparece na própria barra. No
   pagamento dividido, forma e valor ficam na mesma linha. No computador nada
   muda. Sem migração.
+- Mudar o preço de vários aparelhos: "Mudar preços", no Estoque, abre a lista
+  com a busca e os filtros que estavam ligados. Escolha os aparelhos, baixe ou
+  aumente em R$ ou %, ou dê um preço fixo, e confira o antes e o depois de cada
+  um. A tela avisa quem fica abaixo do custo (só para quem pode ver custo) e
+  deixa salvar. Em %, o preço novo é arredondado para o real inteiro. Aparelho
+  sem preço só aceita preço fixo, e preço zero ou negativo não salva. Se algum
+  aparelho mudar ou sair do estoque enquanto você confere, nada é salvo e a
+  tela diz qual foi. Vale para quem já muda o preço na ficha, até 500 por vez,
+  e o histórico de cada aparelho mostra quem mudou. Sem migração.
 - Custos da venda: brinde e frete que a loja paga agora baixam o lucro da venda,
   sem mudar o total cobrado nem o recibo. No Vender, "Custos da venda" lança
   brinde, frete ou outro e liga a uma conta a pagar já lançada, cria a conta ou
