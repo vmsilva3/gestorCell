@@ -80,7 +80,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
                 <Link href={`/vender?espera=${e.id}`} className="botao-neutro botao-pequeno" aria-label={`Retomar ${e.descricao}`}>Retomar</Link>
                 <form action={descartarEsperaAcao}>
                   <input type="hidden" name="id" value={e.id} />
-                  <button type="submit" className="link-botao" aria-label={`Descartar ${e.descricao}`}>Descartar</button>
+                  <button type="submit" className="link-botao link-perigo" aria-label={`Descartar ${e.descricao}`}>Descartar</button>
                 </form>
               </li>
             ))}

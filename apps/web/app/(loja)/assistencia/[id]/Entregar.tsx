@@ -102,7 +102,7 @@ export function Entregar({ osId, cobrar, total, sinal = 0, maquininhas, garantia
                     </div>
                   ) : null}
                 </div>
-                {pgs.length > 1 || sinal > 0 ? <button type="button" className="link-botao" onClick={() => setPgs((x) => x.filter((_, i) => i !== n))}>Tirar pagamento</button> : null}
+                {pgs.length > 1 || sinal > 0 ? <button type="button" className="link-botao link-perigo" onClick={() => setPgs((x) => x.filter((_, i) => i !== n))}>Tirar pagamento</button> : null}
               </li>
             ))}
           </ul>

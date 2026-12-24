@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Vermelho só para o que apaga: os botões de texto passam a ser verdes, e o
+  vermelho fica em remover, descartar, limpar, desativar, desligar, cancelar
+  de vez (orçamento, conta e OS), gerar link novo e desfazer compra. "Cadastrar
+  cliente novo", "Trocar" e o "Cancelar" que só fecha um formulário deixam de
+  parecer perigosos. Sem migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de

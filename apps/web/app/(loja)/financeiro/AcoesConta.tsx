@@ -57,7 +57,7 @@ export function CancelarConta({ id, voltar }: { id: string; voltar: string }) {
       <input type="hidden" name="voltar" value={voltar} />
       {c.erro ? <p className="erro" role="alert">{c.erro}</p> : null}
       <Confirmar rotulo="Cancelar esta conta" titulo="Cancelar esta conta?" confirmar="Cancelar conta" voltar="Voltar"
-        classeBotao="link-botao" enviando={cancelando} textoEnviando="Cancelando…">
+        classeBotao="link-botao link-perigo" enviando={cancelando} textoEnviando="Cancelando…">
         <p>Ela sai das contas em aberto e não dá para desfazer.</p>
       </Confirmar>
     </Formulario>
