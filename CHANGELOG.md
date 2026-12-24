@@ -11,6 +11,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   enquanto digita (2 letras do nome ou 4 dígitos do WhatsApp), com nome e
   WhatsApp. O escolhido fica marcado, com "Trocar" e "Tirar", e dois clientes
   com o mesmo nome não confundem mais. Sem migração.
+- Orçamento da OS com nome nos valores: no celular e no tablet, cada item
+  mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
+  R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
+  migração.
 - Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
   de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
   e maior preço. O botão mostra quantos filtros estão ligados e o de aplicar
