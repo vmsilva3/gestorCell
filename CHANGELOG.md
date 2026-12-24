@@ -10,6 +10,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Pendência registrada no `docs/roadmap.md`: deixar o repositório privado sem
   pagar, com a pesquisa de 23/12/2026. Por decisão do dono, fica público por
   enquanto. Só documentação.
+- Caixa: o campo "Contado" do fechamento ganhou o visual dos outros campos
+  (borda, fundo e altura de toque). Caixa aberto há mais de 24 horas agora
+  avisa na tela do Caixa, no Vender e no menu do computador, com o link para
+  fechar; é só aviso, não trava a venda. Sem migração.
 - Cronograma do lançamento atualizado em 23/12/2026 (`docs/estado-atual.md`,
   `docs/roadmap.md`, `docs/beta.md`): nada trava a primeira loja (o dono
   deixou o teste no Android para depois), a lista do que falta foi conferida

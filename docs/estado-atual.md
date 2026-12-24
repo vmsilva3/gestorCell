@@ -294,11 +294,10 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
 
 **Recomendado antes da primeira loja, nesta ordem:**
 
-1. Campo "Contado" do fechamento do caixa sem estilo: `.campo-tabela`
-   (`globais.css`) só define largura e alinhamento; o visual dos campos vale para
-   `.campo input`. Usado em `caixa/PainelFechamento.tsx`.
-2. Caixa aberto há mais de 24 horas sem aviso (`lib/caixa/dados.ts`,
-   `avisoDoCaixa` só mostra "desde").
+1. Feito: campo "Contado" do fechamento com o visual dos outros campos
+   (`.campo-tabela` em `globais.css`).
+2. Feito: aviso de caixa aberto há mais de 24 horas no Caixa, no Vender e no
+   menu do computador (`caixaEsquecido` no core). Só avisa, não trava.
 3. Sair do Vender (`vender/Pdv.tsx`) sem "Guardar para depois" perde os
    itens, sem aviso.
 

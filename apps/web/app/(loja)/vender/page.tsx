@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { itensAtivos, pode } from '@gestorcell/core';
 import { checklistDaLoja, lerMargensAlvo } from '@/lib/checklist/dados.ts';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
-import { caixaAbertoId } from '@/lib/caixa/dados.ts';
+import { avisoDoCaixa, caixaAbertoId } from '@/lib/caixa/dados.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { opcoesAtivas } from '@/lib/listas/dados.ts';
 import { listarMaquininhas } from '@/lib/maquininhas/dados.ts';
@@ -29,6 +29,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
   const lucroOculto = (await cookies()).get('ocultar_valores')?.value !== '0';
   const dados = await comEmpresa(contexto(s), async (tx) => ({
     caixa: await caixaAbertoId(tx),
+    avisoCaixa: await avisoDoCaixa(tx),
     maquininhas: await listarMaquininhas(tx, true),
     origens: await opcoesAtivas(tx, 'origem_cliente'),
     config: await configVenda(tx),
@@ -51,6 +52,11 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           {pode(s.permissoes, 'venda.ver') ? <> · <Link href="/vendas">Vendas de hoje</Link></> : null}
         </span>
       </header>
+      {dados.avisoCaixa.esquecido ? (
+        <p className="aviso-atencao" role="status">
+          <b>Caixa aberto há mais de 24 horas</b> (desde {dados.avisoCaixa.desde}). <Link href="/caixa">Feche o caixa</Link> e abra outro para não misturar dias diferentes.
+        </p>
+      ) : null}
       {guardada ? <p className="aviso-ok" role="status">Venda guardada. Retome quando o cliente voltar.</p> : null}
       {orcado && /^\d{1,9}$/.test(orcado) ? <p className="aviso-ok" role="status">Orçamento {numeroOv(Number(orcado))} salvo.</p> : null}
       {orcamento && !dados.doOrcamento ? <p className="aviso" role="status">Este orçamento não existe mais ou já foi vendido ou cancelado.</p> : null}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { conferirFechamento, conferirSangria, esperadoDoCaixa, textoResumoFechamento, totaisDoDinheiro, zeradoPorForma } from './caixa.ts';
+import { conferirFechamento, conferirSangria, esperadoDoCaixa, textoResumoFechamento, totaisDoDinheiro, zeradoPorForma, caixaEsquecido } from './caixa.ts';
 import { ErroDominio } from './erros.ts';
 
 const MOV = [
@@ -82,4 +82,13 @@ test('resumo do fechamento para o WhatsApp: formas com movimento, diferença e m
   assert.match(certo, /\(1 venda\)/);
   assert.match(certo, /Dinheiro: esperado R\$ 0,00, contado R\$ 0,00 · confere/);
   assert.match(certo, /Fechou sem diferença\.$/);
+});
+
+test('caixaEsquecido: só passa a avisar depois de 24 horas aberto', () => {
+  const agora = new Date('2026-12-23T15:00:00Z');
+  const ha = (horas: number) => new Date(agora.getTime() - horas * 3_600_000);
+  assert.equal(caixaEsquecido(ha(0), agora), false);
+  assert.equal(caixaEsquecido(ha(24), agora), false);
+  assert.equal(caixaEsquecido(ha(24.01), agora), true);
+  assert.equal(caixaEsquecido(ha(22 * 24), agora), true);
 });

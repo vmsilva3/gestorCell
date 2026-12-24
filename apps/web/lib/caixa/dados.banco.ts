@@ -60,10 +60,14 @@ test('fecha: diferença exige motivo, fechado não aceita movimento e entra no h
 });
 
 test('aviso do menu: fechado, aberto hoje com hora e primeiro nome, e só da própria loja', async () => {
-  assert.deepEqual(await acesso.comEmpresa(ctx, avisoDoCaixa), { desde: null, quem: null });
+  assert.deepEqual(await acesso.comEmpresa(ctx, avisoDoCaixa), { desde: null, quem: null, esquecido: false });
   await acesso.comEmpresa(ctx, (tx) => abrirCaixa(tx, 0, q()));
   const a = await acesso.comEmpresa(ctx, avisoDoCaixa);
   assert.match(a.desde!, /^\d{2}:\d{2}$/);
   assert.equal(a.quem, 'Dono');
-  assert.deepEqual(await acesso.comEmpresa(outra, avisoDoCaixa), { desde: null, quem: null });
+  assert.equal(a.esquecido, false);
+  assert.deepEqual(await acesso.comEmpresa(outra, avisoDoCaixa), { desde: null, quem: null, esquecido: false });
+  // depois de 24 horas aberto, avisa
+  const amanha = new Date(Date.now() + 25 * 3_600_000);
+  assert.equal((await acesso.comEmpresa(ctx, (tx) => avisoDoCaixa(tx, amanha))).esquecido, true);
 });

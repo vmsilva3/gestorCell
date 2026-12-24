@@ -255,3 +255,16 @@ export async function mudarAssinatura(email: string, mudar: { situacao?: string;
     await sql.end();
   }
 }
+
+/** Muda a hora em que o caixa aberto da loja do e-mail foi aberto, direto no banco local do e2e. */
+export async function caixaAbertoHaHoras(email: string, horas: number): Promise<void> {
+  const sql = postgres(process.env.E2E_PG_ADMIN ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', { max: 1 });
+  try {
+    const r = await sql`
+      update caixa set aberto_em = now() - make_interval(hours => ${horas}::int)
+       where status = 'aberto' and empresa_id = (select empresa_id from usuario where lower(email) = lower(${email}) limit 1)`;
+    if (r.count !== 1) throw new Error(`caixa aberto da loja de ${email} não encontrado`);
+  } finally {
+    await sql.end();
+  }
+}
