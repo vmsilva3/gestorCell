@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linkSuporte, mensagemSuporte, numeroSuporte } from './regras.ts';
+import { destinoDuvida, linkSuporte, mensagemSuporte, numeroSuporte } from './regras.ts';
 
 test('suporte: número só com DDD + 8 ou 9 dígitos; sem ele, nada de botão', () => {
   assert.equal(numeroSuporte(undefined), null);
@@ -30,4 +30,11 @@ test('suporte: mensagem sem usuário, com código do erro e sem texto estranho',
   assert.equal(mensagemSuporte({ loja: '  Loja\n\nNova ', usuario: 'Zé\tda Silva' }), 'Olá! Sou Zé da Silva, da loja Loja Nova, e preciso de ajuda com o Givtec.');
   assert.ok(mensagemSuporte({ loja: 'L'.repeat(300) }).length < 160);
   assert.match(mensagemSuporte({ loja: ' ' }), /loja minha loja/);
+});
+
+test('página de venda: WhatsApp com a mensagem pronta; sem número, volta para as dúvidas', () => {
+  const l = new URL(destinoDuvida('11900000000'));
+  assert.equal(l.origin + l.pathname, 'https://wa.me/5511900000000');
+  assert.equal(l.searchParams.get('text'), 'Oi, quero saber mais sobre o Givtec');
+  for (const semNumero of [undefined, '', 'abc', '5511900000000']) assert.equal(destinoDuvida(semNumero), '/#duvidas');
 });

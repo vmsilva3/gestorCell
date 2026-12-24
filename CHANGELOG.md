@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Contato pelo WhatsApp na página de venda: "Tirar dúvida no WhatsApp", abaixo
+  de "Começar teste grátis" no cartão de preço, e "Chamar no WhatsApp" no fim
+  das dúvidas. A conversa abre com a mensagem pronta e vai para o número do
+  suporte, que fica só no servidor. Sem migração.
 - Finalizar sempre à mão no celular: no Vender, a barra de baixo acompanha a
   venda até o fim. Escolhida a forma de pagamento, "Cobrar" vira "Finalizar
   venda", com a forma, o total, quanto falta ou o troco ao lado. Se falta algo
