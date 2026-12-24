@@ -2148,7 +2148,32 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     await expect(page.getByRole('heading', { name: /^\d+ clientes?$/ })).toBeVisible();
     // a busca tem a altura de um campo comum (antes esticava até ~390px)
-    expect((await page.getByLabel('Buscar cliente por nome, WhatsApp ou CPF').boundingBox())!.height).toBeLessThan(60);
+    const buscaClientes = page.getByLabel('Buscar cliente por nome, WhatsApp ou CPF');
+    expect((await buscaClientes.boundingBox())!.height).toBeLessThan(60);
+    // a dica diz o que a busca aceita e aparece inteira, também em celular de 360px
+    await expect(buscaClientes).toHaveAttribute('placeholder', 'Nome, WhatsApp ou CPF');
+    const tamanho = page.viewportSize()!;
+    if (tamanho.width < 400) await page.setViewportSize({ width: 360, height: tamanho.height });
+    const sobra = await buscaClientes.evaluate((campo: HTMLInputElement) => {
+      const c = getComputedStyle(campo);
+      const dica = document.createElement('span');
+      dica.textContent = campo.placeholder;
+      Object.assign(dica.style, { position: 'absolute', whiteSpace: 'nowrap', fontFamily: c.fontFamily, letterSpacing: c.letterSpacing, fontSize: getComputedStyle(campo, '::placeholder').fontSize });
+      document.body.append(dica);
+      const largura = dica.getBoundingClientRect().width;
+      dica.remove();
+      return campo.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 2 - largura;
+    });
+    expect(sobra).toBeGreaterThanOrEqual(0);
+    await page.setViewportSize(tamanho);
+    for (const texto of ['(11) 98765-4321', '529.982.247-25']) {
+      await buscaClientes.fill(texto);
+      await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+      await expect(page.getByRole('heading', { name: '1 cliente encontrado' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Maria Souza' }).first()).toBeVisible();
+    }
+    await page.goto('/clientes');
+    await pronta(page);
     await page.getByRole('link', { name: 'Maria Souza' }).first().click();
     const resumo = page.getByRole('region', { name: 'Maria Souza' });
     await expect(resumo.getByText('Cliente desde')).toBeVisible();

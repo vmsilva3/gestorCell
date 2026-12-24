@@ -63,6 +63,19 @@ test('pós-venda: entra no marco, fica até marcar "Feito" e volta no próximo m
   });
 });
 
+test('busca da tela: nome, WhatsApp e CPF, com e sem pontuação, só da própria loja', async () => {
+  let id = '';
+  const achados = (c: ContextoBanco, busca: string) => acesso.comEmpresa(c, async (tx) => (await listarClientes(tx, busca, hoje)).map((x) => x.id));
+  await acesso.comEmpresa(ctx, async (tx) => {
+    id = await salvarCliente(tx, null, lerDadosCliente({ nome: 'Otávio Prado', whatsapp: '(21) 95555-4321', documento: '529.982.247-25' }, hoje), ctx);
+  });
+  for (const t of ['otávio', '(21) 95555-4321', '21955554321', '5555-4321', '4321', '529.982.247-25', '52998224725', '982.247']) {
+    assert.deepEqual(await achados(ctx, t), [id], t);
+    assert.deepEqual(await achados(outra, t), [], `${t} não aparece em outra loja`);
+  }
+  assert.deepEqual(await achados(ctx, '321'), [], 'menos de 4 números não procura no WhatsApp nem no CPF');
+});
+
 test('indicação: acha quem indicou pelo WhatsApp ou pelo nome e conta na ficha; a lista traz compras e origem', async () => {
   await acesso.comEmpresa(ctx, async (tx) => {
     const novo = await salvarCliente(tx, null, lerDadosCliente({ nome: 'Henrique Melo', whatsapp: '(21) 90000-0108', origem: 'Indicação' }, hoje), ctx, '(21) 90000-0107');

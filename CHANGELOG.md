@@ -25,6 +25,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
   R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
   migração.
+- Busca de clientes mostra o que aceita: o campo diz "Nome, WhatsApp ou CPF", no
+  lugar de só "Nome". A busca é a mesma, que já encontrava pelos três. No
+  celular e no tablet, a letra da dica é um pouco menor, para caber inteira. Sem
+  migração.
 - Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
   de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
   e maior preço. O botão mostra quantos filtros estão ligados e o de aplicar
