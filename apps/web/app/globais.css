@@ -1645,7 +1645,8 @@ a.marca-loja:hover { background: var(--hover); }
   .pagina-vender .cabecalho-vender { margin-bottom: 12px; }
   .pagina-vender .cabecalho-vender h1 { font-size: 24px; }
   .pagina-vender .cabecalho-vender .discreto { font-size: 13px; }
-  .pagina-vender .pdv { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* flex, e não grid: numa grade a barra fixa só andaria dentro da própria linha */
+  .pagina-vender .pdv { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .pagina-vender .pdv-principal { gap: 12px; }
   .cartao-itens { background: transparent; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .cartao-itens .itens-vazio { background: var(--superficie); border-radius: 14px; padding: 16px; }
@@ -1660,14 +1661,26 @@ a.marca-loja:hover { background: var(--hover); }
   .acoes-venda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: none; padding: 0; }
   .botao-venda { height: 48px; border-radius: 10px; }
   .so-celular { display: inline-flex; }
-  .barra-cobrar { display: flex; align-items: center; gap: 12px; position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 4; margin: 0 -16px; padding: 14px 16px; background: var(--superficie); border-top: 1px solid var(--borda); }
+  .barra-cobrar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 4; margin: 0 -16px calc(env(safe-area-inset-bottom) - 40px); padding: 12px 16px; background: var(--superficie); border-top: 1px solid var(--borda); }
+  .barra-cobrar > .erro { flex: 1 1 100%; margin: 0; font-size: 14px; }
   .barra-cobrar > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .barra-falta { font-size: 13px; font-weight: 600; color: var(--alerta); }
   .barra-cobrar .discreto { font-size: 12px; }
-  .barra-cobrar strong { font-size: 24px; font-weight: 700; }
-  .barra-cobrar .botao-principal { margin-top: 0; height: 52px; padding: 0 22px; border-radius: 12px; font-size: 16px; font-weight: 700; }
+  .barra-cobrar strong { font-size: clamp(18px, 5.6vw, 24px); font-weight: 700; }
+  .barra-cobrar :is(.botao-principal, .botao-neutro) { margin: 0; min-height: 52px; padding: 0 18px; border-radius: 12px; font-size: 16px; font-weight: 700; }
   .pagina-vender .pdv-resumo { padding: 20px 16px; }
   .total-cobrar h2 { scroll-margin-top: 72px; }
   .total-cobrar strong { font-size: 40px; }
+  .pagina-vender .botao-finalizar { display: none; }
+  /* pagamento dividido: forma, valor e tirar na mesma linha; parcelas, maquininha e vencimento embaixo */
+  .pagina-vender .pagamentos-pdv { gap: 0; }
+  .pagina-vender #outra-forma { align-self: flex-start; margin: 0; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--verde-texto); }
+  .pagina-vender .pagamento-pdv { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) 44px; align-items: center; padding: 10px 0; border: 0; border-top: 1px solid var(--linha); border-radius: 0; }
+  .pagina-vender .pagamento-pdv > .campo { position: relative; grid-column: 1 / -1; margin: 0; }
+  .pagina-vender .pagamento-pdv > .campo:nth-child(1) { grid-column: 1; }
+  .pagina-vender .pagamento-pdv > .campo:nth-child(2) { grid-column: 2; }
+  .pagina-vender .pagamento-pdv > .campo:is(:nth-child(-n + 2), :has(> select)) > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pagina-vender .pagamento-pdv > .link-botao { grid-column: 3; grid-row: 1; justify-content: center; min-width: 44px; min-height: 44px; font-size: 24px; text-decoration: none; }
   .painel-troca { width: 100vw; padding: 20px 16px 0; box-shadow: none; }
   .painel-troca-topo h2 { font-size: 22px; }
   .painel-troca-rodape .botao-principal, .painel-troca-rodape .botao-neutro { flex: 1 1 auto; }

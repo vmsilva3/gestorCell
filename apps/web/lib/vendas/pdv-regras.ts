@@ -78,3 +78,40 @@ export function notaDaForma(f: {
     }
   }
 }
+
+/** Onde se resolve o que falta para finalizar. */
+export type FaltaNaVenda = 'preco' | 'desconto' | 'troca' | 'imei' | 'cliente' | 'pagamento' | 'limite';
+
+interface BarraDaVenda {
+  rotulo: string;
+  valor: string;
+  aviso: string | null;
+}
+
+/**
+ * Barra fixa do Vender no celular: "Cobrar" enquanto não há forma de pagamento,
+ * "Ver o que falta" com pendência e "Finalizar venda" quando a venda fecha.
+ * `pendencias` vem em ordem de importância; a primeira é a que aparece.
+ */
+export function barraDaVenda(v: {
+  /** Total a cobrar; null quando não há item ou o preço não vale. */
+  total: Centavos | null;
+  escolheu: boolean;
+  /** Formas com valor, já com as parcelas: "Pix", "Crédito 3x". */
+  formas: readonly string[];
+  restante: Centavos;
+  troco: Centavos;
+  pronta: boolean;
+  pendencias: readonly ({ onde: FaltaNaVenda; aviso: string } | null)[];
+}): BarraDaVenda & ({ modo: 'cobrar' | 'finalizar' } | { modo: 'falta'; onde: FaltaNaVenda }) {
+  const total = v.total === null ? '—' : formatarReais(v.total);
+  // a troca (ou o brinde) pode cobrir tudo: aí não há forma para escolher
+  if (v.total === null ? !v.escolheu : !v.escolheu && v.total > 0) return { modo: 'cobrar', rotulo: 'Total', valor: total, aviso: null };
+  const formas = v.formas.length === 0 ? 'Total' : v.formas.length === 1 ? v.formas[0]! : `${v.formas.length} formas`;
+  const texto = v.restante > 0 ? { rotulo: 'Falta', valor: formatarReais(v.restante) }
+    : v.troco > 0 ? { rotulo: `${formas} · ${total}`, valor: `Troco ${formatarReais(v.troco)}` }
+      : { rotulo: formas, valor: total };
+  if (v.pronta) return { modo: 'finalizar', ...texto, aviso: null };
+  const pendencia = v.pendencias.find((p) => p !== null);
+  return { modo: 'falta', ...texto, aviso: pendencia?.aviso ?? null, onde: pendencia?.onde ?? 'pagamento' };
+}
