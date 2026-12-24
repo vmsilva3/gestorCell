@@ -55,7 +55,7 @@ export default async function QuantoSobrou({ searchParams }: { searchParams: Pro
               {dre.outrasReceitas ? <div><dt>(+) Outras receitas</dt><dd className="numero">{formatarReais(dre.outrasReceitas)}</dd></div> : null}
               <div className="total"><dt>Sobrou</dt><dd className={dre.sobrou < 0 ? 'numero texto-alerta' : 'numero'}>{formatarReais(dre.sobrou)}{dre.vendas ? ` · ${formatarPercentual(dre.margemLiquidaBps)}` : ''}</dd></div>
             </dl>
-            <p className="ajuda">Vendas pela data da venda; despesas e outras receitas pelo vencimento. Compra de aparelhos e peças não é despesa: entra no custo quando vende.</p>
+            <p className="ajuda">Vendas pela data da venda; despesas e outras receitas pelo vencimento. Compra de aparelhos e peças não é despesa: entra no custo quando vende. Brinde e frete lançados na venda também entram no custo, uma vez só.</p>
             {dre.porCategoria.length ? (
               <>
                 <h3 className="subtitulo">Despesas por categoria</h3>

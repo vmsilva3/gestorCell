@@ -13,10 +13,15 @@ export async function dadosDre(tx: Transacao, inicio: string, fim: string): Prom
   const [dv] = await tx<{ valor: number; custo: number }[]>`
     select coalesce(sum(valor), 0)::bigint::int as valor, coalesce(sum(custo), 0)::bigint::int as custo from devolucao
      where (criado_em at time zone 'America/Sao_Paulo')::date between ${inicio}::date and ${fim}::date`;
+  // conta ligada a uma venda (brinde, frete) já está no custo dela: aqui entra só o que sobra
   const despesas = await tx<{ categoria: string; natureza: Natureza | null; valor: number }[]>`
-    select coalesce(categoria, '') as categoria, natureza, sum(valor)::bigint::int as valor
-      from lancamento
-     where tipo = 'pagar' and origem <> 'entrada' and cancelado_em is null and vencimento between ${inicio}::date and ${fim}::date
+    select coalesce(l.categoria, '') as categoria, l.natureza, sum(l.valor - u.usado)::bigint::int as valor
+      from lancamento l
+      cross join lateral (select coalesce(sum(c.valor), 0)::bigint as usado
+                            from venda_custo c join venda v on v.empresa_id = c.empresa_id and v.id = c.venda_id and v.status = 'concluida'
+                           where c.empresa_id = l.empresa_id and c.lancamento_id = l.id and c.removido_em is null) u
+     where l.tipo = 'pagar' and l.origem <> 'entrada' and l.cancelado_em is null and l.vencimento between ${inicio}::date and ${fim}::date
+       and l.valor > u.usado
      group by 1, 2`;
   const [o] = await tx<{ valor: number }[]>`
     select coalesce(sum(valor), 0)::bigint::int as valor from lancamento

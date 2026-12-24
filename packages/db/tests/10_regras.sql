@@ -2332,4 +2332,75 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo '73. custos da venda: soma no custo, conta ligada uma vez só, remover, cancelar e isolamento'
+BEGIN;
+SELECT set_config('app.empresa_id', :'emp_a', true), set_config('teste.emp_a_73', :'emp_a', true), set_config('teste.emp_b_73', :'emp_b', true) \gset
+DO $$
+DECLARE
+  v_loja uuid := (SELECT id FROM loja LIMIT 1);
+  v_cx uuid; v_prod uuid; v_v uuid; v_v2 uuid; v_conta uuid; v_exemplo uuid; v_c1 uuid; v_c2 uuid; v_base bigint;
+  v_venda jsonb;
+BEGIN
+  INSERT INTO produto (empresa_id, nome, categoria, preco) VALUES (empresa_atual(), 'Capinha custo', 'acessorio', 5000) RETURNING id INTO v_prod;
+  INSERT INTO produto_movimento (empresa_id, loja_id, produto_id, tipo, quantidade, custo_unitario) VALUES (empresa_atual(), v_loja, v_prod, 'entrada', 5, 1000);
+  INSERT INTO caixa (empresa_id, loja_id) VALUES (empresa_atual(), v_loja) RETURNING id INTO v_cx;
+  v_venda := jsonb_build_object('loja_id', v_loja, 'caixa_id', v_cx, 'subtotal', 5000, 'desconto', 0, 'total', 5000,
+    'itens', jsonb_build_array(jsonb_build_object('produto_id', v_prod, 'quantidade', 1, 'preco_unitario', 5000, 'desconto', 0, 'total', 5000)),
+    'pagamentos', jsonb_build_array(jsonb_build_object('forma', 'pix', 'valor', 5000)));
+  v_v := (registrar_venda(v_venda) ->> 'venda_id')::uuid;
+  v_v2 := (registrar_venda(v_venda) ->> 'venda_id')::uuid;
+  v_base := (SELECT custo FROM venda WHERE id = v_v);
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem) VALUES (empresa_atual(), 'pagar', 'Capinhas', 2000, current_date, 'manual') RETURNING id INTO v_conta;
+  INSERT INTO lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, exemplo) VALUES (empresa_atual(), 'pagar', 'Exemplo', 2000, current_date, 'manual', true) RETURNING id INTO v_exemplo;
+
+  -- entradas recusadas
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, NULL, NULL)', v_v, 'gorjeta', 'Algo'), 'CUSTO_TIPO');
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, NULL, NULL)', v_v, 'brinde', ' '), 'CUSTO_DESCRICAO');
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 0, NULL, NULL)', v_v, 'brinde', 'Algo'), 'CUSTO_VALOR');
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, %L, current_date)', v_v, 'brinde', 'Algo', v_conta), 'CUSTO_CONTA');
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, %L, NULL)', v_v, 'brinde', 'Algo', v_exemplo), 'CUSTO_CONTA_INVALIDA');
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, NULL, NULL)', gen_random_uuid(), 'brinde', 'Algo'), 'VENDA_NAO_ENCONTRADA');
+  PERFORM teste_esperar_erro(format('INSERT INTO venda_custo (empresa_id, venda_id, tipo, descricao, valor) VALUES (empresa_atual(), %L, %L, %L, 1)', v_v, 'brinde', 'Direto'), 'permission denied');
+
+  -- uma conta dividida em duas vendas, sem passar do valor dela
+  v_c1 := adicionar_custo_venda(v_v, 'brinde', 'Capinha', 1500, v_conta, NULL);
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 501, %L, NULL)', v_v2, 'brinde', 'Capinha', v_conta), 'CUSTO_MAIOR_QUE_CONTA');
+  PERFORM adicionar_custo_venda(v_v2, 'brinde', 'Capinha', 500, v_conta, NULL);
+  -- criar a conta junto
+  v_c2 := adicionar_custo_venda(v_v, 'frete', 'Entrega', 10000, NULL, current_date);
+  IF (SELECT custo FROM venda WHERE id = v_v) <> v_base + 11500 THEN RAISE EXCEPTION 'custo da venda não somou'; END IF;
+  IF (SELECT total FROM venda WHERE id = v_v) <> 5000 THEN RAISE EXCEPTION 'total não podia mudar'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM lancamento l JOIN venda_custo c ON c.lancamento_id = l.id
+                  WHERE c.id = v_c2 AND l.tipo = 'pagar' AND l.origem = 'manual' AND l.valor = 10000 AND l.categoria = 'Frete' AND l.vencimento = current_date AND l.pago_em IS NULL) THEN
+    RAISE EXCEPTION 'conta do frete errada';
+  END IF;
+
+  -- conta ligada: não cancela nem fica menor que o ligado; pode crescer
+  PERFORM teste_esperar_erro(format('SELECT cancelar_lancamento(%L)', v_conta), 'CONTA_LIGADA_A_VENDA');
+  PERFORM teste_esperar_erro(format('UPDATE lancamento SET valor = 1999 WHERE id = %L', v_conta), 'CONTA_LIGADA_A_VENDA');
+  UPDATE lancamento SET valor = 2500 WHERE id = v_conta;
+
+  -- remover: baixa do custo, guarda a linha e a conta continua
+  PERFORM remover_custo_venda(v_v, v_c1);
+  PERFORM teste_esperar_erro(format('SELECT remover_custo_venda(%L, %L)', v_v, v_c1), 'CUSTO_NAO_ENCONTRADO');
+  IF (SELECT custo FROM venda WHERE id = v_v) <> v_base + 10000 THEN RAISE EXCEPTION 'remover não baixou o custo'; END IF;
+  IF (SELECT removido_em FROM venda_custo WHERE id = v_c1) IS NULL THEN RAISE EXCEPTION 'custo removido devia ficar no histórico'; END IF;
+  IF (SELECT cancelado_em FROM lancamento WHERE id = v_conta) IS NOT NULL THEN RAISE EXCEPTION 'conta devia continuar'; END IF;
+  IF (SELECT count(*) FROM auditoria WHERE entidade = 'venda' AND entidade_id = v_v::text AND acao IN ('custo_adicionar', 'custo_remover')) <> 3 THEN RAISE EXCEPTION 'auditoria dos custos incompleta'; END IF;
+
+  -- venda cancelada: não muda mais os custos, e a conta fica solta (a pagar)
+  PERFORM cancelar_venda(v_v2, 'Cliente desistiu');
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, NULL, NULL)', v_v2, 'outro', 'Algo'), 'VENDA_JA_CANCELADA');
+  IF (SELECT cancelado_em FROM lancamento WHERE id = v_conta) IS NOT NULL THEN RAISE EXCEPTION 'cancelar a venda não cancela a conta'; END IF;
+  PERFORM cancelar_lancamento(v_conta);
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, %L, NULL)', v_v, 'brinde', 'Algo', v_conta), 'LANCAMENTO_CANCELADO');
+
+  -- a loja B não vê nem mexe
+  PERFORM set_config('app.empresa_id', current_setting('teste.emp_b_73'), true);
+  IF EXISTS (SELECT 1 FROM venda_custo) THEN RAISE EXCEPTION 'custo da A vazou para a B'; END IF;
+  PERFORM teste_esperar_erro(format('SELECT adicionar_custo_venda(%L, %L, %L, 100, NULL, NULL)', v_v, 'brinde', 'Algo'), 'VENDA_NAO_ENCONTRADA');
+  PERFORM teste_esperar_erro(format('SELECT remover_custo_venda(%L, %L)', v_v, v_c2), 'VENDA_NAO_ENCONTRADA');
+END $$;
+ROLLBACK;
+
 \echo 'ok: todos os testes do banco passaram'

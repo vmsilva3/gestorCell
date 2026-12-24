@@ -54,7 +54,10 @@ export interface VendaCalculada {
   restante: Centavos;
   troco: Centavos;
   taxas: Centavos;
+  /** Itens e custos da venda (brinde, frete). */
   custo: Centavos;
+  /** Parte do custo que veio dos custos da venda. */
+  custosDaVenda: Centavos;
   /** total − taxas − custo. */
   lucro: Centavos;
   margemBps: number;
@@ -68,7 +71,7 @@ function inteiroPositivo(n: number, campo: string): void {
  * Totais da venda. O desconto é da venda toda e é rateado entre os itens pelo
  * valor. Pagamento a mais só é aceito em dinheiro e vira troco.
  */
-export function calcularVenda(entrada: { itens: readonly ItemVendaInformado[]; desconto: DescontoInformado | null; pagamentos: readonly PagamentoInformado[] }): VendaCalculada {
+export function calcularVenda(entrada: { itens: readonly ItemVendaInformado[]; desconto: DescontoInformado | null; pagamentos: readonly PagamentoInformado[]; custosDaVenda?: Centavos }): VendaCalculada {
   if (entrada.itens.length === 0) throw new ErroDominio('VENDA_VAZIA', 'Adicione pelo menos um item à venda.');
   const brutos = entrada.itens.map((i) => {
     inteiroPositivo(i.quantidade, 'A quantidade');
@@ -122,7 +125,9 @@ export function calcularVenda(entrada: { itens: readonly ItemVendaInformado[]; d
   });
   const pago = pagamentos.reduce((a, p) => a + p.valor, 0);
   const taxas = pagamentos.reduce((a, p) => a + p.taxa, 0);
-  const custo = itens.reduce((a, i) => a + i.custoUnitario * i.quantidade, 0);
+  const custosDaVenda = garantirCentavos(entrada.custosDaVenda ?? 0, 'custos da venda');
+  if (custosDaVenda < 0) throw new ErroDominio('CUSTO_VALOR', 'O custo da venda não pode ser negativo.');
+  const custo = itens.reduce((a, i) => a + i.custoUnitario * i.quantidade, 0) + custosDaVenda;
   const lucro = total - taxas - custo;
   return {
     itens, subtotal, desconto,
@@ -130,7 +135,7 @@ export function calcularVenda(entrada: { itens: readonly ItemVendaInformado[]; d
     total, pagamentos, pago,
     restante: Math.max(0, total - pago),
     troco: excesso,
-    taxas, custo, lucro,
+    taxas, custo, custosDaVenda, lucro,
     margemBps: total === 0 ? 0 : margemBps(total - taxas, custo),
   };
 }

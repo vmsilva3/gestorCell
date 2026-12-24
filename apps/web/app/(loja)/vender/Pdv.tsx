@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
   calcularVenda, ErroDominio, motivoParaNaoGuardar, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, repassarTaxaNoPreco, ROTULO_FORMA, taxaDaForma, vendaFechada,
-  VALIDADES_ORCAMENTO, type ItemChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
+  ROTULO_CUSTO_VENDA, somarCustosVenda, MAXIMO_CUSTOS_VENDA, VALIDADES_ORCAMENTO, type CustoVenda, type ItemChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
 import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, enviarVendaGuardadaAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
 import { salvarOrcamentoAcao } from '@/lib/orcamentos/acoes.ts';
@@ -22,6 +22,7 @@ import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
 import { CalculadoraPainel } from '../calculadora/CalculadoraPainel.tsx';
 import type { EscolhaCalculadora, MaqCalculadora } from '../calculadora/Calculadora.tsx';
 import { Escanear } from '@/components/Escanear.tsx';
+import { FormularioCusto } from '@/components/FormularioCusto.tsx';
 
 type Maq = MaqCalculadora;
 
@@ -31,7 +32,7 @@ interface Props {
   modelos: { id: string; rotulo: string }[];
   origens: string[];
   descontoMaximoBps: number;
-  pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean; cadastrarProduto?: boolean; definirLimite: boolean };
+  pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean; cadastrarProduto?: boolean; definirLimite: boolean; lancarContas: boolean };
   /** Nome da loja, para a prévia do termo da troca. */
   loja: string;
   /** Lucro escondido ao abrir (cookie "ocultar_valores", o mesmo do Início). */
@@ -72,6 +73,7 @@ const trocaVazia = (itens: readonly ItemChecklist[]): Troca => ({
   checklist: Object.fromEntries(itens.map((i) => [i.chave, false])),
 });
 const COOKIE_OCULTAR = 'ocultar_valores';
+const NOTA_CONTA: Record<CustoVenda['conta'], string> = { ligar: 'ligado à conta a pagar', criar: 'cria conta a pagar', nenhuma: 'sem conta a pagar' };
 
 const reais = (c: number | null) => (c === null ? '' : formatarReais(c).replace('R$ ', ''));
 function centavos(t: string): number | null {
@@ -114,6 +116,9 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [observacao, setObservacao] = useState(inicial?.estado.observacao ?? '');
   const [trocas, setTrocas] = useState<Troca[]>(() => (inicial?.estado.trocas ?? []).filter(trocaValida));
+  // brinde e frete que a loja paga: baixam o lucro, sem mudar o total nem o recibo
+  const [custos, setCustos] = useState<CustoVenda[]>(() => (pode.verLucro ? inicial?.estado.custos ?? [] : []));
+  const [custoAberto, setCustoAberto] = useState(false);
   // painel da troca: `indice` diz qual troca da venda está sendo editada (null = nova) e
   // `original` é como ela abriu, para só perguntar ao fechar quando algo mudou
   const [painelTroca, setPainelTroca] = useState<{ indice: number | null; original: Troca; troca: Troca } | null>(null);
@@ -291,12 +296,12 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
       pags.push(pg);
     }
     try {
-      return { venda: calcularVenda({ itens: itensCalc, desconto, pagamentos: pags }), pags };
+      return { venda: calcularVenda({ itens: itensCalc, desconto, pagamentos: pags, custosDaVenda: somarCustosVenda(custos) }), pags };
     } catch (e) {
       if (e instanceof ErroDominio) return { problema: e.message };
       throw e;
     }
-  }, [itensCalc, desconto, pagamentosEfetivos, maquininhas, pagsTroca]);
+  }, [itensCalc, desconto, pagamentosEfetivos, maquininhas, pagsTroca, custos]);
 
   const venda = 'venda' in calc ? calc.venda : null;
   const acimaDoLimite = venda ? venda.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
@@ -373,6 +378,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
 
   function finalizar() {
     if (!venda || !pronta) return;
+    if (custoAberto) { setErro('Adicione ou cancele o custo que está aberto antes de finalizar.'); return; }
     setErro('');
     const carrinho = {
       linhas: linhas.map((l) => ({ tipo: l.tipo, id: l.id, quantidade: l.quantidade, preco: centavos(l.precoTexto) })),
@@ -395,6 +401,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
         observacao: t.observacao,
       })),
       observacao,
+      custos,
     };
     // venda retomada da espera ou do orçamento: o caminho de antes (some da lista junto com a venda)
     if (orcamentoId || inicial?.id) {
@@ -447,7 +454,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
 
   const estadoDoPdv = () => ({
     linhas: linhas.map((l) => ({ tipo: l.tipo, id: l.id, quantidade: l.quantidade, precoTexto: l.precoTexto })),
-    descTipo, descTexto, cliente, trocas, observacao,
+    descTipo, descTexto, cliente, trocas, observacao, custos,
   });
 
   // aviso ao sair: só com itens na venda e algo diferente de quando a tela abriu
@@ -626,18 +633,25 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
 
         <section className="cartao-itens" aria-labelledby="t-itens">
           <h2 id="t-itens" className="visualmente-oculto">Itens da venda</h2>
-          {linhas.length === 0 && trocas.length === 0 ? <p className="estado-vazio itens-vazio">Nenhum item ainda. Bipe o IMEI ou o código de barras.</p> : null}
-          {linhas.length > 0 || trocas.length > 0 ? (
+          {linhas.length === 0 && trocas.length === 0 && custos.length === 0 ? <p className="estado-vazio itens-vazio">Nenhum item ainda. Bipe o IMEI ou o código de barras.</p> : null}
+          {linhas.length > 0 || trocas.length > 0 || custos.length > 0 ? (
             <ul className="carrinho">
               {linhas.map((l) => {
+                const brinde = l.tipo === 'produto' && centavos(l.precoTexto) === 0;
                 const { identificacao, resto } = l.tipo === 'aparelho' ? separarDetalhe(l.detalhe) : { identificacao: null, resto: l.detalhe };
                 return (
                   <li key={l.chave} className={l.tipo === 'aparelho' ? 'linha-carrinho linha-aparelho' : 'linha-carrinho'}>
                     <div className="linha-carrinho-nome">
-                      <span className="nome-item">{l.descricao}</span>
+                      <span className="nome-item">{l.descricao}{brinde ? <span className="selo-brinde">Brinde</span> : null}</span>
                       <span className="detalhe-item">
                         {identificacao ? <EtiquetaImei texto={identificacao} /> : null}
-                        <span className="discreto">{resto}</span>
+                        <span className="discreto">{brinde ? `Sai por R$ 0,00${pode.verLucro && !oculto && l.custo !== null ? ` · custo ${formatarReais(l.custo * l.quantidade)}` : ''}` : resto}</span>
+                        {l.tipo === 'produto' && pode.editarPreco && (!brinde || l.preco) ? (
+                          <button type="button" className="link-botao dar-brinde" aria-label={brinde ? `Voltar ao preço: ${l.descricao}` : `Dar de brinde: ${l.descricao}`}
+                            onClick={() => setLinhas((ls) => ls.map((x) => (x.chave === l.chave ? { ...x, precoTexto: brinde ? reais(l.preco) : '0,00' } : x)))}>
+                            {brinde ? 'Voltar ao preço' : 'Dar de brinde'}
+                          </button>
+                        ) : null}
                         {l.pendente ? (
                           <button type="button" className="link-botao" aria-label={`Informar IMEI de ${l.descricao}`}
                             onClick={() => { setPedirImei(l); setImeiTexto(''); setErroImei(''); }}>Informar IMEI</button>
@@ -683,7 +697,24 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                   </div>
                 </li>
               ))}
+              {custos.map((c, i) => (
+                <li key={`custo-${i}`} className="linha-carrinho linha-custo">
+                  <div className="linha-carrinho-nome">
+                    <span className="nome-item">{ROTULO_CUSTO_VENDA[c.tipo]}: {c.descricao}</span>
+                    <span className="detalhe-item"><span className="discreto">Custo da loja · {NOTA_CONTA[c.conta]}</span></span>
+                  </div>
+                  <div className="linha-carrinho-valores">
+                    <span className="numero valor-troca">− {oculto ? 'R$ •••••' : formatarReais(c.valor)}</span>
+                    <button type="button" className="link-botao link-perigo" aria-label={`Remover custo ${c.descricao}`} onClick={() => setCustos((cs) => cs.filter((_, n) => n !== i))}>Remover</button>
+                  </div>
+                </li>
+              ))}
             </ul>
+          ) : null}
+
+          {custoAberto ? (
+            <FormularioCusto podeLancarConta={pode.lancarContas} online={online} lancados={custos} cancelar={() => setCustoAberto(false)}
+              adicionar={(c) => { setCustos((cs) => [...cs, c]); setCustoAberto(false); setErro(''); setAviso(`${c.descricao}: custo adicionado.`); return null; }} />
           ) : null}
 
           {descAberto ? (
@@ -706,6 +737,10 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
             <button type="button" className="botao-venda" onClick={() => abrirTroca(null)} disabled={linhas.length === 0 || !online} title={online ? undefined : 'Troca só com internet'}>Adicionar troca</button>
             <button type="button" className="botao-venda so-celular" onClick={() => document.getElementById(cliente ? 't-cliente' : 'busca-cliente')?.focus()}>Cliente</button>
             <button type="button" className="botao-venda" aria-expanded={descAberto} onClick={() => setDescAberto((a) => !a)}>Desconto</button>
+            {pode.verLucro ? (
+              <button type="button" className="botao-venda" aria-expanded={custoAberto} disabled={linhas.length === 0 || custos.length >= MAXIMO_CUSTOS_VENDA}
+                onClick={() => setCustoAberto((a) => !a)}>Custos da venda</button>
+            ) : null}
             {maquininhas.length > 0
               ? <button type="button" className="botao-venda" onClick={() => setCalcAberta(true)}>Calculadora</button>
               : <Link href="/calculadora" className="botao-venda">Calculadora</Link>}
@@ -851,6 +886,12 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
         {pode.verLucro && venda ? (
           <div className="lucro-venda">
             <span>
+              {custos.length > 0 ? (
+                <>
+                  <span className="parte-lucro"><span>Lucro dos itens</span><span className="numero">{oculto ? 'R$ •••••' : formatarReais(venda.lucro + venda.custosDaVenda)}</span></span>
+                  <span className="parte-lucro"><span>Custos da venda</span><span className="numero">− {oculto ? 'R$ •••••' : formatarReais(venda.custosDaVenda)}</span></span>
+                </>
+              ) : null}
               Lucro desta venda: <strong className={venda.lucro < 0 && !oculto ? 'numero texto-alerta' : 'numero'}>{oculto ? 'R$ •••••' : `${formatarReais(venda.lucro)} · ${formatarPercentual(venda.margemBps)}`}</strong>
               {!oculto && venda.taxas > 0 ? <span className="discreto taxas-venda">Taxas da maquininha: {formatarReais(venda.taxas)}</span> : null}
             </span>

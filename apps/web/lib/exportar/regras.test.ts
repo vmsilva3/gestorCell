@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { PERFIS_PADRAO } from '@gestorcell/core';
 import {
   arquivosDaExportacao, podeExportarTudo, documentoFormatado, NOME_LEIA_ME, nomeArquivoExportacao, planilhaAparelhos, planilhaClientes, planilhaContas,
-  planilhaItensOs, planilhaVendas, planilhasDaLoja, resumoExportacao, type DadosExportacao,
+  planilhaCustosVenda, planilhaItensOs, planilhaVendas, planilhasDaLoja, resumoExportacao, type DadosExportacao,
 } from './regras.ts';
 import { gerarZip, lerZip } from './zip.ts';
 
 const vazio: DadosExportacao = {
-  clientes: [], aparelhos: [], produtos: [], servicos: [], vendas: [], itensVenda: [], pagamentos: [], devolucoes: [], os: [], itensOs: [],
+  clientes: [], aparelhos: [], produtos: [], servicos: [], vendas: [], itensVenda: [], custosVenda: [], pagamentos: [], devolucoes: [], os: [], itensOs: [],
   contas: [], caixas: [], movimentosCaixa: [], movimentosConta: [],
 };
 
@@ -58,6 +58,11 @@ test('orçamento da OS: total da linha é preço vezes quantidade', () => {
   assert.deepEqual(p.linhas[0], ['OS 000003', 'Peça', 'Tela', 2, { centavos: 15050 }, { centavos: 30100 }]);
 });
 
+test('custos da venda: tipo, valor em reais e a conta a pagar ligada', () => {
+  const p = planilhaCustosVenda([{ venda: 7, tipo: 'brinde', descricao: 'Capinha', valor: 2000, conta: 'Capinha', data: '24/12/2026 10:00' }, { venda: 7, tipo: 'frete', descricao: 'Entrega', valor: 10000, conta: null, data: '24/12/2026 10:00' }]);
+  assert.deepEqual(p.linhas.map((l) => l.slice(0, 5)), [['VD 000007', 'Brinde', 'Capinha', { centavos: 2000 }, 'Capinha'], ['VD 000007', 'Frete', 'Entrega', { centavos: 10000 }, null]]);
+});
+
 test('contas: situação diz se está paga, em parte, em aberto ou cancelada', () => {
   const base = { tipo: 'receber', descricao: 'Crediário', categoria: 'Crediário', natureza: 'variavel', pessoa: 'Maria', valor: 10000, valorPago: 0, vencimento: '10/12/2026', pagoEm: null, parcela: 1, parcelas: 3, crediario: true, canceladaEm: null, observacao: null, exemplo: false };
   const p = planilhaContas([base, { ...base, valorPago: 5000 }, { ...base, pagoEm: '09/12/2026', valorPago: 10000 }, { ...base, tipo: 'pagar', pagoEm: '09/12/2026' }, { ...base, canceladaEm: '08/12/2026' }]);
@@ -67,7 +72,7 @@ test('contas: situação diz se está paga, em parte, em aberto ou cancelada', (
 
 test('toda planilha tem nome de arquivo único e linhas do tamanho do cabeçalho', () => {
   const ps = planilhasDaLoja(vazio);
-  assert.equal(ps.length, 14);
+  assert.equal(ps.length, 15);
   assert.equal(new Set(ps.map((p) => p.arquivo)).size, ps.length);
   for (const p of ps) assert.ok(p.arquivo.endsWith('.csv') && p.cabecalho.length > 0 && p.linhas.length === 0);
 });
@@ -75,7 +80,7 @@ test('toda planilha tem nome de arquivo único e linhas do tamanho do cabeçalho
 test('o .zip leva o LEIA-ME e um CSV por assunto, com acentos e dinheiro em reais', () => {
   const arquivos = arquivosDaExportacao('Loja do Zé', '09/12/2026 14:30', { ...vazio, clientes: [cliente] });
   const zip = lerZip(gerarZip(arquivos, new Date(2026, 11, 9, 14, 30)));
-  assert.equal(zip.size, 15);
+  assert.equal(zip.size, 16);
   const leia = zip.get(NOME_LEIA_ME)!;
   assert.match(leia, /Dados da loja Loja do Zé, exportados do Givtec em 09\/12\/2026 14:30/);
   assert.match(leia, /clientes-e-fornecedores\.csv: Clientes e fornecedores \(1 linha\)/);
@@ -101,7 +106,7 @@ test('resumo da auditoria só conta linhas', () => {
   const r = resumoExportacao({ ...vazio, clientes: [cliente] });
   assert.equal(r.clientes, 1);
   assert.equal(r.vendas, 0);
-  assert.equal(Object.keys(r).length, 14);
+  assert.equal(Object.keys(r).length, 15);
 });
 
 test('exportar tudo: precisa também de faturamento e de custo e lucro', () => {
