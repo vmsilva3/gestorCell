@@ -54,6 +54,12 @@ Limite do crediário na venda (melhoria 4 do mesmo backlog; decisão do dono em
 do servidor só o disponível, nunca a dívida. Sem internet ou com erro na
 consulta a venda não trava: o banco confere ao finalizar ou no envio.
 
+Editar a troca na venda (melhoria 6 do mesmo backlog): o `Pdv.tsx` guarda em
+`painelTroca` qual troca está aberta (`indice`, null = nova) e como ela estava
+ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
+campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
+sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

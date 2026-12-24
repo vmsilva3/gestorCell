@@ -36,6 +36,18 @@ export function contarChecklist(c: Checklist, itens: readonly Pick<ItemChecklist
   return `Checklist ${itens.filter((i) => c[i.chave]).length}/${itens.length}`;
 }
 
+interface AvaliacaoDaTroca {
+  modeloTexto: string; imei: string; condicao: string; bateria: string; valorTexto: string; observacao: string;
+  checklist: Record<string, boolean>;
+}
+
+/** A avaliação da troca mudou desde que o painel abriu? Espaço sobrando e item desmarcado de volta não contam. */
+export function trocaMudou(antes: AvaliacaoDaTroca, agora: AvaliacaoDaTroca): boolean {
+  const campos = ['modeloTexto', 'imei', 'condicao', 'bateria', 'valorTexto', 'observacao'] as const;
+  if (campos.some((c) => antes[c].trim() !== agora[c].trim())) return true;
+  return Object.keys({ ...antes.checklist, ...agora.checklist }).some((k) => (antes.checklist[k] === true) !== (agora.checklist[k] === true));
+}
+
 /**
  * Nota embaixo dos botões de pagamento. A taxa só aparece para quem vê custo e lucro
  * (a mesma regra da linha "Taxas" de antes).

@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
+  painel com tudo preenchido e salvar atualiza a mesma troca e o total a
+  cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de
+  descartar; sem mudança, fecha direto. Checklist, conta desvinculada, IMEI e
+  valor continuam conferidos. Sem migração.
 - Limite do crediário sem sair da venda: ao escolher Crediário com um cliente,
   o Vender mostra na hora o limite disponível (ou "Sem limite"), quanto a venda
   usa e quanto sobra ou falta. Quem lança contas no financeiro (Dono e Gerente,

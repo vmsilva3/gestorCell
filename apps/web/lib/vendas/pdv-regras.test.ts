@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHECKLIST_TROCA, type Checklist } from '@gestorcell/core';
-import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe } from './pdv-regras.ts';
+import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, trocaMudou } from './pdv-regras.ts';
 
 test('separarDetalhe: IMEI vira etiqueta formatada e o resto fica em texto', () => {
   assert.deepEqual(separarDetalhe('IMEI 490154203237518 · seminovo · bateria 89%'), { identificacao: '49 015420 323751 8', resto: 'seminovo · bateria 89%' });
@@ -36,4 +36,17 @@ test('notaDaForma: taxa só para quem vê lucro; crediário pede o cliente', () 
   assert.equal(notaDaForma({ ...base, verTaxa: false, forma: 'debito' }), 'Débito.');
   assert.equal(notaDaForma({ ...base, temCliente: false, forma: 'crediario' }), 'Escolha o cliente: o crediário fica no nome dele.');
   assert.match(notaDaForma({ ...base, forma: 'dividir' }), /^Combine formas/);
+});
+
+test('trocaMudou: só pergunta ao fechar o painel quando há algo a perder', () => {
+  const vazia = { modeloTexto: '', imei: '', condicao: 'usado', bateria: '', valorTexto: '', observacao: '', checklist: { conta: false, tela: false } };
+  assert.equal(trocaMudou(vazia, vazia), false);
+  assert.equal(trocaMudou(vazia, { ...vazia, imei: '  ' }), false);
+  assert.equal(trocaMudou(vazia, { ...vazia, checklist: { conta: true, tela: false } }), true);
+  const lancada = { ...vazia, modeloTexto: 'iPhone 11 64 GB Preto', imei: '490154203237518', valorTexto: '1.200,00', checklist: { conta: true, tela: false } };
+  assert.equal(trocaMudou(lancada, { ...lancada, checklist: { tela: false, conta: true } }), false);
+  assert.equal(trocaMudou(lancada, { ...lancada, checklist: { conta: true } }), false);
+  for (const [campo, valor] of Object.entries({ modeloTexto: 'iPhone 12', imei: 'F2LXK', condicao: 'seminovo', bateria: '81', valorTexto: '1.100,00', observacao: 'riscos' })) {
+    assert.equal(trocaMudou(lancada, { ...lancada, [campo]: valor }), true, campo);
+  }
 });

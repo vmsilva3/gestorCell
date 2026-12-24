@@ -27,7 +27,12 @@ interface Props {
   mudarCpf: (v: string) => void;
   erro: string;
   confirmar: () => void;
+  /** Fecha o painel sem mexer na venda. */
   cancelar: () => void;
+  /** Editando uma troca já lançada (false: troca nova). */
+  editando: boolean;
+  /** Algo mudou desde que o painel abriu: fechar pergunta antes. */
+  mudou: boolean;
   /** Itens ativos do checklist da troca da loja. */
   itens: readonly ItemChecklist[];
   /** Margens-alvo de seminovo e usado (Configurações): preço sugerido do aparelho. */
@@ -37,12 +42,26 @@ interface Props {
 const LACUNA = '____________________';
 
 /** Aparelho na troca (protótipo: TrocaTermo): avaliação, valor e termo, sem sair da venda. */
-export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar, itens, margens }: Props) {
+export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar, editando, mudou, itens, margens }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pergunta = useRef<HTMLDialogElement>(null);
+  const continuar = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
+
+  function fechar() {
+    if (!mudou) { cancelar(); return; }
+    if (!pergunta.current?.open) pergunta.current?.showModal();
+    continuar.current?.focus(); // o autoFocus do React não vale em janela que já estava montada
+  }
+
+  /** No segundo Esc seguido o navegador fecha o painel sem deixar segurar: reabre e pergunta. */
+  function fechouSozinho() {
+    if (mudou) ref.current?.showModal();
+    fechar();
+  }
 
   const ident = troca.imei.trim() ? identificacaoDaTroca(troca.imei) : '';
   const termo = termoDaTroca({
@@ -58,13 +77,14 @@ export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, 
   const condicao = troca.condicao === 'seminovo' ? 'seminovos' : 'usados';
 
   return (
-    <dialog ref={ref} className="painel-troca" aria-labelledby="t-painel-troca" onCancel={(e) => { e.preventDefault(); cancelar(); }}>
+    <>
+    <dialog ref={ref} className="painel-troca" aria-labelledby="t-painel-troca" onCancel={(e) => { e.preventDefault(); fechar(); }} onClose={fechouSozinho}>
       <div className="painel-troca-topo">
         <div>
           <h2 id="t-painel-troca">Aparelho na troca</h2>
           <p className="discreto">Avaliação do aparelho que o cliente deixa como parte do pagamento, sem sair da venda.</p>
         </div>
-        <button type="button" className="fechar-painel" aria-label="Fechar e voltar para a venda" onClick={cancelar}>×</button>
+        <button type="button" className="fechar-painel" aria-label="Fechar e voltar para a venda" onClick={fechar}>×</button>
       </div>
 
       <section aria-labelledby="t-avaliacao" className="secao-troca">
@@ -149,11 +169,23 @@ export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, 
 
       <div className="painel-troca-rodape">
         {erro ? <p className="erro" role="alert">{erro}</p> : null}
-        <button type="button" className="botao-neutro" onClick={cancelar}>Cancelar</button>
+        <button type="button" className="botao-neutro" onClick={fechar}>Cancelar</button>
         <button type="button" className="botao-principal" onClick={confirmar}>
-          {valor && valor > 0 ? `Confirmar troca de ${formatarReais(valor)}` : 'Confirmar troca'}
+          {editando ? 'Salvar' : 'Confirmar'} troca{valor && valor > 0 ? ` de ${formatarReais(valor)}` : ''}
         </button>
       </div>
     </dialog>
+
+    <dialog ref={pergunta} className="janela-confirmar" role="alertdialog" aria-labelledby="t-descartar-troca" aria-describedby="d-descartar-troca">
+      <p id="t-descartar-troca" className="janela-confirmar-titulo">{editando ? 'Descartar as mudanças?' : 'Descartar esta avaliação?'}</p>
+      <div id="d-descartar-troca" className="janela-confirmar-texto">
+        <p>{editando ? 'A troca continua na venda como estava antes.' : 'O que você preencheu do aparelho se perde.'}</p>
+      </div>
+      <div className="janela-confirmar-botoes">
+        <button type="button" className="botao-perigo" onClick={cancelar}>Descartar</button>
+        <button ref={continuar} type="button" className="botao-principal" onClick={() => pergunta.current?.close()}>Continuar avaliando</button>
+      </div>
+    </dialog>
+    </>
   );
 }

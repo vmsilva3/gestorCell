@@ -14,7 +14,7 @@ import { informarImeiAcao } from '@/lib/aparelho/acoes.ts';
 import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
 import type { ClienteNaVenda, ItemParaVenda, RetratoParaVenda } from '@/lib/vendas/dados.ts';
 import { buscarClientesNoRetrato, buscarNoRetrato, ehFaltaDeConexao, type VendaGuardada } from '@/lib/vendas/sem-internet.ts';
-import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
+import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, trocaMudou, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { AvisoSair } from './AvisoSair.tsx';
 import { LimiteCrediario, useLimiteCrediario } from './LimiteCrediario.tsx';
@@ -114,7 +114,10 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [observacao, setObservacao] = useState(inicial?.estado.observacao ?? '');
   const [trocas, setTrocas] = useState<Troca[]>(() => (inicial?.estado.trocas ?? []).filter(trocaValida));
-  const [trocaAberta, setTrocaAberta] = useState<Troca | null>(null);
+  // painel da troca: `indice` diz qual troca da venda está sendo editada (null = nova) e
+  // `original` é como ela abriu, para só perguntar ao fechar quando algo mudou
+  const [painelTroca, setPainelTroca] = useState<{ indice: number | null; original: Troca; troca: Troca } | null>(null);
+  const trocaAberta = painelTroca?.troca ?? null;
   const [erroTroca, setErroTroca] = useState('');
   const [calcAberta, setCalcAberta] = useState(false);
   const [cpf, setCpf] = useState('');
@@ -449,8 +452,10 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
 
   // aviso ao sair: só com itens na venda e algo diferente de quando a tela abriu
   const [estadoAoAbrir] = useState(() => JSON.stringify(estadoDoPdv()));
-  const mudou = (linhas.length > 0 || trocas.length > 0) && JSON.stringify(estadoDoPdv()) !== estadoAoAbrir;
-  const podeGuardar = linhas.length > 0 && online && !orcamentoId && !chaveEnvio;
+  const avaliacaoPendente = painelTroca !== null && trocaMudou(painelTroca.original, painelTroca.troca);
+  const mudou = avaliacaoPendente || ((linhas.length > 0 || trocas.length > 0) && JSON.stringify(estadoDoPdv()) !== estadoAoAbrir);
+  // com o painel da troca pela metade não oferece guardar: a avaliação não iria junto
+  const podeGuardar = !avaliacaoPendente && linhas.length > 0 && online && !orcamentoId && !chaveEnvio;
 
   function salvarOrcamento() {
     if (!venda || acimaDoLimite) return;
@@ -472,8 +477,16 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
 
   const maqDe = (id: string) => maquininhas.find((m) => m.id === id);
 
+  function abrirTroca(indice: number | null) {
+    const vazia = trocaVazia(checklistTroca);
+    const lancada = indice === null ? undefined : trocas[indice];
+    const troca = lancada ? { ...vazia, ...lancada, checklist: { ...vazia.checklist, ...lancada.checklist } } : vazia;
+    setErroTroca('');
+    setPainelTroca({ indice, original: troca, troca });
+  }
+
   function confirmarTroca() {
-    if (!trocaAberta) return;
+    if (!painelTroca || !trocaAberta) return;
     setErroTroca('');
     if (!modeloPorRotulo.get(trocaAberta.modeloTexto.trim().toLowerCase())) { setErroTroca('Escolha o modelo do aparelho da troca na lista do catálogo.'); return; }
     if (!trocaAberta.imei.trim()) { setErroTroca('Informe o IMEI (ou o número de série) do aparelho da troca.'); return; }
@@ -483,8 +496,9 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
       setErroTroca(falta.chave === 'conta' ? 'Sem a conta (iCloud ou Google) desvinculada a loja não aceita o aparelho.' : `Sem "${falta.rotulo}" a loja não aceita o aparelho.`);
       return;
     }
-    setTrocas((ts) => [...ts, trocaAberta]);
-    setTrocaAberta(null);
+    const { indice } = painelTroca;
+    setTrocas((ts) => (indice === null ? [...ts, trocaAberta] : ts.map((t, n) => (n === indice ? trocaAberta : t))));
+    setPainelTroca(null);
   }
 
   function alternarLucro() {
@@ -664,6 +678,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                   </div>
                   <div className="linha-carrinho-valores">
                     <span className="numero valor-troca">− {formatarReais(centavos(t.valorTexto) ?? 0)}</span>
+                    <button type="button" className="link-botao editar-troca" aria-label={`Editar troca ${t.modeloTexto}`} onClick={() => abrirTroca(i)}>Editar</button>
                     <button type="button" className="link-botao" aria-label={`Remover troca ${t.modeloTexto}`} onClick={() => setTrocas((ts) => ts.filter((_, n) => n !== i))}>Remover</button>
                   </div>
                 </li>
@@ -688,7 +703,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           ) : null}
 
           <div className="acoes-venda">
-            <button type="button" className="botao-venda" onClick={() => { setErroTroca(''); setTrocaAberta(trocaVazia(checklistTroca)); }} disabled={linhas.length === 0 || !online} title={online ? undefined : 'Troca só com internet'}>Adicionar troca</button>
+            <button type="button" className="botao-venda" onClick={() => abrirTroca(null)} disabled={linhas.length === 0 || !online} title={online ? undefined : 'Troca só com internet'}>Adicionar troca</button>
             <button type="button" className="botao-venda so-celular" onClick={() => document.getElementById(cliente ? 't-cliente' : 'busca-cliente')?.focus()}>Cliente</button>
             <button type="button" className="botao-venda" aria-expanded={descAberto} onClick={() => setDescAberto((a) => !a)}>Desconto</button>
             {maquininhas.length > 0
@@ -874,11 +889,11 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
       <AvisoSair ativo={mudou && !enviando} retomada={Boolean(orcamentoId || inicial?.id || chaveEnvio)}
         guardar={podeGuardar ? async () => (await guardarEsperaAcao(estadoDoPdv(), venda?.total ?? 0, true)).erro ?? null : null} />
 
-      {trocaAberta ? (
+      {painelTroca && trocaAberta ? (
         <TrocaPainel
-          troca={trocaAberta} mudar={(t) => { setTrocaAberta(t); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
+          troca={trocaAberta} mudar={(t) => { setPainelTroca({ ...painelTroca, troca: t }); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
           loja={loja} cliente={cliente?.nome ?? null} cpf={cpf} mudarCpf={setCpf} erro={erroTroca}
-          confirmar={confirmarTroca} cancelar={() => setTrocaAberta(null)} itens={checklistTroca} margens={margensTroca}
+          confirmar={confirmarTroca} cancelar={() => setPainelTroca(null)} editando={painelTroca.indice !== null} mudou={avaliacaoPendente} itens={checklistTroca} margens={margensTroca}
         />
       ) : null}
 
