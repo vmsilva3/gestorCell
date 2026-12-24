@@ -288,6 +288,37 @@ a:is([class*='botao'], .atalho, .atalho-vender, .pilula, .aba, .aba-clientes, .f
   .cartao-numero strong { font-size: 18px; }
 }
 
+/* Estoque: situação, busca, filtros, ordem e etiquetas dos filtros ligados */
+.situacoes-estoque { position: relative; margin-bottom: 12px; }
+.filtros-estoque { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 8px; margin-bottom: 12px; }
+.filtros-estoque[aria-busy='true'] { opacity: 0.6; }
+.acoes-filtros { display: flex; gap: 8px; }
+.acoes-filtros > .botao-filtros { margin: 0; min-height: 44px; justify-content: center; white-space: nowrap; }
+.botao-filtros[aria-expanded='true'] { border-color: var(--verde); background: var(--verde-suave); color: var(--verde-escuro); }
+.acoes-filtros select { min-height: 44px; min-width: 150px; padding: 8px 12px; font: inherit; border: 1px solid var(--borda-campo); border-radius: 8px; background: var(--superficie); color: inherit; }
+.painel-filtros { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 16px; border-radius: 12px; background: var(--fundo-fotos); }
+.painel-filtros[hidden] { display: none; }
+.painel-filtros .pilulas { flex-wrap: nowrap; }
+.painel-filtros > div.campo { flex: 0 0 160px; }
+.faixa-preco { display: grid; grid-template-columns: repeat(2, minmax(0, 110px)); gap: 8px; }
+.painel-filtros > .botao-principal { margin: 0 0 0 auto; justify-content: center; min-height: 44px; min-width: 150px; }
+.painel-filtros > p { flex: 1 1 100%; margin: 0; font-size: 14px; }
+.etiquetas-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.etiqueta-filtro { gap: 8px; border-color: var(--verde); background: var(--verde-suave); color: var(--verde-escuro); }
+.limpar-filtros { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; font-size: 14px; font-weight: 600; }
+@media (max-width: 899px) {
+  .filtros-estoque .busca-estoque { flex: 1 1 100%; max-width: none; }
+  .acoes-filtros { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acoes-filtros select { min-width: 0; width: 100%; }
+}
+@media (max-width: 640px) {
+  .painel-filtros { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .painel-filtros .pilulas { flex-wrap: wrap; }
+  .painel-filtros .pilula { padding: 0 12px; }
+  .faixa-preco { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .painel-filtros > .botao-principal { margin: 0; width: 100%; }
+}
+
 /* Vendas: busca, período, vendedor e situação */
 .filtros-vendas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .filtros-vendas[aria-busy='true'] { opacity: 0.6; }

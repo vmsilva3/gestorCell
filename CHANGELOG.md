@@ -11,6 +11,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   uma borda mais escura, nos temas claro e escuro (contraste de 1,3 para mais
   de 3, a referência de acessibilidade). Cartões, tabelas, linhas divisórias e
   botões continuam iguais, e o campo com erro segue vermelho. Sem migração.
+- Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
+  de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
+  e maior preço. O botão mostra quantos filtros estão ligados e o de aplicar
+  mostra o resultado antes ("Ver 8 aparelhos"), sempre sobre o estoque inteiro.
+  Cada filtro ligado vira uma etiqueta que sai com um toque. Sem preço fica de
+  fora do filtro de preço e vai para o fim na ordem por preço; lacrado sem
+  bateria informada passa no filtro de bateria. "Mais parado" mostra há quantos
+  dias o aparelho entrou. No celular, as situações ficam numa linha que
+  desliza. Sem migração.
 - Vermelho só para o que apaga: os botões de texto passam a ser verdes, e o
   vermelho fica em remover, descartar, limpar, desativar, desligar, cancelar
   de vez (orçamento, conta e OS), gerar link novo e desfazer compra. "Cadastrar

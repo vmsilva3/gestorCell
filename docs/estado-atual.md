@@ -78,6 +78,14 @@ escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só pa
 cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
 `bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
 
+Filtros e ordem do Estoque (melhoria 7 do mesmo backlog): moram na URL e são
+validados em `apps/web/lib/estoque/filtros.ts`; a lista e a contagem saem de
+`lib/estoque/consulta.ts` com as mesmas condições. O "Ver 8 aparelhos" vem de
+`/api/estoque/contagem`, que só conta. Filtro novo: acrescente em `lerFiltros`,
+`enderecoEstoque`, `SEM_FILTROS`, `etiquetasDosFiltros` e `condicoesDoFiltro`.
+Decisão do dono em 24/12/2026: lacrado sem bateria informada passa no filtro de
+bateria; seminovo e usado sem a informação ficam de fora e a tela avisa quantos.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,
