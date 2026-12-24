@@ -7,6 +7,7 @@ import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { baixarConta, cancelarConta, criarContas, editarConta, faltaDaConta } from './dados.ts';
 import { ajustarSaldo, criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
+import { enderecoContaLancada } from './filtros.ts';
 import { buscarClientesCrediario, definirLimite, receberParcela, salvarConfigCrediario } from './crediario.ts';
 
 export interface EstadoConta { ok?: string; erro?: string }
@@ -39,7 +40,7 @@ export async function criarContaAcao(_a: EstadoConta, f: FormData): Promise<Esta
     return { erro: mensagem(e) };
   }
   revalidatePath('/financeiro');
-  redirect(`/financeiro?tipo=${tipo}&criada=1`);
+  redirect(enderecoContaLancada(tipo, txt(f, 'vencimento'), hojeNoFuso()));
 }
 
 /** Volta para a lista do Financeiro com o aviso no endereço (só endereços da própria tela). */

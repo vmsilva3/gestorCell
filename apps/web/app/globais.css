@@ -799,7 +799,12 @@ fieldset.campo > legend + * { margin-top: 0; }
 .filtro-conta { min-height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--texto-3); text-decoration: none; }
 .filtro-conta:hover { background: var(--vidro); }
 .filtros-rolaveis .filtro-conta { white-space: nowrap; }
-.filtro-conta[aria-current='page'] { background: var(--vidro); color: var(--grafite); font-weight: 600; }
+.filtro-conta[aria-current='page'] { background: var(--verde-suave); color: var(--verde-texto); font-weight: 600; }
+.resumo-contas { display: flex; flex-direction: column; gap: 4px; }
+.resumo-contas p { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; color: var(--discreto); }
+.resumo-contas strong { font-size: 20px; color: var(--grafite); white-space: nowrap; }
+.resumo-contas .outra-parte { align-items: center; font-size: 13px; }
+.outra-parte a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }
 .tabela-contas { font-size: 13px; min-width: 760px; }
 .tabela-contas th { font-weight: 500; color: var(--texto-3); }
 .tabela-contas td { border-top-color: var(--borda-suave); }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lerBaixa, ocorrencias, situacaoLancamento, somarMeses, camposEditaveis, lerAjuste, podeCancelarLancamento } from './financeiro.ts';
+import { lerBaixa, ocorrencias, situacaoLancamento, somarMeses, vencimentosDoFiltro, camposEditaveis, lerAjuste, podeCancelarLancamento } from './financeiro.ts';
 import { ErroDominio } from './erros.ts';
 
 test('somar meses: mesmo dia, ou o último dia do mês curto', () => {
@@ -78,4 +78,13 @@ test('vencimento deve existir no calendário antes de gerar parcelas', () => {
     assert.throws(() => ocorrencias(100, data, { tipo: 'parcelas', vezes: 2 }), /vencimento/);
   }
   assert.equal(ocorrencias(100, '2028-02-29', { tipo: 'unica' })[0]?.vencimento, '2028-02-29');
+});
+
+test('filtro de contas: vencidas + 30 dias, vencidas, mês inteiro e sem limite', () => {
+  assert.deepEqual(vencimentosDoFiltro('proximos', '2026-12-23'), { de: null, ate: '2027-01-22' });
+  assert.deepEqual(vencimentosDoFiltro('vencidas', '2027-01-01'), { de: null, ate: '2026-12-31' });
+  assert.deepEqual(vencimentosDoFiltro('mes', '2026-12-23'), { de: '2026-12-01', ate: '2026-12-31' });
+  assert.deepEqual(vencimentosDoFiltro('mes', '2028-02-10'), { de: '2028-02-01', ate: '2028-02-29' });
+  assert.deepEqual(vencimentosDoFiltro('todas', '2026-12-23'), { de: null, ate: null });
+  assert.deepEqual(vencimentosDoFiltro('pagas', '2026-12-23'), { de: null, ate: null });
 });

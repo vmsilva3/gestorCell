@@ -82,6 +82,29 @@ export function situacaoLancamento(l: { vencimento: DataISO; pagoEm: DataISO | n
   return l.vencimento === hoje ? 'vence_hoje' : 'a_vencer';
 }
 
+export function somarDias(data: DataISO, dias: number): DataISO {
+  const d = new Date(`${data}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Até onde vão os cartões "A receber" e "A pagar" e a lista que abre no Financeiro. */
+export const DIAS_A_VENCER = 30;
+
+/** `proximos` = vencidas + próximos 30 dias. Todos são contas em aberto, menos `pagas`. */
+export type FiltroContas = 'proximos' | 'vencidas' | 'mes' | 'todas' | 'pagas';
+
+/** Vencimentos que entram em cada filtro; `null` = sem limite daquele lado. */
+export function vencimentosDoFiltro(filtro: FiltroContas, hoje: DataISO): { de: DataISO | null; ate: DataISO | null } {
+  if (filtro === 'proximos') return { de: null, ate: somarDias(hoje, DIAS_A_VENCER) };
+  if (filtro === 'vencidas') return { de: null, ate: somarDias(hoje, -1) };
+  if (filtro === 'mes') {
+    const primeiro = `${hoje.slice(0, 8)}01`;
+    return { de: primeiro, ate: somarDias(somarMeses(primeiro, 1), -1) };
+  }
+  return { de: null, ate: null };
+}
+
 /** Valor de uma baixa: de 1 centavo até o que falta. */
 export function lerBaixa(texto: string, falta: Centavos): Centavos {
   const v = texto.trim() === '' ? falta : lerReais(texto);

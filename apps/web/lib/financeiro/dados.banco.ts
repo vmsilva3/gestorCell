@@ -7,7 +7,7 @@ import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { ajustarSaldo, extratoDaConta, listarContasFinanceiras } from './contas.ts';
 import { definirAtivoFornecedor, lerFornecedores, opcoesDePessoa } from '../fornecedores/dados.ts';
-import { baixarConta, criarContas, editarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro } from './dados.ts';
+import { baixarConta, criarContas, editarConta, listarContas, movimentosDoPeriodo, resumoFinanceiro, totalDasContas } from './dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 import { opcoesDaEntrada } from '../entrada/salvar.ts';
 
@@ -18,8 +18,6 @@ let outra: ContextoBanco;
 let pecas: string;
 const hoje = hojeNoFuso();
 const inicioMes = `${hoje.slice(0, 8)}01`;
-/** dd/mm de hoje + 30, a data que os cartões mostram */
-const ate = new Date(Date.parse(`${hoje}T12:00:00Z`) + 30 * 864e5).toISOString().slice(5, 10).split('-').reverse().join('/');
 
 async function empresa(nome: string) {
   const c = await acesso.criarEmpresa({ empresa: nome, loja: 'Loja 1', usuario: 'Dono', email: 'd@exemplo.com.br', authId: `auth|${randomUUID()}`, aceite: ACEITE_TESTE });
@@ -57,7 +55,7 @@ test('fornecedor e cliente da conta: opcional, reaproveita o nome, cria o novo e
     await criarContas(tx, { ...base, tipo: 'pagar', descricao: 'Sem nome', pessoa: { id: '', nome: '   ' } }, quem);
     await criarContas(tx, { ...base, tipo: 'receber', descricao: 'Serviço', pessoa: { id: '', nome: 'Ana Lima' } }, quem);
 
-    const pagar = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    const pagar = await listarContas(tx, 'pagar', 'todas', hoje, '');
     assert.deepEqual(Object.fromEntries(pagar.map((c) => [c.descricao, c.pessoa])), {
       'Energia (1/3)': 'Companhia de energia', 'Energia (2/3)': 'Companhia de energia', 'Energia (3/3)': 'Companhia de energia',
       'Energia extra': 'Companhia de energia', 'Peças avulsas': 'Distribuidora Y', 'Sem nome': null,
@@ -95,17 +93,53 @@ test('listas incluem o fornecedor 501 e distinguem clientes homônimos nas posi�
 
 test('abas: a receber sem o crediário; crediário com o WhatsApp do cliente', async () => {
   await acesso.comEmpresa(ctx, async (tx) => {
-    assert.deepEqual((await listarContas(tx, 'receber', 'abertas', hoje, '')).map((c) => c.descricao), ['Repasse da maquininha']);
-    const cred = await listarContas(tx, 'crediario', 'abertas', hoje, '');
+    assert.deepEqual((await listarContas(tx, 'receber', 'todas', hoje, '')).map((c) => c.descricao), ['Repasse da maquininha']);
+    const cred = await listarContas(tx, 'crediario', 'todas', hoje, '');
     assert.deepEqual(cred.map((c) => [c.pessoa, c.whatsapp, c.parcela, c.parcelas]), [['Lucas Martins', '21987650105', 2, 5]]);
-    assert.equal((await listarContas(tx, 'pagar', 'abertas', hoje, 'distribuidora')).length, 1);
+    assert.equal((await listarContas(tx, 'pagar', 'todas', hoje, 'distribuidora')).length, 1);
   });
 });
 
 test('cartões: a receber e a pagar até 30 dias (o vencido entra), taxas do mês', async () => {
   await acesso.comEmpresa(ctx, async (tx) => {
-    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 1482000 + 48000, aPagar: 136000, taxasMes: 0, receberVencido: 48000, pagarVencido: 0, ate });
+    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 1482000 + 48000, aPagar: 136000, taxasMes: 0, receberVencido: 48000, pagarVencido: 0 });
   });
+});
+
+test('lista e total: abre em vencidas + 30 dias e bate com os cartões; paga em parte soma só o que falta', async () => {
+  const quem = await empresa('Financeiro vence agora (teste web)');
+  await acesso.comEmpresa(quem, async (tx) => {
+    const [parcial] = await tx<{ id: string }[]>`
+      insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, origem) values (${quem.empresaId}, 'pagar', 'Vencida', 50000, ${hoje}::date - 1, 'manual') returning id`;
+    await tx`insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, pago_em, cancelado_em, crediario) values
+               (${quem.empresaId}, 'pagar', 'Hoje', 12000, ${hoje}::date, 'manual', null, null, false),
+               (${quem.empresaId}, 'pagar', 'Dia 30', 9000, ${hoje}::date + 30, 'manual', null, null, false),
+               (${quem.empresaId}, 'pagar', 'Dia 31', 7000, ${hoje}::date + 31, 'manual', null, null, false),
+               (${quem.empresaId}, 'pagar', 'Paga', 300, ${hoje}::date, 'entrada', ${hoje}::date, null, false),
+               (${quem.empresaId}, 'pagar', 'Cancelada', 400, ${hoje}::date, 'manual', null, now(), false),
+               (${quem.empresaId}, 'receber', 'Repasse', 200000, ${hoje}::date + 5, 'manual', null, null, false),
+               (${quem.empresaId}, 'receber', 'Parcela', 30000, ${hoje}::date + 6, 'migracao', null, null, true),
+               (${quem.empresaId}, 'receber', 'Parcela longe', 30000, ${hoje}::date + 90, 'migracao', null, null, true)`;
+    await baixarConta(tx, parcial!.id, 20000, hoje, '', (await listarContasFinanceiras(tx, true))[0]!.id);
+
+    const nomes = async (filtro: Parameters<typeof listarContas>[2]) => (await listarContas(tx, 'pagar', filtro, hoje, '')).map((c) => c.descricao);
+    const total = (aba: Parameters<typeof listarContas>[1], filtro: Parameters<typeof listarContas>[2], busca = '') => totalDasContas(tx, aba, filtro, hoje, busca);
+    assert.deepEqual(await nomes('proximos'), ['Vencida', 'Hoje', 'Dia 30']);
+    assert.deepEqual(await nomes('vencidas'), ['Vencida']);
+    assert.deepEqual(await nomes('todas'), ['Vencida', 'Hoje', 'Dia 30', 'Dia 31']);
+    assert.deepEqual(await nomes('pagas'), ['Paga']);
+    const mes = await nomes('mes');
+    assert.ok(mes.includes('Hoje') && !mes.includes('Paga') && !mes.includes('Cancelada') && !mes.includes('Dia 31'));
+
+    const cartoes = await resumoFinanceiro(tx, hoje);
+    assert.deepEqual(await total('pagar', 'proximos'), { quantidade: 3, total: 51000 });
+    assert.equal(cartoes.aPagar, 51000);
+    assert.equal((await total('pagar', 'vencidas')).total, cartoes.pagarVencido);
+    assert.equal((await total('receber', 'proximos')).total + (await total('crediario', 'proximos')).total, cartoes.aReceber);
+    assert.deepEqual(await total('pagar', 'pagas'), { quantidade: 1, total: 300 });
+    assert.deepEqual(await total('pagar', 'todas', 'dia 3'), { quantidade: 2, total: 16000 });
+  });
+  await acesso.comEmpresa(outra, async (tx) => assert.deepEqual(await totalDasContas(tx, 'pagar', 'todas', hoje, ''), { quantidade: 0, total: 0 }));
 });
 
 test('planilha do contador: baixas e contas já pagas do período, com CNPJ de empresa', async () => {
@@ -127,7 +161,7 @@ test('planilha do contador: baixas e contas já pagas do período, com CNPJ de e
   });
   await acesso.comEmpresa(outra, async (tx) => {
     assert.deepEqual(await movimentosDoPeriodo(tx, inicioMes, hoje), []);
-    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 0, aPagar: 0, taxasMes: 0, receberVencido: 0, pagarVencido: 0, ate });
+    assert.deepEqual(await resumoFinanceiro(tx, hoje), { aReceber: 0, aPagar: 0, taxasMes: 0, receberVencido: 0, pagarVencido: 0 });
   });
 });
 
@@ -135,10 +169,10 @@ test('editar conta: grava só o que mudou, nas próximas também, e o fornecedor
   const quem = await empresa('Financeiro editar (teste web)');
   await acesso.comEmpresa(quem, async (tx) => {
     await criarContas(tx, { tipo: 'pagar', descricao: 'Internet', categoria: null, natureza: null, valor: 10000, vencimento: hoje, observacao: null, repeticao: { tipo: 'mensal', vezes: 3 } }, quem);
-    const [primeira] = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    const [primeira] = await listarContas(tx, 'pagar', 'todas', hoje, '');
     assert.equal(await editarConta(tx, primeira!.id, { descricao: 'Internet', valor: '100,00' }, true, quem), 0);
     assert.equal(await editarConta(tx, primeira!.id, { valor: '120,00', pessoa: { id: '', nome: 'Provedor Novo' } }, true, quem), 3);
-    const depois = await listarContas(tx, 'pagar', 'abertas', hoje, '');
+    const depois = await listarContas(tx, 'pagar', 'todas', hoje, '');
     assert.deepEqual(depois.map((c) => [c.descricao, c.valor, c.pessoa]), [
       ['Internet (1/3)', 12000, 'Provedor Novo'], ['Internet (2/3)', 12000, 'Provedor Novo'], ['Internet (3/3)', 12000, 'Provedor Novo'],
     ]);
