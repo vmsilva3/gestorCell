@@ -94,6 +94,10 @@ modelo ("iPhone 13 128 GB Estelar"), por isso rascunho, venda em espera e
 use esse componente (`modo="estoque"` exige o catálogo, `modo="os"` aceita
 texto livre). A importação de planilha segue com a lista própria.
 
+Botão de fechar caixa (melhoria 14 do mesmo backlog; desenho aprovado pelo
+dono em 24/12/2026, diferente do protótipo): "Fechar caixa" só fecha; o envio
+do resumo ao dono é na tela seguinte, e a linha `proximo-passo` diz isso.
+
 Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
 tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
 Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o

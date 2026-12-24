@@ -17,6 +17,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   aprovado) e voltar um orçamento já enviado. "Aguardando aprovação" só por
   "Enviar para o cliente aprovar". "Aguardando peça" aparece uma vez só no
   cartão. Sem migração.
+- Botão de fechar o caixa diz o que faz: passa a ser só "Fechar caixa", e uma
+  linha explica o próximo passo ("Na próxima tela você envia o resumo ao
+  dono."). O fechamento e o envio pelo WhatsApp continuam iguais. Sem migração.
 - Mudar o preço de vários aparelhos: "Mudar preços", no Estoque, abre a lista
   com a busca e os filtros que estavam ligados. Escolha os aparelhos, baixe ou
   aumente em R$ ou %, ou dê um preço fixo, e confira o antes e o depois de cada
