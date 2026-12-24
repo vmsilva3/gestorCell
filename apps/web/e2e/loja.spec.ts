@@ -1084,6 +1084,75 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await painel.getByRole('button', { name: /^Confirmar troca/ }).click();
     await expect(painel).toBeHidden();
     await expect(page.getByRole('button', { name: 'Remover troca iPhone 11 64 GB Preto' })).toBeVisible();
+
+    // melhoria 6: editar a troca lançada e perguntar antes de descartar
+    const linhaTroca = page.getByRole('listitem').filter({ hasText: 'Troca: iPhone 11 64 GB Preto' });
+    const editar = page.getByRole('button', { name: 'Editar troca iPhone 11 64 GB Preto' });
+    const valorDaTroca = painel.getByLabel('Valor da troca (R$)');
+    const conta = painel.getByRole('button', { name: 'iCloud ou conta Google desvinculada (obrigatório)' });
+    const descartarMudancas = page.getByRole('alertdialog', { name: 'Descartar as mudanças?' });
+    const descartarAvaliacao = page.getByRole('alertdialog', { name: 'Descartar esta avaliação?' });
+    const toque = await editar.boundingBox();
+    expect(Math.min(toque?.width ?? 0, toque?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    // abre com tudo preenchido; sem mudar nada, fecha sem perguntar
+    await editar.click();
+    await expect(painel.getByLabel('Modelo', { exact: true })).toHaveValue('iPhone 11 64 GB Preto');
+    await expect(painel.getByLabel('IMEI ou número de série')).toHaveValue(imeiTroca);
+    await expect(painel.getByLabel('Bateria (%)')).toHaveValue('82');
+    await expect(valorDaTroca).toHaveValue('1.200,00');
+    await expect(conta).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(painel).toBeHidden();
+    await expect(descartarMudancas).toBeHidden();
+    // com mudança, pergunta: continuar mantém o digitado, descartar deixa a troca como estava
+    await editar.click();
+    await valorDaTroca.fill('1.100,00');
+    await painel.getByRole('button', { name: 'Fechar e voltar para a venda' }).click();
+    await expect(descartarMudancas).toContainText('A troca continua na venda como estava antes.');
+    await expect(descartarMudancas.getByRole('button', { name: 'Continuar avaliando' })).toBeFocused();
+    await legivelNoEscuro(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-troca-descartar.png` });
+    await fotoEscura(page, `telas/${info.project.name}/vender-troca-descartar-escuro.jpg`);
+    await descartarMudancas.getByRole('button', { name: 'Continuar avaliando' }).click();
+    await expect(valorDaTroca).toHaveValue('1.100,00');
+    await painel.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await descartarMudancas.getByRole('button', { name: 'Descartar' }).click();
+    await expect(painel).toBeHidden();
+    await expect(linhaTroca).toContainText('R$ 1.200,00');
+    // salvar a edição confere a conta de novo e atualiza a mesma troca
+    await editar.click();
+    await valorDaTroca.fill('1.100,00');
+    await conta.click();
+    await painel.getByRole('button', { name: 'Salvar troca de R$ 1.100,00' }).click();
+    await expect(painel.getByText('Sem a conta (iCloud ou Google) desvinculada', { exact: false })).toBeVisible();
+    await conta.click();
+    await painel.getByRole('button', { name: 'Salvar troca de R$ 1.100,00' }).click();
+    await expect(painel).toBeHidden();
+    await expect(linhaTroca).toHaveCount(1);
+    await expect(linhaTroca).toContainText('R$ 1.100,00');
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 2.400,00');
+    await editar.click();
+    await valorDaTroca.fill('1.200,00');
+    await painel.getByRole('button', { name: 'Salvar troca de R$ 1.200,00' }).click();
+    await expect(linhaTroca).toContainText('R$ 1.200,00');
+    // troca nova pela metade: Esc pergunta, e Esc na pergunta volta para a avaliação
+    await page.getByRole('button', { name: 'Adicionar troca', exact: true }).click();
+    await painel.getByLabel('Modelo', { exact: true }).fill('iPhone 13');
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('Escape');
+      await expect(descartarAvaliacao).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(descartarAvaliacao).toBeHidden();
+      await expect(painel.getByLabel('Modelo', { exact: true })).toHaveValue('iPhone 13');
+    }
+    await page.keyboard.press('Escape');
+    await descartarAvaliacao.getByRole('button', { name: 'Descartar' }).click();
+    await expect(painel).toBeHidden();
+    await expect(linhaTroca).toHaveCount(1);
+    await legivelNoEscuro(page);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-troca-editar.png`, fullPage: true });
+    await fotoEscura(page, `telas/${info.project.name}/vender-troca-editar-escuro.jpg`);
     await expect(page.getByText('Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.')).toBeVisible();
 
     await page.getByLabel('Buscar cliente (opcional)').fill('Maria');
@@ -1181,6 +1250,17 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel('Buscar aparelho ou produto').fill('Película');
     await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
+    // duas trocas: a venda retomada deixa editar uma sem mexer na outra
+    const painel = page.getByRole('dialog', { name: 'Aparelho na troca' });
+    for (const [modelo, valor] of [['iPhone 11 64 GB Preto', '10,00'], ['iPhone 13 128 GB Estelar', '5,00']] as const) {
+      await page.getByRole('button', { name: 'Adicionar troca', exact: true }).click();
+      await painel.getByLabel('Modelo', { exact: true }).fill(modelo);
+      await painel.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
+      await painel.getByRole('button', { name: 'iCloud ou conta Google desvinculada (obrigatório)' }).click();
+      await painel.getByLabel('Valor da troca (R$)').fill(valor);
+      await painel.getByRole('button', { name: /^Confirmar troca/ }).click();
+      await expect(painel).toBeHidden();
+    }
     // no celular é o ícone do cabeçalho ("Guardar venda para depois")
     await page.getByRole('button', { name: /^Guardar (venda )?para depois$/ }).locator('visible=true').click();
     await expect(page.getByText('Venda guardada. Retome quando o cliente voltar.')).toBeVisible();
@@ -1188,6 +1268,15 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('link', { name: /^Retomar Sem cliente/ }).click();
     await expect(page.getByLabel('Quantidade de Película 3D', { exact: true })).toHaveValue('1');
     await pronta(page);
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 4,90');
+    await page.getByRole('button', { name: 'Editar troca iPhone 13 128 GB Estelar' }).click();
+    await painel.getByLabel('Valor da troca (R$)').fill('6,00');
+    await painel.getByRole('button', { name: 'Salvar troca de R$ 6,00' }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Troca: iPhone 11 64 GB Preto' })).toContainText('R$ 10,00');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Troca: iPhone 13 128 GB Estelar' })).toContainText('R$ 6,00');
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 3,90');
+    await page.getByRole('button', { name: 'Remover troca iPhone 11 64 GB Preto' }).click();
+    await page.getByRole('button', { name: 'Remover troca iPhone 13 128 GB Estelar' }).click();
     await expect(page.locator('.total-cobrar')).toContainText('R$ 19,90');
     await page.getByRole('button', { name: 'Pix', exact: true }).click();
     await page.getByRole('button', { name: /^Finalizar venda/ }).click();

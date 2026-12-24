@@ -1463,6 +1463,7 @@ a.marca-loja:hover { background: var(--hover); }
 .pagina-vender .campo-preco-pdv input { width: 130px; text-align: right; font-size: 17px; font-weight: 700; }
 .pagina-vender .campo-preco-pdv input[readonly] { border-color: transparent; background: transparent; padding-right: 0; }
 .pagina-vender .linha-carrinho-valores .link-botao { min-height: 44px; font-size: 13px; }
+.link-botao.editar-troca { min-width: 44px; margin-left: auto; color: var(--verde-escuro); font-weight: 600; }
 .valor-troca { font-size: 15px; font-weight: 700; white-space: nowrap; align-self: center; }
 .desconto-pdv { border: none; margin: 0; padding: 14px 24px; border-top: 1px solid var(--vidro); display: grid; gap: 6px; }
 .desconto-pdv .linha-desconto input { height: 44px; max-width: 220px; padding: 0 12px; border: 1px solid var(--linha); border-radius: 8px; font: inherit; font-size: 16px; background: var(--superficie); }

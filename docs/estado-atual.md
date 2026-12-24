@@ -54,6 +54,12 @@ Limite do crediário na venda (melhoria 4 do mesmo backlog; decisão do dono em
 do servidor só o disponível, nunca a dívida. Sem internet ou com erro na
 consulta a venda não trava: o banco confere ao finalizar ou no envio.
 
+Editar a troca na venda (melhoria 6 do mesmo backlog): o `Pdv.tsx` guarda em
+`painelTroca` qual troca está aberta (`indice`, null = nova) e como ela estava
+ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
+campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
+sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também
