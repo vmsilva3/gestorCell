@@ -184,16 +184,16 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const modelo = page.getByLabel('Modelo (catálogo)');
     await modelo.fill('iphone 13');
     await expect(page.locator('.lista-modelos button')).toHaveText(['iPhone 13', 'iPhone 13 mini', 'iPhone 13 Pro', 'iPhone 13 Pro Max']);
-    await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/modelo-entrada-lista.png`, fullPage: true });
+    await semRolagemLateral(page);
     await page.getByRole('button', { name: 'iPhone 13', exact: true }).click();
     const capacidades = page.getByRole('group', { name: 'Capacidade' });
     const cores = page.getByRole('group', { name: 'Cor', exact: true });
     await expect(capacidades.getByRole('button')).toHaveText(['128 GB', '256 GB', '512 GB', 'Outra']); // só as que existem
     await capacidades.getByRole('button', { name: '256 GB' }).click();
     await expect(capacidades.getByRole('button', { name: '256 GB' })).toHaveAttribute('aria-pressed', 'true');
-    await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/modelo-entrada-opcoes.png`, fullPage: true });
+    await semRolagemLateral(page);
     await fotoEscura(page, `telas/${info.project.name}/modelo-entrada-opcoes-escuro.jpg`);
     await cores.getByRole('button', { name: 'Estelar' }).click();
     await expect(modelo).toHaveValue('iPhone 13 256 GB Estelar');
@@ -1090,8 +1090,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(painel.getByText('Falta escolher a cor.')).toBeVisible();
     await painel.getByRole('button', { name: 'Escolher o modelo' }).click();
     await expect(painel.getByRole('button', { name: '64 GB', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/modelo-troca.png` });
+    await semRolagemLateral(page);
     await painel.getByRole('button', { name: 'Preto', exact: true }).click();
     await expect(painel.getByLabel('Modelo', { exact: true })).toHaveValue('iPhone 11 64 GB Preto');
     await page.getByLabel('IMEI ou número de série').fill(imeiTroca);
@@ -1466,8 +1466,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Aparelho *').fill('iphone 11');
     await page.getByRole('button', { name: 'iPhone 11', exact: true }).click();
     await page.getByRole('group', { name: 'Capacidade' }).getByRole('button', { name: '64 GB' }).click();
-    await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/modelo-os.png`, fullPage: true });
+    await semRolagemLateral(page);
     // na OS dá para não saber a cor
     await page.getByRole('group', { name: 'Cor', exact: true }).getByRole('button', { name: 'Não sei' }).click();
     await expect(page.getByLabel('Aparelho *')).toHaveValue('iPhone 11 64 GB');
