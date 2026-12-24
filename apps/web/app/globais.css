@@ -730,6 +730,17 @@ fieldset.campo > legend + * { margin-top: 0; }
 .orcamento-cliente { margin-bottom: 16px; }
 .orcamento-cliente .aviso-ok, .orcamento-cliente .aviso { margin-top: 12px; }
 .tabela-orcamento td, .tabela-orcamento th { vertical-align: middle; }
+/* itens do orçamento da OS no celular: nome e total; tipo, quantidade × preço e estoque embaixo */
+@media (max-width: 899px) {
+  .tabela-itens-os tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+  .tabela-itens-os td { width: auto; display: block; padding: 0; }
+  .tabela-itens-os td::before { content: none; }
+  .tabela-itens-os td.so-computador { display: none; }
+  .tabela-itens-os .item-os { grid-row: 1 / span 2; text-align: left; overflow-wrap: anywhere; }
+  .tabela-itens-os .item-os .forte { font-size: 15px; }
+  .tabela-itens-os .total-item-os { font-size: 15px; font-weight: 600; }
+  .tabela-itens-os .remover-item-os { max-width: 180px; }
+}
 .adicionar-item-os { display: grid; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linha); }
 .total-orcamento { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 18px; font-weight: 700; padding-top: 10px; border-top: 1px solid var(--linha); }
 .saldo-baixo { color: var(--laranja-texto); }

@@ -60,6 +60,11 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
+Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
+tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
+Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
+comprovante e o passo Orçamento da Nova OS não mudaram.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também

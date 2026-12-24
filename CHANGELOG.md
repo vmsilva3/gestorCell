@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Orçamento da OS com nome nos valores: no celular e no tablet, cada item
+  mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
+  R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
+  migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de
