@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encargosAtraso, limiteDisponivel, mensagemCobranca, parcelasCrediario, rotuloParcela } from './crediario.ts';
+import { encargosAtraso, limiteDisponivel, mensagemCobranca, parcelasCrediario, rotuloParcela, usoDoLimite } from './crediario.ts';
 import { formatarReais } from './dinheiro.ts';
 import { ErroDominio } from './erros.ts';
 
@@ -27,6 +27,18 @@ test('limite disponível e mensagem de cobrança', () => {
   const m = mensagemCobranca({ cliente: 'Maria Souza', loja: 'Loja X', parcelas: [{ vencimento: '10/12/2026', valor: 5000 }], formatar: formatarReais });
   assert.match(m, /^Olá, Maria! Aqui é da Loja X/);
   assert.match(m, /10\/12\/2026: R\$ 50,00/);
+});
+
+test('uso do limite pela venda: sobra, falta, dívida e sem limite', () => {
+  assert.deepEqual(usoDoLimite({ limite: 100000, devendo: 0, uso: 90000 }), { disponivel: 100000, sobra: 10000, falta: 0, cobre: true });
+  // no centavo exato ainda cobre; um centavo a mais, não
+  assert.equal(usoDoLimite({ limite: 100000, devendo: 10000, uso: 90000 }).cobre, true);
+  assert.deepEqual(usoDoLimite({ limite: 100000, devendo: 10001, uso: 90000 }), { disponivel: 89999, sobra: 0, falta: 1, cobre: false });
+  // já deve mais que o limite: a falta conta a dívida inteira
+  assert.deepEqual(usoDoLimite({ limite: 50000, devendo: 70000, uso: 10000 }), { disponivel: 0, sobra: 0, falta: 30000, cobre: false });
+  // sem limite não vende no crediário; limite zero também não cobre
+  assert.deepEqual(usoDoLimite({ limite: null, devendo: 0, uso: 90000 }), { disponivel: 0, sobra: 0, falta: 90000, cobre: false });
+  assert.equal(usoDoLimite({ limite: 0, devendo: 0, uso: 1 }).cobre, false);
 });
 
 test('rótulo da parcela: numerada, importada só com o número e sem número', () => {

@@ -6,7 +6,7 @@ import { hojeNoFuso } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { contaPadraoDaBaixa, listarContasFinanceiras } from './contas.ts';
-import { fichaCrediario, receberParcela, recebidoNoMes } from './crediario.ts';
+import { definirLimite, fichaCrediario, limiteNaVenda, receberParcela, recebidoNoMes } from './crediario.ts';
 import { agruparCrediarios } from './crediario-regras.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
@@ -66,5 +66,21 @@ test('outra empresa não vê a ficha nem o recebido', async () => {
     assert.equal(await fichaCrediario(tx, cliente), null);
     assert.deepEqual(await recebidoNoMes(tx, hoje), { valor: 0, parcelas: 0 });
     assert.equal(await fichaCrediario(tx, 'não é id'), null);
+  });
+});
+
+test('limite na venda: conta as parcelas em aberto e só mostra a dívida a quem pode definir', async () => {
+  await acesso.comEmpresa(ctx, async (tx) => {
+    // em aberto: 2 parcelas de 170 + 300 = 640; limite 1.500
+    assert.deepEqual(await limiteNaVenda(tx, cliente, true), { disponivel: 86000, valores: { limite: 150000, devendo: 64000 } });
+    assert.deepEqual(await limiteNaVenda(tx, cliente, false), { disponivel: 86000, valores: null });
+    await definirLimite(tx, cliente, 50000, ctx);
+    assert.equal((await limiteNaVenda(tx, cliente, false)).disponivel, 0);
+    await definirLimite(tx, cliente, null, ctx);
+    assert.deepEqual(await limiteNaVenda(tx, cliente, true), { disponivel: null, valores: { limite: null, devendo: 64000 } });
+  });
+  await acesso.comEmpresa(outra, async (tx) => {
+    await assert.rejects(limiteNaVenda(tx, cliente, true), /Escolha o cliente/);
+    await assert.rejects(definirLimite(tx, cliente, 100, outra), /Escolha o cliente/);
   });
 });

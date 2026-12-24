@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Limite do crediário sem sair da venda: ao escolher Crediário com um cliente,
+  o Vender mostra na hora o limite disponível (ou "Sem limite"), quanto a venda
+  usa e quanto sobra ou falta. Quem lança contas no financeiro (Dono e Gerente,
+  por padrão) define ou aumenta o limite ali mesmo; os outros veem a quem
+  pedir. Na venda dividida, só a parte no crediário conta. O banco continua
+  conferindo ao finalizar. Sem migração.
 - Vendas com busca (número, cliente ou IMEI, inclusive o da troca), atalhos de
   período (Hoje, 7 dias, 30 dias e Período) e filtros de vendedor e situação.
   Mostra a quantidade e o total do filtro inteiro: cancelada não entra na soma
