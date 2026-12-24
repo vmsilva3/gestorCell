@@ -94,6 +94,15 @@ modelo ("iPhone 13 128 GB Estelar"), por isso rascunho, venda em espera e
 use esse componente (`modo="estoque"` exige o catálogo, `modo="os"` aceita
 texto livre). A importação de planilha segue com a lista própria.
 
+Finalizar à mão no celular (melhoria 13 do mesmo backlog; desenho aprovado pelo
+dono em 24/12/2026, sem pergunta de confirmação): abaixo de 900 px, o único
+Finalizar é o da `.barra-cobrar` do `Pdv.tsx`; o do fim do pagamento e o F12 são
+do computador. O que a barra diz sai de `barraDaVenda`
+(`lib/vendas/pdv-regras.ts`). Motivo novo que trave a venda: acrescente em
+`pendencias` e diga em `irParaOQueFalta` qual campo resolve, senão o botão leva
+só até o pagamento. Por ser fixa, a barra é filha direta do `.pdv`, que no
+celular é flex (em grid ela não andaria). O erro some quando a venda muda.
+
 Botão de fechar caixa (melhoria 14 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, diferente do protótipo): "Fechar caixa" só fecha; o envio
 do resumo ao dono é na tela seguinte, e a linha `proximo-passo` diz isso.

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHECKLIST_TROCA, type Checklist } from '@gestorcell/core';
-import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, trocaMudou } from './pdv-regras.ts';
+import { barraDaVenda, contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, trocaMudou } from './pdv-regras.ts';
 
 test('separarDetalhe: IMEI vira etiqueta formatada e o resto fica em texto', () => {
   assert.deepEqual(separarDetalhe('IMEI 490154203237518 · seminovo · bateria 89%'), { identificacao: '49 015420 323751 8', resto: 'seminovo · bateria 89%' });
@@ -49,4 +49,24 @@ test('trocaMudou: só pergunta ao fechar o painel quando há algo a perder', () 
   for (const [campo, valor] of Object.entries({ modeloTexto: 'iPhone 12', imei: 'F2LXK', condicao: 'seminovo', bateria: '81', valorTexto: '1.100,00', observacao: 'riscos' })) {
     assert.equal(trocaMudou(lancada, { ...lancada, [campo]: valor }), true, campo);
   }
+});
+
+test('barraDaVenda: Cobrar, o que falta e Finalizar', () => {
+  const base = { total: 299980, escolheu: true, formas: ['Pix'], restante: 0, troco: 0, pronta: true, pendencias: [null] };
+  const limpo = (b: ReturnType<typeof barraDaVenda>) => JSON.parse(JSON.stringify(b).replace(/\u00a0/g, ' '));
+  assert.deepEqual(limpo(barraDaVenda({ ...base, escolheu: false, formas: [], restante: 299980, pronta: false })), { modo: 'cobrar', rotulo: 'Total', valor: 'R$ 2.999,80', aviso: null });
+  assert.deepEqual(limpo(barraDaVenda({ ...base, total: null, escolheu: false, formas: [], pronta: false })), { modo: 'cobrar', rotulo: 'Total', valor: '—', aviso: null });
+  assert.deepEqual(limpo(barraDaVenda(base)), { modo: 'finalizar', rotulo: 'Pix', valor: 'R$ 2.999,80', aviso: null });
+  assert.deepEqual(limpo(barraDaVenda({ ...base, formas: ['Pix', 'Crédito 3x'] })), { modo: 'finalizar', rotulo: '2 formas', valor: 'R$ 2.999,80', aviso: null });
+  assert.deepEqual(limpo(barraDaVenda({ ...base, formas: ['Dinheiro'], troco: 20 })), { modo: 'finalizar', rotulo: 'Dinheiro · R$ 2.999,80', valor: 'Troco R$ 0,20', aviso: null });
+  assert.deepEqual(limpo(barraDaVenda({ ...base, restante: 199980, pronta: false })), { modo: 'falta', rotulo: 'Falta', valor: 'R$ 1.999,80', aviso: null, onde: 'pagamento' });
+  // a primeira pendência é a que aparece
+  assert.deepEqual(limpo(barraDaVenda({ ...base, formas: ['Crediário 3x'], pronta: false, pendencias: [null, { onde: 'cliente', aviso: 'Escolha o cliente.' }, { onde: 'limite', aviso: 'Sem limite.' }] })),
+    { modo: 'falta', rotulo: 'Crediário 3x', valor: 'R$ 2.999,80', aviso: 'Escolha o cliente.', onde: 'cliente' });
+});
+
+test('barraDaVenda: a troca cobre tudo e a venda fecha sem escolher forma', () => {
+  const base = { total: 0, escolheu: false, formas: [], restante: 0, troco: 0, pronta: true, pendencias: [null] };
+  assert.equal(barraDaVenda(base).modo, 'finalizar');
+  assert.equal(barraDaVenda({ ...base, pronta: false, pendencias: [{ onde: 'cliente' as const, aviso: 'Escolha o cliente.' }] }).modo, 'falta');
 });

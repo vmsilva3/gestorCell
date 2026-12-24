@@ -11,6 +11,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   de "Começar teste grátis" no cartão de preço, e "Chamar no WhatsApp" no fim
   das dúvidas. A conversa abre com a mensagem pronta e vai para o número do
   suporte, que fica só no servidor. Sem migração.
+- Finalizar sempre à mão no celular: no Vender, a barra de baixo acompanha a
+  venda até o fim. Escolhida a forma de pagamento, "Cobrar" vira "Finalizar
+  venda", com a forma, o total, quanto falta ou o troco ao lado. Se falta algo
+  (valor, cliente, IMEI, limite do crediário, desconto), o botão vira "Ver o que
+  falta" e leva até o campo. O erro ao finalizar aparece na própria barra. No
+  pagamento dividido, forma e valor ficam na mesma linha. No computador nada
+  muda. Sem migração.
 - Mudar a etapa da OS num toque: cada cartão do quadro da Assistência traz o
   próximo passo. "Peça chegou" e "Reparo pronto" mudam na hora, com Desfazer;
   "Fazer orçamento", "Ver orçamento" e "Entregar" abrem a ficha no lugar certo.
