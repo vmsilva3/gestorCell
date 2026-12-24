@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { etapaSeguinteOs, formatarReais, formatarWhatsapp, resumoChecklistOs, ROTULO_STATUS_OS } from '@gestorcell/core';
+import { formatarReais, formatarWhatsapp, resumoChecklistOs, ROTULO_STATUS_OS } from '@gestorcell/core';
 import type { OsNaTela } from '@/lib/os/dados.ts';
 import type { OrcamentoDaOs } from '@/lib/os/orcamento.ts';
 import { qrCodeSvg } from '@/lib/os/qr.ts';
-import { MoverOs } from './MoverOs.tsx';
-import { AvancarOs, WhatsappOs } from './AcoesQuadro.tsx';
+import { EtapasOs } from './EtapasOs.tsx';
+import { WhatsappOs } from './AcoesQuadro.tsx';
 
 /** Painel ao lado do quadro (protótipo, tela 4): resumo da OS escolhida e a próxima ação. */
 export function PainelOs({ os, orcamento, fotos, garantia, linkFotos, podeMexer }: {
@@ -14,7 +14,6 @@ export function PainelOs({ os, orcamento, fotos, garantia, linkFotos, podeMexer 
   const pecas = orcamento.itens.filter((i) => i.tipo === 'peca').reduce((t, i) => t + i.precoUnitario * i.quantidade, 0);
   const servicos = orcamento.itens.filter((i) => i.tipo === 'servico').reduce((t, i) => t + i.precoUnitario * i.quantidade, 0);
   const temItens = orcamento.itens.length > 0;
-  const etapa = etapaSeguinteOs(os.status);
   const defeito = [os.defeitos.join(', '), os.relato].filter(Boolean).join('. ');
   const link = {
     rascunho: 'Monte o orçamento na ficha e envie: o cliente vê, aprova e paga o sinal por Pix no próprio celular. A situação muda sozinha.',
@@ -63,10 +62,8 @@ export function PainelOs({ os, orcamento, fotos, garantia, linkFotos, podeMexer 
       </ul>
       <div className="acoes-painel-os">
         <WhatsappOs id={os.id} />
-        {podeMexer && etapa?.tipo === 'mover' ? <AvancarOs id={os.id} de={os.status} para={etapa.para} rotulo={etapa.rotulo} numero={numero} /> : null}
-        {podeMexer && etapa?.tipo === 'ficha' ? <Link href={`/assistencia/${os.id}#${etapa.ancora}`} className="botao-principal botao-pequeno">{etapa.rotulo}</Link> : null}
       </div>
-      {podeMexer ? <MoverOs id={os.id} status={os.status} numero={numero} /> : null}
+      {podeMexer ? <EtapasOs key={`${os.id}-${os.status}`} id={os.id} status={os.status} numero={numero} /> : null}
       <Link href={`/assistencia/${os.id}`} className="link-ficha-os">Abrir a ficha da {numero}</Link>
     </aside>
   );

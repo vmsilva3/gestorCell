@@ -153,7 +153,7 @@ export function lerMotivoCancelamento(texto: string): string {
 
 /**
  * Colunas do quadro (protótipo, tela 4): quatro etapas que juntam as
- * situações abertas. "Aguardando peça" fica em Em reparo, com selo.
+ * situações abertas. "Aguardando peça" fica em Em reparo; o prazo do cartão diz.
  */
 export const COLUNAS_QUADRO = [
   { chave: 'recebido', titulo: 'Recebido', status: ['orcamento'] },
@@ -210,7 +210,67 @@ export function prazoDaOs(o: { status: StatusOs; previsao: string | null; desde:
 }
 
 /**
- * Botão principal do painel do quadro. Só avança direto o que não pede
+ * Mudanças que a pessoa escolhe na tela. Sai "Aguardando aprovação" a partir
+ * de Orçamento: a OS só chega lá por "Enviar para o cliente aprovar", senão o
+ * cliente fica com um link sem orçamento.
+ */
+export function mudancasOsNaTela(de: StatusOs): StatusOs[] {
+  return TRANSICOES_OS[de].filter((para) => para !== 'aguardando_aprovacao');
+}
+
+/** "Outra etapa": o que sobra depois do botão da próxima etapa. */
+export function outrasEtapasOs(de: StatusOs): StatusOs[] {
+  const proxima = etapaSeguinteOs(de);
+  return mudancasOsNaTela(de).filter((para) => proxima?.tipo !== 'mover' || proxima.para !== para);
+}
+
+export interface PerguntaOs { titulo: string; texto: string; confirmar: string }
+
+/**
+ * Pergunta antes da mudança que o Desfazer não conserta: grava aprovação,
+ * derruba o envio ao cliente ou não tem caminho direto de volta. null: muda na hora.
+ */
+export function perguntaAntesDeMudarOs(de: StatusOs, para: StatusOs, numero: string): PerguntaOs | null {
+  if (!podeMudarOs(de, para)) return null;
+  if (para === 'sem_conserto') {
+    return {
+      titulo: `Marcar ${numero} como Sem conserto?`,
+      texto: de === 'orcamento' ? 'Ela sai do quadro. Para retomar, volte para Orçamento pela ficha.'
+        : `Ela sai do quadro e não volta direto para ${ROTULO_STATUS_OS[de]}.`,
+      confirmar: 'Marcar sem conserto',
+    };
+  }
+  if (de === 'aguardando_aprovacao' && para === 'orcamento') {
+    return {
+      titulo: `Voltar ${numero} para Orçamento?`,
+      texto: 'O orçamento enviado deixa de valer e o cliente não consegue mais aprovar pelo link. Depois de mexer, envie de novo.',
+      confirmar: 'Voltar para Orçamento',
+    };
+  }
+  if (de === 'aguardando_aprovacao') {
+    return {
+      titulo: 'O cliente aprovou o orçamento?',
+      texto: `${numero} vai para ${ROTULO_STATUS_OS[para]} e o orçamento enviado fica gravado como aprovado. Não dá para desfazer.`,
+      confirmar: 'Sim, aprovou',
+    };
+  }
+  if (de === 'orcamento') {
+    return {
+      titulo: 'Começar sem o cliente aprovar?',
+      texto: `${numero} vai para ${ROTULO_STATUS_OS[para]} sem orçamento aprovado e não volta direto para Orçamento.`,
+      confirmar: 'Começar o reparo',
+    };
+  }
+  return null;
+}
+
+/** O aviso oferece Desfazer? Só quando voltar deixa a OS como estava. */
+export function podeDesfazerOs(de: StatusOs, para: StatusOs): boolean {
+  return podeMudarOs(para, de) && perguntaAntesDeMudarOs(de, para, '') === null;
+}
+
+/**
+ * Próxima etapa, no cartão e no painel do quadro. Só avança direto o que não pede
  * mais nada (peça chegou, reparo pronto); o resto abre a ficha no lugar
  * certo (orçamento, entrega).
  */
@@ -222,9 +282,9 @@ export function etapaSeguinteOs(status: StatusOs): EtapaSeguinteOs | null {
   switch (status) {
     case 'orcamento': return { tipo: 'ficha', ancora: 't-orcamento-os', rotulo: 'Fazer orçamento' };
     case 'aguardando_aprovacao': return { tipo: 'ficha', ancora: 't-orcamento-os', rotulo: 'Ver orçamento' };
-    case 'aguardando_peca': return { tipo: 'mover', para: 'em_reparo', rotulo: 'Peça chegou: voltar ao reparo' };
-    case 'em_reparo': return { tipo: 'mover', para: 'pronto', rotulo: 'Avançar para Pronto' };
-    case 'pronto': return { tipo: 'ficha', ancora: 't-entregar-os', rotulo: 'Entregar ao cliente' };
+    case 'aguardando_peca': return { tipo: 'mover', para: 'em_reparo', rotulo: 'Peça chegou' };
+    case 'em_reparo': return { tipo: 'mover', para: 'pronto', rotulo: 'Reparo pronto' };
+    case 'pronto': return { tipo: 'ficha', ancora: 't-entregar-os', rotulo: 'Entregar' };
     case 'sem_conserto': return { tipo: 'ficha', ancora: 't-entregar-os', rotulo: 'Devolver ao cliente' };
     default: return null;
   }

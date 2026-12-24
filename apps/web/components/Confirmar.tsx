@@ -18,6 +18,8 @@ type Props = {
   desabilitado?: boolean;
   /** Classe do botão que abre (padrão: botão neutro pequeno). */
   classeBotao?: string;
+  /** Classe do botão que confirma. Vermelho (padrão) só no que apaga ou cancela; mudança comum usa 'botao-principal'. */
+  classeConfirmar?: string;
 };
 
 /**
@@ -26,7 +28,7 @@ type Props = {
  * Fica dentro do <form>: o botão que confirma envia o formulário com
  * `confirmar=sim`, que a ação do servidor confere.
  */
-export function Confirmar({ rotulo, titulo, children, confirmar, voltar = 'Cancelar', enviando = false, textoEnviando, desabilitado = false, classeBotao = 'botao-neutro botao-pequeno' }: Props) {
+export function Confirmar({ rotulo, titulo, children, confirmar, voltar = 'Cancelar', enviando = false, textoEnviando, desabilitado = false, classeBotao = 'botao-neutro botao-pequeno', classeConfirmar = 'botao-perigo' }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const abrir = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -48,7 +50,7 @@ export function Confirmar({ rotulo, titulo, children, confirmar, voltar = 'Cance
         <div id={`${id}-d`} className="janela-confirmar-texto">{children}</div>
         <div className="janela-confirmar-botoes">
           <button type="button" className="botao-neutro" onClick={() => dialogo.current?.close()}>{voltar}</button>
-          <button type="submit" name="confirmar" value="sim" className="botao-perigo" onClick={() => dialogo.current?.close()}>{confirmar ?? rotulo}</button>
+          <button type="submit" name="confirmar" value="sim" className={classeConfirmar} onClick={() => dialogo.current?.close()}>{confirmar ?? rotulo}</button>
         </div>
       </dialog>
     </>
