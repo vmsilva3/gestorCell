@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
+  de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
+  e maior preço. O botão mostra quantos filtros estão ligados e o de aplicar
+  mostra o resultado antes ("Ver 8 aparelhos"), sempre sobre o estoque inteiro.
+  Cada filtro ligado vira uma etiqueta que sai com um toque. Sem preço fica de
+  fora do filtro de preço e vai para o fim na ordem por preço; lacrado sem
+  bateria informada passa no filtro de bateria. "Mais parado" mostra há quantos
+  dias o aparelho entrou. No celular, as situações ficam numa linha que
+  desliza. Sem migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de
