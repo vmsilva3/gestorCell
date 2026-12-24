@@ -6,7 +6,9 @@ import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 import { listarMaquininhas } from '../maquininhas/dados.ts';
 import { lojaPrincipal } from '../produtos/dados.ts';
-import { montarVenda, type Carrinho, type ConfigVenda, type ItemDoBanco, type MaquininhaTaxas, type Permissoes } from './regras.ts';
+import { gravarCustos, lerCustos, type CustoNaVenda } from './custos.ts';
+import { custosGuardados } from './espera.ts';
+import { custosDoCarrinho, montarVenda, type Carrinho, type ConfigVenda, type ItemDoBanco, type MaquininhaTaxas, type Permissoes } from './regras.ts';
 
 export interface Quem { empresaId: string; usuarioId: string }
 
@@ -166,6 +168,8 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
     throw new ErroDominio('CAIXA_DA_VENDA_FECHADO', 'O caixa em que a venda foi feita já foi fechado. Abra a venda no Vender para lançar no caixa aberto agora.');
   }
   if (!caixaId) throw new ErroDominio('CAIXA_FECHADO', 'Abra o caixa antes de vender.');
+  // antes de consumir a espera: os custos guardados nela somem junto
+  const custos = custosDoCarrinho(carrinho.custos ?? [], await custosGuardados(tx, esperaId, orcamentoId), pode);
   // Só uma aba pode consumir a espera. Se a venda falhar, a transação devolve a espera.
   if (esperaId !== null) {
     const retirada = UUID.test(esperaId) ? await tx`delete from venda_espera where id = ${esperaId}` : null;
@@ -173,7 +177,7 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
   }
   const lojaId = await lojaPrincipal(tx);
   const [itens, maquininhas, config] = [await itensDoBanco(tx, carrinho.linhas), await maquininhasTaxas(tx), await configVenda(tx)];
-  const { corpo } = montarVenda(carrinho, itens, maquininhas, config, pode, hoje, { lojaId, caixaId });
+  const { corpo } = montarVenda({ ...carrinho, custos }, itens, maquininhas, config, pode, hoje, { lojaId, caixaId });
   if (carrinho.trocas.length > 0) {
     const ids = [...new Set(carrinho.trocas.map((t) => t.modeloId))];
     const achados = await tx<{ id: string }[]>`select id from modelo where id = any(${ids}::text[]) and ativo`;
@@ -186,6 +190,7 @@ export async function finalizarVenda(tx: Transacao, carrinho: Carrinho, pode: Pe
   const [r] = await tx<{ r: { venda_id: string; numero: number } }[]>`select registrar_venda(${tx.json(corpo as never)}) as r`;
   if (!r) throw new Error('registrar_venda não devolveu resultado');
   if (carrinho.trocas.length > 0) await precificarTrocas(tx, r.r.venda_id);
+  await gravarCustos(tx, r.r.venda_id, custos, hoje);
   // "Virar venda": o orçamento fica ligado à venda; se outra pessoa já vendeu ou cancelou, nada é gravado
   if (orcamentoId !== null) {
     const o = !UUID.test(orcamentoId) ? null : await tx`
@@ -231,6 +236,8 @@ export interface VendaNaTela {
   /** Só com permissão de ver custo e lucro. */
   taxas: Centavos | null;
   custo: Centavos | null;
+  /** Brinde, frete e outros custos da venda, com os removidos; só com permissão de ver custo e lucro. */
+  custos: CustoNaVenda[] | null;
   itens: { id: number; descricao: string; quantidade: number; precoUnitario: Centavos; desconto: Centavos; total: Centavos; garantiaFim: string | null; itemId: string | null; devolvidaQtd: number; devolvidoValor: Centavos }[];
   devolucoes: { quando: string; quem: string | null; motivo: string; forma: string; valor: Centavos; itens: string }[];
   /** Venda da entrega de uma OS: não tem devolução de item. */
@@ -245,7 +252,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Promise<VendaNaTela | null> {
   if (!UUID.test(id)) return null;
-  const [v] = await tx<(Omit<VendaNaTela, 'cliente' | 'itens' | 'pagamentos' | 'trocas' | 'cancelamento'> & {
+  const [v] = await tx<(Omit<VendaNaTela, 'cliente' | 'itens' | 'pagamentos' | 'trocas' | 'cancelamento' | 'custos'> & {
     clienteNome: string | null; clienteWhatsapp: string | null; canceladaEm: string | null; canceladaPor: string | null; motivoCancelamento: string | null;
   })[]>`
     select v.id, v.numero::int as numero, v.status, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as quando,
@@ -290,6 +297,7 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
     ...resto,
     taxas: verCusto ? Number(v.taxas) : null,
     custo: verCusto ? Number(v.custo) : null,
+    custos: verCusto ? await lerCustos(tx, id) : null,
     cliente: clienteNome ? { nome: clienteNome, whatsapp: clienteWhatsapp } : null,
     cancelamento: canceladaEm ? { quando: canceladaEm, quem: canceladaPor, motivo: motivoCancelamento ?? '' } : null,
     itens: itens.map((i) => ({ ...i, total: Number(i.total), precoUnitario: Number(i.precoUnitario), desconto: Number(i.desconto) })),

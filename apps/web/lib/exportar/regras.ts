@@ -5,7 +5,7 @@
 // "Exportar para o contador". Fotos ficam de fora (decisão do dono do produto)
 // e a senha do aparelho guardada na OS nunca entra.
 import {
-  formatarCnpj, formatarCpf, formatarWhatsapp, gerarCsv, ROTULO_CATEGORIA, ROTULO_FORMA_VENDA, ROTULO_MOVIMENTO_CAIXA,
+  formatarCnpj, formatarCpf, formatarWhatsapp, gerarCsv, ROTULO_CATEGORIA, ROTULO_CUSTO_VENDA, ROTULO_FORMA_VENDA, ROTULO_MOVIMENTO_CAIXA,
   ROTULO_NATUREZA, ROTULO_STATUS, ROTULO_STATUS_OS, ROTULO_TIPO_LANCAMENTO, pode, type ValorCsv,
 } from '@gestorcell/core';
 
@@ -43,6 +43,7 @@ export interface ItemVendaExp {
   venda: number; descricao: string; imei: string | null; quantidade: number; precoUnitario: number; desconto: number; total: number;
   custoUnitario: number; garantiaFim: string | null;
 }
+export interface CustoVendaExp { venda: number; tipo: string; descricao: string; valor: number; conta: string | null; data: string }
 export interface PagamentoExp {
   venda: number; forma: string; valor: number; parcelas: number | null; maquininha: string | null; taxa: number; liquido: number; previsao: string | null;
 }
@@ -68,7 +69,7 @@ export interface MovimentoContaExp { data: string; conta: string; origem: string
 
 export interface DadosExportacao {
   clientes: ClienteExp[]; aparelhos: AparelhoExp[]; produtos: ProdutoExp[]; servicos: ServicoExp[];
-  vendas: VendaExp[]; itensVenda: ItemVendaExp[]; pagamentos: PagamentoExp[]; devolucoes: DevolucaoExp[];
+  vendas: VendaExp[]; itensVenda: ItemVendaExp[]; custosVenda: CustoVendaExp[]; pagamentos: PagamentoExp[]; devolucoes: DevolucaoExp[];
   os: OsExp[]; itensOs: ItemOsExp[]; contas: ContaExp[]; caixas: CaixaExp[]; movimentosCaixa: MovimentoCaixaExp[];
   movimentosConta: MovimentoContaExp[];
 }
@@ -140,7 +141,7 @@ export function planilhaServicos(ss: readonly ServicoExp[]): Planilha {
 export function planilhaVendas(vs: readonly VendaExp[]): Planilha {
   return {
     arquivo: 'vendas.csv', titulo: 'Vendas',
-    cabecalho: ['Venda', 'Data', 'Situação', 'Cliente', 'CPF ou CNPJ do cliente', 'Vendedor', 'Subtotal (R$)', 'Desconto (R$)', 'Troca recebida (R$)', 'Total (R$)', 'Taxas da maquininha (R$)', 'Custo dos itens (R$)', 'Observação', 'Cancelada em', 'Motivo do cancelamento'],
+    cabecalho: ['Venda', 'Data', 'Situação', 'Cliente', 'CPF ou CNPJ do cliente', 'Vendedor', 'Subtotal (R$)', 'Desconto (R$)', 'Troca recebida (R$)', 'Total (R$)', 'Taxas da maquininha (R$)', 'Custo da venda (R$)', 'Observação', 'Cancelada em', 'Motivo do cancelamento'],
     linhas: vs.map((v) => [
       numero('VD', v.numero), v.data, rotulo(ROTULO_SITUACAO_VENDA, v.status), v.cliente, documentoFormatado(v.documentoCliente), v.vendedor,
       reais(v.subtotal), reais(v.desconto), reais(v.troca), reais(v.total), reais(v.taxas), reais(v.custo), v.observacao, v.canceladaEm, v.motivoCancelamento,
@@ -153,6 +154,14 @@ export function planilhaItensVenda(is: readonly ItemVendaExp[]): Planilha {
     arquivo: 'vendas-itens.csv', titulo: 'Itens de cada venda',
     cabecalho: ['Venda', 'Item', 'IMEI ou serial', 'Quantidade', 'Preço unitário (R$)', 'Desconto (R$)', 'Total (R$)', 'Custo unitário (R$)', 'Garantia até'],
     linhas: is.map((i) => [numero('VD', i.venda), i.descricao, i.imei, i.quantidade, reais(i.precoUnitario), reais(i.desconto), reais(i.total), reais(i.custoUnitario), i.garantiaFim]),
+  };
+}
+
+export function planilhaCustosVenda(cs: readonly CustoVendaExp[]): Planilha {
+  return {
+    arquivo: 'vendas-custos.csv', titulo: 'Brindes, fretes e outros custos de cada venda (já somados no custo da venda)',
+    cabecalho: ['Venda', 'Tipo', 'Descrição', 'Valor (R$)', 'Conta a pagar', 'Lançado em'],
+    linhas: cs.map((c) => [numero('VD', c.venda), rotulo(ROTULO_CUSTO_VENDA, c.tipo), c.descricao, reais(c.valor), c.conta, c.data]),
   };
 }
 
@@ -238,7 +247,7 @@ export function planilhaMovimentosConta(ms: readonly MovimentoContaExp[]): Plani
 export function planilhasDaLoja(d: DadosExportacao): Planilha[] {
   return [
     planilhaClientes(d.clientes), planilhaAparelhos(d.aparelhos), planilhaProdutos(d.produtos), planilhaServicos(d.servicos),
-    planilhaVendas(d.vendas), planilhaItensVenda(d.itensVenda), planilhaPagamentos(d.pagamentos), planilhaDevolucoes(d.devolucoes),
+    planilhaVendas(d.vendas), planilhaItensVenda(d.itensVenda), planilhaCustosVenda(d.custosVenda), planilhaPagamentos(d.pagamentos), planilhaDevolucoes(d.devolucoes),
     planilhaOs(d.os), planilhaItensOs(d.itensOs), planilhaContas(d.contas), planilhaCaixas(d.caixas),
     planilhaMovimentosCaixa(d.movimentosCaixa), planilhaMovimentosConta(d.movimentosConta),
   ];

@@ -12,6 +12,7 @@ import { voltarParaLista } from '@/lib/vendas/filtros.ts';
 import { vendidaSemInternet } from '@/lib/vendas/guardada.ts';
 import { BotoesRecibo } from './BotoesRecibo.tsx';
 import { CancelarVenda } from './Cancelar.tsx';
+import { CustosVenda } from './CustosVenda.tsx';
 import { DevolverItens } from './Devolver.tsx';
 
 export const metadata: Metadata = { title: 'Venda · Givtec' };
@@ -24,6 +25,8 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
   if (!v) notFound();
   const numero = `VD ${String(v.numero).padStart(6, '0')}`;
   const lucro = v.custo !== null && v.taxas !== null ? v.total - v.taxas - v.custo : null;
+
+  const custosDaVenda = (v.custos ?? []).reduce((a, c) => a + (c.removido ? 0 : c.valor), 0);
 
   const conteudo = (
     <>
@@ -85,12 +88,24 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
             {lucro !== null ? (
               <>
                 <dt>Taxas</dt><dd className="numero"><Sensivel>{formatarReais(v.taxas ?? 0)}</Sensivel></dd>
+                {custosDaVenda > 0 ? (
+                  <>
+                    <dt>Lucro dos itens</dt><dd className="numero"><Sensivel>{formatarReais(lucro + custosDaVenda)}</Sensivel></dd>
+                    <dt>Custos da venda</dt><dd className="numero"><Sensivel>− {formatarReais(custosDaVenda)}</Sensivel></dd>
+                  </>
+                ) : null}
                 <dt>Lucro</dt><dd className="numero"><Sensivel>{formatarReais(lucro)} · {formatarPercentual(margemBps(v.total - (v.taxas ?? 0), v.custo ?? 0))}</Sensivel></dd>
               </>
             ) : null}
           </dl>
         </section>
       </div>
+      {v.custos && (v.status === 'concluida' || v.custos.length > 0) ? (
+        <section className="painel" aria-labelledby="t-custos-venda">
+          <h2 id="t-custos-venda">Custos da venda</h2>
+          <CustosVenda vendaId={v.id} custos={v.custos} podeMudar={v.status === 'concluida'} podeLancarConta={pode(s.permissoes, 'financeiro.editar')} />
+        </section>
+      ) : null}
     </>
   );
 
@@ -150,7 +165,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
       {v.status === 'concluida' && !v.daOs && v.devolucoes.length === 0 && pode(s.permissoes, 'venda.cancelar') ? (
         <details className="painel">
           <summary>Cancelar esta venda</summary>
-          <CancelarVenda id={v.id} temTroca={v.trocas.length > 0} />
+          <CancelarVenda id={v.id} temTroca={v.trocas.length > 0} temConta={(v.custos ?? []).some((c) => c.temConta && !c.removido)} />
         </details>
       ) : null}
     </div>
