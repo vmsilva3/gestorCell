@@ -7,10 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
-- Borda dos campos mais visível: todo campo de digitar ou de escolher ganhou
-  uma borda mais escura, nos temas claro e escuro (contraste de 1,3 para mais
-  de 3, a referência de acessibilidade). Cartões, tabelas, linhas divisórias e
-  botões continuam iguais, e o campo com erro segue vermelho. Sem migração.
+- Orçamento da OS com nome nos valores: no celular e no tablet, cada item
+  mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
+  R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
+  migração.
 - Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
   de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
   e maior preço. O botão mostra quantos filtros estão ligados e o de aplicar
@@ -50,6 +50,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   quem vê o faturamento. "Ver mais vendas" continua a lista além das 100, e no
   celular cada venda ocupa 2 linhas. A tela abre em Hoje; a busca procura em
   todas as datas. Sem migração.
+- Borda dos campos mais visível: todo campo de digitar ou de escolher ganhou
+  uma borda mais escura, nos temas claro e escuro (contraste de 1,3 para mais
+  de 3, a referência de acessibilidade). Cartões, tabelas, linhas divisórias e
+  botões continuam iguais, e o campo com erro segue vermelho. Sem migração.
 - Listas curtas no celular e no tablet: no Estoque, cada aparelho ocupa 2
   linhas (modelo e preço; final do IMEI, condição, bateria e situação) e a
   linha inteira abre a ficha, onde ficam fornecedor, custo, markup e margem.

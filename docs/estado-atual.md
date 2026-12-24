@@ -39,6 +39,11 @@ faturamento: sem `dados.faturamento` ela não sai do servidor. Filtro novo:
 acrescente em `lerFiltrosVendas`, `enderecoVendas` e `filtrosNoEndereco`. A
 venda aberta pela lista leva `?lista=` para o "‹ Vendas" voltar igual.
 
+Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
+escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
+cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
+`bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
+
 Listas curtas no celular (melhoria 3 do mesmo backlog): abaixo de 900 px, a
 tabela com a classe `tabela-curta` (Estoque, contas do Financeiro, movimentos
 do Caixa) vira 2 linhas por item; a posição de cada célula sai do
@@ -60,6 +65,11 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
+Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
+tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
+Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
+comprovante e o passo Orçamento da Nova OS não mudaram.
+
 Vermelho só para o que apaga (melhoria 10 do mesmo backlog): `.link-botao` é
 verde; o que apaga, desativa ou cancela de vez leva também `link-perigo`. O
 teste `lib/vermelho-so-apaga.test.ts` confere cada botão das telas.
@@ -72,11 +82,6 @@ define os 30 dias dos cartões (`DIAS_A_VENCER`). `listarContas` e
 com `resumoFinanceiro`. O cartão "A receber" é a soma das abas Contas a receber
 e Crediário. Link para uma conta que pode vencer depois dos 30 dias leva
 `filtro=todas`.
-
-Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
-escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
-cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
-`bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
 
 Filtros e ordem do Estoque (melhoria 7 do mesmo backlog): moram na URL e são
 validados em `apps/web/lib/estoque/filtros.ts`; a lista e a contagem saem de
