@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularVenda, conferirDesconto, vendaFechada } from './venda.ts';
+import { calcularVenda, conferirDesconto, repassarTaxas, vendaFechada } from './venda.ts';
 import { ErroDominio } from './erros.ts';
 
 const ITENS = [
@@ -96,4 +96,53 @@ test('repassar a taxa no preço: sobe o aparelho até o total crescer o acrésci
   assert.deepEqual(so, { chave: 'p', precoUnitario: 1034, acrescimoReal: 102 });
   assert.equal(repassarTaxaNoPreco({ itens, desconto: null, acrescimo: 0 }).precoUnitario, 300000);
   assert.throws(() => repassarTaxaNoPreco({ itens, desconto: { tipo: 'percentual', bps: 10_000 }, acrescimo: 10 }), ErroDominio);
+});
+
+test('repassar a taxa no crédito: o cliente paga a taxa e a loja recebe o preço cheio', () => {
+  const itens = [
+    { chave: 'a', quantidade: 1, precoUnitario: 926000, custoUnitario: 900000 },
+    { chave: 'b', quantidade: 1, precoUnitario: 244000, custoUnitario: 187000 },
+  ];
+  const venda = (pagamentos: Parameters<typeof repassarTaxas>[0]['pagamentos'], desconto: Parameters<typeof calcularVenda>[0]['desconto'] = null) => {
+    const r = repassarTaxas({ itens, desconto, pagamentos });
+    return { r, v: calcularVenda({ itens: r.itens, desconto, pagamentos: r.pagamentos }) };
+  };
+  const umaVez = venda([{ forma: 'credito', valor: 1170000, parcelas: 1, taxaBps: 350, repassarTaxa: true }]);
+  assert.equal(umaVez.r.acrescimo, 42435);
+  assert.deepEqual(umaVez.r.itens.map((i) => i.precoUnitario), [968435, 244000]);
+  assert.deepEqual([umaVez.v.total, umaVez.v.taxas, umaVez.v.lucro], [1212435, 42435, 83000]);
+  assert.equal(vendaFechada(umaVez.v), true);
+
+  // 3x: parcelas iguais
+  const tres = venda([{ forma: 'credito', valor: 1170000, parcelas: 3, taxaBps: 650, repassarTaxa: true }]);
+  assert.deepEqual([tres.v.total, tres.v.total % 3, tres.v.pagamentos[0]!.liquido], [1251339, 0, 1170002]);
+
+  // dividido: só a parte marcada no crédito paga a taxa; troca e Pix não mudam
+  const dividido = venda([
+    { forma: 'troca', valor: 300000 }, { forma: 'pix', valor: 200000 },
+    { forma: 'credito', valor: 370000, parcelas: 1, taxaBps: 350, repassarTaxa: true }, { forma: 'credito', valor: 300000, parcelas: 1, taxaBps: 350 },
+  ]);
+  assert.deepEqual(dividido.v.pagamentos.map((p) => p.valor), [300000, 200000, 383420, 300000]);
+  assert.equal(vendaFechada(dividido.v), true);
+
+  // falta pagar continua a mesma parte do preço
+  assert.equal(venda([{ forma: 'credito', valor: 1000000, parcelas: 1, taxaBps: 350, repassarTaxa: true }]).v.restante, 170000);
+});
+
+test('repassar a taxa: fecha com desconto e com item por quantidade; desmarcado, débito e taxa zero não mudam nada', () => {
+  const produto = [{ chave: 'p', quantidade: 3, precoUnitario: 3333, custoUnitario: 1000 }];
+  for (const desconto of [null, { tipo: 'valor' as const, valor: 777 }, { tipo: 'percentual' as const, bps: 733 }]) {
+    for (const parcelas of [1, 2, 3, 7, 10]) {
+      const total = calcularVenda({ itens: produto, desconto, pagamentos: [] }).total;
+      const r = repassarTaxas({ itens: produto, desconto, pagamentos: [{ forma: 'pix', valor: 1000 }, { forma: 'credito', valor: total - 1000, parcelas, taxaBps: 1290, repassarTaxa: true }] });
+      const v = calcularVenda({ itens: r.itens, desconto, pagamentos: r.pagamentos });
+      assert.equal(vendaFechada(v), true, `${JSON.stringify(desconto)} ${parcelas}x`);
+      assert.equal(v.total, total + r.acrescimo);
+      assert.ok(v.total - v.taxas >= total, 'a loja recebe pelo menos o preço');
+    }
+  }
+  for (const p of [{ forma: 'credito' as const, taxaBps: 350 }, { forma: 'debito' as const, taxaBps: 199, repassarTaxa: true }, { forma: 'credito' as const, taxaBps: 0, parcelas: 7, repassarTaxa: true }]) {
+    const r = repassarTaxas({ itens: produto, desconto: null, pagamentos: [{ ...p, valor: 9999 }] });
+    assert.deepEqual([r.acrescimo, r.pagamentos[0]!.valor, r.itens], [0, 9999, produto]);
+  }
 });

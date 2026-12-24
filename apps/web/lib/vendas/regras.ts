@@ -2,7 +2,7 @@
 // As contas são do core (calcularVenda); aqui entram preço, garantia e taxa.
 import {
   calcularVenda, conferirDesconto, conferirTroca, ErroDominio, exigirImei, fimDaGarantia, lerChecklist, lerCpf, lerCustosVenda, normalizarSerial,
-  somarCustosVenda, taxaDaForma, vendaFechada, type Checklist, type CustoVenda, type ItemChecklist,
+  formatarReais, repassarTaxas, somarCustosVenda, taxaDaForma, vendaFechada, type Checklist, type CustoVenda, type ItemChecklist,
   type Centavos, type DescontoInformado, type FormaPagamento, type PagamentoInformado, type PontosBase, type VendaCalculada,
 } from '@gestorcell/core';
 
@@ -21,6 +21,10 @@ export interface PagamentoCarrinho {
   valor: Centavos;
   maquininhaId?: string;
   parcelas?: number;
+  /** Crédito com a taxa paga pelo cliente: `valor` é a parte do preço; o acréscimo é calculado aqui no servidor. */
+  repassarTaxa?: boolean;
+  /** Com `repassarTaxa`: o que a tela mandou passar na maquininha, para conferir. */
+  cobrado?: Centavos;
   /** Crediário: primeiro vencimento (AAAA-MM-DD). */
   vencimento?: string;
 }
@@ -116,6 +120,7 @@ export function lerCarrinho(bruto: unknown, itensTroca: readonly ItemChecklist[]
     if (typeof x.vencimento === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.vencimento)) pg.vencimento = x.vencimento;
     if (typeof x.maquininhaId === 'string' && UUID.test(x.maquininhaId)) pg.maquininhaId = x.maquininhaId;
     if (x.parcelas !== undefined) pg.parcelas = inteiro(x.parcelas);
+    if (pg.forma === 'credito' && x.repassarTaxa === true) { pg.repassarTaxa = true; pg.cobrado = inteiro(x.cobrado); }
     return pg;
   });
   const d = (o.desconto ?? null) as Record<string, unknown> | null;
@@ -201,7 +206,7 @@ export function montarVenda(
     if (!carrinho.clienteId) throw new ErroDominio('CREDIARIO_SEM_CLIENTE', 'Escolha o cliente do crediário.');
     if (carrinho.pagamentos.some((p) => p.forma === 'crediario' && !p.vencimento)) throw new ErroDominio('CREDIARIO_VENCIMENTO', 'Informe o primeiro vencimento do crediário.');
   }
-  const pagamentos: (PagamentoInformado & { maquininhaId?: string; vencimento?: string })[] = carrinho.pagamentos.map((p) => {
+  const pagamentos: (PagamentoInformado & { maquininhaId?: string; vencimento?: string; repassarTaxa?: boolean })[] = carrinho.pagamentos.map((p) => {
     const taxaBps = taxaDoPagamento(p, maquininhas);
     return {
       forma: p.forma, valor: p.valor,
@@ -209,18 +214,29 @@ export function montarVenda(
       ...(p.forma === 'crediario' && p.vencimento ? { vencimento: p.vencimento } : {}),
       ...(taxaBps !== undefined ? { taxaBps } : {}),
       ...(p.maquininhaId && (p.forma === 'debito' || p.forma === 'credito') ? { maquininhaId: p.maquininhaId } : {}),
+      ...(p.repassarTaxa ? { repassarTaxa: true } : {}),
     };
   });
   if (carrinho.trocas.length > 0 && !carrinho.clienteId) {
     throw new ErroDominio('TROCA_SEM_CLIENTE', 'Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.');
   }
+  const informados = comBanco.map(({ l, item }) => ({ chave: `${l.tipo}:${l.id}`, quantidade: l.quantidade, precoUnitario: l.preco, custoUnitario: item.custo }));
+  // limite de desconto sobre o preço sem a taxa repassada, para o repasse não abrir espaço para mais desconto
+  const semTaxa = calcularVenda({ itens: informados, desconto: carrinho.desconto, pagamentos: [] });
+  const repasse = repassarTaxas({ itens: informados, desconto: carrinho.desconto, pagamentos });
+  carrinho.pagamentos.forEach((p, n) => {
+    const valor = repasse.pagamentos[n]!.valor;
+    if (p.repassarTaxa && p.cobrado !== valor) {
+      throw new ErroDominio('TAXA_MUDOU', `A taxa da maquininha mudou: agora são ${formatarReais(valor)} no crédito. Confira com o cliente e finalize de novo.`);
+    }
+  });
   const calculada = calcularVenda({
-    itens: comBanco.map(({ l, item }) => ({ chave: `${l.tipo}:${l.id}`, quantidade: l.quantidade, precoUnitario: l.preco, custoUnitario: item.custo })),
+    itens: repasse.itens,
     desconto: carrinho.desconto,
-    pagamentos: [...carrinho.trocas.map((t) => ({ forma: 'troca' as const, valor: t.valor })), ...pagamentos],
+    pagamentos: [...carrinho.trocas.map((t) => ({ forma: 'troca' as const, valor: t.valor })), ...repasse.pagamentos],
     custosDaVenda: somarCustosVenda(carrinho.custos ?? []),
   });
-  conferirDesconto(calculada.descontoBps, config.descontoMaximoBps, pode.descontoAcimaDoLimite);
+  conferirDesconto(semTaxa.descontoBps, config.descontoMaximoBps, pode.descontoAcimaDoLimite);
   if (!vendaFechada(calculada)) {
     throw new ErroDominio('PAGAMENTO_INCOMPLETO', 'Os pagamentos não fecham o total da venda.');
   }
