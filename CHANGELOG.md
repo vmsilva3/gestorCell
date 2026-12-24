@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Vendas com busca (número, cliente ou IMEI, inclusive o da troca), atalhos de
+  período (Hoje, 7 dias, 30 dias e Período) e filtros de vendedor e situação.
+  Mostra a quantidade e o total do filtro inteiro: cancelada não entra na soma
+  e o valor devolvido sai dela, como nos relatórios. O total só aparece para
+  quem vê o faturamento. "Ver mais vendas" continua a lista além das 100, e no
+  celular cada venda ocupa 2 linhas. A tela abre em Hoje; a busca procura em
+  todas as datas. Sem migração.
 - Pendência registrada no `docs/roadmap.md`: deixar o repositório privado sem
   pagar, com a pesquisa de 23/12/2026. Por decisão do dono, fica público por
   enquanto. Só documentação.

@@ -1884,6 +1884,10 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(outra.locator('.cartao-numero').filter({ hasText: 'Crediário' })).toHaveCount(0);
     await expect(outra.getByRole('region', { name: 'Garantias ativas' }).getByText(/R\$/)).toHaveCount(0);
     await semRolagemLateral(outra);
+    // Vendas: a lista e a quantidade, sem a soma (que é o faturamento)
+    await outra.goto('/vendas');
+    await expect(outra.locator('.resumo-vendas')).toContainText(/\d+ vendas? hoje/);
+    await expect(outra.locator('.resumo-vendas')).not.toContainText('R$');
     await contexto.close();
   });
 
@@ -2242,6 +2246,60 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText(/^Devolução registrada:/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Devoluções' })).toBeVisible();
     await expect(page.getByText('Cancelar esta venda')).toHaveCount(0);
+  });
+
+  await test.step('lista de Vendas: busca, período, filtros na URL, cancelada fora da soma e volta à mesma lista', async () => {
+    await page.goto('/vendas');
+    await pronta(page);
+    const venda = (n: number) => page.getByRole('link', { name: `VD ${String(n).padStart(6, '0')}`, exact: true });
+    const resumo = page.locator('.resumo-vendas');
+    await expect(page.getByRole('link', { name: 'Hoje', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(resumo).toContainText(/\d+ vendas hoje · \d+ canceladas?/);
+    await expect(resumo).toContainText(/já sem R\$ [\d.,]+ devolvidos/);
+    await semRolagemLateral(page);
+    // busca pelo número: todas as datas
+    await page.getByLabel('Buscar venda').fill('VD 000003');
+    await page.getByLabel('Buscar venda').press('Enter');
+    await expect(page).toHaveURL(/\/vendas\?busca=VD\+000003$/);
+    await expect(venda(3)).toBeVisible();
+    await expect(venda(1)).toHaveCount(0);
+    await expect(resumo).toContainText('0 vendas em todas as datas · 1 cancelada');
+    await expect(resumo).toContainText('R$ 0,00');
+    // cliente + situação + atalho, tudo na URL: recarregar mantém
+    await page.getByLabel('Buscar venda').fill('maria');
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await expect(venda(1)).toBeVisible();
+    await page.getByRole('link', { name: '7 dias', exact: true }).click();
+    await expect(page).toHaveURL(/busca=maria&periodo=7d$/);
+    await page.getByLabel('Situação', { exact: true }).selectOption('concluida');
+    await expect(page).toHaveURL(/busca=maria&periodo=7d&situacao=concluida$/);
+    await page.reload();
+    await pronta(page);
+    await expect(page.getByLabel('Buscar venda')).toHaveValue('maria');
+    await expect(page.getByLabel('Situação', { exact: true })).toHaveValue('concluida');
+    await expect(resumo).toContainText('nos últimos 7 dias');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vendas-filtros.png`, fullPage: true });
+    // abre a venda e volta à mesma lista
+    await venda(1).click();
+    await expect(page.getByRole('heading', { name: 'Venda VD 000001' })).toBeVisible();
+    await page.getByRole('link', { name: '‹ Vendas' }).click();
+    await expect(page).toHaveURL(/\/vendas\?busca=maria&periodo=7d&situacao=concluida$/);
+    // o "voltar" do navegador também acerta os campos
+    await page.goto('/vendas?periodo=7d');
+    await pronta(page);
+    await page.getByLabel('Situação', { exact: true }).selectOption('cancelada');
+    await expect(resumo).toContainText(/canceladas? nos últimos 7 dias/);
+    await page.goBack();
+    await expect(page.getByLabel('Situação', { exact: true })).toHaveValue('todas');
+    // período escolhido e busca que não acha
+    await page.getByRole('link', { name: 'Período', exact: true }).click();
+    await page.getByLabel('De', { exact: true }).fill('2026-01-01');
+    await page.getByLabel('Até', { exact: true }).fill('2026-01-31');
+    await page.getByRole('button', { name: 'Ver período' }).click();
+    await expect(page.getByText('Nenhuma venda de 01/01/2026 a 31/01/2026')).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vendas-periodo.png`, fullPage: true });
   });
 
   await test.step('planilha com modelo fora do catálogo: cadastra o modelo novo ali mesmo', async () => {

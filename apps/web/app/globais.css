@@ -288,6 +288,45 @@ a:is([class*='botao'], .atalho, .atalho-vender, .pilula, .aba, .aba-clientes, .f
   .cartao-numero strong { font-size: 18px; }
 }
 
+/* Vendas: busca, período, vendedor e situação */
+.filtros-vendas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.filtros-vendas[aria-busy='true'] { opacity: 0.6; }
+.selecao-vendas { display: flex; gap: 8px; }
+.selecao-vendas select { min-height: 44px; min-width: 0; max-width: 220px; padding: 8px 12px; font: inherit; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: inherit; }
+.datas-vendas { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.datas-vendas .campo input { width: auto; min-width: 160px; }
+.datas-vendas .erro { flex: 1 1 100%; margin: 0; }
+.resumo-vendas { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; padding-bottom: 12px; }
+.resumo-vendas h2 { margin: 0; font-size: 15px; font-weight: 500; color: var(--discreto); }
+.resumo-vendas p { margin: 0 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; }
+.resumo-vendas strong { font-size: 20px; }
+.situacao-venda-cancelada, .situacao-venda-devolvida { background: var(--atencao-suave); color: var(--atencao-texto); }
+.rodape-vendas { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--linha); }
+.ver-mais-vendas { margin-top: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 899px) {
+  .filtros-vendas .busca-estoque { flex: 1 1 100%; max-width: none; }
+  .selecao-vendas { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .selecao-vendas select { width: 100%; max-width: none; padding-inline: 8px; font-size: 15px; }
+  .datas-vendas .campo { flex: 1 1 140px; min-width: 0; }
+  .datas-vendas .campo input { width: 100%; min-width: 0; }
+  .datas-vendas button { flex: 1 1 100%; justify-content: center; }
+  /* duas linhas por venda: cliente e valor; número, hora, vendedor e situação */
+  .tabela-vendas tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; row-gap: 4px; min-height: 44px; }
+  .tabela-vendas tr::before { content: ''; order: 3; flex: 0 0 100%; }
+  .tabela-vendas td { width: auto; display: block; padding: 0; text-align: left; font-size: 13px; color: var(--discreto); order: 4; }
+  .tabela-vendas td::before { content: none; }
+  .tabela-vendas td[data-rotulo='Cliente'] { order: 1; flex: 1 1 0; min-width: 0; font-size: 15px; font-weight: 600; color: var(--grafite); overflow-wrap: anywhere; }
+  .tabela-vendas td[data-rotulo='Total'] { order: 2; margin-left: 12px; font-size: 15px; font-weight: 600; color: var(--grafite); }
+  .tabela-vendas td[data-rotulo='Venda'] a { color: inherit; font-weight: 500; text-decoration: none; }
+  /* a linha inteira abre a venda */
+  .tabela-vendas td[data-rotulo='Venda'] a::after { content: ''; position: absolute; inset: 0; }
+  .tabela-vendas td[data-rotulo='Quando']::before, .tabela-vendas td[data-rotulo='Vendedor']::before { content: '·'; margin: 0 5px; }
+  .tabela-vendas td[data-rotulo='Situação'] { margin-left: auto; padding-left: 8px; }
+  .tabela-vendas .situacao { font-size: 12px; padding: 3px 10px; }
+  .tabela-vendas .venda-concluida, .tabela-vendas .itens-venda { display: none; }
+  .ver-mais-vendas { flex: 1 1 100%; }
+}
+
 /* Entrada de aparelhos */
 .cabecalho-com-acoes { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .aviso-ok { background: var(--ok-suave); color: var(--ok-texto-2); border-radius: 8px; padding: 12px 14px; margin: 0; font-weight: 500; }

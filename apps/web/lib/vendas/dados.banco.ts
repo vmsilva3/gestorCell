@@ -9,7 +9,7 @@ import { criarCliente } from '../db/conexao.ts';
 import { apagarExemplos, carregarExemplos, contarExemplos } from '../exemplos/dados.ts';
 import { criarMaquininha } from '../maquininhas/dados.ts';
 import { criarProduto } from '../produtos/dados.ts';
-import { buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, finalizarVenda, lerVenda, listarVendas } from './dados.ts';
+import { buscarClientes, buscarParaVenda, cancelarVenda, criarClienteRapido, finalizarVenda, lerVenda } from './dados.ts';
 import { descartarEspera, guardarEspera, lerEstadoPdv, listarEsperas, retomarEspera } from './espera.ts';
 import type { Carrinho } from './regras.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
@@ -95,7 +95,6 @@ test('venda com aparelho, acessórios, desconto, cartão e dinheiro com troco', 
   const caixa = await acesso.comEmpresa(ctx, async (tx) => lerCaixa(tx, (await caixaAbertoId(tx))!));
   assert.equal(caixa!.esperado.dinheiro, 110000);
   assert.equal(caixa!.esperado.credito, 200000);
-  assert.equal((await acesso.comEmpresa(ctx, (tx) => listarVendas(tx)))[0]!.numero, 1);
   assert.equal(await acesso.comEmpresa(outra, (tx) => lerVenda(tx, r.vendaId, true)), null);
 
   // o mesmo aparelho não vende duas vezes

@@ -32,6 +32,13 @@ o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
 de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
 o mesmo do Vender.
 
+Lista de Vendas (melhoria 2 do backlog de usabilidade): os filtros moram na
+URL e são validados em `apps/web/lib/vendas/filtros.ts`; a lista, a contagem e
+a soma saem de `lib/vendas/consulta.ts`, sempre com o mesmo filtro. A soma é
+faturamento: sem `dados.faturamento` ela não sai do servidor. Filtro novo:
+acrescente em `lerFiltrosVendas`, `enderecoVendas` e `filtrosNoEndereco`. A
+venda aberta pela lista leva `?lista=` para o "‹ Vendas" voltar igual.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

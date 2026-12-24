@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import { AvisoAoAbrir } from '@/components/AvisoFeito.tsx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatarReais, formatarWhatsapp, margemBps, pode, ROTULO_FORMA_VENDA } from '@gestorcell/core';
+import { formatarReais, formatarWhatsapp, hojeNoFuso, margemBps, pode, ROTULO_FORMA_VENDA } from '@gestorcell/core';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { lerVenda } from '@/lib/vendas/dados.ts';
+import { voltarParaLista } from '@/lib/vendas/filtros.ts';
 import { vendidaSemInternet } from '@/lib/vendas/guardada.ts';
 import { BotoesRecibo } from './BotoesRecibo.tsx';
 import { CancelarVenda } from './Cancelar.tsx';
@@ -15,9 +16,9 @@ import { DevolverItens } from './Devolver.tsx';
 
 export const metadata: Metadata = { title: 'Venda · Givtec' };
 
-export default async function VendaDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string; devolvida?: string }> }) {
+export default async function VendaDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; cancelada?: string; devolvida?: string; lista?: string | string[] }> }) {
   const s = await exigirPermissaoTela('venda.ver');
-  const [{ id }, { nova, cancelada, devolvida }] = await Promise.all([params, searchParams]);
+  const [{ id }, { nova, cancelada, devolvida, lista }] = await Promise.all([params, searchParams]);
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const [v, semInternet] = await comEmpresa(contexto(s), async (tx) => [await lerVenda(tx, id, verCusto), await vendidaSemInternet(tx, id)] as const);
   if (!v) notFound();
@@ -97,7 +98,7 @@ export default async function VendaDetalhe({ params, searchParams }: { params: P
     <div className="pagina">
       <header className="cabecalho-pagina cabecalho-com-acoes">
         <div>
-          <Link href="/vendas" className="voltar">‹ Vendas</Link>
+          <Link href={voltarParaLista(lista, hojeNoFuso())} className="voltar">‹ Vendas</Link>
           <h1>Venda {numero}</h1>
           <p className="discreto">
             {v.quando}{semInternet ? ` (feita sem internet às ${semInternet})` : ''}{v.vendedor ? ` · ${v.vendedor}` : ''} · {v.cliente ? `${v.cliente.nome}${v.cliente.whatsapp ? ` · ${formatarWhatsapp(v.cliente.whatsapp)}` : ''}` : 'Consumidor'}

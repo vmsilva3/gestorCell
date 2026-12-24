@@ -301,20 +301,6 @@ export async function lerVenda(tx: Transacao, id: string, verCusto: boolean): Pr
   };
 }
 
-export interface VendaNaLista { id: string; numero: number; quando: string; cliente: string | null; vendedor: string | null; total: Centavos; itens: number; status: string }
-
-export async function listarVendas(tx: Transacao): Promise<VendaNaLista[]> {
-  const linhas = await tx<VendaNaLista[]>`
-    select v.id, v.numero::int as numero, to_char(v.criado_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando,
-           c.nome as cliente, u.nome as vendedor, v.total, v.status,
-           (select count(*)::int from venda_item i where i.venda_id = v.id) as itens
-      from venda v
-      left join pessoa c on c.empresa_id = v.empresa_id and c.id = v.cliente_id
-      left join usuario u on u.empresa_id = v.empresa_id and u.id = v.vendedor_id
-     order by v.criado_em desc limit 100`;
-  return [...linhas];
-}
-
 export interface PedidoDevolucao { vendaId: string; motivo: string; forma: 'dinheiro' | 'pix'; destino: 'em_revisao' | 'disponivel'; itens: { vendaItemId: number; quantidade: number }[] }
 
 /** Devolução parcial pela função do banco (estoque, reembolso no caixa, tudo junto). */

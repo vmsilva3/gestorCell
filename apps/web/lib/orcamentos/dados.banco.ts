@@ -8,7 +8,7 @@ import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { criarMaquininha } from '../maquininhas/dados.ts';
 import { criarProduto } from '../produtos/dados.ts';
-import { cancelarVenda, criarClienteRapido, finalizarVenda, listarVendas } from '../vendas/dados.ts';
+import { cancelarVenda, criarClienteRapido, finalizarVenda } from '../vendas/dados.ts';
 import { guardarEspera, lerEstadoPdv, retomarEspera } from '../vendas/espera.ts';
 import type { Carrinho } from '../vendas/regras.ts';
 import { cancelarOrcamento, contarAceitos, listarOrcamentos, orcamentoParaEnviar, retomarOrcamento, salvarOrcamento, tokenDoOrcamento } from './dados.ts';
@@ -39,6 +39,8 @@ const carrinho = (preco: number): Carrinho => ({
   linhas: [{ tipo: 'aparelho', id: aparelho, quantidade: 1, preco }, { tipo: 'produto', id: produto, quantidade: 2, preco: 5000 }],
   desconto: null, pagamentos: [{ forma: 'pix', valor: preco + 10000 }], trocas: [], clienteId, cpfCliente: null, observacao: '',
 });
+
+const contarVendas = async () => (await acesso.comEmpresa(ctx, (tx) => tx<{ n: number }[]>`select count(*)::int as n from venda`))[0]!.n;
 
 before(async () => {
   ctx = await empresa('Orçamentos (teste web)');
@@ -99,11 +101,11 @@ test('orçamento já fechado desfaz a venda inteira; item vendido sai do carrinh
   const { id } = await acesso.comEmpresa(ctx, (tx) => salvarOrcamento(tx, so, 3, vendedor, q()));
   await assert.rejects(acesso.comEmpresa(outra, (tx) => cancelarOrcamento(tx, id)), erro('ORCAMENTO_FECHADO'));
   await acesso.comEmpresa(ctx, (tx) => cancelarOrcamento(tx, id));
-  const antes = (await acesso.comEmpresa(ctx, listarVendas)).length;
+  const antes = await contarVendas();
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => finalizarVenda(tx, {
     ...carrinho(0), linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 5000 }], pagamentos: [{ forma: 'pix', valor: 5000 }],
   }, dono, null, id)), erro('ORCAMENTO_FECHADO'));
-  assert.equal((await acesso.comEmpresa(ctx, listarVendas)).length, antes);
+  assert.equal(await contarVendas(), antes);
   // o aparelho já foi vendido no teste anterior
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => salvarOrcamento(tx, estado(), 7, dono, q())), erro('ITEM_INDISPONIVEL'));
   await assert.rejects(acesso.comEmpresa(outra, (tx) => salvarOrcamento(tx, so, 7, dono, { empresaId: outra.empresaId, usuarioId: outra.usuarioId })), erro('ITEM_INDISPONIVEL'));
