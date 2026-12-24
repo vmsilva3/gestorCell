@@ -309,8 +309,8 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
    (`.campo-tabela` em `globais.css`).
 2. Feito: aviso de caixa aberto há mais de 24 horas no Caixa, no Vender e no
    menu do computador (`caixaEsquecido` no core). Só avisa, não trava.
-3. Sair do Vender (`vender/Pdv.tsx`) sem "Guardar para depois" perde os
-   itens, sem aviso.
+3. Feito: sair do Vender com a venda pela metade pergunta antes e deixa
+   guardar (`vender/AvisoSair.tsx`).
 
 **Do dono:**
 

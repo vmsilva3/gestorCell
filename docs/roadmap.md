@@ -332,8 +332,8 @@ A12):
 
 - [ ] **5-4 · Lançamento** (cobrar a primeira loja): nada trava desde
   18/12/2026 (o dono deixou o teste no Android para depois). Recomendado
-  antes da primeira loja: campo "Contado" e aviso de caixa aberto há mais de
-  24 horas (feitos) e aviso ao sair do Vender. Lista
+  antes da primeira loja, tudo feito: campo "Contado", aviso de caixa aberto
+  há mais de 24 horas e aviso ao sair do Vender. Lista
   completa em `docs/estado-atual.md` ("Próximo passo: lançar") e no
   cronograma de 23/12/2026.
 

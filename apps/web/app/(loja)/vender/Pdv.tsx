@@ -16,6 +16,7 @@ import type { ClienteNaVenda, ItemParaVenda, RetratoParaVenda } from '@/lib/vend
 import { buscarClientesNoRetrato, buscarNoRetrato, ehFaltaDeConexao, type VendaGuardada } from '@/lib/vendas/sem-internet.ts';
 import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
+import { AvisoSair } from './AvisoSair.tsx';
 import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
 import { CalculadoraPainel } from '../calculadora/CalculadoraPainel.tsx';
 import type { EscolhaCalculadora, MaqCalculadora } from '../calculadora/Calculadora.tsx';
@@ -439,6 +440,11 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
     descTipo, descTexto, cliente, trocas, observacao,
   });
 
+  // aviso ao sair: só com itens na venda e algo diferente de quando a tela abriu
+  const [estadoAoAbrir] = useState(() => JSON.stringify(estadoDoPdv()));
+  const mudou = (linhas.length > 0 || trocas.length > 0) && JSON.stringify(estadoDoPdv()) !== estadoAoAbrir;
+  const podeGuardar = linhas.length > 0 && online && !orcamentoId && !chaveEnvio;
+
   function salvarOrcamento() {
     if (!venda || acimaDoLimite) return;
     setErro('');
@@ -852,6 +858,9 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
           </div>
         )}
       </aside>
+
+      <AvisoSair ativo={mudou && !enviando} retomada={Boolean(orcamentoId || inicial?.id || chaveEnvio)}
+        guardar={podeGuardar ? async () => (await guardarEsperaAcao(estadoDoPdv(), venda?.total ?? 0, true)).erro ?? null : null} />
 
       {trocaAberta ? (
         <TrocaPainel

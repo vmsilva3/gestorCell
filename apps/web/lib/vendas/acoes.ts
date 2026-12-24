@@ -130,8 +130,8 @@ export async function salvarConfigVendaAcao(_a: EstadoConfigVenda, form: FormDat
   return { ok: 'Garantia e desconto salvos.' };
 }
 
-/** Guarda o carrinho para retomar depois. */
-export async function guardarEsperaAcao(estadoBruto: unknown, total: number): Promise<{ erro: string }> {
+/** Guarda o carrinho para retomar depois. Com `seguir`, não volta ao Vender: a pessoa estava indo para outra tela. */
+export async function guardarEsperaAcao(estadoBruto: unknown, total: number, seguir = false): Promise<{ erro?: string }> {
   const s = await exigirPermissao('venda.criar');
   try {
     const estado = lerEstadoPdv(estadoBruto);
@@ -139,6 +139,7 @@ export async function guardarEsperaAcao(estadoBruto: unknown, total: number): Pr
   } catch (e) {
     return { erro: mensagem(e) };
   }
+  if (seguir === true) return {};
   redirect('/vender?guardada=1');
 }
 

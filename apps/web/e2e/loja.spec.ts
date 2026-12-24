@@ -1165,6 +1165,58 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
   });
 
+  await test.step('sair do Vender com a venda pela metade: avisa, continua, guarda ou sai', async () => {
+    const vendas = page.getByRole('link', { name: 'Vendas de hoje' });
+    const janela = page.getByRole('alertdialog', { name: 'Sair sem terminar a venda?' });
+    const quantidade = page.getByLabel('Quantidade de Película 3D', { exact: true });
+    const porItem = async () => {
+      await page.goto('/vender');
+      await pronta(page);
+      await page.getByLabel('Buscar aparelho ou produto').fill('Película');
+      await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
+      await expect(quantidade).toHaveValue('1');
+    };
+    await porItem();
+    await vendas.click();
+    await expect(janela).toContainText('Os itens desta venda se perdem se você sair agora.');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-aviso-sair.png` });
+    await janela.getByRole('button', { name: 'Continuar vendendo' }).click();
+    await expect(janela).toBeHidden();
+    await expect(quantidade).toHaveValue('1');
+    // o "voltar" do navegador também pergunta
+    await page.evaluate(() => window.history.back());
+    await expect(janela).toBeVisible();
+    await janela.getByRole('button', { name: 'Continuar vendendo' }).click();
+    await expect(quantidade).toHaveValue('1');
+    // e a busca geral (Ctrl K)
+    await page.keyboard.press('Control+k');
+    await page.getByLabel('Texto da busca geral').fill('Maria');
+    await expect(page.getByRole('option', { name: /Maria Souza/ }).first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(janela).toBeVisible();
+    await janela.getByRole('button', { name: 'Continuar vendendo' }).click();
+    // guardar e seguir para onde ia
+    await vendas.click();
+    await janela.getByRole('button', { name: 'Guardar e sair' }).click();
+    await expect(page).toHaveURL(/\/vendas$/);
+    await expect(page.getByText('Venda guardada. Retome no Vender quando o cliente voltar.')).toBeVisible();
+    await page.goto('/vender');
+    await pronta(page);
+    await page.getByRole('button', { name: /^Descartar Sem cliente/ }).click();
+    await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
+    // sair sem guardar, e com o carrinho vazio não pergunta
+    await porItem();
+    await vendas.click();
+    await janela.getByRole('button', { name: 'Sair sem guardar' }).click();
+    await expect(page).toHaveURL(/\/vendas$/);
+    await page.goto('/vender');
+    await expect(page.getByRole('heading', { name: 'Vendas em espera' })).toHaveCount(0);
+    await pronta(page);
+    await vendas.click();
+    await expect(page).toHaveURL(/\/vendas$/);
+  });
+
   await test.step('configurações: assinatura no teste grátis (sem a Stripe ligada no CI)', async () => {
     await page.goto('/configuracoes?aba=assinatura');
     await pronta(page);
