@@ -2734,7 +2734,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('#bateria-1')).toHaveValue('');
     await expect(selo).toHaveCount(1);
 
-    const camera = page.getByRole('button', { name: 'Câmera: ler o IMEI do aparelho 2' });
+    const camera = page.getByRole('button', { name: 'Câmera do aparelho 2' });
     if (info.project.name === 'computador') {
       await expect(camera).toHaveCount(0);
       await page.locator('#imei-1').fill(b);
