@@ -32,6 +32,13 @@ o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
 de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
 o mesmo do Vender.
 
+Lista de Vendas (melhoria 2 do backlog de usabilidade): os filtros moram na
+URL e são validados em `apps/web/lib/vendas/filtros.ts`; a lista, a contagem e
+a soma saem de `lib/vendas/consulta.ts`, sempre com o mesmo filtro. A soma é
+faturamento: sem `dados.faturamento` ela não sai do servidor. Filtro novo:
+acrescente em `lerFiltrosVendas`, `enderecoVendas` e `filtrosNoEndereco`. A
+venda aberta pela lista leva `?lista=` para o "‹ Vendas" voltar igual.
+
 Listas curtas no celular (melhoria 3 do mesmo backlog): abaixo de 900 px, a
 tabela com a classe `tabela-curta` (Estoque, contas do Financeiro, movimentos
 do Caixa) vira 2 linhas por item; a posição de cada célula sai do
