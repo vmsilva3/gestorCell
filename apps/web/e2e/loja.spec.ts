@@ -1690,11 +1690,14 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const cartaoPagar = (await page.locator('.cartao-numero').filter({ has: pagar }).locator('strong').first().innerText()).trim();
     await expect(resumoLista.locator('strong')).toHaveText(cartaoPagar);
     if ((page.viewportSize()?.width ?? 1280) < 900) for (const a of await atalhos.getByRole('link').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // todos os atalhos à vista, sem rolar de lado
+    for (const a of await atalhos.getByRole('link').all()) { const c = (await a.boundingBox())!; expect(c.x + c.width).toBeLessThanOrEqual(page.viewportSize()!.width); }
     await atalhos.getByRole('link', { name: 'Todas' }).click();
     await expect(resumoLista).toContainText('contas em aberto');
     // a última parcela cai no ano que vem (só em janeiro as 12 cabem no mesmo ano): a data mostra o ano
     await expect(page.getByRole('row').filter({ hasText: 'Aluguel da loja (12/12)' }).locator('td[data-rotulo="Vencimento"]')).toContainText(new Date().getMonth() === 0 ? /\d{2}\/12/ : /\d{2}\/\d{2}\/\d{4}/);
     await semRolagemLateral(page);
+    await pronta(page);
     await page.screenshot({ path: `telas/${info.project.name}/financeiro-todas.png`, fullPage: true });
     await atalhos.getByRole('link', { name: 'Próximos 30 dias' }).click();
     await expect(page.getByRole('cell', { name: 'Aluguel da loja (3/12)', exact: true })).toHaveCount(0);
@@ -1722,6 +1725,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await atalhos.getByRole('link', { name: 'Todas' }).click();
     await expect(page.getByText(/Crédito 3x/).first()).toBeVisible();
     await semRolagemLateral(page);
+    await pronta(page);
     await page.screenshot({ path: `telas/${info.project.name}/financeiro-receber.png`, fullPage: true });
 
     // contas onde o dinheiro fica: transferência e extrato (a baixa saiu da conta bancária)

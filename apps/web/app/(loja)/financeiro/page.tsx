@@ -99,7 +99,7 @@ export default async function Financeiro({ searchParams }: {
           {ABAS.map(([v, r]) => <Link key={v} href={`/financeiro?tipo=${v}`} className="pilula" aria-current={aba === v ? 'page' : undefined}>{r}</Link>)}
         </nav>
         <div className="barra-filtros">
-          <nav className="filtros-situacao filtros-rolaveis" aria-label="Filtrar contas">
+          <nav className="filtros-situacao" aria-label="Filtrar contas">
             {FILTROS.map(([v, r]) => <Link key={v} href={enderecoContas({ ...filtros, filtro: v })} className="filtro-conta" aria-current={filtro === v ? 'page' : undefined}>{r}</Link>)}
           </nav>
           <form className="busca-estoque" action="/financeiro">

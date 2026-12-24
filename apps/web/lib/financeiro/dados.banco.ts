@@ -109,6 +109,7 @@ test('cartões: a receber e a pagar até 30 dias (o vencido entra), taxas do mê
 test('lista e total: abre em vencidas + 30 dias e bate com os cartões; paga em parte soma só o que falta', async () => {
   const quem = await empresa('Financeiro vence agora (teste web)');
   await acesso.comEmpresa(quem, async (tx) => {
+    const [cli] = await tx<{ id: string }[]>`insert into pessoa (empresa_id, nome, eh_cliente) values (${quem.empresaId}, 'Ana Lima', true) returning id`;
     const [parcial] = await tx<{ id: string }[]>`
       insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, origem) values (${quem.empresaId}, 'pagar', 'Vencida', 50000, ${hoje}::date - 1, 'manual') returning id`;
     await tx`insert into lancamento (empresa_id, tipo, descricao, valor, vencimento, origem, pago_em, cancelado_em, crediario) values
@@ -117,9 +118,10 @@ test('lista e total: abre em vencidas + 30 dias e bate com os cartões; paga em 
                (${quem.empresaId}, 'pagar', 'Dia 31', 7000, ${hoje}::date + 31, 'manual', null, null, false),
                (${quem.empresaId}, 'pagar', 'Paga', 300, ${hoje}::date, 'entrada', ${hoje}::date, null, false),
                (${quem.empresaId}, 'pagar', 'Cancelada', 400, ${hoje}::date, 'manual', null, now(), false),
-               (${quem.empresaId}, 'receber', 'Repasse', 200000, ${hoje}::date + 5, 'manual', null, null, false),
-               (${quem.empresaId}, 'receber', 'Parcela', 30000, ${hoje}::date + 6, 'migracao', null, null, true),
-               (${quem.empresaId}, 'receber', 'Parcela longe', 30000, ${hoje}::date + 90, 'migracao', null, null, true)`;
+               (${quem.empresaId}, 'receber', 'Repasse', 200000, ${hoje}::date + 5, 'manual', null, null, false)`;
+    await tx`insert into lancamento (empresa_id, tipo, descricao, pessoa_id, valor, vencimento, origem, crediario, parcela, parcelas) values
+               (${quem.empresaId}, 'receber', 'Parcela', ${cli!.id}, 30000, ${hoje}::date + 6, 'migracao', true, 1, 2),
+               (${quem.empresaId}, 'receber', 'Parcela longe', ${cli!.id}, 30000, ${hoje}::date + 90, 'migracao', true, 2, 2)`;
     await baixarConta(tx, parcial!.id, 20000, hoje, '', (await listarContasFinanceiras(tx, true))[0]!.id);
 
     const nomes = async (filtro: Parameters<typeof listarContas>[2]) => (await listarContas(tx, 'pagar', filtro, hoje, '')).map((c) => c.descricao);
