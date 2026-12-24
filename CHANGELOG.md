@@ -7,6 +7,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Botão de fechar o caixa diz o que faz: passa a ser só "Fechar caixa", e uma
+  linha explica o próximo passo ("Na próxima tela você envia o resumo ao
+  dono."). O fechamento e o envio pelo WhatsApp continuam iguais. Sem migração.
 - Custos da venda: brinde e frete que a loja paga agora baixam o lucro da venda,
   sem mudar o total cobrado nem o recibo. No Vender, "Custos da venda" lança
   brinde, frete ou outro e liga a uma conta a pagar já lançada, cria a conta ou

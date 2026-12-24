@@ -964,14 +964,15 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     const linhaDinheiro = page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Dinheiro' });
     await expect(linhaDinheiro).toContainText('aparece depois de contar');
-    await expect(page.getByRole('button', { name: 'Fechar caixa e enviar resumo ao dono' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Fechar caixa', exact: true })).toBeDisabled();
+    await expect(page.getByText('Na próxima tela você envia o resumo ao dono.')).toBeVisible();
     await page.getByLabel('Dinheiro contado na gaveta (R$)').fill('155,00');
     await expect(linhaDinheiro).toContainText('R$ 160,00');
     await expect(linhaDinheiro).toContainText('− R$ 5,00');
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Diferença' })).toContainText('precisa de motivo');
     await page.getByLabel('Motivo da diferença').fill('Troco dado a mais');
     await semRolagemLateral(page);
-    await page.getByRole('button', { name: 'Fechar caixa e enviar resumo ao dono' }).click();
+    await page.getByRole('button', { name: 'Fechar caixa', exact: true }).click();
     await expect(page.getByRole('alertdialog').getByText('Fechar o caixa com diferença de − R$ 5,00?')).toBeVisible();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Fechar com diferença' }).click();
     await expect(page.getByRole('heading', { name: 'Fechamento do caixa' })).toBeVisible();

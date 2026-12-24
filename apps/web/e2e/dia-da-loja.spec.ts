@@ -224,7 +224,7 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await expect(linhaDinheiro).toContainText('R$ 1.850,00');
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/dia-fechar-caixa.png`, fullPage: true });
-    await page.getByRole('button', { name: 'Fechar caixa e enviar resumo ao dono' }).click();
+    await page.getByRole('button', { name: 'Fechar caixa', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Fechamento do caixa' })).toBeVisible();
     await semRolagemLateral(page);
     await page.goto('/caixa');
