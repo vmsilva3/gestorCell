@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ErroDominio, formatarReais } from '@gestorcell/core';
-import { lerIndicadoPor, lerLinkAvaliacao, situacaoCrediarioCliente, tomOrigem } from './regras.ts';
+import { buscaDeClienteValida, lerIndicadoPor, lerLinkAvaliacao, situacaoCrediarioCliente, tomOrigem } from './regras.ts';
 
 test('cor do selo da origem', () => {
   assert.equal(tomOrigem('Indicação'), 'azul');
@@ -32,4 +32,9 @@ test('quem indicou: pelo WhatsApp ou pelo nome', () => {
   assert.deepEqual(lerIndicadoPor('  Henrique   Melo '), { nome: 'Henrique Melo' });
   assert.deepEqual(lerIndicadoPor('Loja 2'), { nome: 'Loja 2' });
   assert.equal(lerIndicadoPor('   '), null);
+});
+
+test('buscaDeClienteValida: 2 letras do nome ou 4 dígitos do WhatsApp', () => {
+  for (const t of ['Ma', ' Zé ', '9876', '(11) 98']) assert.equal(buscaDeClienteValida(t), true, t);
+  for (const t of ['', ' ', 'M', '(11) ', '987', '--']) assert.equal(buscaDeClienteValida(t), false, t);
 });

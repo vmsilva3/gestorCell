@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { ErroDominio, hojeNoFuso, MARCOS_POS_VENDA, type MarcoPosVenda } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
+import { buscarClientes, type ClienteNaVenda } from '@/lib/vendas/dados.ts';
 import { marcarPosVendaFeito, salvarCliente, salvarLinkAvaliacao } from './dados.ts';
 import { lerDadosCliente, lerLinkAvaliacao } from './regras.ts';
 
@@ -17,9 +18,8 @@ export async function salvarClienteAcao(_a: EstadoCliente, f: FormData): Promise
   try {
     const campos = Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)]));
     const dados = lerDadosCliente(campos, hojeNoFuso());
-    // sem mudar o campo, a indicação fica como está (o nome pode repetir em outro cliente)
-    const texto = f.has('indicadoPor') ? String(f.get('indicadoPor')).trim() : undefined;
-    const indicadoPor = texto !== undefined && texto === String(f.get('indicadoPorAtual') ?? '').trim() && texto !== '' ? undefined : texto;
+    // o formulário só manda a indicação quando ela muda: o cliente escolhido na lista (id) ou o texto digitado
+    const indicadoPor = f.has('indicadoPorId') ? { id: String(f.get('indicadoPorId')) } : f.has('indicadoPor') ? String(f.get('indicadoPor')) : undefined;
     novoId = await comEmpresa(contexto(s), (tx) => salvarCliente(tx, id, dados, { empresaId: s.empresaId, usuarioId: s.usuarioId }, indicadoPor));
   } catch (e) {
     if (e instanceof ErroDominio) return { erro: e.message };
@@ -29,6 +29,12 @@ export async function salvarClienteAcao(_a: EstadoCliente, f: FormData): Promise
   revalidatePath('/clientes');
   if (id) { revalidatePath(`/clientes/${id}`); return { ok: 'Cliente salvo.' }; }
   redirect(`/clientes/${novoId}?novo=1`);
+}
+
+/** Lista do "Indicado por": clientes da loja, menos o próprio que está sendo editado. */
+export async function buscarIndicadorAcao(texto: string, clienteId: string | null): Promise<ClienteNaVenda[]> {
+  const s = await exigirPermissao('clientes.editar');
+  return comEmpresa(contexto(s), (tx) => buscarClientes(tx, String(texto ?? ''), clienteId ? String(clienteId) : null));
 }
 
 function erroDe(e: unknown): string {

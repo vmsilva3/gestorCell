@@ -14,6 +14,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   iPhone 13 128 GB Estelar). Na OS dá para marcar "Não sei" ou usar o texto
   como foi digitado. Na Troca, quem faz entrada no estoque cadastra ali mesmo o
   modelo que falta; os outros veem a quem pedir. Sem migração.
+- "Indicado por" no cadastro do cliente mostra a lista dos clientes da loja
+  enquanto digita (2 letras do nome ou 4 dígitos do WhatsApp), com nome e
+  WhatsApp. O escolhido fica marcado, com "Trocar" e "Tirar", e dois clientes
+  com o mesmo nome não confundem mais. Sem migração.
 - Orçamento da OS com nome nos valores: no celular e no tablet, cada item
   mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
   R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
