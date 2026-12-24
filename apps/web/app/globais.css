@@ -1847,6 +1847,32 @@ a.marca-loja:hover { background: var(--hover); }
   .tabela-entrada .linha-checklist td { display: block; padding: 0; }
 }
 
+/* Escolher o modelo em três toques (Entrada, Troca e OS): components/SeletorModelo.tsx */
+.seletor-modelo { display: grid; gap: 4px; align-content: start; }
+.campo-modelo { position: relative; }
+.campo-modelo input { width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+.campo-modelo:has(.trocar-modelo) input, .tabela-entrada .campo-modelo:has(.trocar-modelo) input { padding-right: 76px; }
+.campo-modelo button.trocar-modelo { position: absolute; inset: 0 0 0 auto; min-height: 40px; min-width: 44px; padding: 0 10px; font-size: 14px; text-decoration: none; }
+.painel-modelo { display: grid; gap: 12px; margin-top: 4px; }
+.painel-modelo .grupo-opcoes { display: grid; gap: 6px; }
+.painel-modelo .rotulo-campo { font-size: 13px; }
+.painel-modelo .formulario-troca { margin: 0; }
+.opcoes-modelo { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcoes-modelo .pilula { border-color: var(--borda-forte); }
+.opcoes-modelo .pilula[aria-pressed='true'] { border-color: var(--verde); border-style: solid; background: var(--verde-suave); color: var(--verde-texto); }
+.lista-modelos { list-style: none; margin: 0; padding: 4px 0; border: 1px solid var(--linha); border-radius: 10px; background: var(--superficie); }
+.lista-modelos button { width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--grafite); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.lista-modelos button:hover, .lista-modelos button:focus-visible { background: var(--verde-suave); color: var(--verde-texto); }
+.lista-modelos .acao-lista-modelos { color: var(--verde-texto); font-weight: 600; }
+.lista-modelos li + li > .acao-lista-modelos { border-top: 1px solid var(--linha); }
+.campo-modelo-troca { grid-column: 1 / -1; }
+/* na Entrada do computador as opções abrem numa linha embaixo do aparelho */
+.tabela-entrada .linha-opcoes-modelo:has(div:empty) { display: none; }
+@media (min-width: 900px) {
+  .tabela-entrada .linha-opcoes-modelo td { padding: 0 4px 12px 28px; }
+  .tabela-entrada .linha-opcoes-modelo .painel-modelo { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--fundo-relevo); }
+}
+
 /* Assistência: quadro em 4 colunas com painel da OS (protótipo, tela 4) */
 .cartoes-assistencia { margin-bottom: 4px; }
 .quadro-assistencia { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }

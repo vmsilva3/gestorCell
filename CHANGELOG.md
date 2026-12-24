@@ -39,6 +39,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   de vez (orçamento, conta e OS), gerar link novo e desfazer compra. "Cadastrar
   cliente novo", "Trocar" e o "Cancelar" que só fecha um formulário deixam de
   parecer perigosos. Sem migração.
+- Escolher o modelo em três toques, igual na Entrada, na Troca e na OS: digita
+  o modelo e toca na capacidade e na cor. Só aparecem as opções que existem
+  para aquele modelo, e a opção única já vem marcada. "Trocar" reabre com tudo
+  marcado, e digitar o nome inteiro continua valendo ("13 128 est" acha o
+  iPhone 13 128 GB Estelar). Na OS dá para marcar "Não sei" ou usar o texto
+  como foi digitado. Na Troca, quem faz entrada no estoque cadastra ali mesmo o
+  modelo que falta; os outros veem a quem pedir. Sem migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de

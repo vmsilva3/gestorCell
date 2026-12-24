@@ -85,6 +85,15 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
+Modelo em três toques (melhoria 9 do mesmo backlog; decisões do dono em
+24/12/2026: "Não sei" só na OS, e cadastrar modelo pela Troca só com
+`estoque.entrada`): o campo é um só, `components/SeletorModelo.tsx`, com as
+regras em `lib/modelos/escolha.ts`. As telas continuam guardando o **texto** do
+modelo ("iPhone 13 128 GB Estelar"), por isso rascunho, venda em espera e
+"Editar" da troca não mudaram; o id sai do texto. Tela nova que pede modelo:
+use esse componente (`modo="estoque"` exige o catálogo, `modo="os"` aceita
+texto livre). A importação de planilha segue com a lista própria.
+
 Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
 tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
 Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
