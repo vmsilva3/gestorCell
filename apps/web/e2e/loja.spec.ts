@@ -1681,6 +1681,26 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Registrar pagamento' }).click();
     await expect(page.getByText('Baixa parcial registrada.')).toBeVisible();
     await expect(page.getByText('falta R$ 1.000,00')).toBeVisible();
+    // abre em vencidas + 30 dias, e o total da lista é o do cartão "A pagar"
+    const atalhos = page.getByRole('navigation', { name: 'Filtrar contas' });
+    const resumoLista = page.locator('.resumo-contas');
+    await expect(atalhos.getByRole('link', { name: 'Próximos 30 dias' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('cell', { name: 'Aluguel da loja (3/12)', exact: true })).toHaveCount(0);
+    await expect(resumoLista).toContainText(/contas? até \d{2}\/\d{2}\/\d{4}/);
+    const cartaoPagar = (await page.locator('.cartao-numero').filter({ has: pagar }).locator('strong').first().innerText()).trim();
+    await expect(resumoLista.locator('strong')).toHaveText(cartaoPagar);
+    if ((page.viewportSize()?.width ?? 1280) < 900) for (const a of await atalhos.getByRole('link').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // todos os atalhos à vista, sem rolar de lado
+    for (const a of await atalhos.getByRole('link').all()) { const c = (await a.boundingBox())!; expect(c.x + c.width).toBeLessThanOrEqual(page.viewportSize()!.width); }
+    await atalhos.getByRole('link', { name: 'Todas' }).click();
+    await expect(resumoLista).toContainText('contas em aberto');
+    // a última parcela cai no ano que vem (só em janeiro as 12 cabem no mesmo ano): a data mostra o ano
+    await expect(page.getByRole('row').filter({ hasText: 'Aluguel da loja (12/12)' }).locator('td[data-rotulo="Vencimento"]')).toContainText(new Date().getMonth() === 0 ? /\d{2}\/12/ : /\d{2}\/\d{2}\/\d{4}/);
+    await semRolagemLateral(page);
+    await pronta(page);
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-todas.png`, fullPage: true });
+    await atalhos.getByRole('link', { name: 'Próximos 30 dias' }).click();
+    await expect(page.getByRole('cell', { name: 'Aluguel da loja (3/12)', exact: true })).toHaveCount(0);
     // contas: no celular, a categoria vai junto da data; no computador, tabela inteira. As ações ficam nos dois
     const contasCurtas = (page.viewportSize()?.width ?? 1280) < 900;
     const aluguel = page.getByRole('row').filter({ hasText: 'Aluguel da loja (1/12)' });
@@ -1702,8 +1722,11 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     expect(planilha.headers()['content-disposition']).toMatch(/financeiro-\d{4}-\d{2}-01-a-/);
     expect(await planilha.text()).toMatch(/Pagamento;Aluguel da loja \(1\/12\);Aluguel;Fixa;;;[\d/]+;;500,00/);
     await page.getByRole('navigation', { name: 'Tipo de conta' }).getByRole('link', { name: 'Contas a receber' }).click();
+    await atalhos.getByRole('link', { name: 'Todas' }).click();
     await expect(page.getByText(/Crédito 3x/).first()).toBeVisible();
     await semRolagemLateral(page);
+    await pronta(page);
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-receber.png`, fullPage: true });
 
     // contas onde o dinheiro fica: transferência e extrato (a baixa saiu da conta bancária)
     await page.getByRole('link', { name: /Saldo em caixa e bancos/ }).click();
@@ -1746,6 +1769,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Quantos meses').fill('3');
     await page.getByRole('button', { name: 'Lançar conta' }).click();
     await expect(page.getByText('Conta lançada.')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Filtrar contas' }).getByRole('link', { name: 'Todas' }).click();
     await page.getByRole('link', { name: 'Editar Internet (1/3)' }).click();
     await pronta(page);
     await expect(page.getByLabel('Descrição')).toHaveValue('Internet');
