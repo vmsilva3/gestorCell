@@ -9,8 +9,9 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { pagamentoDaEntrada } from '@/lib/entrada/salvar.ts';
 import { consultarEstoque } from '@/lib/estoque/consulta.ts';
-import { enderecoEstoque, lerFiltros, POR_PAGINA, SITUACOES, type Situacao } from '@/lib/estoque/filtros.ts';
+import { enderecoEstoque, etiquetasDosFiltros, lerFiltros, POR_PAGINA, SEM_FILTROS } from '@/lib/estoque/filtros.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
+import { FiltrosEstoque } from './FiltrosEstoque.tsx';
 
 export const metadata: Metadata = { title: 'Estoque · Givtec' };
 
@@ -23,13 +24,14 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
   const verCusto = pode(s.permissoes, 'dados.custo_lucro');
   const entradaSalva = typeof brutos.entrada === 'string' && /^\d{1,9}$/.test(brutos.entrada) ? Number(brutos.entrada) : null;
   const verFinanceiro = pode(s.permissoes, 'financeiro.ver');
-  const [{ itens, total, resumo }, pagamento] = await comEmpresa(contexto(s), async (tx) => [
+  const [{ itens, total, contagem, resumo }, pagamento] = await comEmpresa(contexto(s), async (tx) => [
     await consultarEstoque(tx, filtros, verCusto),
     entradaSalva && verFinanceiro ? await pagamentoDaEntrada(tx, entradaSalva) : null,
   ] as const);
-  const textoBusca = typeof brutos.busca === 'string' ? brutos.busca.slice(0, 80) : '';
+  const { textoBusca } = filtros;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  const temFiltro = filtros.situacao !== 'estoque' || filtros.busca.tipo !== 'nenhuma';
+  const filtrado = etiquetasDosFiltros(filtros).length > 0;
+  const temFiltro = filtros.situacao !== 'estoque' || textoBusca !== '' || filtrado;
   const podeEntrada = pode(s.permissoes, 'estoque.entrada');
 
   const conteudo = (
@@ -48,31 +50,17 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
 
       <section className="painel" aria-labelledby="titulo-lista">
         <h2 id="titulo-lista" className="visualmente-oculto">Aparelhos</h2>
-        <div className="barra-filtros">
-          <nav aria-label="Filtrar por situação" className="filtros-situacao">
-            {(Object.keys(SITUACOES) as Situacao[]).map((sit) => (
-              <Link key={sit} href={enderecoEstoque({ situacao: sit, busca: textoBusca })} className="pilula"
-                aria-current={sit === filtros.situacao ? 'page' : undefined}>
-                {SITUACOES[sit].rotulo}
-              </Link>
-            ))}
-          </nav>
-          <form role="search" action="/estoque" className="busca-estoque">
-            {filtros.situacao !== 'estoque' ? <input type="hidden" name="situacao" value={filtros.situacao} /> : null}
-            <label htmlFor="busca" className="visualmente-oculto">Buscar no estoque</label>
-            <input id="busca" name="busca" type="search" defaultValue={textoBusca} inputMode="search" autoComplete="off"
-              placeholder="IMEI, modelo, cor ou fornecedor" />
-            <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
-          </form>
-        </div>
+        <FiltrosEstoque filtros={filtros} contagem={contagem} />
 
-        <ListaAparelhos itens={itens} verCusto={verCusto} />
+        <ListaAparelhos itens={itens} verCusto={verCusto} mostrarDias={filtros.ordem === 'parado'} />
 
         {itens.length === 0 ? (
           temFiltro ? (
-            <SemResultado titulo={textoBusca ? `Nenhum aparelho com “${textoBusca}”` : 'Nenhum aparelho nesta situação'}
-              dica={textoBusca ? `Confira o nome ou bipe o IMEI.${podeEntrada ? ' Se o aparelho acabou de chegar, faça a entrada.' : ''}` : 'Escolha outra situação ou veja todo o estoque.'}>
-              <Link href={enderecoEstoque({ situacao: 'estoque' })} className="botao-neutro botao-pequeno">Limpar busca</Link>
+            <SemResultado titulo={`Nenhum aparelho ${textoBusca ? `com “${textoBusca}”` : filtrado ? 'com esses filtros' : 'nesta situação'}${textoBusca && filtrado ? ' e esses filtros' : ''}`}
+              dica={filtrado ? 'Tire algum filtro para ver mais aparelhos.'
+                : textoBusca ? `Confira o nome ou bipe o IMEI.${podeEntrada ? ' Se o aparelho acabou de chegar, faça a entrada.' : ''}` : 'Escolha outra situação ou veja todo o estoque.'}>
+              {filtrado ? <Link href={enderecoEstoque({ ...filtros, ...SEM_FILTROS })} className="botao-neutro botao-pequeno">Tirar os filtros</Link>
+                : <Link href="/estoque" className="botao-neutro botao-pequeno">Limpar busca</Link>}
               {podeEntrada ? <Link href="/estoque/entrada" className="botao-principal botao-pequeno">Fazer entrada</Link> : null}
             </SemResultado>
           ) : (
@@ -86,8 +74,8 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
             <span className="discreto numero">{total} {total === 1 ? 'aparelho nesta lista' : 'aparelhos nesta lista'}{paginas > 1 ? ` · página ${filtros.pagina} de ${paginas}` : ''}</span>
             {paginas > 1 ? (
               <span className="paginacao">
-                {filtros.pagina > 1 ? <Link href={enderecoEstoque({ situacao: filtros.situacao, busca: textoBusca, pagina: filtros.pagina - 1 })}>Anterior</Link> : null}
-                {filtros.pagina < paginas ? <Link href={enderecoEstoque({ situacao: filtros.situacao, busca: textoBusca, pagina: filtros.pagina + 1 })}>Próxima</Link> : null}
+                {filtros.pagina > 1 ? <Link href={enderecoEstoque({ ...filtros, pagina: filtros.pagina - 1 })}>Anterior</Link> : null}
+                {filtros.pagina < paginas ? <Link href={enderecoEstoque({ ...filtros, pagina: filtros.pagina + 1 })}>Próxima</Link> : null}
               </span>
             ) : null}
           </footer>
@@ -130,7 +118,7 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
 type Itens = Awaited<ReturnType<typeof consultarEstoque>>['itens'];
 
 /** No celular (tabela-curta) são 2 linhas por aparelho; fornecedor, custo, markup e margem ficam na ficha. */
-function ListaAparelhos({ itens, verCusto }: { itens: Itens; verCusto: boolean }) {
+function ListaAparelhos({ itens, verCusto, mostrarDias }: { itens: Itens; verCusto: boolean; mostrarDias: boolean }) {
   if (itens.length === 0) return null;
   return (
     <>
@@ -152,7 +140,7 @@ function ListaAparelhos({ itens, verCusto }: { itens: Itens; verCusto: boolean }
         <tbody>
           {itens.map((i) => (
             <tr key={i.id}>
-              <td data-rotulo="Aparelho" className="forte"><Link href={`/estoque/${i.id}`} className="link-aparelho">{nomeAparelho({ nome: i.modelo, capacidade_gb: i.capacidadeGb, cor: i.cor })}</Link>{i.exemplo ? <span className="selo-exemplo">Exemplo</span> : null}{i.marcadores.length ? <span className="marcadores-linha">{i.marcadores.join(' · ')}</span> : null}</td>
+              <td data-rotulo="Aparelho" className="forte"><Link href={`/estoque/${i.id}`} className="link-aparelho">{nomeAparelho({ nome: i.modelo, capacidade_gb: i.capacidadeGb, cor: i.cor })}</Link>{i.exemplo ? <span className="selo-exemplo">Exemplo</span> : null}{i.marcadores.length ? <span className="marcadores-linha">{i.marcadores.join(' · ')}</span> : null}{mostrarDias ? <span className="marcadores-linha">{i.dias === 0 ? 'Entrou hoje' : `No estoque há ${i.dias} ${i.dias === 1 ? 'dia' : 'dias'}`}</span> : null}</td>
               <td data-rotulo="IMEI"><EtiquetaImei imei={i.imei1} serial={i.serial} curta /></td>
               <td data-rotulo="Condição">{ROTULO_CONDICAO[i.condicao] ?? i.condicao}</td>
               <td data-rotulo="Bateria" className={`direita numero ${i.bateria === null ? 'sem-valor' : tomBateria(i.bateria)}`}>{i.bateria === null ? '—' : `${i.bateria}%`}</td>
