@@ -14,7 +14,7 @@ export function DesfazerCompra({ id, naoDesfaz }: { id: string; naoDesfaz: strin
       {naoDesfaz ? (
         <p className="ajuda">Desfazer compra: {naoDesfaz}</p>
       ) : !aberto ? (
-        <button type="button" className="link-botao link-acao" onClick={() => setAberto(true)}>Desfazer compra</button>
+        <button type="button" className="link-botao link-acao link-perigo" onClick={() => setAberto(true)}>Desfazer compra</button>
       ) : (
         <form action={acao} className="formulario-acao">
           <input type="hidden" name="id" value={id} />

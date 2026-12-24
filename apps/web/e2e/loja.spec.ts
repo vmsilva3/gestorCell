@@ -190,8 +190,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(page).toHaveURL(/condicao=seminovo&condicao=usado&preco_ate=3000&ordem=maior_preco$/);
       await expect(filtros).toHaveText('Filtros · 3');
       await expect(page.getByLabel('Preço até')).toBeHidden(); // aplicou, o painel fecha
-      await semRolagemLateral(page);
       await page.screenshot({ path: `telas/${info.project.name}/estoque-filtros-ligados.png`, fullPage: true });
+      await semRolagemLateral(page);
       await fotoEscura(page, `telas/${info.project.name}/estoque-filtros-ligados-escuro.jpg`);
 
       // a etiqueta sai com um toque; recarregar mantém
@@ -204,8 +204,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(page.getByLabel('Preço até')).toHaveValue('3.000,00');
       await page.getByLabel('Bateria a partir de (%)').fill('95');
       await expect(page.getByRole('button', { name: 'Nenhum aparelho' })).toBeVisible();
-      await semRolagemLateral(page);
       await page.screenshot({ path: `telas/${info.project.name}/estoque-filtros-painel.png`, fullPage: true });
+      await semRolagemLateral(page);
       await fotoEscura(page, `telas/${info.project.name}/estoque-filtros-painel-escuro.jpg`);
       await page.getByRole('button', { name: 'Nenhum aparelho' }).click();
       await expect(page.getByText('Nenhum aparelho com esses filtros')).toBeVisible();

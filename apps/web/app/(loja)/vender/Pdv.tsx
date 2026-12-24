@@ -661,7 +661,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                           aria-label={`Preço de ${l.descricao} (R$)`}
                           onChange={(e) => setLinhas((ls) => ls.map((x) => (x.chave === l.chave ? { ...x, precoTexto: e.target.value } : x)))} />
                       </div>
-                      <button type="button" className="link-botao" aria-label={`Remover ${l.descricao}`}
+                      <button type="button" className="link-botao link-perigo" aria-label={`Remover ${l.descricao}`}
                         onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>Remover</button>
                     </div>
                   </li>
@@ -679,7 +679,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                   <div className="linha-carrinho-valores">
                     <span className="numero valor-troca">− {formatarReais(centavos(t.valorTexto) ?? 0)}</span>
                     <button type="button" className="link-botao editar-troca" aria-label={`Editar troca ${t.modeloTexto}`} onClick={() => abrirTroca(i)}>Editar</button>
-                    <button type="button" className="link-botao" aria-label={`Remover troca ${t.modeloTexto}`} onClick={() => setTrocas((ts) => ts.filter((_, n) => n !== i))}>Remover</button>
+                    <button type="button" className="link-botao link-perigo" aria-label={`Remover troca ${t.modeloTexto}`} onClick={() => setTrocas((ts) => ts.filter((_, n) => n !== i))}>Remover</button>
                   </div>
                 </li>
               ))}
@@ -826,7 +826,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
                     <input id={`valor-pg-${i}`} inputMode="decimal" className="numero" value={p.valorTexto} onChange={(e) => mudaPagamento(i, { valorTexto: e.target.value })} />
                   </div>
                   {camposDaForma(p, i, (x) => mudaPagamento(i, x))}
-                  <button type="button" className="link-botao" aria-label={`Remover pagamento ${i + 1}`} onClick={() => setPagamentos((ps) => ps.filter((_, n) => n !== i))}>Remover</button>
+                  <button type="button" className="link-botao link-perigo" aria-label={`Remover pagamento ${i + 1}`} onClick={() => setPagamentos((ps) => ps.filter((_, n) => n !== i))}>Remover</button>
                 </li>
               ))}
             </ol>
