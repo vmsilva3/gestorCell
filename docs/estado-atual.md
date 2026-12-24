@@ -32,6 +32,14 @@ o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
 de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
 o mesmo do Vender.
 
+Entrada mais rápida (melhoria 8 do mesmo backlog; decisão do dono em
+24/12/2026: o preço de venda digitado também se repete): as regras do
+"Adicionar igual" e do IMEI lido pela câmera ficam em
+`apps/web/lib/entrada/repetir.ts`. Campo novo no aparelho: diga ali se ele se
+repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
+ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
+No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
+
 Lista de Vendas (melhoria 2 do backlog de usabilidade): os filtros moram na
 URL e são validados em `apps/web/lib/vendas/filtros.ts`; a lista, a contagem e
 a soma saem de `lib/vendas/consulta.ts`, sempre com o mesmo filtro. A soma é
@@ -60,13 +68,10 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
-Entrada mais rápida (melhoria 8 do mesmo backlog; decisão do dono em
-24/12/2026: o preço de venda digitado também se repete): as regras do
-"Adicionar igual" e do IMEI lido pela câmera ficam em
-`apps/web/lib/entrada/repetir.ts`. Campo novo no aparelho: diga ali se ele se
-repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
-ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
-No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
+Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
+tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
+Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
+comprovante e o passo Orçamento da Nova OS não mudaram.
 
 Vermelho só para o que apaga (melhoria 10 do mesmo backlog): `.link-botao` é
 verde; o que apaga, desativa ou cancela de vez leva também `link-perigo`. O

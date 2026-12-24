@@ -1578,6 +1578,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await orcamento.getByRole('button', { name: 'Incluir no orçamento' }).click();
     await expect(orcamento.getByRole('cell', { name: /^Película 3D/ })).toBeVisible();
     await expect(orcamento.getByText('R$ 290,00')).toBeVisible();
+    // no celular e no tablet, quantidade e preço vêm juntos embaixo do nome; no computador, em colunas
+    const linhaPelicula = orcamento.getByRole('row', { name: /Película 3D/ });
+    const contaPelicula = linhaPelicula.getByText('2 × R$ 20,00');
+    if (page.viewportSize()!.width < 900) await expect(contaPelicula).toBeVisible();
+    else await expect(contaPelicula).toBeHidden();
+    await expect(linhaPelicula.getByText('R$ 40,00')).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/os-orcamento-itens.png`, fullPage: true });
     await semRolagemLateral(page);
     await orcamento.getByRole('button', { name: 'Enviar para o cliente aprovar' }).click();
     await expect(orcamento.getByText('Orçamento enviado. Mande o link ao cliente.')).toBeVisible();
