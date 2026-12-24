@@ -114,14 +114,45 @@ export async function legivelNoEscuro(page: Page): Promise<void> {
   expect.soft(ruins, `texto ilegível no tema escuro em ${page.url()}`).toEqual([]);
 }
 
+/**
+ * A borda de todo campo de digitar ou de escolher aparece nos dois temas:
+ * contraste de 3 com o fundo do campo (WCAG 1.4.11). Fica de fora o campo sem
+ * borda própria (a borda é da caixa em volta) e o desabilitado.
+ */
+export async function bordaDosCampos(page: Page): Promise<void> {
+  if ((await page.locator('html[data-tema]').count()) === 0) return;
+  const medir = () => page.evaluate(() => {
+    const ler = (c: string) => { const n = (c.match(/[\d.]+/g) ?? []).map(Number); return { rgb: [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0], a: n[3] ?? 1 }; };
+    const luz = (rgb: number[]) => rgb
+      .map((x) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const achados = new Set<string>();
+    for (const el of document.body.querySelectorAll<HTMLElement>('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select, textarea')) {
+      if (el.closest('.visualmente-oculto, :disabled, nextjs-portal') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const estilo = getComputedStyle(el);
+      const borda = ler(estilo.borderBottomColor);
+      if (estilo.borderBottomStyle === 'none' || parseFloat(estilo.borderBottomWidth) === 0 || borda.a === 0) continue;
+      let fundo = ler(estilo.backgroundColor);
+      for (let e = el.parentElement; e && fundo.a === 0; e = e.parentElement) fundo = ler(getComputedStyle(e).backgroundColor);
+      const [a, b] = [luz(borda.rgb), luz(fundo.rgb)].sort((x, y) => y - x);
+      const contraste = (a! + 0.05) / (b! + 0.05);
+      if (contraste < 3) achados.add(`${el.tagName.toLowerCase()}#${el.id}.${el.className} em .${el.parentElement?.className} = ${contraste.toFixed(2)}`);
+    }
+    return [...achados];
+  });
+  expect.soft(await medir(), `campo com borda fraca em ${page.url()}`).toEqual([]);
+  expect.soft(await noEscuro(page, medir), `campo com borda fraca no tema escuro em ${page.url()}`).toEqual([]);
+}
+
 /** Foto da tela no tema escuro, para o dono revisar (artefato "telas"). */
 export async function fotoEscura(page: Page, caminho: string): Promise<void> {
   await noEscuro(page, () => page.screenshot({ path: caminho, fullPage: true, type: 'jpeg', quality: 70, scale: 'css' }));
 }
 
-/** Nenhuma tela pode ter rolagem para o lado (responsividade) nem texto ilegível no escuro. */
+/** Nenhuma tela pode ter rolagem para o lado (responsividade), nem texto ilegível no escuro, nem campo com borda fraca. */
 export async function semRolagemLateral(page: Page): Promise<void> {
   await legivelNoEscuro(page);
+  await bordaDosCampos(page);
   // No celular emulado o `innerWidth` cresce junto com a página e esconderia a sobra: vale a largura do aparelho.
   const tela = page.viewportSize()?.width ?? await page.evaluate(() => window.innerWidth);
   const conteudo = await page.evaluate(() => document.documentElement.scrollWidth);

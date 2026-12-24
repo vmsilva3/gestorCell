@@ -69,6 +69,11 @@ com `resumoFinanceiro`. O cartão "A receber" é a soma das abas Contas a recebe
 e Crediário. Link para uma conta que pode vencer depois dos 30 dias leva
 `filtro=todas`.
 
+Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
+escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
+cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
+`bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

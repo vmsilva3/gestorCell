@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Borda dos campos mais visível: todo campo de digitar ou de escolher ganhou
+  uma borda mais escura, nos temas claro e escuro (contraste de 1,3 para mais
+  de 3, a referência de acessibilidade). Cartões, tabelas, linhas divisórias e
+  botões continuam iguais, e o campo com erro segue vermelho. Sem migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de
