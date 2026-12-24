@@ -55,6 +55,8 @@ async function noEscuro<T>(page: Page, fazer: () => Promise<T>): Promise<T> {
   } finally {
     await page.evaluate((tema) => {
       document.documentElement.setAttribute('data-tema', tema ?? 'claro');
+      // aplica as cores antes de religar as transições: senão a próxima foto pega o botão mudando de cor
+      document.body.getBoundingClientRect();
       document.getElementById('sem-transicao')?.remove();
     }, antes);
   }
