@@ -86,6 +86,14 @@ validados em `apps/web/lib/estoque/filtros.ts`; a lista e a contagem saem de
 Decisão do dono em 24/12/2026: lacrado sem bateria informada passa no filtro de
 bateria; seminovo e usado sem a informação ficam de fora e a tela avisa quantos.
 
+Mudar preço de vários aparelhos (melhoria 18 do mesmo backlog; decisão do dono
+em 24/12/2026: a mesma permissão da ficha, `estoque.editar`, e abaixo do custo
+avisa, mas salva): a tela é `estoque/precos`, com os filtros do Estoque na URL. A
+conta é `calcularPrecoNovo`, no core; a prévia e a leitura do pedido ficam em
+`apps/web/lib/estoque/precos.ts` e a gravação em `lib/estoque/mudar-precos.ts`,
+que salva todos ou nenhum e recusa se o preço visto não for mais o atual. Sem
+`dados.custo_lucro`, o custo não sai do servidor e o aviso não aparece.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

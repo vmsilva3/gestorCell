@@ -34,3 +34,4 @@ export * from './venda-guardada.ts';
 export * from './assinatura.ts';
 export * from './links.ts';
 export * from './senha-vazada.ts';
+export * from './mudar-preco.ts';

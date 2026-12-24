@@ -7,6 +7,15 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Mudar o preço de vários aparelhos: "Mudar preços", no Estoque, abre a lista
+  com a busca e os filtros que estavam ligados. Escolha os aparelhos, baixe ou
+  aumente em R$ ou %, ou dê um preço fixo, e confira o antes e o depois de cada
+  um. A tela avisa quem fica abaixo do custo (só para quem pode ver custo) e
+  deixa salvar. Em %, o preço novo é arredondado para o real inteiro. Aparelho
+  sem preço só aceita preço fixo, e preço zero ou negativo não salva. Se algum
+  aparelho mudar ou sair do estoque enquanto você confere, nada é salvo e a
+  tela diz qual foi. Vale para quem já muda o preço na ficha, até 500 por vez,
+  e o histórico de cada aparelho mostra quem mudou. Sem migração.
 - Orçamento da OS com nome nos valores: no celular e no tablet, cada item
   mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
   R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
