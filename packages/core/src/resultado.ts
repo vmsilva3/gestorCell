@@ -1,5 +1,5 @@
 import { garantirCentavos, type Centavos } from './dinheiro.ts';
-import type { Natureza } from './financeiro.ts';
+import { somarDias, type Natureza } from './financeiro.ts';
 import type { DataISO } from './garantia.ts';
 
 /**
@@ -72,12 +72,6 @@ export function limitesDoMes(mes: string): { inicio: DataISO; fim: DataISO } {
 export interface ContaPrevista { tipo: 'pagar' | 'receber'; falta: Centavos; vencimento: DataISO }
 
 export interface FaixaFluxo { rotulo: string; ate: DataISO | null; entradas: Centavos; saidas: Centavos; saldoFinal: Centavos }
-
-function somarDias(data: DataISO, dias: number): DataISO {
-  const d = new Date(`${data}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-}
 
 /**
  * Fluxo de caixa previsto: parte do saldo de hoje nas contas e soma o que

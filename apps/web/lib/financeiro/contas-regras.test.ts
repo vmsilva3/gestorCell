@@ -1,13 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { descricaoConta, lerAba, origemConta } from './contas-regras.ts';
-
-test('aba vem do endereço; o padrão é a pagar (o Início usa ?tipo=pagar)', () => {
-  assert.equal(lerAba('receber'), 'receber');
-  assert.equal(lerAba('crediario'), 'crediario');
-  assert.equal(lerAba(undefined), 'pagar');
-  assert.equal(lerAba('outra'), 'pagar');
-});
+import { descricaoConta, origemConta } from './contas-regras.ts';
 
 test('origem no lugar da forma', () => {
   assert.equal(origemConta({ origem: 'venda' }, 'receber'), 'Venda no cartão');
