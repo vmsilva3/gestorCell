@@ -319,6 +319,34 @@ a:is([class*='botao'], .atalho, .atalho-vender, .pilula, .aba, .aba-clientes, .f
   .painel-filtros > .botao-principal { margin: 0; width: 100%; }
 }
 
+/* Mudar preços de vários aparelhos: escolher, mudar e conferir */
+.botao-mudar-precos { display: flex; width: fit-content; margin: 0 0 8px auto; border-color: var(--borda-forte); }
+.pagina-precos { max-width: 46rem; }
+.pagina-precos h2 { margin: 0 0 8px; font-size: 18px; }
+.pagina-precos h2:focus { outline: none; }
+.lista-precos { list-style: none; margin: 0; padding: 0; }
+.lista-precos > li + li { border-top: 1px solid var(--linha); }
+.linha-preco { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 0; }
+label.linha-preco { cursor: pointer; }
+.linha-preco input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--verde); }
+.aparelho-preco { flex: 1; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.detalhe-preco { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; }
+.preco-linha { flex: none; display: grid; justify-items: end; text-align: right; }
+.abaixo-do-custo { background: var(--atencao-suave); color: var(--atencao-texto); }
+.formulario-precos { display: grid; gap: 16px; }
+.quanto-mudar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.quanto-mudar .campo { flex: 1 1 160px; max-width: 260px; }
+.ajuda-precos { margin: 0; font-size: 14px; }
+.pagina-precos .painel > .aviso-atencao, .pagina-precos .painel > .ajuda-precos { margin-bottom: 8px; }
+.barra-precos { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 12px -22px -20px; padding: 12px 22px; border-top: 1px solid var(--linha); border-radius: 0 0 12px 12px; background: var(--superficie); }
+/* o erro fica junto do botão: abaixo de uma lista longa ninguém veria */
+.barra-precos > .erro { flex: 1 1 100%; margin: 0; font-size: 14px; }
+.barra-precos > strong { margin-right: auto; }
+.barra-precos > :is(button, a) { margin: 0; }
+@media (max-width: 899px) {
+  .barra-precos { bottom: calc(56px + env(safe-area-inset-bottom)); }
+}
+
 /* Vendas: busca, período, vendedor e situação */
 .filtros-vendas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .filtros-vendas[aria-busy='true'] { opacity: 0.6; }
