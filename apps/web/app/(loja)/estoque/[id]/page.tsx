@@ -62,14 +62,21 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
   const imprimivel = f.status !== 'vendido' && f.status !== 'baixado';
   const temEdicao = precoAberto || opcoesSituacao.length > 0;
 
+  // a lista curta do celular não mostra fornecedor nem markup: aqui eles ficam à vista
+  const fornecedor = f.entrada?.tipo === 'compra' && f.entrada.fornecedor
+    ? <><dt className="so-celular">Fornecedor</dt><dd className="so-celular">{f.entrada.fornecedor}</dd></> : null;
+  const markupVenda = v && v.custo !== null ? markupBps(v.valor, v.custo) : null;
+
   const resultado = v ? (
     <dl className="lista-resumo">
       {verCusto ? <><dt>Custo total</dt><dd className="numero"><Sensivel>{v.custo === null ? '—' : formatarReais(v.custo)}</Sensivel></dd></> : null}
       <dt>Vendido por</dt><dd className="numero">{formatarReais(v.valor)}</dd>
+      {fornecedor}
       {verCusto ? (
         <>
           <dt>Taxa da maquininha</dt><dd className="numero"><Sensivel>{v.taxa ? `− ${formatarReais(v.taxa)}` : formatarReais(0)}</Sensivel></dd>
           <dt>Lucro</dt><dd className="numero"><Sensivel><b className="texto-lucro">{lucro ? formatarReais(lucro.lucro) : '—'}</b></Sensivel></dd>
+          <dt className="so-celular">Markup</dt><dd className="numero so-celular"><Sensivel>{markupVenda === null ? '—' : formatarPercentual(markupVenda)}</Sensivel></dd>
           <dt>Margem</dt><dd className="numero"><Sensivel>{lucro ? formatarPercentual(lucro.margem) : '—'}</Sensivel></dd>
         </>
       ) : null}
@@ -77,6 +84,7 @@ export default async function FichaAparelho({ params }: { params: Promise<{ id: 
   ) : (
     <dl className="lista-resumo">
       <dt>Preço de venda</dt><dd className="numero">{f.preco === null ? 'Sem preço' : formatarReais(f.preco)}</dd>
+      {fornecedor}
       {verCusto ? (
         <>
           <dt>Custo total</dt><dd className="numero"><Sensivel>{custoTotal === null ? '—' : formatarReais(custoTotal)}</Sensivel></dd>

@@ -103,7 +103,7 @@ function Vazia({ lista, podeVender }: { lista: Awaited<ReturnType<typeof consult
   const quando = textoPeriodo(filtros);
   return (
     <SemResultado titulo={busca ? `Nenhuma venda com “${busca}” ${quando}` : `Nenhuma venda ${comFiltro ? 'com esses filtros ' : ''}${quando}`}
-      dica={busca ? 'Confira o número da venda, o nome do cliente ou o IMEI.' : comFiltro ? 'Tire algum filtro ou escolha outro período.' : 'Escolha outro período para ver as anteriores.'}>
+      dica={busca ? 'Confira o número da venda, o nome do cliente ou o IMEI.' : comFiltro ? 'Tire algum filtro ou escolha outro período.' : 'Escolha outro período.'}>
       {busca && periodo !== 'todas' ? <Link href={enderecoVendas({ ...filtrosNoEndereco(filtros), periodo: 'todas' })} className="botao-principal botao-pequeno">Buscar em todas as datas</Link> : null}
       {!busca && !comFiltro && (periodo === 'hoje' || periodo === '7d') ? <Link href={enderecoVendas({ periodo: '30d' })} className="botao-neutro botao-pequeno">Ver os últimos 30 dias</Link> : null}
       {busca || comFiltro ? <Link href="/vendas" className="botao-neutro botao-pequeno">Limpar filtros</Link> : null}

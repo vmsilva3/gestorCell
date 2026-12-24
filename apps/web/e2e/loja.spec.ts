@@ -387,6 +387,11 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(outra.getByRole('heading', { name: 'Sem acesso a esta tela' })).toBeVisible();
     await outra.goto('/estoque');
     await expect(outra.getByRole('link', { name: 'iPhone 13 128 GB Estelar' })).toHaveCount(1);
+    // celular: a dica da lista curta não promete custo a quem não pode ver
+    if ((page.viewportSize()?.width ?? 1280) < 900) {
+      await expect(outra.getByText('Toque no aparelho para ver o fornecedor e o histórico.')).toBeVisible();
+      await expect(outra.locator('.dica-lista')).not.toContainText('custo');
+    }
     // vendedor não vê custo nem margem
     await expect(outra.getByRole('button', { name: /Mostrar custo/ })).toHaveCount(0);
     // exportar todos os dados (B4): só quem tem "Exportar dados" (por padrão, só o Dono)
@@ -403,6 +408,33 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.locator('th', { hasText: 'Markup' })).toBeAttached(); // no celular o cabeçalho da tabela fica escondido
     await expect(page.getByRole('link', { name: 'Importar planilha' })).toHaveAttribute('href', '/estoque/entrada?importar=1');
     await page.screenshot({ path: `telas/${info.project.name}/estoque-lista.png`, fullPage: true });
+    // lista curta abaixo de 900 px (2 linhas por aparelho); no computador, a tabela inteira
+    const curta = (page.viewportSize()?.width ?? 1280) < 900;
+    const aparelho = page.getByRole('row').filter({ hasText: 'iPhone 13 128 GB Estelar' });
+    const celula = (rotulo: string) => aparelho.locator(`td[data-rotulo="${rotulo}"]`);
+    for (const r of ['Aparelho', 'IMEI', 'Condição', 'Bateria', 'Preço', 'Situação']) await expect(celula(r), r).toBeVisible();
+    for (const r of ['Fornecedor', 'Custo', 'Markup', 'Margem']) await expect(celula(r), r).toBeVisible({ visible: !curta });
+    await expect(page.getByRole('columnheader', { name: 'Fornecedor' })).toBeVisible({ visible: !curta });
+    await expect(page.getByText('Toque no aparelho para ver fornecedor, custo e margem.')).toBeVisible({ visible: curta });
+    await expect(aparelho.getByLabel(`IMEI ${imei}`)).toBeVisible();
+    await expect(aparelho.getByText(`final ${imei.slice(-4)}`, { exact: true })).toBeVisible({ visible: curta });
+    if (curta) {
+      const linha = (await aparelho.boundingBox())!;
+      expect(linha.height).toBeGreaterThanOrEqual(44);
+      expect(linha.height).toBeLessThan(100); // antes passava de 300
+      // a linha inteira abre a ficha, e o que saiu da lista está lá
+      // (o link cobre a linha: por isso o toque vai na posição, sem exigir que a célula receba)
+      await celula('Situação').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await celula('Situação').click({ force: true });
+      await pronta(page);
+      const valores = page.getByRole('region', { name: 'Valores' });
+      await expect(valores.getByText('Fornecedor E2E')).toBeVisible();
+      await expect(valores.getByText('R$ 2.020,00')).toBeHidden(); // custo continua oculto até tocar em Mostrar
+      await page.getByRole('button', { name: 'Mostrar custo e lucro' }).click();
+      await expect(valores.getByText('R$ 2.020,00')).toBeVisible();
+      await expect(valores.getByText('Margem', { exact: true })).toBeVisible();
+      await page.goto('/estoque');
+    }
     await page.getByRole('link', { name: 'iPhone 13 128 GB Estelar' }).click();
     await pronta(page);
     await page.getByRole('button', { name: '+ Adicionar' }).click();
@@ -808,6 +840,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Registrar suprimento' }).click();
     await expect(page.getByText('Suprimento registrado.')).toBeVisible();
     await expect(entradas).toContainText('R$ 210,00');
+    // movimentos: no celular, 2 linhas com tudo; no computador, a tabela inteira
+    const movimentos = page.getByRole('region', { name: 'Movimentos deste caixa' });
+    const sangria = movimentos.getByRole('row').filter({ hasText: 'Depósito no banco' });
+    for (const r of ['Hora', 'Movimento', 'Forma', 'Quem', 'Valor']) await expect(sangria.locator(`td[data-rotulo="${r}"]`), r).toBeVisible();
+    await expect(movimentos.getByRole('columnheader', { name: 'Forma' })).toBeVisible({ visible: (page.viewportSize()?.width ?? 1280) >= 900 });
+    if ((page.viewportSize()?.width ?? 1280) < 900) expect((await sangria.boundingBox())!.height).toBeLessThan(100);
+    await tabelasSemRolagem(page, movimentos);
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/caixa-aberto.png`, fullPage: true });
 
@@ -1642,6 +1681,21 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Registrar pagamento' }).click();
     await expect(page.getByText('Baixa parcial registrada.')).toBeVisible();
     await expect(page.getByText('falta R$ 1.000,00')).toBeVisible();
+    // contas: no celular, a categoria vai junto da data; no computador, tabela inteira. As ações ficam nos dois
+    const contasCurtas = (page.viewportSize()?.width ?? 1280) < 900;
+    const aluguel = page.getByRole('row').filter({ hasText: 'Aluguel da loja (1/12)' });
+    for (const r of ['Vencimento', 'Descrição', 'Valor', 'Situação']) await expect(aluguel.locator(`td[data-rotulo="${r}"]`), r).toBeVisible();
+    for (const r of ['Categoria', 'Origem']) await expect(aluguel.locator(`td[data-rotulo="${r}"]`), r).toBeVisible({ visible: !contasCurtas });
+    await expect(aluguel.locator('.detalhes-conta')).toBeVisible({ visible: contasCurtas });
+    await expect(aluguel.locator('.detalhes-conta')).toContainText('Aluguel');
+    await expect(page.getByRole('columnheader', { name: 'Origem' })).toBeVisible({ visible: !contasCurtas });
+    for (const acao of ['Pagar', 'Editar']) {
+      const botao = aluguel.getByRole('link', { name: `${acao} Aluguel da loja (1/12)` });
+      await expect(botao).toBeVisible();
+      if (contasCurtas) expect((await botao.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    if (contasCurtas) expect((await aluguel.boundingBox())!.height).toBeLessThan(170);
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-lista.png`, fullPage: true });
     await semRolagemLateral(page);
     // planilha do contador: a baixa de R$ 500,00 sai como pagamento
     const planilha = await page.request.get('/financeiro/contador');
@@ -2278,8 +2332,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByLabel('Buscar venda')).toHaveValue('maria');
     await expect(page.getByLabel('Situação', { exact: true })).toHaveValue('concluida');
     await expect(resumo).toContainText('nos últimos 7 dias');
-    await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/vendas-filtros.png`, fullPage: true });
+    await semRolagemLateral(page);
     // abre a venda e volta à mesma lista
     await venda(1).click();
     await expect(page.getByRole('heading', { name: 'Venda VD 000001' })).toBeVisible();
@@ -2298,8 +2352,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Até', { exact: true }).fill('2026-01-31');
     await page.getByRole('button', { name: 'Ver período' }).click();
     await expect(page.getByText('Nenhuma venda de 01/01/2026 a 31/01/2026')).toBeVisible();
-    await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/vendas-periodo.png`, fullPage: true });
+    await semRolagemLateral(page);
   });
 
   await test.step('planilha com modelo fora do catálogo: cadastra o modelo novo ali mesmo', async () => {

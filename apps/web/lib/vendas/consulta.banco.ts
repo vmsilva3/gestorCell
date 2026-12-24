@@ -86,6 +86,8 @@ test('hoje: mais nova primeiro; cancelada aparece mas não soma; devolução sai
   ]);
   assert.deepEqual(r.resumo, { concluidas: 3, canceladas: 1, total: 310000, devolvido: 5000 });
   assert.equal(r.temMais, false);
+  assert.match(r.vendas[0]!.quando, /^\d{2}:\d{2}$/);
+  assert.match((await consultar('periodo=7d')).vendas[0]!.quando, /^\d{2}\/\d{2} \d{2}:\d{2}$/);
   assert.deepEqual(r.vendedores.map((v) => v.nome), ['Ana', 'Bia']);
 });
 

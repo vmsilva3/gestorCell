@@ -7,6 +7,7 @@ import { POR_LOTE, type FiltrosVendas } from './filtros.ts';
 export interface VendaNaLista {
   id: string;
   numero: number;
+  /** Em Hoje, só a hora; fora do ano atual, com o ano. */
   quando: string;
   cliente: string | null;
   vendedor: string | null;
@@ -73,7 +74,8 @@ export async function consultarVendas(tx: Transacao, pedido: FiltrosVendas, verF
   const linhas = await tx<VendaNaLista[]>`
     select v.id, v.numero::int as numero,
            to_char(v.criado_em at time zone 'America/Sao_Paulo',
-                   case when extract(year from v.criado_em at time zone 'America/Sao_Paulo') = extract(year from now() at time zone 'America/Sao_Paulo')
+                   case when ${filtros.periodo === 'hoje'}::boolean then 'HH24:MI'
+                        when extract(year from v.criado_em at time zone 'America/Sao_Paulo') = extract(year from now() at time zone 'America/Sao_Paulo')
                         then 'DD/MM HH24:MI' else 'DD/MM/YYYY HH24:MI' end) as quando,
            c.nome as cliente, u.nome as vendedor, v.total, dv.valor as devolvido, v.status,
            (select count(*)::int from venda_item i where i.empresa_id = v.empresa_id and i.venda_id = v.id) as itens
