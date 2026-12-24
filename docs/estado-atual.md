@@ -132,6 +132,15 @@ conta é `calcularPrecoNovo`, no core; a prévia e a leitura do pedido ficam em
 que salva todos ou nenhum e recusa se o preço visto não for mais o atual. Sem
 `dados.custo_lucro`, o custo não sai do servidor e o aviso não aparece.
 
+Etapa da OS num toque (melhoria 17 do mesmo backlog; desenho aprovado em
+24/12/2026): as regras ficam no core (`packages/core/src/os.ts`).
+`etapaSeguinteOs` diz o botão do cartão, `outrasEtapasOs` o que vai em "Outra
+etapa" e `perguntaAntesDeMudarOs` o que pede confirmação; o teste garante que
+toda mudança da tela pergunta antes ou tem Desfazer. A tela é
+`assistencia/EtapasOs.tsx` (cartão e painel); a ficha segue com a lista e a nota
+(`MoverOs.tsx`). `TRANSICOES_OS` não mudou, mas `mudarStatusOsAcao` recusa
+"Aguardando aprovação": só `enviar_orcamento` leva a OS para lá.
+
 "Indicado por" com lista (pedido do dono em 24/12/2026, fora dos 18 do
 backlog): `clientes/CampoIndicadoPor.tsx`. O formulário manda `indicadoPorId`
 (escolhido na lista) ou `indicadoPor` (texto digitado, aceito como antes), e só

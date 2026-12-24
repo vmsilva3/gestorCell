@@ -10,6 +10,7 @@ import { listarFotos } from '@/lib/fotos/dados.ts';
 import { lerOs, listarOs, resumoAssistencia } from '@/lib/os/dados.ts';
 import { garantiaReparoPadrao } from '@/lib/os/entrega.ts';
 import { lerOrcamento } from '@/lib/os/orcamento.ts';
+import { EtapasOs } from './EtapasOs.tsx';
 import { PainelOs } from './PainelOs.tsx';
 
 export const metadata: Metadata = { title: 'Assistência · Givtec' };
@@ -86,19 +87,15 @@ export default async function Assistencia({ searchParams }: { searchParams: Prom
                         const prazo = prazoDaOs({ status: o.status, previsao: o.previsaoIso, desde: o.desde }, hoje);
                         const atual = painel?.os.id === o.id;
                         return (
-                          <li key={o.id}>
+                          <li key={o.id} className={atual ? 'caixa-os caixa-os-atual' : 'caixa-os'}>
                             <Link href={`/assistencia?os=${o.id}#painel-os`} className="cartao-os" aria-current={atual ? 'true' : undefined} scroll={false}>
                               <span className="discreto numero">{numeroOs(o.numero)}</span>
                               <span className="forte">{o.aparelho}</span>
                               {o.defeito ? <span className="defeito-cartao">{o.defeito}</span> : null}
                               <span className={`prazo-os prazo-${prazo.tom}`}>{prazo.texto}</span>
-                              {o.status === 'aguardando_peca' || o.tipo === 'garantia' ? (
-                                <span className="selos-cartao">
-                                  {o.status === 'aguardando_peca' ? <span className="selo-exemplo">Aguardando peça</span> : null}
-                                  {o.tipo === 'garantia' ? <span className="selo-exemplo">Garantia</span> : null}
-                                </span>
-                              ) : null}
+                              {o.tipo === 'garantia' ? <span className="selos-cartao"><span className="selo-exemplo">Garantia</span></span> : null}
                             </Link>
+                            {podeMexer ? <EtapasOs key={o.status} id={o.id} status={o.status} numero={numeroOs(o.numero)} noCartao /> : null}
                           </li>
                         );
                       })}

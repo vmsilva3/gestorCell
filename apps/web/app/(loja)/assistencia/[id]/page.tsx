@@ -94,7 +94,7 @@ export default async function FichaOs({ params, searchParams }: { params: Promis
         <section className="painel" aria-labelledby="t-andamento-os">
           <h2 id="t-andamento-os">Andamento</h2>
           <div className="colunas">
-            <div className="painel-largo"><MoverOs id={os.id} status={os.status} numero={numero} comNota /></div>
+            <div className="painel-largo"><MoverOs key={os.status} id={os.id} status={os.status} numero={numero} /></div>
             <div className="coluna-acoes"><TecnicoPrevisao id={os.id} tecnicos={tecnicos} tecnicoId={os.tecnicoId} previsao={os.previsaoIso} /></div>
           </div>
           <Anotar id={os.id} />

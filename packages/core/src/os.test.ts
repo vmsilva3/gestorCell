@@ -86,15 +86,42 @@ test('prazo no cartão do quadro: aprovação parada, peça, entrega hoje e atra
 
 test('etapa seguinte no painel: só avança direto peça chegou e reparo pronto', async () => {
   const { etapaSeguinteOs, podeMudarOs } = await import('./os.ts');
-  assert.deepEqual(etapaSeguinteOs('em_reparo'), { tipo: 'mover', para: 'pronto', rotulo: 'Avançar para Pronto' });
+  assert.deepEqual(etapaSeguinteOs('em_reparo'), { tipo: 'mover', para: 'pronto', rotulo: 'Reparo pronto' });
   assert.equal(etapaSeguinteOs('aguardando_peca')?.tipo, 'mover');
   assert.equal(etapaSeguinteOs('orcamento')?.tipo, 'ficha');
-  assert.equal(etapaSeguinteOs('pronto')?.rotulo, 'Entregar ao cliente');
+  assert.equal(etapaSeguinteOs('pronto')?.rotulo, 'Entregar');
   assert.equal(etapaSeguinteOs('entregue'), null);
   for (const s of ['aguardando_peca', 'em_reparo'] as const) {
     const e = etapaSeguinteOs(s);
     assert.ok(e?.tipo === 'mover' && podeMudarOs(s, e.para));
   }
+});
+
+test('outra etapa: sem repetir a próxima nem pular o envio do orçamento', async () => {
+  const { mudancasOsNaTela, outrasEtapasOs } = await import('./os.ts');
+  assert.deepEqual(outrasEtapasOs('orcamento'), ['em_reparo', 'sem_conserto']);
+  assert.deepEqual(outrasEtapasOs('aguardando_aprovacao'), ['orcamento', 'aguardando_peca', 'em_reparo', 'sem_conserto']);
+  assert.deepEqual(outrasEtapasOs('aguardando_peca'), ['sem_conserto']);
+  assert.deepEqual(outrasEtapasOs('em_reparo'), ['aguardando_peca', 'sem_conserto']);
+  assert.deepEqual(outrasEtapasOs('pronto'), ['em_reparo']);
+  assert.deepEqual(outrasEtapasOs('entregue'), []);
+  assert.deepEqual(mudancasOsNaTela('em_reparo'), ['aguardando_peca', 'pronto', 'sem_conserto']);
+});
+
+test('mudança sem volta pergunta antes e não oferece Desfazer; um toque sempre se desfaz', async () => {
+  const { etapaSeguinteOs, mudancasOsNaTela, perguntaAntesDeMudarOs, podeDesfazerOs, STATUS_OS } = await import('./os.ts');
+  for (const de of STATUS_OS) {
+    for (const para of mudancasOsNaTela(de)) {
+      // toda mudança da tela pergunta antes ou pode ser desfeita, nunca nenhuma das duas
+      assert.notEqual(perguntaAntesDeMudarOs(de, para, 'OS 000001') !== null, podeDesfazerOs(de, para), `${de} → ${para}`);
+    }
+    const e = etapaSeguinteOs(de);
+    if (e?.tipo === 'mover') assert.ok(podeDesfazerOs(de, e.para));
+  }
+  assert.match(perguntaAntesDeMudarOs('aguardando_aprovacao', 'em_reparo', 'OS 000001')!.texto, /gravado como aprovado/);
+  // o banco apaga o envio ao voltar para Orçamento: desfazer não traria o link de volta
+  assert.equal(podeDesfazerOs('aguardando_aprovacao', 'orcamento'), false);
+  assert.equal(perguntaAntesDeMudarOs('entregue', 'pronto', 'OS 000001'), null);
 });
 
 test('checklist em pílulas: toque gira entre os 3 estados; resumo só do testado', async () => {
