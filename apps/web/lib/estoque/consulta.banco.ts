@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { consultarEstoque } from './consulta.ts';
+import { contarEstoque, consultarEstoque } from './consulta.ts';
 import { lerFiltros } from './filtros.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
@@ -95,4 +95,69 @@ test('sem permissão de ver custo, custo e margem não saem do servidor', async 
   assert.equal(r.resumo.valorCusto, null);
   assert.equal(r.resumo.margemMediaBps, null);
   assert.equal(r.resumo.valorVenda, 440000);
+});
+
+// Loja própria para os filtros: dois lacrados, dois seminovos, um usado e um sem preço, entrados em dias diferentes.
+test('condição, preço, bateria e ordem no estoque inteiro', async () => {
+  const c = await novaEmpresa('Estoque C (teste web)');
+  const item = (serial: string, condicao: string, bateria: number | null, preco: number | null) =>
+    ({ modelo_id: 'iphone-13-128-estelar', serial, condicao, bateria, custo: 1000, custo_extra: 0, preco });
+  await acesso.comEmpresa(c.ctx, async (tx) => {
+    const itens = [
+      item('LACRADOSEM1', 'lacrado', null, 400000), item('LACRADOBAIXO', 'lacrado', 60, 390000),
+      item('SEMI85', 'seminovo', 85, 250000), item('SEMISEM', 'seminovo', null, 240000),
+      item('USADO84', 'usado', 84, 100000), item('SEMPRECO90', 'usado', 90, null),
+    ];
+    await tx`select registrar_entrada(${tx.json({ loja_id: c.lojaId, tipo: 'compra', data: '2026-11-20', custos_extras: 0, total: 6000, itens } as never)})`;
+    const dias = { LACRADOSEM1: 5, LACRADOBAIXO: 1, SEMI85: 40, SEMISEM: 3, USADO84: 12, SEMPRECO90: 0 };
+    for (const [serial, d] of Object.entries(dias)) await tx`update item_serializado set criado_em = now() - make_interval(days => ${d}::int) where serial = ${serial}`;
+  });
+  const ver = (p: Record<string, string | string[]>) => acesso.comEmpresa(c.ctx, async (tx) => {
+    const f = lerFiltros(p);
+    const r = await consultarEstoque(tx, f, false);
+    assert.deepEqual(await contarEstoque(tx, f), r.contagem);
+    assert.equal(r.total, r.itens.length);
+    return { seriais: r.itens.map((i) => i.serial), dias: r.itens.map((i) => i.dias), contagem: r.contagem };
+  });
+
+  assert.deepEqual((await ver({ condicao: 'lacrado', ordem: 'maior_preco' })).seriais, ['LACRADOSEM1', 'LACRADOBAIXO']);
+  assert.equal((await ver({ condicao: ['lacrado', 'usado'] })).contagem.total, 4);
+
+  // os limites entram; sem preço fica de fora e é contado
+  const preco = await ver({ preco_de: '1000', preco_ate: '2500', ordem: 'menor_preco' });
+  assert.deepEqual(preco.seriais, ['USADO84', 'SEMISEM', 'SEMI85']);
+  assert.deepEqual(preco.contagem, { total: 3, semPreco: 1, semBateria: 0 });
+
+  // lacrado sem bateria informada passa; com bateria informada vale o número
+  const bateria = await ver({ bateria: '85', ordem: 'maior_preco' });
+  assert.deepEqual(bateria.seriais, ['LACRADOSEM1', 'SEMI85', 'SEMPRECO90']);
+  assert.deepEqual(bateria.contagem, { total: 3, semPreco: 0, semBateria: 1 });
+
+  // sem preço no fim, nas duas ordens
+  assert.deepEqual((await ver({ ordem: 'menor_preco' })).seriais, ['USADO84', 'SEMISEM', 'SEMI85', 'LACRADOBAIXO', 'LACRADOSEM1', 'SEMPRECO90']);
+  assert.deepEqual((await ver({ ordem: 'maior_preco' })).seriais, ['LACRADOSEM1', 'LACRADOBAIXO', 'SEMI85', 'SEMISEM', 'USADO84', 'SEMPRECO90']);
+
+  const parado = await ver({ ordem: 'parado' });
+  assert.deepEqual(parado.seriais, ['SEMI85', 'USADO84', 'LACRADOSEM1', 'SEMISEM', 'LACRADOBAIXO', 'SEMPRECO90']);
+  assert.deepEqual(parado.dias, [40, 12, 5, 3, 1, 0]);
+  assert.deepEqual((await ver({})).seriais, [...parado.seriais].reverse());
+
+  // somam com a situação e a busca
+  assert.deepEqual((await ver({ situacao: 'parados', bateria: '80' })).seriais, ['SEMI85']);
+  assert.equal((await ver({ busca: 'usado84', condicao: 'seminovo' })).contagem.total, 0);
+});
+
+test('filtro e ordem valem para o estoque inteiro, não só para a página', async () => {
+  const d = await novaEmpresa('Estoque D (teste web)');
+  await acesso.comEmpresa(d.ctx, async (tx) => {
+    // o mais barato é o primeiro a entrar: sem ordem no banco, cairia na última página
+    const itens = Array.from({ length: 55 }, (_, i) => ({ modelo_id: 'iphone-13-128-estelar', serial: `PAGINA${100 + i}`, condicao: 'usado', custo: 1000, custo_extra: 0, preco: 100000 + i * 100 }));
+    await tx`select registrar_entrada(${tx.json({ loja_id: d.lojaId, tipo: 'compra', data: '2026-11-20', custos_extras: 0, total: 55000, itens } as never)})`;
+  });
+  const ver = (p: Record<string, string>) => acesso.comEmpresa(d.ctx, (tx) => consultarEstoque(tx, lerFiltros(p), false));
+  const p1 = await ver({ ordem: 'menor_preco' });
+  const p2 = await ver({ ordem: 'menor_preco', pagina: '2' });
+  assert.deepEqual([p1.total, p1.itens.length, p2.itens.length], [55, 50, 5]);
+  assert.deepEqual([...p1.itens, ...p2.itens].map((i) => i.serial), Array.from({ length: 55 }, (_, i) => `PAGINA${100 + i}`));
+  assert.equal((await ver({ preco_de: '1051' })).total, 4);
 });
