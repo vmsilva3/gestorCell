@@ -60,6 +60,10 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
+Vermelho só para o que apaga (melhoria 10 do mesmo backlog): `.link-botao` é
+verde; o que apaga, desativa ou cancela de vez leva também `link-perigo`. O
+teste `lib/vermelho-so-apaga.test.ts` confere cada botão das telas.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também

@@ -22,7 +22,7 @@ export function PainelMaquininhas({ lista }: { lista: readonly Maquininha[] }) {
                 <form action={ativaMaquininhaAcao}>
                   <input type="hidden" name="id" value={m.id} />
                   <input type="hidden" name="ativa" value={m.ativa ? 'nao' : 'sim'} />
-                  <button type="submit" className="link-botao">{m.ativa ? 'Desativar' : 'Reativar'}</button>
+                  <button type="submit" className={m.ativa ? 'link-botao link-perigo' : 'link-botao'}>{m.ativa ? 'Desativar' : 'Reativar'}</button>
                 </form>
               </div>
             </div>
