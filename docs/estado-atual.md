@@ -65,6 +65,10 @@ tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
 Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
 comprovante e o passo Orçamento da Nova OS não mudaram.
 
+Vermelho só para o que apaga (melhoria 10 do mesmo backlog): `.link-botao` é
+verde; o que apaga, desativa ou cancela de vez leva também `link-perigo`. O
+teste `lib/vermelho-so-apaga.test.ts` confere cada botão das telas.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também

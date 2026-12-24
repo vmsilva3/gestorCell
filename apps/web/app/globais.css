@@ -356,7 +356,9 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .linhas-entrada { list-style: none; margin: 16px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .linha-entrada { border-top: 1px solid var(--linha); padding: 14px 0; }
 .cabeca-linha { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.link-botao { background: none; border: 0; color: var(--alerta); font: inherit; font-size: 14px; cursor: pointer; min-height: 44px; padding: 0 4px; }
+/* Botão de texto: verde para ação comum. Vermelho (link-perigo) só no que apaga, desativa ou cancela de vez. */
+.link-botao { background: none; border: 0; color: var(--verde-escuro); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0 4px; }
+.link-botao.link-perigo { color: var(--alerta); }
 .grade-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .campo-largo { grid-column: span 2; }
 .linhas-resumo { margin: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -423,7 +425,6 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
   .tabela-numeracao td[data-rotulo='Começar a partir de']::before { display: block; margin-bottom: 6px; }
   .pilula-adicionar { min-height: 44px; }
 }
-.link-neutro { color: var(--discreto); }
 
 /* Acessórios e peças */
 .abas-estoque { display: flex; gap: 4px; border-bottom: 1px solid var(--linha); }
@@ -722,8 +723,6 @@ fieldset.campo > legend + * { margin-top: 0; }
 .formulario-acao > input:not([type='hidden']), .formulario-acao > select, .formulario-acao > textarea { min-height: 44px; padding: 10px 12px; font: inherit; color: inherit; background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; width: 100%; }
 .formulario-acao > textarea { min-height: 88px; }
 .formulario-acao > button, .formulario-acao > .botao-neutro { align-self: flex-start; margin-top: 4px; }
-/* link-botao é vermelho por ser de remover; nas ações neutras volta ao verde */
-.botoes-recibo .link-botao, .ver-senha .link-botao { color: var(--verde-escuro); font-weight: 600; }
 .ver-senha .link-botao { min-height: 0; padding: 0; }
 
 /* Orçamento da OS */
@@ -1353,7 +1352,6 @@ body:has(> .cartao-entrada) > .cartao-entrada { margin: auto; width: min(26rem, 
 .passo-acoes:empty { display: none; }
 .marcador.proximo { border-color: var(--grafite); color: var(--grafite); }
 .dispensar-passo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.dispensar-passo .link-botao { color: var(--verde-escuro); font-weight: 600; }
 .nota-exemplos { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: var(--azul-suave); color: var(--azul-texto); font-size: 14px; }
 .painel-pronto .formulario-acao { margin: 0 0 16px; display: flex; flex-direction: column; gap: 10px; }
 .painel-pronto .formulario-acao .opcao { font-size: 14px; }
@@ -1474,7 +1472,7 @@ a.marca-loja:hover { background: var(--hover); }
 .pagina-vender .campo-preco-pdv input { width: 130px; text-align: right; font-size: 17px; font-weight: 700; }
 .pagina-vender .campo-preco-pdv input[readonly] { border-color: transparent; background: transparent; padding-right: 0; }
 .pagina-vender .linha-carrinho-valores .link-botao { min-height: 44px; font-size: 13px; }
-.link-botao.editar-troca { min-width: 44px; margin-left: auto; color: var(--verde-escuro); font-weight: 600; }
+.link-botao.editar-troca { min-width: 44px; margin-left: auto; }
 .valor-troca { font-size: 15px; font-weight: 700; white-space: nowrap; align-self: center; }
 .desconto-pdv { border: none; margin: 0; padding: 14px 24px; border-top: 1px solid var(--vidro); display: grid; gap: 6px; }
 .desconto-pdv .linha-desconto input { height: 44px; max-width: 220px; padding: 0 12px; border: 1px solid var(--linha); border-radius: 8px; font: inherit; font-size: 16px; background: var(--superficie); }
@@ -1943,8 +1941,6 @@ section.painel-calculadora .rodape-calculadora { position: static; padding-botto
 .linha-arquivo > label.botao-neutro { margin-top: 0; cursor: pointer; }
 .nome-arquivo { color: var(--discreto); font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
 .linha-acao > .campo-arquivo { flex: 1 1 200px; min-width: 0; }
-/* "Fechar" do campo de novo item (marcadores, listas, checklist): neutro, não é ação de apagar */
-.form-novo-marcador .link-botao { color: var(--discreto); font-weight: 600; }
 /* Dica do atalho no Finalizar venda (só no computador, onde há teclado) */
 .tecla-finalizar { margin-left: 8px; font: inherit; font-size: 12px; font-weight: 600; opacity: .75; }
 @media (max-width: 899px) { .tecla-finalizar { display: none; } }

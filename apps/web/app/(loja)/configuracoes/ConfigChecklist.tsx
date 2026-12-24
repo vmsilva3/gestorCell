@@ -20,7 +20,7 @@ function ItemDoChecklist({ uso, item }: { uso: UsoChecklist; item: ItemChecklist
       <input type="hidden" name="chave" value={item.chave} />
       <input type="hidden" name="ativo" value={ativo ? 'sim' : 'nao'} />
       <input type="hidden" name="obrigatorio" value={obrigatorio ? 'sim' : 'nao'} />
-      <button type="submit" className="link-botao" disabled={enviando} aria-label={aria}>{rotulo}</button>
+      <button type="submit" className={rotulo === 'Desligar' ? 'link-botao link-perigo' : 'link-botao'} disabled={enviando} aria-label={aria}>{rotulo}</button>
     </form>
   );
   return (
