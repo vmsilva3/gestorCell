@@ -103,6 +103,10 @@ do computador. O que a barra diz sai de `barraDaVenda`
 só até o pagamento. Por ser fixa, a barra é filha direta do `.pdv`, que no
 celular é flex (em grid ela não andaria). O erro some quando a venda muda.
 
+Botão de fechar caixa (melhoria 14 do mesmo backlog; desenho aprovado pelo
+dono em 24/12/2026, diferente do protótipo): "Fechar caixa" só fecha; o envio
+do resumo ao dono é na tela seguinte, e a linha `proximo-passo` diz isso.
+
 Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
 tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
 Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
@@ -141,6 +145,11 @@ que salva todos ou nenhum e recusa se o preço visto não for mais o atual. Sem
 backlog): `clientes/CampoIndicadoPor.tsx`. O formulário manda `indicadoPorId`
 (escolhido na lista) ou `indicadoPor` (texto digitado, aceito como antes), e só
 quando muda; sem nenhum dos dois, `salvarCliente` deixa a indicação como está.
+
+Busca de clientes mostra o que aceita (melhoria 15 do backlog): só o texto do
+campo em `clientes/page.tsx` e a letra da dica (14px até 899px), para caber em
+360px; `listarClientes` não mudou. Limite conhecido: WhatsApp colado com o +55
+não é achado, porque o número é guardado sem o 55.
 
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no

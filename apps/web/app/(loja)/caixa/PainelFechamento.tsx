@@ -142,14 +142,15 @@ export function PainelFechamento({ id, dia, esperado, topo, children }: {
             {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
             <div className="linha-acao acoes-fechar">
               {conf && conf.total !== 0 ? (
-                <Confirmar rotulo="Fechar caixa e enviar resumo ao dono" titulo={`Fechar o caixa com diferença de ${emReais(conf.total)}?`}
+                <Confirmar rotulo="Fechar caixa" titulo={`Fechar o caixa com diferença de ${emReais(conf.total)}?`}
                   confirmar="Fechar com diferença" classeBotao="botao-principal" enviando={enviando} textoEnviando="Fechando…">
                   <p>A diferença fica registrada no fechamento{motivo.trim() ? `, com o motivo “${motivo.trim()}”` : ''}, e vai no resumo para o dono.</p>
                   <p>Depois de fechado, o caixa não reabre. Se a contagem estiver errada, volte e conte de novo.</p>
                 </Confirmar>
               ) : (
-                <button type="submit" className="botao-principal" disabled={enviando || !conf}>{enviando ? 'Fechando…' : 'Fechar caixa e enviar resumo ao dono'}</button>
+                <button type="submit" className="botao-principal" disabled={enviando || !conf}>{enviando ? 'Fechando…' : 'Fechar caixa'}</button>
               )}
+              <p className="ajuda proximo-passo">Na próxima tela você envia o resumo ao dono.</p>
               <button type="button" className="botao-neutro" aria-expanded={mov === 'sangria'} onClick={() => setMov(mov === 'sangria' ? null : 'sangria')}>Sangria</button>
               <button type="button" className="botao-neutro" aria-expanded={mov === 'suprimento'} onClick={() => setMov(mov === 'suprimento' ? null : 'suprimento')}>Suprimento</button>
             </div>

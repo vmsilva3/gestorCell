@@ -1007,6 +1007,8 @@ fieldset.campo > legend + * { margin-top: 0; }
 .botao-feito { margin-top: 0; min-height: 44px; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 400; border-color: var(--borda-forte); }
 @media (max-width: 899px) {
   .abas-clientes { flex-wrap: nowrap; overflow-x: auto; }
+  /* a dica "Nome, WhatsApp ou CPF" inteira em 360px; o que se digita continua em 16px (sem zoom no iPhone) */
+  .topo-lista-clientes .busca-estoque input::placeholder { font-size: 14px; }
   .tabela-clientes td { border: 0; padding: 4px 0; }
   .tabela-clientes td.celula-acao::before { content: none; }
   .tabela-clientes td.celula-acao:not(:has(a)) { display: none; }
@@ -1999,6 +2001,8 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
 .situacao-confere { font-size: 12px; padding: 3px 10px; background: var(--verde-suave); color: var(--verde-escuro); }
 .acoes-fechar { flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .acoes-fechar > .botao-principal { margin-top: 0; }
+/* Computador: abaixo dos três botões. Celular: logo abaixo de "Fechar caixa". */
+.acoes-fechar > .proximo-passo { flex: 1 1 100%; order: 1; }
 .caixa-movimentar { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--vidro); }
 .caixa-movimentar h3 { margin: 0 0 8px; font-size: 16px; }
 .resumo-whatsapp { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--vidro); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; overflow-wrap: anywhere; }
@@ -2007,6 +2011,7 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
   .cartoes-caixa .cartao-numero strong { font-size: 18px; }
   .tabela-fechar .campo-tabela { max-width: none; }
   .acoes-fechar > * { flex: 1 1 100%; justify-content: center; }
+  .acoes-fechar > .proximo-passo { order: 0; }
 }
 
 /* Configurações · Checklist de entrada (A8): uma linha por item, nome à esquerda e ações à direita. */

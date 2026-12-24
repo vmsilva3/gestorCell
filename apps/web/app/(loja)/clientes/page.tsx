@@ -73,7 +73,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
               <h2 id="t-todos-clientes">{busca ? plural(dados.total, 'cliente encontrado', 'clientes encontrados') : plural(dados.total, 'cliente', 'clientes')}</h2>
               <form className="busca-estoque" action="/clientes">
                 <label htmlFor="busca-clientes" className="visualmente-oculto">Buscar cliente por nome, WhatsApp ou CPF</label>
-                <input id="busca-clientes" name="busca" defaultValue={busca} placeholder="Nome" />
+                <input id="busca-clientes" name="busca" defaultValue={busca} placeholder="Nome, WhatsApp ou CPF" />
                 <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
               </form>
             </div>

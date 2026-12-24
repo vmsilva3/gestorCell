@@ -14,6 +14,9 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   falta" e leva até o campo. O erro ao finalizar aparece na própria barra. No
   pagamento dividido, forma e valor ficam na mesma linha. No computador nada
   muda. Sem migração.
+- Botão de fechar o caixa diz o que faz: passa a ser só "Fechar caixa", e uma
+  linha explica o próximo passo ("Na próxima tela você envia o resumo ao
+  dono."). O fechamento e o envio pelo WhatsApp continuam iguais. Sem migração.
 - Mudar o preço de vários aparelhos: "Mudar preços", no Estoque, abre a lista
   com a busca e os filtros que estavam ligados. Escolha os aparelhos, baixe ou
   aumente em R$ ou %, ou dê um preço fixo, e confira o antes e o depois de cada
@@ -40,6 +43,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 - Orçamento da OS com nome nos valores: no celular e no tablet, cada item
   mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
   R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
+  migração.
+- Busca de clientes mostra o que aceita: o campo diz "Nome, WhatsApp ou CPF", no
+  lugar de só "Nome". A busca é a mesma, que já encontrava pelos três. No
+  celular e no tablet, a letra da dica é um pouco menor, para caber inteira. Sem
   migração.
 - Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
   de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
