@@ -1212,13 +1212,39 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(painel.locator('.mensagem-cliente')).toContainText(/^Capinha iPhone 13 · Crédito 3x: 3x de R\$ 35,27 \(total R\$ 105,81\)\. À vista no Pix: R\$ 100,00\.$/);
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/vender-calculadora.png`, fullPage: true });
-    // repassar a taxa sobe o preço do item (decisão do dono) e o pagamento já vem no crédito em 3x
+    // repassar a taxa no crédito marca a caixinha do pagamento em 3x; o preço digitado fica como está
     await painel.getByRole('button', { name: 'Usar na venda' }).click();
     await expect(painel).toBeHidden();
-    await expect(page.getByLabel('Preço de Capinha iPhone 13 (R$)')).toHaveValue('105,81');
-    await expect(page.locator('.total-cobrar')).toContainText('R$ 105,81');
+    await expect(page.getByLabel('Preço de Capinha iPhone 13 (R$)')).toHaveValue('100,00');
+    await expect(page.getByLabel('Repassar a taxa para o cliente')).toBeChecked();
+    await expect(page.locator('.total-cobrar')).toContainText('R$ 105,81Itens R$ 100,00 · taxa do cartão + R$ 5,81');
     await expect(page.getByRole('button', { name: 'Crédito', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.nota-forma')).toContainText('3x');
+    await expect(page.locator('.nota-forma')).toContainText('paga pelo cliente');
+
+    // desmarcar volta ao preço; escolher Crédito de novo começa desmarcado
+    const caixinha = page.getByLabel('Repassar a taxa para o cliente');
+    await caixinha.uncheck();
+    await expect(page.locator('.total-cobrar strong')).toHaveText('R$ 100,00');
+    await expect(page.locator('.repasse-taxa')).toContainText('Marcando, o cliente paga R$ 5,81 a mais.');
+    await page.getByRole('button', { name: 'Débito', exact: true }).click();
+    await expect(caixinha).toHaveCount(0);
+    await page.getByRole('button', { name: 'Crédito', exact: true }).click();
+    await expect(caixinha).not.toBeChecked();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-repasse-desmarcado.png`, fullPage: true });
+
+    // dividido: só a parte no crédito paga a taxa
+    await page.getByRole('button', { name: 'Dividir', exact: true }).click();
+    await page.getByLabel('Valor do pagamento 1 (R$)').fill('50,00');
+    await caixinha.check();
+    await page.getByRole('button', { name: 'Adicionar outra forma' }).click();
+    await expect(page.getByLabel('Valor do pagamento 2 (R$)')).toHaveValue('50,00');
+    await expect(page.locator('.repasse-taxa')).toContainText('Passe R$ 51,81 na maquininha: R$ 1,81 a mais.');
+    await expect(page.locator('.total-cobrar strong')).toHaveText('R$ 101,81');
+    await expect(page.locator('.linhas-resumo')).toHaveCount(0);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-repasse-dividido.png`, fullPage: true });
   });
 
   await test.step('recibo e termo de garantia: impressão e link para o cliente sem login', async () => {
@@ -2897,7 +2923,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const ov = page.getByRole('region', { name: 'OV 000001' });
     await expect(ov.getByText('Aguardando cliente')).toBeVisible();
     await expect(ov).toContainText('R$ 2.500,00');
-    await expect(ov).toContainText(/ou \d+x de R\$/);
+    await expect(ov).toContainText('ou 3x de R$ 881,74');
     await semRolagemLateral(page);
     await pronta(page);
     await ov.getByRole('button', { name: 'Copiar link do OV 000001' }).click();
@@ -2931,9 +2957,22 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await expect(page.getByLabel('Preço de Galaxy S23 256 GB Preto (R$)')).toHaveValue('2.500,00');
     await expect(page.locator('.total-cobrar')).toContainText('R$ 2.500,00');
-    await page.getByRole('button', { name: 'Pix', exact: true }).click();
+    // no crédito com a taxa repassada, a venda cobra o parcelado que o link mostrou ao cliente
+    await page.getByRole('button', { name: 'Crédito', exact: true }).click();
+    await page.getByLabel('Parcelas do pagamento 1').selectOption('3');
+    await page.getByLabel('Repassar a taxa para o cliente').check();
+    await expect(page.locator('.total-cobrar strong')).toHaveText('R$ 2.645,22');
+    await expect(page.getByLabel('Parcelas do pagamento 1').locator('option:checked')).toHaveText('3x de R$ 881,74');
+    if ((page.viewportSize()?.width ?? 1280) < 900) {
+      await expect(page.getByRole('group', { name: 'Fechar a venda' })).toContainText('Crédito 3x com taxaR$ 2.645,22');
+    }
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-repasse-marcado.png`, fullPage: true });
+    await fotoEscura(page, `telas/${info.project.name}/escuro/vender-repasse-marcado.jpg`);
     await page.getByRole('button', { name: /^Finalizar venda/ }).click();
     await expect(page.getByRole('heading', { name: /^Venda VD \d+/ })).toBeVisible();
+    // gravada no preço do aparelho, sem linha separada
+    await expect(page.getByRole('row', { name: /Galaxy S23 256 GB Preto/ })).toContainText('R$ 2.645,22');
     await page.goto('/vendas/orcamentos');
     await expect(ov.getByText('Vendido', { exact: true })).toBeVisible();
     await expect(ov.getByRole('link', { name: /^VD \d+/ })).toBeVisible();

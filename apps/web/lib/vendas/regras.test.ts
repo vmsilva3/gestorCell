@@ -87,3 +87,24 @@ test('carrinho: CPF do cliente conferido', () => {
   assert.equal(lerCarrinho({ cpfCliente: '529.982.247-25' }, CHECKLIST).cpfCliente, '52998224725');
   assert.throws(() => lerCarrinho({ cpfCliente: '123' }, CHECKLIST), codigo('CPF_INVALIDO'));
 });
+
+test('taxa repassada: qualquer vendedor usa, o servidor calcula e confere com o que a tela cobrou', () => {
+  const vendedor = { editarPreco: false, descontoAcimaDoLimite: false };
+  const carrinho = (cobrado: unknown, desconto: unknown = null, valor = 300000) => lerCarrinho({
+    linhas: [{ tipo: 'aparelho', id: A, quantidade: 1, preco: 300000 }], desconto,
+    pagamentos: [{ forma: 'credito', valor, maquininhaId: M, parcelas: 3, repassarTaxa: true, cobrado }],
+  }, CHECKLIST);
+  const montar = (c: ReturnType<typeof lerCarrinho>) => montarVenda(c, ITENS, MAQ, CONFIG, vendedor, '2026-12-24', IDS);
+  // 3x a 5,49%: 3 × R$ 1.058,09
+  const { calculada, corpo } = montar(carrinho(317427));
+  assert.equal(calculada.total, 317427);
+  assert.equal((corpo.itens as Record<string, unknown>[])[0]!.preco_unitario, 317427);
+  assert.deepEqual((corpo.pagamentos as unknown[])[0], { forma: 'credito', valor: 317427, parcelas: 3, maquininha_id: M, taxa_bps: 549, taxa: 17427 });
+  // a taxa mudou depois que a tela abriu (ou a tela não disse quanto cobrou)
+  assert.throws(() => montar(carrinho(316000)), codigo('TAXA_MUDOU'));
+  assert.throws(() => montar(carrinho(undefined)), codigo('TAXA_MUDOU'));
+  // R$ 310 de desconto passa do limite de 10% do preço, mesmo sendo menos de 10% do total com a taxa
+  assert.throws(() => montar(carrinho(284628, { tipo: 'valor', valor: 31000 }, 269000)), codigo('DESCONTO_ACIMA_DO_LIMITE'));
+  // débito não repassa por aqui
+  assert.equal(lerCarrinho({ linhas: [], pagamentos: [{ forma: 'debito', valor: 1, repassarTaxa: true }] }, CHECKLIST).pagamentos[0]!.repassarTaxa, undefined);
+});
