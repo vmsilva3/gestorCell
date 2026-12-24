@@ -13,7 +13,7 @@ function MudarPara({ id, de, para, rotulo, numero, classe }: { id: string; de: S
   const [estado, acao, enviando] = useActionState<EstadoOs, FormData>((a, d) => mudarOsComAviso(a, d, numero), {});
   const pergunta = perguntaAntesDeMudarOs(de, para, numero);
   return (
-    <Formulario action={acao} estado={estado}>
+    <Formulario action={acao} estado={estado} className="mudar-etapa">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="de" value={de} />
       <input type="hidden" name="para" value={para} />

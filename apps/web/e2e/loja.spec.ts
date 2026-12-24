@@ -1809,8 +1809,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pergunta.getByRole('button', { name: 'Cancelar' }).click();
     await opcaoPeca.click();
     // "Aguardando peça" uma vez só no cartão, e "Peça chegou" num toque, com Desfazer
-    await expect(cartao.getByText('Aguardando peça')).toHaveCount(1);
     await expect(cartao.getByRole('button', { name: 'Peça chegou (OS 000001)' })).toBeVisible();
+    await expect(cartao.getByRole('link', { name: /^OS 000001/ }).getByText('Aguardando peça')).toHaveCount(1);
     await page.screenshot({ path: `telas/${info.project.name}/assistencia-quadro-painel.png`, fullPage: true });
     await semRolagemLateral(page);
     await cartao.getByRole('button', { name: 'Peça chegou (OS 000001)' }).click();
