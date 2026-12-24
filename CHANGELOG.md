@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Contato pelo WhatsApp na página de venda: "Tirar dúvida no WhatsApp", abaixo
+  de "Começar teste grátis" no cartão de preço, e "Chamar no WhatsApp" no fim
+  das dúvidas. A conversa abre com a mensagem pronta e vai para o número do
+  suporte, que fica só no servidor. Sem migração.
 - Mudar a etapa da OS num toque: cada cartão do quadro da Assistência traz o
   próximo passo. "Peça chegou" e "Reparo pronto" mudam na hora, com Desfazer;
   "Fazer orçamento", "Ver orçamento" e "Entregar" abrem a ficha no lugar certo.

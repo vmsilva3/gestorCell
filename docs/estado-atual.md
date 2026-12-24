@@ -593,6 +593,12 @@ só no logo), "Um produto GIVION" na abertura e "GIVION Technology &
 Innovation" na seção de confiança (sem dizer "empresa": ainda não há CNPJ).
 "Sem taxa de implantação" só entra se o dono confirmar. Quando as fotos
 entrarem na cópia diária, ajuste a dúvida "Meus dados ficam seguros?".
+Contato pelo WhatsApp (24/12/2026, desenho aprovado pelo dono): "Tirar dúvida no
+WhatsApp" no cartão de preço e "Chamar no WhatsApp" no fim das dúvidas levam a
+`/site/whatsapp` (`app/site/whatsapp/route.ts`), que redireciona para o número de
+`SUPORTE_WHATSAPP`. A página é estática e o repositório é público: nunca escreva
+o número no HTML. Sem número, a rota volta para `/#duvidas`. O texto da conversa
+é `MENSAGEM_DUVIDA`, em `lib/suporte/regras.ts`.
 Os prints são seis (venda, estoque com custo e margem à vista, assistência,
 etiquetas, financeiro e crediário), cada um em 800, 1200 e 1600 px. Para
 refazer: ponha `[refazer-prints]` na descrição do PR, o CI monta uma loja

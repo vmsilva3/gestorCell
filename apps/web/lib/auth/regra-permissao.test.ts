@@ -17,6 +17,8 @@ const SEM_SESSAO = new Set([
   'app/api/saude/route.ts:GET',
   // aviso da Stripe: quem prova a origem é a assinatura (HMAC) do corpo
   'app/api/stripe/aviso/route.ts:POST',
+  // botões de WhatsApp da página de venda: só redireciona, sem dado de loja
+  'app/site/whatsapp/route.ts:GET',
   'app/auth/confirmar/route.ts:GET',
   'app/auth/confirmar/route.ts:POST',
   'lib/auth/acoes.ts:entrar',
