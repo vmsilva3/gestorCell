@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- "Indicado por" no cadastro do cliente mostra a lista dos clientes da loja
+  enquanto digita (2 letras do nome ou 4 dígitos do WhatsApp), com nome e
+  WhatsApp. O escolhido fica marcado, com "Trocar" e "Tirar", e dois clientes
+  com o mesmo nome não confundem mais. Sem migração.
 - Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
   de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
   e maior preço. O botão mostra quantos filtros estão ligados e o de aplicar
