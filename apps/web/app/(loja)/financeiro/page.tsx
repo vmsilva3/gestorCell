@@ -113,7 +113,7 @@ export default async function Financeiro({ searchParams }: {
           <p className="estado-vazio">Nenhuma conta aqui.{podeEditar && filtro === 'abertas' && aba !== 'crediario' ? ' Lance o aluguel, a internet e as outras contas da loja.' : ''}</p>
         ) : (
           <div className="tabela-rolavel">
-            <table className="tabela tabela-contas">
+            <table className="tabela tabela-curta tabela-contas">
               <thead>
                 <tr>
                   <th scope="col">Vencimento</th><th scope="col">Descrição</th><th scope="col">Categoria</th><th scope="col">Origem</th>
@@ -125,13 +125,17 @@ export default async function Financeiro({ searchParams }: {
                   const sit = situacaoLancamento(c, hoje);
                   const falta = c.valor - c.valorPago;
                   const descricao = descricaoConta(c, aba);
+                  // celular: categoria e origem vão junto da data ("Manual" e "Crediário" são o esperado, não repetem)
+                  const detalhes = [c.categoria, c.origem === 'manual' || (aba === 'crediario' && c.origem !== 'migracao') ? null : origemConta(c, aba)].filter(Boolean).join(' · ');
                   const aberta = !c.pagoEm && !c.canceladoEm;
                   const zap = aba === 'crediario' && aberta && c.pessoa
                     ? linkWhatsapp(c.whatsapp, mensagemCobranca({ cliente: c.pessoa, loja: s.empresaNome, formatar: formatarReais, parcelas: [{ vencimento: data(c.vencimento), valor: falta }] }))
                     : null;
                   return (
                     <tr key={c.id} aria-current={baixar?.id === c.id || editar?.id === c.id ? 'true' : undefined}>
-                      <td data-rotulo="Vencimento" className="numero">{diaMes(c.vencimento)}</td>
+                      <td data-rotulo="Vencimento" className="numero">
+                        <span>{diaMes(c.vencimento)}{detalhes ? <span className="so-celular detalhes-conta"> · {detalhes}</span> : null}</span>
+                      </td>
                       <td data-rotulo="Descrição" className="forte">
                         <span>
                           {descricao}

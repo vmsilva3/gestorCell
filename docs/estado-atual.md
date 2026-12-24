@@ -32,6 +32,14 @@ o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
 de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
 o mesmo do Vender.
 
+Listas curtas no celular (melhoria 3 do mesmo backlog): abaixo de 900 px, a
+tabela com a classe `tabela-curta` (Estoque, contas do Financeiro, movimentos
+do Caixa) vira 2 linhas por item; a posição de cada célula sai do
+`data-rotulo`, no `globais.css`. Coluna nova nessas tabelas: diga ali onde ela
+fica no celular, ou esconda e garanta que aparece na ficha. `so-celular` e
+`so-computador` mostram um trecho só num dos formatos. As outras tabelas
+continuam em cartões.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

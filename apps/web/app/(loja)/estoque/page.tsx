@@ -129,11 +129,13 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
 
 type Itens = Awaited<ReturnType<typeof consultarEstoque>>['itens'];
 
+/** No celular (tabela-curta) são 2 linhas por aparelho; fornecedor, custo, markup e margem ficam na ficha. */
 function ListaAparelhos({ itens, verCusto }: { itens: Itens; verCusto: boolean }) {
   if (itens.length === 0) return null;
   return (
+    <>
     <div className="tabela-rolavel">
-      <table className="tabela tabela-estoque">
+      <table className="tabela tabela-curta tabela-estoque">
         <thead>
           <tr>
             <th scope="col">Aparelho</th>
@@ -151,9 +153,9 @@ function ListaAparelhos({ itens, verCusto }: { itens: Itens; verCusto: boolean }
           {itens.map((i) => (
             <tr key={i.id}>
               <td data-rotulo="Aparelho" className="forte"><Link href={`/estoque/${i.id}`} className="link-aparelho">{nomeAparelho({ nome: i.modelo, capacidade_gb: i.capacidadeGb, cor: i.cor })}</Link>{i.exemplo ? <span className="selo-exemplo">Exemplo</span> : null}{i.marcadores.length ? <span className="marcadores-linha">{i.marcadores.join(' · ')}</span> : null}</td>
-              <td data-rotulo="IMEI"><EtiquetaImei imei={i.imei1} serial={i.serial} /></td>
+              <td data-rotulo="IMEI"><EtiquetaImei imei={i.imei1} serial={i.serial} curta /></td>
               <td data-rotulo="Condição">{ROTULO_CONDICAO[i.condicao] ?? i.condicao}</td>
-              <td data-rotulo="Bateria" className={`direita numero ${tomBateria(i.bateria)}`}>{i.bateria === null ? '—' : `${i.bateria}%`}</td>
+              <td data-rotulo="Bateria" className={`direita numero ${i.bateria === null ? 'sem-valor' : tomBateria(i.bateria)}`}>{i.bateria === null ? '—' : `${i.bateria}%`}</td>
               <td data-rotulo="Fornecedor" className="discreto">{i.fornecedor ?? '—'}</td>
               {verCusto ? <td data-rotulo="Custo" className="direita numero"><Sensivel>{i.custoTotal === null ? '—' : formatarReais(i.custoTotal)}</Sensivel></td> : null}
               <td data-rotulo="Preço" className="direita numero forte">{i.preco === null ? 'Sem preço' : formatarReais(i.preco)}</td>
@@ -173,6 +175,8 @@ function ListaAparelhos({ itens, verCusto }: { itens: Itens; verCusto: boolean }
         </tbody>
       </table>
     </div>
+    <p className="discreto dica-lista so-celular">{verCusto ? 'Toque no aparelho para ver fornecedor, custo e margem.' : 'Toque no aparelho para ver o fornecedor e o histórico.'}</p>
+    </>
   );
 }
 
