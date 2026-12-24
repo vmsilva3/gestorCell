@@ -9,7 +9,7 @@ import { salvarMapaAparelhosAcao } from '@/lib/importacao/acoes.ts';
 import { lerArquivo, lerTexto, PlanilhaIlegivel } from '@/lib/importacao/tabela.ts';
 import { nomeAparelho } from '@/lib/formato.ts';
 import { linhasComAtencao, linhasDaConferencia, ROTULO_CONFERENCIA } from '@/lib/entrada/conferencia.ts';
-import { CadastrarModelo } from './CadastrarModelo.tsx';
+import { CadastrarModelo } from '@/components/CadastrarModelo.tsx';
 import { CampoArquivo } from '@/components/CampoArquivo.tsx';
 
 interface Props {

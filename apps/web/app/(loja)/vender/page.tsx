@@ -16,7 +16,6 @@ import { numeroOv } from '@/lib/orcamentos/regras.ts';
 import { descartarEsperaAcao } from '@/lib/vendas/acoes.ts';
 import { formatarReais } from '@gestorcell/core';
 import { opcoesDaEntrada } from '@/lib/entrada/salvar.ts';
-import { nomeAparelho } from '@/lib/formato.ts';
 import { VenderComEnvio } from './VenderComEnvio.tsx';
 
 export const metadata: Metadata = { title: 'Vender · Givtec' };
@@ -35,7 +34,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
     config: await configVenda(tx),
     checklistTroca: itensAtivos(await checklistDaLoja(tx, 'troca')),
     margens: await lerMargensAlvo(tx),
-    modelos: (await opcoesDaEntrada(tx)).modelos,
+    opcoes: await opcoesDaEntrada(tx),
     esperas: await listarEsperas(tx),
     retomada: orcamento ? null : espera ? await retomarEspera(tx, espera, verCusto) : null,
     // atalhos da ficha do aparelho e do cliente: venda nova já preenchida
@@ -103,7 +102,8 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           orcamentoId={dados.doOrcamento?.id ?? null}
           maquininhas={dados.maquininhas.map((m) => ({ id: m.id, nome: m.nome, debitoBps: m.debitoBps, creditoBps: m.creditoBps, padrao: m.padrao, prazoDebitoDias: m.prazoDebitoDias, prazoCreditoDias: m.prazoCreditoDias }))}
           origens={dados.origens}
-          modelos={dados.modelos.map((m) => ({ id: m.id, rotulo: nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor }) }))}
+          modelos={dados.opcoes.modelos}
+          marcas={dados.opcoes.marcas}
           descontoMaximoBps={dados.config.descontoMaximoBps}
           checklistTroca={dados.checklistTroca}
           margensTroca={{ seminovo: dados.margens.seminovo, usado: dados.margens.usado }}

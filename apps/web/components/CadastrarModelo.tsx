@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { criarModeloAcao, type RespostaModelo } from '@/lib/modelos/acoes.ts';
+import { ehFaltaDeConexao } from '@/lib/vendas/sem-internet.ts';
 import { CATEGORIAS_MODELO, ROTULO_CATEGORIA_MODELO } from '@/lib/modelos/regras.ts';
 
 type Modelo = Extract<RespostaModelo, { ok: true }>['modelo'];
@@ -13,21 +14,26 @@ function sugerir(texto: string): { nome: string; capacidade: string } {
 }
 
 /** Modelo que falta no catálogo: a loja cadastra em segundos, e só ela enxerga. */
-export function CadastrarModelo({ texto, marcas, aoCadastrar, aoCancelar }: {
-  texto: string; marcas: string[]; aoCadastrar: (m: Modelo) => void; aoCancelar: () => void;
+export function CadastrarModelo({ texto, corInicial = '', marcas, aoCadastrar, aoCancelar }: {
+  texto: string; corInicial?: string; marcas: string[]; aoCadastrar: (m: Modelo) => void; aoCancelar: () => void;
 }) {
   const inicial = sugerir(texto);
   const [marca, setMarca] = useState(/apple|iphone|ipad|mac|airpods|watch/i.test(texto) ? 'Apple' : /galaxy|samsung/i.test(texto) ? 'Samsung' : /moto/i.test(texto) ? 'Motorola' : /redmi|xiaomi|poco/i.test(texto) ? 'Xiaomi' : '');
-  const [categoria, setCategoria] = useState('celular');
+  const [categoria, setCategoria] = useState(/\bipad\b|galaxy tab/i.test(texto) ? 'tablet' : /macbook/i.test(texto) ? 'notebook' : /watch/i.test(texto) ? 'relogio' : /airpods/i.test(texto) ? 'outro' : 'celular');
   const [nome, setNome] = useState(inicial.nome);
   const [capacidade, setCapacidade] = useState(inicial.capacidade);
-  const [cor, setCor] = useState('');
+  const [cor, setCor] = useState(corInicial);
   const [erro, setErro] = useState('');
   const [salvando, iniciar] = useTransition();
   function salvar() {
     iniciar(async () => {
-      const r = await criarModeloAcao({ marca, categoria, nome, capacidade, cor });
-      if (r.ok) aoCadastrar(r.modelo); else setErro(r.erro);
+      try {
+        const r = await criarModeloAcao({ marca, categoria, nome, capacidade, cor });
+        if (r.ok) aoCadastrar(r.modelo); else setErro(r.erro);
+      } catch (e) {
+        if (!ehFaltaDeConexao(e)) throw e;
+        setErro('Sem internet não dá para cadastrar o modelo. Tente de novo quando a conexão voltar.');
+      }
     });
   }
   return (

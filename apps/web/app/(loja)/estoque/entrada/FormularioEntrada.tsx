@@ -15,7 +15,7 @@ import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
 import { avisoDoImeiLido, mudarCampo, repetirLinha } from '@/lib/entrada/repetir.ts';
 import { Escanear } from '@/components/Escanear.tsx';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
-import { CadastrarModelo } from './CadastrarModelo.tsx';
+import { SeletorModelo } from '@/components/SeletorModelo.tsx';
 import { VendedorCliente } from './VendedorCliente.tsx';
 import { AvisoSairEntrada } from './AvisoSairEntrada.tsx';
 
@@ -63,7 +63,6 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
   const [nomeFornecedor, setNomeFornecedor] = useState('');
   // catálogo + modelos da loja; o cadastrado agora entra na lista na hora
   const [modelos, setModelos] = useState(opcoes.modelos);
-  const [cadastrando, setCadastrando] = useState<number | null>(null);
   // linhas em que a pessoa pediu o campo do nº de série (aparelho sem IMEI)
   const [comSerial, setComSerial] = useState<Set<number>>(new Set());
   const [imprimirEtiquetas, setImprimirEtiquetas] = useState(false);
@@ -135,6 +134,12 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
     mudaLinha(i, 'modeloId', rotulos.porRotulo.get(texto.trim().toLowerCase()) ?? '');
   }
 
+  /** Modelo novo da loja: entra na lista na hora e já fica na linha. */
+  function modeloCadastrado(i: number, m: (typeof modelos)[number]) {
+    setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]));
+    mudaLinha(i, 'modeloId', m.id);
+  }
+
   // ---- rascunho neste aparelho (sem o CPF nem o WhatsApp do cliente) ----
   const chaveRascunho = chaveDoRascunhoEntrada(empresaId, usuarioId);
   const rascunho: RascunhoEntrada = {
@@ -191,7 +196,6 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
     setColados(c);
     setImprimirEtiquetas(etiquetas);
     setComSerial(new Set());
-    setCadastrando(null);
   }
 
   useEffect(() => {
@@ -229,7 +233,7 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
   function comecarDoZero() {
     apagarRascunho();
     setD(dadosIniciais()); setNomeFornecedor(''); setVendedor(null); setItens([linhaVazia()]); setTextoModelo(['']);
-    setColados(''); setImprimirEtiquetas(false); setComSerial(new Set()); setCadastrando(null);
+    setColados(''); setImprimirEtiquetas(false); setComSerial(new Set());
     continuar();
   }
 
@@ -411,24 +415,11 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
                     <tr className={doCliente ? 'linha-com-checklist' : undefined}>
                       <td data-rotulo="Aparelho" className="numero discreto cel-num">{n}{repetido ? <span className="selo-repetido so-celular">Repetido do anterior</span> : null}</td>
                       <td data-rotulo="Modelo (catálogo)" className="cel-modelo">
-                        <input id={`modelo-${i}`} list="lista-modelos" autoComplete="off" value={textoModelo[i] ?? ''}
-                          aria-label={`Modelo (catálogo) do aparelho ${n}`}
-                          onChange={(e) => escolherModelo(i, e.target.value)} aria-invalid={erroModelo ? true : undefined}
-                          placeholder="Comece a digitar: iPhone 13…" />
-                        {erroModelo ? <p className="erro">{erroModelo.mensagem}</p> : (textoModelo[i] && !l.modeloId ? (
-                          <p className="ajuda">Escolha um modelo da lista ou <button type="button" className="link-botao link-acao" onClick={() => setCadastrando(i)}>cadastre “{textoModelo[i]}” como modelo novo</button>.</p>
-                        ) : null)}
+                        <SeletorModelo id={`modelo-${i}`} rotulo={`Modelo (catálogo) do aparelho ${n}`} texto={textoModelo[i] ?? ''} mudar={(t) => escolherModelo(i, t)}
+                          modelos={modelos} modo="estoque" invalido={Boolean(erroModelo)} placeholder="Digite: iPhone 13" painelLargo={`opcoes-modelo-${i}`}
+                          cadastro={{ marcas: opcoes.marcas, aoCadastrar: (m) => modeloCadastrado(i, m) }} />
+                        {erroModelo ? <p className="erro">{erroModelo.mensagem}</p> : null}
                         {repetido ? <span className="selo-repetido so-computador">Repetido do anterior</span> : null}
-                        {cadastrando === i ? (
-                          <CadastrarModelo texto={textoModelo[i] ?? ''} marcas={opcoes.marcas} aoCancelar={() => setCadastrando(null)}
-                            aoCadastrar={(m) => {
-                              setModelos((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m]));
-                              const r = nomeAparelho({ nome: m.nome, capacidade_gb: m.capacidadeGb, cor: m.cor });
-                              setTextoModelo((xs) => { const c = [...xs]; c[i] = r; return c; });
-                              mudaLinha(i, 'modeloId', m.id);
-                              setCadastrando(null);
-                            }} />
-                        ) : null}
                       </td>
                       <td data-rotulo="IMEI" className="cel-imei">
                         <div className="imei-camera">
@@ -481,6 +472,7 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
                         <button type="button" className="botao-remover" onClick={() => removerLinha(i)} aria-label={`Remover aparelho ${n}`} title="Remover">×</button>
                       </td>
                     </tr>
+                    <tr className="linha-opcoes-modelo"><td colSpan={9}><div id={`opcoes-modelo-${i}`} /></td></tr>
                     {doCliente ? (
                       <tr className="linha-checklist">
                         <td colSpan={8}>
