@@ -154,6 +154,11 @@ export function enderecoEstoque(f: EnderecoEstoque): string {
   return s ? `/estoque?${s}` : '/estoque';
 }
 
+/** "Mudar preços" com os mesmos filtros da lista, sobre todas as páginas. */
+export function enderecoMudarPrecos(f: EnderecoEstoque): string {
+  return enderecoEstoque({ ...f, pagina: 1 }).replace('/estoque', '/estoque/precos');
+}
+
 export const SEM_FILTROS = { condicoes: [], precoDe: null, precoAte: null, bateriaMin: null, pagina: 1 } satisfies EnderecoEstoque;
 
 const reaisCurto = (v: Centavos) => formatarReais(v).replace(/,00$/, '');

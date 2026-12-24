@@ -1,7 +1,9 @@
 // Consulta da lista do Estoque. Recebe a transação aberta por comEmpresa
 // (a RLS já limita à empresa da sessão); não importa o banco direto.
-import { DIAS_PARADO_INICIO, hojeNoFuso, margemBps, markupBps, STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
+import { DIAS_PARADO_INICIO, hojeNoFuso, margemBps, markupBps, MAX_MUDAR_PRECOS, STATUS_EM_ESTOQUE, type StatusItem } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
+import { nomeAparelho } from '../formato.ts';
+import type { AparelhoParaMudar } from './precos.ts';
 import { POR_PAGINA, SITUACOES, type ContagemEstoque, type FiltrosEstoque } from './filtros.ts';
 
 export interface AparelhoNaLista {
@@ -124,5 +126,24 @@ export async function consultarEstoque(tx: Transacao, f: FiltrosEstoque, verCust
       margemMediaBps: verCusto && resumoBanco.venda > 0 ? margemBps(resumoBanco.venda, resumoBanco.custoComPreco) : null,
       markupMedioBps: verCusto && resumoBanco.venda > 0 ? markupBps(resumoBanco.venda, resumoBanco.custoComPreco) : null,
     },
+  };
+}
+
+/** Todos os aparelhos em estoque do filtro, na mesma ordem da lista, para "Mudar preços" (até MAX_MUDAR_PRECOS). */
+export async function aparelhosParaMudarPreco(tx: Transacao, f: FiltrosEstoque, verCusto: boolean): Promise<{ aparelhos: AparelhoParaMudar[]; total: number }> {
+  const { base, preco, bateria } = condicoesDoFiltro(tx, f);
+  const linhas = await tx<{ id: string; modelo: string; capacidadeGb: number | null; cor: string | null; imei1: string | null; serial: string | null;
+    condicao: string; preco: number | null; custoTotal: number; total: number }[]>`
+    select i.id, m.nome as modelo, m.capacidade_gb as "capacidadeGb", m.cor, i.imei1, i.serial, i.condicao, i.preco,
+           (i.custo + i.custo_extra) as "custoTotal", (count(*) over ())::int as total
+      ${base} and ${preco} and ${bateria} and i.status = any(${[...STATUS_EM_ESTOQUE]})
+     order by ${ordenacao(tx, f)}
+     limit ${MAX_MUDAR_PRECOS}`;
+  return {
+    total: linhas[0]?.total ?? 0,
+    aparelhos: linhas.map((l) => ({
+      id: l.id, nome: nomeAparelho({ nome: l.modelo, capacidade_gb: l.capacidadeGb, cor: l.cor }), imei1: l.imei1, serial: l.serial,
+      condicao: l.condicao, preco: l.preco, custoTotal: verCusto ? l.custoTotal : null,
+    })),
   };
 }
