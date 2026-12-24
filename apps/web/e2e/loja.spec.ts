@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, caixaAbertoHaHoras, cameraMostra, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, areaDeToque, caixaAbertoHaHoras, cameraMostra, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -600,6 +600,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Novo marcador').fill('Bateria trocada');
     await page.getByRole('button', { name: 'Incluir' }).click();
     await expect(page.getByRole('button', { name: 'Tirar o marcador Bateria trocada' })).toBeVisible();
+    await areaDeToque(page.getByRole('button', { name: 'Tirar o marcador Bateria trocada' }), 28);
+    await page.locator('.marcadores').getByRole('button', { name: 'Fechar', exact: true }).click();
+    await areaDeToque(page.locator('.marcadores').getByRole('button', { name: '+ Adicionar' }));
     await expect(page.getByRole('link', { name: 'Nova venda com este aparelho' })).toHaveAttribute('href', /\/vender\?aparelho=/);
     await page.screenshot({ path: `telas/${info.project.name}/estoque-ficha.png`, fullPage: true });
     await page.goto('/estoque?busca=bateria+trocada');
@@ -1312,6 +1315,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await painel.getByRole('button', { name: item }).click();
       await expect(painel.getByRole('button', { name: item })).toHaveAttribute('aria-pressed', 'true');
     }
+    await areaDeToque(painel.locator('.pilula-troca'));
     await painel.getByLabel('CPF do cliente (vai no termo da troca)').fill('529.982.247-25');
     await expect(painel.locator('.termo-troca')).toContainText('CPF 529.982.247-25');
     // A10: preço sugerido pela margem-alvo de usado (padrão 25%): R$ 1.200,00 / 0,75 = R$ 1.600,00
@@ -1469,6 +1473,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Sem "iCloud ou conta Google desvinculada" a loja não compra o aparelho.')).toBeVisible();
     await page.getByRole('button', { name: 'iCloud ou conta Google desvinculada (obrigatório)' }).click();
     await page.getByRole('button', { name: 'Liga e funciona normalmente' }).click();
+    await areaDeToque(page.locator('.pilula-troca'));
     await page.getByRole('radio', { name: 'Pix' }).click();
     await expect(page.getByText('Cria 1 aparelho no estoque, a saída do caixa em Pix e o termo para o cliente assinar.')).toBeVisible();
     await semRolagemLateral(page);
@@ -2075,7 +2080,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(resumoLista).toContainText(/contas? até \d{2}\/\d{2}\/\d{4}/);
     const cartaoPagar = (await page.locator('.cartao-numero').filter({ has: pagar }).locator('strong').first().innerText()).trim();
     await expect(resumoLista.locator('strong')).toHaveText(cartaoPagar);
-    if ((page.viewportSize()?.width ?? 1280) < 900) for (const a of await atalhos.getByRole('link').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await areaDeToque(atalhos.getByRole('link'));
     // todos os atalhos à vista, sem rolar de lado
     for (const a of await atalhos.getByRole('link').all()) { const c = (await a.boundingBox())!; expect(c.x + c.width).toBeLessThanOrEqual(page.viewportSize()!.width); }
     await atalhos.getByRole('link', { name: 'Todas' }).click();
@@ -2203,6 +2208,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Novo item em Fornecedores de contas').fill('Internet da loja');
     await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
     await expect(contas.getByText('Internet da loja', { exact: true })).toBeVisible();
+    await areaDeToque(contas.locator('.tirar-marcador'), 28);
+    await areaDeToque(page.locator('.pilula-adicionar'));
     await contas.getByRole('button', { name: 'Desativar Internet da loja' }).click();
     await expect(contas.getByText('Desativados (1)')).toBeVisible();
     await semRolagemLateral(page);

@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Botões pequenos mais fáceis de acertar: o checklist da troca e da Entrada, o
+  filtro de contas do Financeiro, os marcadores do aparelho e as listas das
+  Configurações ficam com 36 px de altura em todas as telas, e o toque vale numa
+  área de 44 px em volta. O × do marcador também. Sem migração.
 - Finalizar sempre à mão no celular: no Vender, a barra de baixo acompanha a
   venda até o fim. Escolhida a forma de pagamento, "Cobrar" vira "Finalizar
   venda", com a forma, o total, quanto falta ou o troco ao lado. Se falta algo
