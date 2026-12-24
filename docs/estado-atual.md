@@ -39,6 +39,11 @@ faturamento: sem `dados.faturamento` ela não sai do servidor. Filtro novo:
 acrescente em `lerFiltrosVendas`, `enderecoVendas` e `filtrosNoEndereco`. A
 venda aberta pela lista leva `?lista=` para o "‹ Vendas" voltar igual.
 
+Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
+escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
+cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
+`bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
+
 Listas curtas no celular (melhoria 3 do mesmo backlog): abaixo de 900 px, a
 tabela com a classe `tabela-curta` (Estoque, contas do Financeiro, movimentos
 do Caixa) vira 2 linhas por item; a posição de cada célula sai do
