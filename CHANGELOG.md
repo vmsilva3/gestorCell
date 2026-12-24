@@ -7,6 +7,12 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Listas curtas no celular e no tablet: no Estoque, cada aparelho ocupa 2
+  linhas (modelo e preço; final do IMEI, condição, bateria e situação) e a
+  linha inteira abre a ficha, onde ficam fornecedor, custo, markup e margem.
+  Contas a pagar e a receber e movimentos do Caixa seguem o mesmo formato,
+  com todas as informações e os botões Pagar, Receber, Editar e Cobrar. No
+  computador nada muda. Sem migração.
 - Pendência registrada no `docs/roadmap.md`: deixar o repositório privado sem
   pagar, com a pesquisa de 23/12/2026. Por decisão do dono, fica público por
   enquanto. Só documentação.
