@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Escolher o modelo em três toques, igual na Entrada, na Troca e na OS: digita
+  o modelo e toca na capacidade e na cor. Só aparecem as opções que existem
+  para aquele modelo, e a opção única já vem marcada. "Trocar" reabre com tudo
+  marcado, e digitar o nome inteiro continua valendo ("13 128 est" acha o
+  iPhone 13 128 GB Estelar). Na OS dá para marcar "Não sei" ou usar o texto
+  como foi digitado. Na Troca, quem faz entrada no estoque cadastra ali mesmo o
+  modelo que falta; os outros veem a quem pedir. Sem migração.
 - Entrada de aparelhos mais rápida: "Adicionar igual" repete modelo, condição,
   custo e preço digitado do último aparelho, com a etiqueta "Repetido do
   anterior", e leva o cursor para o IMEI. IMEI, número de série, bateria e

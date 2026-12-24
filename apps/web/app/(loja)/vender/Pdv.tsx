@@ -22,13 +22,15 @@ import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
 import { CalculadoraPainel } from '../calculadora/CalculadoraPainel.tsx';
 import type { EscolhaCalculadora, MaqCalculadora } from '../calculadora/Calculadora.tsx';
 import { Escanear } from '@/components/Escanear.tsx';
+import { rotuloModelo, type ModeloCatalogo } from '@/lib/modelos/escolha.ts';
 
 type Maq = MaqCalculadora;
 
 interface Props {
   maquininhas: Maq[];
-  /** Catálogo para o aparelho da troca: id e nome como o lojista fala. */
-  modelos: { id: string; rotulo: string }[];
+  /** Catálogo (com os modelos da loja) para o aparelho da troca. */
+  modelos: ModeloCatalogo[];
+  marcas: string[];
   origens: string[];
   descontoMaximoBps: number;
   pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean; cadastrarProduto?: boolean; definirLimite: boolean };
@@ -88,7 +90,7 @@ function EtiquetaImei({ texto }: { texto: string }) {
   return <span className="etiqueta-imei"><span aria-hidden="true" className="barras-imei" />{texto}</span>;
 }
 
-export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null, checklistTroca, margensTroca, semInternet, chaveEnvio = null }: Props) {
+export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoMaximoBps, pode, loja, lucroOculto, inicial, orcamentoId = null, checklistTroca, margensTroca, semInternet, chaveEnvio = null }: Props) {
   const { online, retrato } = semInternet;
   const router = useRouter();
   // chave da venda: a mesma não grava duas vezes, nem se a conexão cair no meio do envio
@@ -122,7 +124,10 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   const [calcAberta, setCalcAberta] = useState(false);
   const [cpf, setCpf] = useState('');
   const [oculto, setOculto] = useState(lucroOculto);
-  const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
+  // catálogo da página + o que foi cadastrado agora na troca
+  const [modelosNovos, setModelosNovos] = useState<ModeloCatalogo[]>([]);
+  const modelos = useMemo(() => [...catalogo, ...modelosNovos.filter((n) => !catalogo.some((m) => m.id === n.id))], [catalogo, modelosNovos]);
+  const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [rotuloModelo(m).toLowerCase(), m.id])), [modelos]);
   const [validade, setValidade] = useState(7);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState(inicial?.indisponiveis && inicial.id ? `${inicial.indisponiveis} ${inicial.indisponiveis === 1 ? 'item guardado não está' : 'itens guardados não estão'} mais à venda e ${inicial.indisponiveis === 1 ? 'saiu' : 'saíram'} do carrinho.` : '');
@@ -892,6 +897,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
       {painelTroca && trocaAberta ? (
         <TrocaPainel
           troca={trocaAberta} mudar={(t) => { setPainelTroca({ ...painelTroca, troca: t }); setErroTroca(''); }} valor={centavos(trocaAberta.valorTexto)} modelos={modelos}
+          cadastroModelo={pode.cadastrarProduto ? { marcas, aoCadastrar: (m) => setModelosNovos((xs) => [...xs.filter((x) => x.id !== m.id), m]) } : null}
           loja={loja} cliente={cliente?.nome ?? null} cpf={cpf} mudarCpf={setCpf} erro={erroTroca}
           confirmar={confirmarTroca} cancelar={() => setPainelTroca(null)} editando={painelTroca.indice !== null} mudou={avaliacaoPendente} itens={checklistTroca} margens={margensTroca}
         />

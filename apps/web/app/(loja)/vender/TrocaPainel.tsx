@@ -3,6 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { formatarReais, precoDaTroca, termoDaTroca, type ItemChecklist } from '@gestorcell/core';
+import { SeletorModelo } from '@/components/SeletorModelo.tsx';
+import type { ModeloCatalogo } from '@/lib/modelos/escolha.ts';
 import { identificacaoDaTroca } from '@/lib/vendas/pdv-regras.ts';
 
 export interface Troca {
@@ -20,7 +22,9 @@ interface Props {
   mudar: (t: Troca) => void;
   /** Valor em centavos já lido do texto (null se ainda não dá para ler). */
   valor: number | null;
-  modelos: { id: string; rotulo: string }[];
+  modelos: readonly ModeloCatalogo[];
+  /** Cadastrar modelo que falta no catálogo; null para quem não faz entrada no estoque. */
+  cadastroModelo: { marcas: string[]; aoCadastrar: (m: ModeloCatalogo) => void } | null;
   loja: string;
   cliente: string | null;
   cpf: string;
@@ -42,7 +46,7 @@ interface Props {
 const LACUNA = '____________________';
 
 /** Aparelho na troca (protótipo: TrocaTermo): avaliação, valor e termo, sem sair da venda. */
-export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar, editando, mudou, itens, margens }: Props) {
+export function TrocaPainel({ troca, mudar, valor, modelos, cadastroModelo, loja, cliente, cpf, mudarCpf, erro, confirmar, cancelar, editando, mudou, itens, margens }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const pergunta = useRef<HTMLDialogElement>(null);
   const continuar = useRef<HTMLButtonElement>(null);
@@ -89,13 +93,11 @@ export function TrocaPainel({ troca, mudar, valor, modelos, loja, cliente, cpf, 
 
       <section aria-labelledby="t-avaliacao" className="secao-troca">
         <h3 id="t-avaliacao">Avaliação</h3>
-        <datalist id="modelos-troca">{modelos.map((m) => <option key={m.id} value={m.rotulo} />)}</datalist>
         <div className="campos-troca">
-          <div className="campo">
+          <div className="campo campo-modelo-troca">
             <label htmlFor="troca-modelo">Modelo</label>
-            <input id="troca-modelo" list="modelos-troca" autoComplete="off" value={troca.modeloTexto} placeholder="iPhone 11 64 GB Preto"
-              onChange={(e) => mudar({ ...troca, modeloTexto: e.target.value })} />
-            <span className="ajuda">Escolha na lista do catálogo</span>
+            <SeletorModelo id="troca-modelo" texto={troca.modeloTexto} mudar={(modeloTexto) => mudar({ ...troca, modeloTexto })} modelos={modelos} modo="estoque"
+              cadastro={cadastroModelo} placeholder="Digite: iPhone 11" />
           </div>
           <div className="campo">
             <label htmlFor="troca-imei">IMEI ou número de série</label>

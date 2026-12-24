@@ -11,12 +11,14 @@ import type { AparelhoConhecido, InicioOsAparelho } from '@/lib/os/dados.ts';
 import type { PecaParaOrcamento, Servico } from '@/lib/os/orcamento.ts';
 import type { ClienteNaVenda } from '@/lib/vendas/dados.ts';
 import { CHAVE_RASCUNHO_ANTIGA, chaveDoRascunho } from '@/lib/os/rascunho.ts';
+import { SeletorModelo } from '@/components/SeletorModelo.tsx';
+import { rotuloModelo, type ModeloCatalogo } from '@/lib/modelos/escolha.ts';
 
 interface Props {
   /** Dono do rascunho guardado neste aparelho. */
   empresaId: string;
   usuarioId: string;
-  modelos: { id: string; rotulo: string }[];
+  modelos: ModeloCatalogo[];
   defeitos: string[];
   origens: string[];
   tecnicos: { id: string; nome: string }[];
@@ -76,7 +78,7 @@ export function NovaOs({ empresaId, usuarioId, modelos, defeitos, origens, tecni
   const [erro, setErro] = useState('');
   const [enviando, iniciar] = useTransition();
   const carregou = useRef(false);
-  const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [m.rotulo.toLowerCase(), m.id])), [modelos]);
+  const modeloPorRotulo = useMemo(() => new Map(modelos.map((m) => [rotuloModelo(m).toLowerCase(), m.id])), [modelos]);
 
   // rascunho: volta o que ficou do último preenchimento (a OS da ficha do aparelho começa limpa)
   useEffect(() => {
@@ -252,8 +254,7 @@ export function NovaOs({ empresaId, usuarioId, modelos, defeitos, origens, tecni
             </div>
             <div className="campo">
               <label htmlFor="os-aparelho">Aparelho *</label>
-              <datalist id="modelos-os">{modelos.map((m) => <option key={m.id} value={m.rotulo} />)}</datalist>
-              <input id="os-aparelho" list="modelos-os" autoComplete="off" value={aparelho} onChange={(e) => setAparelho(e.target.value)} placeholder="iPhone 11 64 GB Preto" />
+              <SeletorModelo id="os-aparelho" texto={aparelho} mudar={setAparelho} modelos={modelos} modo="os" placeholder="Digite: iPhone 11" />
             </div>
             <div className="campo">
               <label htmlFor="os-codigo">IMEI ou número de série</label>

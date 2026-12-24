@@ -180,7 +180,29 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     await page.getByLabel('Fornecedor').fill('Fornecedor E2E');
     await page.getByLabel('Frete e outros custos (R$)').fill('20,00');
-    await page.getByLabel('Modelo (catálogo)').fill('iPhone 13 128 GB Estelar');
+    // melhoria 9: modelo em três toques (digita, capacidade e cor)
+    const modelo = page.getByLabel('Modelo (catálogo)');
+    await modelo.fill('iphone 13');
+    await expect(page.locator('.lista-modelos button')).toHaveText(['iPhone 13', 'iPhone 13 mini', 'iPhone 13 Pro', 'iPhone 13 Pro Max']);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/modelo-entrada-lista.png`, fullPage: true });
+    await page.getByRole('button', { name: 'iPhone 13', exact: true }).click();
+    const capacidades = page.getByRole('group', { name: 'Capacidade' });
+    const cores = page.getByRole('group', { name: 'Cor', exact: true });
+    await expect(capacidades.getByRole('button')).toHaveText(['128 GB', '256 GB', '512 GB', 'Outra']); // só as que existem
+    await capacidades.getByRole('button', { name: '256 GB' }).click();
+    await expect(capacidades.getByRole('button', { name: '256 GB' })).toHaveAttribute('aria-pressed', 'true');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/modelo-entrada-opcoes.png`, fullPage: true });
+    await fotoEscura(page, `telas/${info.project.name}/modelo-entrada-opcoes-escuro.jpg`);
+    await cores.getByRole('button', { name: 'Estelar' }).click();
+    await expect(modelo).toHaveValue('iPhone 13 256 GB Estelar');
+    await expect(cores).toBeHidden();
+    // trocar reabre com tudo marcado: mudar só a capacidade é um toque
+    await page.getByRole('button', { name: 'Trocar o modelo: iPhone 13 256 GB Estelar' }).click();
+    await expect(cores.getByRole('button', { name: 'Estelar' })).toHaveAttribute('aria-pressed', 'true');
+    await capacidades.getByRole('button', { name: '128 GB' }).click();
+    await expect(modelo).toHaveValue('iPhone 13 128 GB Estelar');
     await page.getByLabel('IMEI do aparelho 1').fill(imei);
     await page.getByLabel('Bateria (%)').fill('90');
     await page.getByLabel('Custo (R$)').fill('2.000,00');
@@ -1060,7 +1082,18 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Adicionar troca', exact: true }).click();
     const painel = page.getByRole('dialog', { name: 'Aparelho na troca' });
     await expect(painel).toBeVisible();
-    await painel.getByLabel('Modelo', { exact: true }).fill('iPhone 11 64 GB Preto');
+    await painel.getByLabel('Modelo', { exact: true }).fill('iphone 11');
+    await painel.getByRole('button', { name: 'iPhone 11', exact: true }).click();
+    await painel.getByRole('button', { name: '64 GB', exact: true }).click();
+    // pela metade não vale: diz o que falta ao ir para outro campo
+    await painel.getByLabel('IMEI ou número de série').fill(imeiTroca);
+    await expect(painel.getByText('Falta escolher a cor.')).toBeVisible();
+    await painel.getByRole('button', { name: 'Escolher o modelo' }).click();
+    await expect(painel.getByRole('button', { name: '64 GB', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/modelo-troca.png` });
+    await painel.getByRole('button', { name: 'Preto', exact: true }).click();
+    await expect(painel.getByLabel('Modelo', { exact: true })).toHaveValue('iPhone 11 64 GB Preto');
     await page.getByLabel('IMEI ou número de série').fill(imeiTroca);
     await page.getByLabel('Condição', { exact: true }).selectOption('usado');
     await page.getByLabel('Bateria (%)').fill('82');
@@ -1145,6 +1178,16 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(descartarAvaliacao).toBeHidden();
       await expect(painel.getByLabel('Modelo', { exact: true })).toHaveValue('iPhone 13');
     }
+    // modelo que falta no catálogo: cadastra ali mesmo, sem sair da venda
+    await painel.getByLabel('Modelo', { exact: true }).fill('Galaxy A15 128 GB');
+    await painel.getByRole('button', { name: 'Cadastrar “Galaxy A15 128 GB” como modelo novo' }).click();
+    const cadastroNaTroca = painel.getByRole('group', { name: 'Cadastrar modelo novo' });
+    await expect(cadastroNaTroca.getByLabel('Marca')).toHaveValue('Samsung');
+    await expect(cadastroNaTroca.getByLabel('Nome do modelo')).toHaveValue('Galaxy A15');
+    await cadastroNaTroca.getByLabel('Cor (opcional)').fill('Azul');
+    await cadastroNaTroca.getByRole('button', { name: 'Cadastrar modelo' }).click();
+    await expect(painel.getByLabel('Modelo', { exact: true })).toHaveValue('Galaxy A15 128 GB Azul');
+    await expect(painel.getByText('Este modelo não está no catálogo.')).toBeHidden();
     await page.keyboard.press('Escape');
     await descartarAvaliacao.getByRole('button', { name: 'Descartar' }).click();
     await expect(painel).toBeHidden();
@@ -1420,7 +1463,17 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Buscar cliente').fill('Maria');
     await page.getByRole('button', { name: /Maria Souza/ }).click();
     await page.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
-    await page.getByLabel('Aparelho *').fill('iPhone 11 64 GB Preto');
+    await page.getByLabel('Aparelho *').fill('iphone 11');
+    await page.getByRole('button', { name: 'iPhone 11', exact: true }).click();
+    await page.getByRole('group', { name: 'Capacidade' }).getByRole('button', { name: '64 GB' }).click();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/modelo-os.png`, fullPage: true });
+    // na OS dá para não saber a cor
+    await page.getByRole('group', { name: 'Cor', exact: true }).getByRole('button', { name: 'Não sei' }).click();
+    await expect(page.getByLabel('Aparelho *')).toHaveValue('iPhone 11 64 GB');
+    await page.getByRole('button', { name: 'Trocar o modelo' }).click();
+    await page.getByRole('group', { name: 'Cor', exact: true }).getByRole('button', { name: 'Preto' }).click();
+    await expect(page.getByLabel('Aparelho *')).toHaveValue('iPhone 11 64 GB Preto');
     await page.locator('.pilula-marcar', { hasText: 'Tela quebrada' }).click();
     await page.getByLabel('Senha do aparelho').selectOption('padrao');
     await page.getByLabel('Desenho (pontos 1 a 9)').fill('1-4-7-8-9');
@@ -1662,6 +1715,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: /Maria Souza/ }).click();
     await page.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
     await page.getByLabel('Aparelho *').fill('Galaxy A54 128 GB');
+    await page.getByRole('button', { name: 'Usar “Galaxy A54 128 GB” como digitei' }).click();
     await page.locator('.pilula-marcar', { hasText: /^Bateria$/ }).click();
     await expect(page.getByText(/Rascunho salvo às/)).toBeVisible();
     await page.reload();
@@ -2090,6 +2144,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(outra.getByRole('button', { name: /^Finalizar venda/ })).toBeDisabled();
     await semRolagemLateral(outra);
     await outra.screenshot({ path: `telas/${info.project.name}/vender-crediario-sem-permissao.png`, fullPage: true });
+    // na troca, quem não faz entrada no estoque não cadastra modelo: vê a quem pedir
+    await outra.getByRole('button', { name: 'Adicionar troca', exact: true }).click();
+    const trocaDela = outra.getByRole('dialog', { name: 'Aparelho na troca' });
+    await trocaDela.getByLabel('Modelo', { exact: true }).fill('Galaxy Z Flip 5');
+    await trocaDela.getByRole('button', { name: 'Cadastrar “Galaxy Z Flip 5” como modelo novo' }).click();
+    await expect(trocaDela.getByText('Peça a quem faz a entrada no estoque (dono ou gerente) para cadastrar.', { exact: false })).toBeVisible();
+    await expect(trocaDela.getByRole('group', { name: 'Cadastrar modelo novo' })).toHaveCount(0);
     await contexto.close();
   });
 
@@ -2413,9 +2474,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByRole('button', { name: 'Cadastrar estoque que já tenho' }).click();
     await page.getByLabel('Modelo (catálogo)').fill('MacBook Air 13 (M2) 256 GB Meia-noite');
-    await expect(page.getByText('Escolha um modelo da lista')).toBeHidden();
+    await expect(page.getByText('Este modelo não está no catálogo.')).toBeHidden();
     await page.getByLabel('Modelo (catálogo)').fill('Galaxy S23 256 GB');
-    await page.getByRole('button', { name: /cadastre “Galaxy S23 256 GB” como modelo novo/ }).click();
+    await page.getByRole('button', { name: 'Cadastrar “Galaxy S23 256 GB” como modelo novo' }).click();
     const cadastro = page.getByRole('group', { name: 'Cadastrar modelo novo' });
     await expect(cadastro.getByLabel('Marca')).toHaveValue('Samsung');
     await expect(cadastro.getByLabel('Nome do modelo')).toHaveValue('Galaxy S23');

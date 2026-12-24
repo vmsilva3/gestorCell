@@ -68,6 +68,15 @@ repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
 ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
 No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
 
+Modelo em três toques (melhoria 9 do mesmo backlog; decisões do dono em
+24/12/2026: "Não sei" só na OS, e cadastrar modelo pela Troca só com
+`estoque.entrada`): o campo é um só, `components/SeletorModelo.tsx`, com as
+regras em `lib/modelos/escolha.ts`. As telas continuam guardando o **texto** do
+modelo ("iPhone 13 128 GB Estelar"), por isso rascunho, venda em espera e
+"Editar" da troca não mudaram; o id sai do texto. Tela nova que pede modelo:
+use esse componente (`modo="estoque"` exige o catálogo, `modo="os"` aceita
+texto livre). A importação de planilha segue com a lista própria.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também
