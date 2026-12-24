@@ -65,7 +65,7 @@ export function AtivarConta({ id, nome, ativa }: { id: string; nome: string; ati
     <Formulario action={acao} estado={estado}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="ativa" value={ativa ? 'nao' : 'sim'} />
-      <button type="submit" className="link-botao link-neutro" disabled={enviando} aria-label={`${ativa ? 'Desativar' : 'Reativar'} ${nome}`}>{ativa ? 'Desativar' : 'Reativar'}</button>
+      <button type="submit" className={ativa ? 'link-botao link-perigo' : 'link-botao'} disabled={enviando} aria-label={`${ativa ? 'Desativar' : 'Reativar'} ${nome}`}>{ativa ? 'Desativar' : 'Reativar'}</button>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
     </Formulario>
   );
