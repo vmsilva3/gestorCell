@@ -18,7 +18,7 @@ export function GerarLinkNovo({ tipo, id }: { tipo: TipoLinkCliente; id: string 
       <input type="hidden" name="tipo" value={tipo} />
       <input type="hidden" name="id" value={id} />
       <Confirmar rotulo="Gerar link novo" titulo={`Gerar um link ${NOME[tipo]} novo?`} confirmar="Gerar link novo"
-        enviando={enviando} textoEnviando="Gerando…" classeBotao="link-botao">
+        enviando={enviando} textoEnviando="Gerando…" classeBotao="link-botao link-perigo">
         O link que o cliente já recebeu para de abrir na hora. Use quando mandou para o número errado ou o link venceu.
       </Confirmar>
       {estado.link ? (

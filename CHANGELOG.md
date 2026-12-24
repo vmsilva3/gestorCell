@@ -14,6 +14,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   e no tablet, cada aparelho tem a câmera para ler o IMEI: código que não é
   IMEI, ou que já está em outro aparelho da lista, não entra e a tela diz por
   quê. O rascunho guarda os repetidos. Sem migração.
+- Vermelho só para o que apaga: os botões de texto passam a ser verdes, e o
+  vermelho fica em remover, descartar, limpar, desativar, desligar, cancelar
+  de vez (orçamento, conta e OS), gerar link novo e desfazer compra. "Cadastrar
+  cliente novo", "Trocar" e o "Cancelar" que só fecha um formulário deixam de
+  parecer perigosos. Sem migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de

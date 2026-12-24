@@ -67,7 +67,7 @@ function RemoverItem({ osId, itemId, descricao }: { osId: string; itemId: string
     <Formulario action={acao} estado={estado}>
       <input type="hidden" name="osId" value={osId} />
       <input type="hidden" name="itemId" value={itemId} />
-      <button type="submit" className="link-botao" disabled={enviando} aria-label={`Remover ${descricao}`}>Remover</button>
+      <button type="submit" className="link-botao link-perigo" disabled={enviando} aria-label={`Remover ${descricao}`}>Remover</button>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
     </Formulario>
   );

@@ -68,6 +68,10 @@ repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
 ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
 No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
 
+Vermelho só para o que apaga (melhoria 10 do mesmo backlog): `.link-botao` é
+verde; o que apaga, desativa ou cancela de vez leva também `link-perigo`. O
+teste `lib/vermelho-so-apaga.test.ts` confere cada botão das telas.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também

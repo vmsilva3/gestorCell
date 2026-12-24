@@ -173,7 +173,7 @@ export function VenderComEnvio({ empresaId, usuarioId, caixaId, chavePdv, inicia
                         <button type="button" className="botao-neutro botao-pequeno" disabled={!online}
                           onClick={() => { setRetomando(g); setComprovante(null); window.scrollTo({ top: 0 }); }}>Abrir no Vender</button>
                         <form onSubmit={(e) => { e.preventDefault(); descartar(g.chave); }}>
-                          <Confirmar rotulo="Descartar" titulo="Descartar esta venda guardada?" confirmar="Descartar venda" classeBotao="link-botao">
+                          <Confirmar rotulo="Descartar" titulo="Descartar esta venda guardada?" confirmar="Descartar venda" classeBotao="link-botao link-perigo">
                             A venda de {formatarReais(g.resumo.total)} ({descricao(g)}) sai deste aparelho e não entra no sistema.
                             Se o cliente já pagou, devolva o dinheiro ou lance a venda de novo. Não dá para desfazer.
                           </Confirmar>
