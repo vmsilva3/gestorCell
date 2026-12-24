@@ -1017,6 +1017,29 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Desconto', exact: true }).click();
     await page.getByLabel('Desconto', { exact: true }).fill('100,00');
 
+    // brinde do estoque: o preço vai a zero e volta ao da tabela
+    await page.getByRole('button', { name: 'Dar de brinde: Capinha iPhone 13' }).click();
+    await expect(page.getByLabel('Preço de Capinha iPhone 13 (R$)')).toHaveValue('0,00');
+    await expect(page.getByText(/^Sai por R\$ 0,00/)).toBeVisible();
+    await page.getByRole('button', { name: 'Voltar ao preço: Capinha iPhone 13' }).click();
+    // custos da venda: o que a loja paga baixa o lucro, não o total
+    await page.getByRole('button', { name: 'Custos da venda' }).click();
+    const novoCusto = page.getByRole('group', { name: 'Novo custo' });
+    await novoCusto.getByRole('button', { name: 'Adicionar custo' }).click();
+    await expect(novoCusto.getByRole('alert')).toHaveText('Escolha a conta já lançada.');
+    await novoCusto.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(novoCusto.getByText('Cria em Contas a pagar com vencimento hoje.', { exact: false })).toBeVisible();
+    await novoCusto.getByRole('button', { name: 'Sem conta' }).click();
+    await novoCusto.getByLabel('Descrição').fill('Carregador');
+    await novoCusto.getByRole('button', { name: 'Adicionar custo' }).click();
+    await expect(novoCusto.getByRole('alert')).toHaveText('Informe um valor maior que zero.');
+    await novoCusto.getByLabel('Valor (R$)').fill('90,00');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-novo-custo.png`, fullPage: true });
+    await novoCusto.getByRole('button', { name: 'Adicionar custo' }).click();
+    await expect(novoCusto).toHaveCount(0);
+    await expect(page.getByRole('listitem').filter({ hasText: 'Brinde: Carregador' })).toContainText('− R$ 90,00');
+
     await page.getByRole('button', { name: 'Cadastrar cliente novo' }).click();
     await page.getByLabel('Nome do cliente').fill('Maria Souza');
     await page.getByLabel('WhatsApp').fill('(11) 98765-4321');
@@ -1036,7 +1059,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     const lucro = page.locator('.lucro-venda');
     // o Início já escolheu "Mostrar valores" (o mesmo cookie): abre mostrando
     await expect(lucro).toContainText(/Lucro desta venda: R\$ [\d.]+,\d{2} · /);
+    await expect(lucro).toContainText(/Lucro dos itensR\$ [\d.]+,\d{2}Custos da venda− R\$ 90,00/);
     await lucro.getByRole('button', { name: 'Ocultar' }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Brinde: Carregador' })).toContainText('− R$ •••••');
     await expect(lucro).toContainText('Lucro desta venda: R$ •••••');
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/vender-carrinho.png`, fullPage: true });
@@ -2757,7 +2782,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     expect(baixado.suggestedFilename()).toMatch(/^givtec-loja-e2e-\d{4}-\d{2}-\d{2}\.zip$/);
     const zip = lerZip(await readFile(await baixado.path()));
     expect([...zip.keys()]).toEqual(expect.arrayContaining(['LEIA-ME.txt', 'clientes-e-fornecedores.csv', 'aparelhos.csv', 'produtos.csv', 'vendas.csv',
-      'vendas-itens.csv', 'vendas-pagamentos.csv', 'ordens-de-servico.csv', 'financeiro-contas.csv', 'financeiro-movimentos-do-caixa.csv']));
+      'vendas-itens.csv', 'vendas-custos.csv', 'vendas-pagamentos.csv', 'ordens-de-servico.csv', 'financeiro-contas.csv', 'financeiro-movimentos-do-caixa.csv']));
     expect(zip.get('LEIA-ME.txt')).toContain('Dados da loja Loja E2E');
     expect(zip.get('clientes-e-fornecedores.csv')).toContain('Maria Souza;Cliente');
     expect(zip.get('aparelhos.csv')).toContain(imei);
@@ -2945,6 +2970,41 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await expect(aviso).toHaveCount(0);
     await expect(page.locator('#imei-0')).toHaveValue('');
+  });
+
+  await test.step('custos da venda na ficha: criar a conta, ligar uma já lançada e remover', async () => {
+    await page.goto('/vendas');
+    await page.getByRole('link', { name: 'VD 000001' }).click();
+    await pronta(page);
+    const custos = page.getByRole('region', { name: 'Custos da venda' });
+    await expect(custos.getByRole('listitem').filter({ hasText: 'Brinde: Carregador' })).toContainText('Sem conta a pagar');
+    await custos.getByRole('button', { name: 'Adicionar custo' }).click();
+    const novo = custos.getByRole('group', { name: 'Novo custo' });
+    await novo.getByRole('button', { name: 'Frete' }).click();
+    await novo.getByLabel('Descrição').fill('Entrega do aparelho');
+    await novo.getByLabel('Valor (R$)').fill('100,00');
+    await novo.getByRole('button', { name: 'Criar conta' }).click();
+    await novo.getByRole('button', { name: 'Adicionar custo' }).click();
+    const entrega = custos.getByRole('listitem').filter({ hasText: 'Frete: Entrega do aparelho' });
+    await expect(entrega).toContainText('Ligado à conta a pagar');
+    // removido: sai do lucro, fica no histórico e a conta continua a pagar
+    await custos.getByRole('button', { name: 'Remover custo Entrega do aparelho' }).click();
+    await expect(custos.getByText('A conta continua em Contas a pagar.', { exact: false })).toBeVisible();
+    await expect(custos.getByText('Custos removidos (1)')).toBeVisible();
+    // a conta que ficou aparece para ligar: descrição e valor vêm dela
+    await custos.getByRole('button', { name: 'Adicionar custo' }).click();
+    await novo.getByRole('button', { name: /^Entrega do aparelho \(VD 000001\)/ }).click();
+    await expect(novo.getByLabel('Valor (R$)')).toHaveValue('100,00');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/venda-novo-custo.png`, fullPage: true });
+    await novo.getByRole('button', { name: 'Adicionar custo' }).click();
+    await expect(custos.getByRole('listitem').filter({ hasText: 'Brinde: Entrega do aparelho (VD 000001)' })).toContainText('Ligado à conta a pagar');
+    await page.getByRole('button', { name: 'Mostrar lucro' }).click();
+    await expect(page.getByRole('region', { name: 'Total' })).toContainText('− R$ 190,00');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/venda-custos.png`, fullPage: true });
+    // no recibo do cliente o custo não aparece
+    await expect(page.getByRole('region', { name: 'Itens' })).not.toContainText('Carregador');
   });
 
   await test.step('galeria: foto de cada tela para revisar o layout', async () => {

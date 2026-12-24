@@ -8,7 +8,8 @@ import { contexto, exigirPermissao, exigirPermissaoConsulta } from '@/lib/auth/s
 import { origemDoApp } from '@/lib/cadastro/regras.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
-import { descartarEspera, lerEstadoPdv } from '@/lib/vendas/espera.ts';
+import { custosGuardados, descartarEspera, lerEstadoPdv } from '@/lib/vendas/espera.ts';
+import { custosDoCarrinho } from '@/lib/vendas/regras.ts';
 import { cancelarOrcamento, orcamentoParaEnviar, tokenDoOrcamento, salvarOrcamento } from './dados.ts';
 import { mensagemOrcamento } from './regras.ts';
 
@@ -25,10 +26,15 @@ export async function salvarOrcamentoAcao(estadoBruto: unknown, dias: number, es
   try {
     const estado = lerEstadoPdv(estadoBruto);
     ({ numero } = await comEmpresa(contexto(s), async (tx) => {
-      const o = await salvarOrcamento(tx, estado, Number(dias), {
+      const permissoes = {
         editarPreco: pode(s.permissoes, 'venda.editar_preco'),
         descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),
-      }, { empresaId: s.empresaId, usuarioId: s.usuarioId });
+        verLucro: pode(s.permissoes, 'dados.custo_lucro'),
+        lancarContas: pode(s.permissoes, 'financeiro.editar'),
+      };
+      // ficam guardados com o orçamento, só para a loja: o cliente vê o resumo, que não tem custo
+      const custos = custosDoCarrinho(estado.custos ?? [], await custosGuardados(tx, typeof esperaId === 'string' ? esperaId : null, null), permissoes);
+      const o = await salvarOrcamento(tx, { ...estado, custos }, Number(dias), permissoes, { empresaId: s.empresaId, usuarioId: s.usuarioId });
       if (typeof esperaId === 'string') await descartarEspera(tx, esperaId);
       return o;
     }));

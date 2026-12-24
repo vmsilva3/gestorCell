@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { ErroDominio, lerPercentual, pode } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso, lerCustoVenda, lerPercentual, pode } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import {
@@ -11,13 +11,23 @@ import {
 } from './dados.ts';
 import { enviarVendaGuardada } from './guardada.ts';
 import { descartarEspera, guardarEspera, lerEstadoPdv } from './espera.ts';
-import { lerCarrinho } from './regras.ts';
+import { adicionarCusto, contasParaCusto, removerCusto, type ContaParaCusto } from './custos.ts';
+import { custosDoCarrinho, lerCarrinho, type Permissoes } from './regras.ts';
 import { checklistDaLoja } from '../checklist/dados.ts';
 
 function mensagem(e: unknown): string {
   if (e instanceof ErroDominio) return e.message;
   if (e instanceof ErroBancoInesperado) { console.error(e.cause); return e.message; }
   throw e;
+}
+
+function permissoesDaVenda(p: readonly string[]): Permissoes {
+  return {
+    editarPreco: pode(p, 'venda.editar_preco'),
+    descontoAcimaDoLimite: pode(p, 'venda.desconto_acima_limite'),
+    verLucro: pode(p, 'dados.custo_lucro'),
+    lancarContas: pode(p, 'financeiro.editar'),
+  };
 }
 
 export async function buscarParaVendaAcao(texto: string): Promise<ItemParaVenda[]> {
@@ -46,10 +56,7 @@ export async function finalizarVendaAcao(carrinhoBruto: unknown, esperaId: strin
   const s = await exigirPermissao('venda.criar');
   let vendaId: string;
   try {
-    const r = await comEmpresa(contexto(s), async (tx) => finalizarVenda(tx, lerCarrinho(carrinhoBruto, await checklistDaLoja(tx, 'troca')), {
-      editarPreco: pode(s.permissoes, 'venda.editar_preco'),
-      descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),
-    }, typeof esperaId === 'string' ? esperaId : null, typeof orcamentoId === 'string' ? orcamentoId : null));
+    const r = await comEmpresa(contexto(s), async (tx) => finalizarVenda(tx, lerCarrinho(carrinhoBruto, await checklistDaLoja(tx, 'troca')), permissoesDaVenda(s.permissoes), typeof esperaId === 'string' ? esperaId : null, typeof orcamentoId === 'string' ? orcamentoId : null));
     vendaId = r.vendaId;
   } catch (e) {
     return { erro: mensagem(e) };
@@ -79,10 +86,7 @@ export async function enviarVendaGuardadaAcao(chave: string, carrinhoBruto: unkn
   try {
     // dentro do try: com a loja só para consulta, a venda fica guardada com o aviso
     const s = await exigirPermissao('venda.criar');
-    const r = await comEmpresa(contexto(s), async (tx) => enviarVendaGuardada(tx, lerCarrinho(carrinhoBruto, await checklistDaLoja(tx, 'troca')), {
-      editarPreco: pode(s.permissoes, 'venda.editar_preco'),
-      descontoAcimaDoLimite: pode(s.permissoes, 'venda.desconto_acima_limite'),
-    }, {
+    const r = await comEmpresa(contexto(s), async (tx) => enviarVendaGuardada(tx, lerCarrinho(carrinhoBruto, await checklistDaLoja(tx, 'troca')), permissoesDaVenda(s.permissoes), {
       chave: String(chave ?? ''),
       vendidaEm: typeof vendidaEm === 'string' ? new Date(vendidaEm) : null,
       caixaId: typeof caixaId === 'string' && /^[0-9a-f-]{36}$/i.test(caixaId) ? caixaId : null,
@@ -135,6 +139,7 @@ export async function guardarEsperaAcao(estadoBruto: unknown, total: number, seg
   const s = await exigirPermissao('venda.criar');
   try {
     const estado = lerEstadoPdv(estadoBruto);
+    custosDoCarrinho(estado.custos ?? [], [], permissoesDaVenda(s.permissoes));
     await comEmpresa(contexto(s), (tx) => guardarEspera(tx, estado, Number.isSafeInteger(total) ? total : 0, { empresaId: s.empresaId, usuarioId: s.usuarioId }));
   } catch (e) {
     return { erro: mensagem(e) };
@@ -194,4 +199,38 @@ export async function devolverItensAcao(_a: EstadoDevolver, form: FormData): Pro
   revalidatePath('/estoque');
   revalidatePath('/vendas');
   redirect(`/vendas/${vendaId}?devolvida=${valor}`);
+}
+
+/** Contas a pagar já lançadas que podem virar custo da venda. */
+export async function contasParaCustoAcao(): Promise<ContaParaCusto[]> {
+  const s = await exigirPermissao('financeiro.editar');
+  if (!pode(s.permissoes, 'dados.custo_lucro')) return [];
+  return comEmpresa(contexto(s), (tx) => contasParaCusto(tx, hojeNoFuso()));
+}
+
+/** Ficha da venda › "Adicionar custo" (o frete que chega no dia seguinte, o brinde esquecido). */
+export async function adicionarCustoAcao(vendaId: string, bruto: unknown): Promise<{ erro?: string }> {
+  const s = await exigirPermissao('dados.custo_lucro');
+  try {
+    const custo = lerCustoVenda(bruto);
+    custosDoCarrinho([custo], [], permissoesDaVenda(s.permissoes));
+    await comEmpresa(contexto(s), (tx) => adicionarCusto(tx, String(vendaId ?? ''), custo, hojeNoFuso()));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/vendas');
+  revalidatePath('/financeiro');
+  return {};
+}
+
+export async function removerCustoAcao(vendaId: string, custoId: string): Promise<{ erro?: string }> {
+  const s = await exigirPermissao('dados.custo_lucro');
+  try {
+    await comEmpresa(contexto(s), (tx) => removerCusto(tx, String(vendaId ?? ''), String(custoId ?? '')));
+  } catch (e) {
+    return { erro: mensagem(e) };
+  }
+  revalidatePath('/vendas');
+  revalidatePath('/financeiro');
+  return {};
 }

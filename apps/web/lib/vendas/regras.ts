@@ -1,8 +1,8 @@
 // PDV: carrinho da tela → venda conferida → corpo da registrar_venda. Puro.
 // As contas são do core (calcularVenda); aqui entram preço, garantia e taxa.
 import {
-  calcularVenda, conferirDesconto, conferirTroca, ErroDominio, exigirImei, fimDaGarantia, lerChecklist, lerCpf, normalizarSerial,
-  taxaDaForma, vendaFechada, type Checklist, type ItemChecklist,
+  calcularVenda, conferirDesconto, conferirTroca, ErroDominio, exigirImei, fimDaGarantia, lerChecklist, lerCpf, lerCustosVenda, normalizarSerial,
+  somarCustosVenda, taxaDaForma, vendaFechada, type Checklist, type CustoVenda, type ItemChecklist,
   type Centavos, type DescontoInformado, type FormaPagamento, type PagamentoInformado, type PontosBase, type VendaCalculada,
 } from '@gestorcell/core';
 
@@ -46,6 +46,8 @@ export interface Carrinho {
   /** CPF do cliente para o termo da troca (opcional). */
   cpfCliente: string | null;
   observacao: string;
+  /** Brinde e frete que a loja paga: baixam o lucro, não o total. */
+  custos?: CustoVenda[];
 }
 
 /** O que o banco diz de cada item (nunca vem da tela). */
@@ -65,7 +67,32 @@ export interface ConfigVenda {
   garantiaDias: { lacrado: number; seminovo: number; usado: number; produto: number };
 }
 
-export interface Permissoes { editarPreco: boolean; descontoAcimaDoLimite: boolean }
+export interface Permissoes {
+  editarPreco: boolean;
+  descontoAcimaDoLimite: boolean;
+  /** Ver custo e lucro: quem pode lançar custos da venda. */
+  verLucro?: boolean;
+  /** Lançar contas: ligar o custo a uma conta a pagar ou criar uma. */
+  lancarContas?: boolean;
+}
+
+const mesmoCusto = (a: CustoVenda, b: CustoVenda) => a.tipo === b.tipo && a.descricao === b.descricao && a.valor === b.valor && a.conta === b.conta && a.lancamentoId === b.lancamentoId;
+
+/**
+ * Custos que valem para a venda. `guardados`: os da venda em espera ou do
+ * orçamento, já conferidos quando foram guardados. Quem não vê custo e lucro
+ * não recebe os custos na tela: valem os guardados, sem perder nenhum.
+ */
+export function custosDoCarrinho(daTela: readonly CustoVenda[], guardados: readonly CustoVenda[], pode: Permissoes): CustoVenda[] {
+  if (!pode.verLucro) {
+    if (daTela.length > 0) throw new ErroDominio('CUSTO_SEM_PERMISSAO', 'Seu perfil não pode lançar custos na venda.');
+    return [...guardados];
+  }
+  if (!pode.lancarContas && daTela.some((c) => c.conta !== 'nenhuma' && !guardados.some((g) => mesmoCusto(g, c)))) {
+    throw new ErroDominio('CUSTO_SEM_PERMISSAO', 'Seu perfil não lança contas a pagar. Use "Sem conta" ou peça a quem cuida do financeiro.');
+  }
+  return [...daTela];
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -100,7 +127,7 @@ export function lerCarrinho(bruto: unknown, itensTroca: readonly ItemChecklist[]
   const trocas = (Array.isArray(o.trocas) ? o.trocas : []).slice(0, 5).map((t: unknown) => lerTroca(t, itensTroca));
   const cpfTexto = typeof o.cpfCliente === 'string' ? o.cpfCliente.trim() : '';
   const cpfCliente = cpfTexto ? lerCpf(cpfTexto) : null;
-  return { linhas, desconto, pagamentos, trocas, clienteId, cpfCliente, observacao };
+  return { linhas, desconto, pagamentos, trocas, clienteId, cpfCliente, observacao, custos: lerCustosVenda(o.custos) };
 }
 
 /** Uma troca vinda da tela: modelo do catálogo, IMEI válido (ou série), condição, bateria, valor e checklist. */
@@ -191,6 +218,7 @@ export function montarVenda(
     itens: comBanco.map(({ l, item }) => ({ chave: `${l.tipo}:${l.id}`, quantidade: l.quantidade, precoUnitario: l.preco, custoUnitario: item.custo })),
     desconto: carrinho.desconto,
     pagamentos: [...carrinho.trocas.map((t) => ({ forma: 'troca' as const, valor: t.valor })), ...pagamentos],
+    custosDaVenda: somarCustosVenda(carrinho.custos ?? []),
   });
   conferirDesconto(calculada.descontoBps, config.descontoMaximoBps, pode.descontoAcimaDoLimite);
   if (!vendaFechada(calculada)) {
