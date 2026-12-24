@@ -112,13 +112,15 @@ export async function salvarConfigVenda(tx: Transacao, c: ConfigVenda, q: Quem):
 
 export interface ClienteNaVenda { id: string; nome: string; whatsapp: string | null; origem: string | null }
 
-export async function buscarClientes(tx: Transacao, texto: string): Promise<ClienteNaVenda[]> {
+/** `exceto`: cliente que fica de fora (o próprio, ao escolher quem o indicou). */
+export async function buscarClientes(tx: Transacao, texto: string, exceto: string | null = null): Promise<ClienteNaVenda[]> {
   const t = texto.trim().slice(0, 80);
   if (t.length < 2) return [];
   const digitos = t.replace(/\D/g, '');
   const linhas = await tx<ClienteNaVenda[]>`
     select id, nome, whatsapp, origem from pessoa
-     where eh_cliente and (nome ilike ${`%${escaparLike(t)}%`} or (length(${digitos}) >= 4 and whatsapp like ${`%${digitos}%`}))
+     where eh_cliente and id::text is distinct from ${exceto}::text
+       and (nome ilike ${`%${escaparLike(t)}%`} or (length(${digitos}) >= 4 and whatsapp like ${`%${digitos}%`}))
      order by lower(nome) limit 10`;
   return [...linhas];
 }

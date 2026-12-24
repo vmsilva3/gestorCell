@@ -32,6 +32,14 @@ o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
 de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
 o mesmo do Vender.
 
+Entrada mais rápida (melhoria 8 do mesmo backlog; decisão do dono em
+24/12/2026: o preço de venda digitado também se repete): as regras do
+"Adicionar igual" e do IMEI lido pela câmera ficam em
+`apps/web/lib/entrada/repetir.ts`. Campo novo no aparelho: diga ali se ele se
+repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
+ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
+No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
+
 Lista de Vendas (melhoria 2 do backlog de usabilidade): os filtros moram na
 URL e são validados em `apps/web/lib/vendas/filtros.ts`; a lista, a contagem e
 a soma saem de `lib/vendas/consulta.ts`, sempre com o mesmo filtro. A soma é
@@ -50,6 +58,11 @@ e orçamento guardam os custos; quem não vê o lucro não os recebe, e o servid
 usa os guardados ao finalizar (`custosDoCarrinho`). O lucro por item nos
 relatórios continua só com o custo do item. Ficou de fora: cobrar frete do
 cliente.
+
+Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
+escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
+cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
+`bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
 
 Listas curtas no celular (melhoria 3 do mesmo backlog): abaixo de 900 px, a
 tabela com a classe `tabela-curta` (Estoque, contas do Financeiro, movimentos
@@ -97,6 +110,11 @@ validados em `apps/web/lib/estoque/filtros.ts`; a lista e a contagem saem de
 `enderecoEstoque`, `SEM_FILTROS`, `etiquetasDosFiltros` e `condicoesDoFiltro`.
 Decisão do dono em 24/12/2026: lacrado sem bateria informada passa no filtro de
 bateria; seminovo e usado sem a informação ficam de fora e a tela avisa quantos.
+
+"Indicado por" com lista (pedido do dono em 24/12/2026, fora dos 18 do
+backlog): `clientes/CampoIndicadoPor.tsx`. O formulário manda `indicadoPorId`
+(escolhido na lista) ou `indicadoPor` (texto digitado, aceito como antes), e só
+quando muda; sem nenhum dos dois, `salvarCliente` deixa a indicação como está.
 
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
@@ -148,8 +166,8 @@ escuro e o par no `contraste.test.ts`.
 
 ### Banco de produção
 
-- Custos da venda (`feat/custos-da-venda`): a migração 0068 ainda não foi
-  aplicada na produção; aplicar antes do merge, com autorização do dono.
+- Custos da venda (PR #207): migração 0068 aplicada na produção em
+  24/12/2026, antes do merge, com autorização do dono.
 - Sinal de vida diário: migração 0067 aplicada na produção em 18/12/2026,
   antes do merge do PR #178, com autorização do dono. Ligou o pg_cron e
   agendou o job `givtec_sinal_de_vida` (todo dia às 09:23 UTC, 06:23 em

@@ -28,6 +28,11 @@ test('volta igual ao que foi guardado, nos dois tipos', () => {
   for (const r of [compra, cliente]) assert.deepEqual(lerRascunhoEntrada(JSON.stringify({ ...r, salvoEm: agora }), agora), { ...r, salvoEm: agora });
 });
 
+test('aparelho do "Adicionar igual" volta com a etiqueta', () => {
+  const r = rascunho({ linhas: [linha({ modeloId: 'm1', modelo: 'iPhone 13', imei: '1' }), linha({ modeloId: 'm1', modelo: 'iPhone 13', repetido: true })] });
+  assert.deepEqual(lerRascunhoEntrada(JSON.stringify({ ...r, salvoEm: agora }), agora)?.linhas, r.linhas);
+});
+
 test('CPF, documento e WhatsApp não passam, nem se estiverem no texto guardado', () => {
   const bruto = JSON.stringify({ ...rascunho({ tipo: 'cliente' }), salvoEm: agora, clienteCpf: '529.982.247-25', vendedor: { id: 'p1', nome: 'Pessoa', documento: '52998224725', whatsapp: '11900000000' } });
   assert.doesNotMatch(JSON.stringify(lerRascunhoEntrada(bruto, agora)), /529|11900000000/);

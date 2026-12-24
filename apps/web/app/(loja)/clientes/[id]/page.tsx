@@ -76,7 +76,7 @@ export default async function FichaCliente({ params, searchParams }: { params: P
         </section>
         <section className="painel coluna-acoes" aria-labelledby="t-dados-cliente">
           <h2 id="t-dados-cliente">Dados do cliente</h2>
-          {podeEditar ? <FormCliente id={c.id} dados={soCadastro(c)} origens={origens} indicadoPor={c.indicadoPor?.nome ?? null} /> : (
+          {podeEditar ? <FormCliente id={c.id} dados={soCadastro(c)} origens={origens} indicadoPor={c.indicadoPor} /> : (
             <dl className="lista-dados">
               <dt>WhatsApp</dt><dd>{c.whatsapp ?? '—'}</dd>
               <dt>E-mail</dt><dd>{c.email ?? '—'}</dd>

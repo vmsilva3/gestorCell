@@ -66,6 +66,12 @@ export function lerLinkAvaliacao(texto: string): string | null {
   return t;
 }
 
+/** A busca de cliente só começa com 2 letras do nome ou 4 dígitos do WhatsApp. */
+export function buscaDeClienteValida(texto: string): boolean {
+  const t = texto.trim();
+  return t.length >= 2 && (/\p{L}/u.test(t) || t.replace(/\D/g, '').length >= 4);
+}
+
 /**
  * Como achar quem indicou pelo que foi digitado: WhatsApp (8 dígitos ou mais)
  * ou o nome do cliente. Vazio = sem indicação.
