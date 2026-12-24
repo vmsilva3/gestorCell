@@ -26,22 +26,24 @@ export function Orcamento({ osId, status, podeMexer, orcamento, servicos }: {
       </p>
       {itens.length === 0 ? <p className="estado-vazio">Nenhum serviço ou peça ainda.</p> : (
         <div className="tabela-rolavel">
-          <table className="tabela tabela-orcamento">
+          <table className="tabela tabela-orcamento tabela-itens-os">
             <thead>
               <tr><th scope="col">Serviço ou peça</th><th scope="col" className="direita">Qtd.</th><th scope="col" className="direita">Unitário</th><th scope="col" className="direita">Total</th>{editavel ? <th scope="col"><span className="visualmente-oculto">Ações</span></th> : null}</tr>
             </thead>
             <tbody>
               {itens.map((i) => (
                 <tr key={i.id}>
-                  <td>
+                  <td className="item-os">
                     <span className="forte">{i.descricao}</span>
                     <br /><span className="discreto">{i.tipo === 'servico' ? 'Serviço' : 'Peça do estoque'}</span>
+                    {/* no celular, no lugar das colunas Qtd. e Unitário */}
+                    <span className="so-celular discreto numero"> · {i.quantidade} × {formatarReais(i.precoUnitario)}</span>
                     {i.saldo !== null ? <span className={i.saldo < i.quantidade ? 'saldo-baixo' : 'discreto'}> · {i.saldo < i.quantidade ? `só ${i.saldo} no estoque` : `${i.saldo} no estoque`}</span> : null}
                   </td>
-                  <td className="direita numero">{i.quantidade}</td>
-                  <td className="direita numero">{formatarReais(i.precoUnitario)}</td>
-                  <td className="direita numero">{formatarReais(i.precoUnitario * i.quantidade)}</td>
-                  {editavel ? <td className="direita"><RemoverItem osId={osId} itemId={i.id} descricao={i.descricao} /></td> : null}
+                  <td className="direita numero so-computador">{i.quantidade}</td>
+                  <td className="direita numero so-computador">{formatarReais(i.precoUnitario)}</td>
+                  <td className="direita numero total-item-os">{formatarReais(i.precoUnitario * i.quantidade)}</td>
+                  {editavel ? <td className="direita remover-item-os"><RemoverItem osId={osId} itemId={i.id} descricao={i.descricao} /></td> : null}
                 </tr>
               ))}
             </tbody>
@@ -67,7 +69,7 @@ function RemoverItem({ osId, itemId, descricao }: { osId: string; itemId: string
     <Formulario action={acao} estado={estado}>
       <input type="hidden" name="osId" value={osId} />
       <input type="hidden" name="itemId" value={itemId} />
-      <button type="submit" className="link-botao" disabled={enviando} aria-label={`Remover ${descricao}`}>Remover</button>
+      <button type="submit" className="link-botao link-perigo" disabled={enviando} aria-label={`Remover ${descricao}`}>Remover</button>
       {estado.erro ? <p className="erro" role="alert">{estado.erro}</p> : null}
     </Formulario>
   );

@@ -159,6 +159,67 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByRole('link', { name: 'Ana Ribeiro (exemplo)' }).first()).toBeVisible();
     await page.goto('/estoque');
     await expect(page.locator('.selo-exemplo')).toHaveCount(4);
+    await test.step('filtros e ordem do Estoque, com os 4 aparelhos de exemplo', async () => {
+      const precos = page.locator('td[data-rotulo="Preço"]');
+      const filtros = page.getByRole('button', { name: /^Filtros/ });
+      const ligados = page.getByRole('group', { name: 'Filtros ligados' });
+      const TODOS = ['R$ 1.699,00', 'R$ 2.799,00', 'R$ 3.699,00', 'R$ 7.499,00'];
+      await pronta(page);
+      await page.getByLabel('Ordem').selectOption({ label: 'Menor preço' });
+      await expect(page).toHaveURL(/\/estoque\?ordem=menor_preco$/);
+      await expect(precos).toHaveText(TODOS);
+      await page.getByLabel('Ordem').selectOption({ label: 'Maior preço' });
+      await expect(precos).toHaveText([...TODOS].reverse());
+
+      // o botão conta antes de aplicar
+      await filtros.click();
+      await page.getByText('Seminovo', { exact: true }).first().click();
+      await expect(page.getByRole('button', { name: 'Ver 2 aparelhos' })).toBeVisible();
+      await page.getByText('Usado', { exact: true }).first().click();
+      await expect(page.getByRole('button', { name: 'Ver 3 aparelhos' })).toBeVisible();
+      await page.getByLabel('Preço até').fill('3.000,00');
+      await expect(page.getByRole('button', { name: 'Ver 2 aparelhos' })).toBeVisible();
+      await expect(precos).toHaveCount(4);
+      // faixa trocada: explica e não aplica
+      await page.getByLabel('Preço de').fill('5.000');
+      await page.getByRole('button', { name: 'Ver aparelhos' }).click();
+      await expect(page.getByText('O preço "De" está maior que o "Até". Confira os dois.')).toBeVisible();
+      await page.getByLabel('Preço de').fill('');
+      await page.getByRole('button', { name: 'Ver 2 aparelhos' }).click();
+      await expect(precos).toHaveText(['R$ 2.799,00', 'R$ 1.699,00']);
+      await expect(page).toHaveURL(/condicao=seminovo&condicao=usado&preco_ate=3000&ordem=maior_preco$/);
+      await expect(filtros).toHaveText('Filtros · 3');
+      await expect(page.getByLabel('Preço até')).toBeHidden(); // aplicou, o painel fecha
+      await page.screenshot({ path: `telas/${info.project.name}/estoque-filtros-ligados.png`, fullPage: true });
+      await semRolagemLateral(page);
+      await fotoEscura(page, `telas/${info.project.name}/estoque-filtros-ligados-escuro.jpg`);
+
+      // a etiqueta sai com um toque; recarregar mantém
+      await ligados.getByRole('link', { name: 'Tirar o filtro Usado' }).click();
+      await expect(precos).toHaveText(['R$ 2.799,00']);
+      await page.reload();
+      await pronta(page);
+      await expect(precos).toHaveText(['R$ 2.799,00']);
+      await filtros.click();
+      await expect(page.getByLabel('Preço até')).toHaveValue('3.000,00');
+      await page.getByLabel('Bateria a partir de (%)').fill('95');
+      await expect(page.getByRole('button', { name: 'Nenhum aparelho' })).toBeVisible();
+      await page.screenshot({ path: `telas/${info.project.name}/estoque-filtros-painel.png`, fullPage: true });
+      await semRolagemLateral(page);
+      await fotoEscura(page, `telas/${info.project.name}/estoque-filtros-painel-escuro.jpg`);
+      await page.getByRole('button', { name: 'Nenhum aparelho' }).click();
+      await expect(page.getByText('Nenhum aparelho com esses filtros')).toBeVisible();
+      await page.getByRole('link', { name: 'Tirar os filtros' }).click();
+      await expect(precos).toHaveCount(4);
+      await expect(ligados).toHaveCount(0);
+
+      // mais parado mostra os dias; não existe para quem já saiu do estoque
+      await page.getByLabel('Ordem').selectOption({ label: 'Mais parado' });
+      await expect(page.getByText('Entrou hoje')).toHaveCount(4);
+      await page.goto('/estoque?situacao=vendido&ordem=parado');
+      await expect(page.getByLabel('Ordem').locator('option')).toHaveText(['Mais novo', 'Menor preço', 'Maior preço']);
+      expect((await page.request.post('/api/estoque/contagem', { data: { filtros: 'bateria=95' } })).status()).toBe(200);
+    });
     await page.goto('/estoque/produtos');
     await expect(page.getByRole('link', { name: 'Capinha iPhone 13 (exemplo)' })).toBeVisible();
     await semRolagemLateral(page);
@@ -1570,6 +1631,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await orcamento.getByRole('button', { name: 'Incluir no orçamento' }).click();
     await expect(orcamento.getByRole('cell', { name: /^Película 3D/ })).toBeVisible();
     await expect(orcamento.getByText('R$ 290,00')).toBeVisible();
+    // no celular e no tablet, quantidade e preço vêm juntos embaixo do nome; no computador, em colunas
+    const linhaPelicula = orcamento.getByRole('row', { name: /Película 3D/ });
+    const contaPelicula = linhaPelicula.getByText('2 × R$ 20,00');
+    if (page.viewportSize()!.width < 900) await expect(contaPelicula).toBeVisible();
+    else await expect(contaPelicula).toBeHidden();
+    await expect(linhaPelicula.getByText('R$ 40,00')).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/os-orcamento-itens.png`, fullPage: true });
     await semRolagemLateral(page);
     await orcamento.getByRole('button', { name: 'Enviar para o cliente aprovar' }).click();
     await expect(orcamento.getByText('Orçamento enviado. Mande o link ao cliente.')).toBeVisible();

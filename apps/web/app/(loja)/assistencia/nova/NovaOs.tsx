@@ -210,7 +210,7 @@ export function NovaOs({ empresaId, usuarioId, modelos, defeitos, origens, tecni
           })}
         </nav>
         <span className="discreto rascunho-os" role="status" aria-live="polite">
-          {salvoEm ? <>Rascunho salvo às {salvoEm} · <button type="button" className="link-botao" onClick={descartarRascunho}>Descartar</button></> : null}
+          {salvoEm ? <>Rascunho salvo às {salvoEm} · <button type="button" className="link-botao link-perigo" onClick={descartarRascunho}>Descartar</button></> : null}
         </span>
       </div>
 
@@ -355,7 +355,7 @@ export function NovaOs({ empresaId, usuarioId, modelos, defeitos, origens, tecni
             </div>
             <p className="linha-acao">
               <button type="button" className="link-botao" onClick={() => setChecklist((c) => ({ ...c, ...Object.fromEntries(checklistItens.map((i) => [i.chave, c[i.chave] === 'problema' ? 'problema' : 'ok'])) }))}>Marcar o resto como ok</button>
-              <button type="button" className="link-botao" onClick={() => setChecklist(checklistVazio())}>Limpar</button>
+              <button type="button" className="link-botao link-perigo" onClick={() => setChecklist(checklistVazio())}>Limpar</button>
             </p>
           </fieldset>
           <fieldset className="grupo-pilulas">
@@ -392,7 +392,7 @@ export function NovaOs({ empresaId, usuarioId, modelos, defeitos, origens, tecni
                         <td data-rotulo="Tipo">{i.tipo === 'peca' ? 'Peça' : 'Serviço'}</td>
                         <td data-rotulo="Estoque">{i.saldo === null ? '—' : <span className={i.saldo < q ? 'saldo-baixo' : 'situacao situacao-disponivel'}>{i.saldo < q ? `só ${i.saldo} em estoque` : `${i.saldo} em estoque`}</span>}</td>
                         <td data-rotulo="Valor" className="direita numero">{formatarReais((centavos(i.preco) ?? 0) * q)}</td>
-                        <td className="direita"><button type="button" className="link-botao" aria-label={`Remover ${i.descricao}`} onClick={() => setItens((x) => x.filter((y) => y.chave !== i.chave))}>Remover</button></td>
+                        <td className="direita"><button type="button" className="link-botao link-perigo" aria-label={`Remover ${i.descricao}`} onClick={() => setItens((x) => x.filter((y) => y.chave !== i.chave))}>Remover</button></td>
                       </tr>
                     );
                   })}

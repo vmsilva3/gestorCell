@@ -61,7 +61,7 @@ export function Fotos({ itemId, fotos, podeEditar, alvo = 'aparelho', camera = f
                   <input type="hidden" name="id" value={itemId} />
                   <input type="hidden" name="alvo" value={alvo} />
                   <input type="hidden" name="foto" value={f.id} />
-                  <button type="submit" className="link-botao" aria-label={`Remover foto ${i + 1}`}>Remover</button>
+                  <button type="submit" className="link-botao link-perigo" aria-label={`Remover foto ${i + 1}`}>Remover</button>
                 </form>
               ) : null}
             </li>

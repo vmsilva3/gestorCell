@@ -14,13 +14,24 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   iPhone 13 128 GB Estelar). Na OS dá para marcar "Não sei" ou usar o texto
   como foi digitado. Na Troca, quem faz entrada no estoque cadastra ali mesmo o
   modelo que falta; os outros veem a quem pedir. Sem migração.
-- Entrada de aparelhos mais rápida: "Adicionar igual" repete modelo, condição,
-  custo e preço digitado do último aparelho, com a etiqueta "Repetido do
-  anterior", e leva o cursor para o IMEI. IMEI, número de série, bateria e
-  checklist ficam vazios. "Adicionar em branco" continua como antes. No celular
-  e no tablet, cada aparelho tem a câmera para ler o IMEI: código que não é
-  IMEI, ou que já está em outro aparelho da lista, não entra e a tela diz por
-  quê. O rascunho guarda os repetidos. Sem migração.
+- Orçamento da OS com nome nos valores: no celular e no tablet, cada item
+  mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
+  R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
+  migração.
+- Mais filtros e ordem no Estoque: condição (dá para marcar mais de uma), preço
+  de/até e bateria a partir de X%, e a ordem por mais novo, mais parado, menor
+  e maior preço. O botão mostra quantos filtros estão ligados e o de aplicar
+  mostra o resultado antes ("Ver 8 aparelhos"), sempre sobre o estoque inteiro.
+  Cada filtro ligado vira uma etiqueta que sai com um toque. Sem preço fica de
+  fora do filtro de preço e vai para o fim na ordem por preço; lacrado sem
+  bateria informada passa no filtro de bateria. "Mais parado" mostra há quantos
+  dias o aparelho entrou. No celular, as situações ficam numa linha que
+  desliza. Sem migração.
+- Vermelho só para o que apaga: os botões de texto passam a ser verdes, e o
+  vermelho fica em remover, descartar, limpar, desativar, desligar, cancelar
+  de vez (orçamento, conta e OS), gerar link novo e desfazer compra. "Cadastrar
+  cliente novo", "Trocar" e o "Cancelar" que só fecha um formulário deixam de
+  parecer perigosos. Sem migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de
@@ -39,6 +50,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   cartão "A receber" soma as duas. A data mostra o ano quando a conta é de
   outro ano. "Este mês" agora traz só o que está em aberto, "Próximos 7 dias"
   saiu, e a busca procura em todas as datas. Sem migração.
+- Entrada de aparelhos mais rápida: "Adicionar igual" repete modelo, condição,
+  custo e preço digitado do último aparelho, com a etiqueta "Repetido do
+  anterior", e leva o cursor para o IMEI. IMEI, número de série, bateria e
+  checklist ficam vazios. "Adicionar em branco" continua como antes. No celular
+  e no tablet, cada aparelho tem a câmera para ler o IMEI: código que não é
+  IMEI, ou que já está em outro aparelho da lista, não entra e a tela diz por
+  quê. O rascunho guarda os repetidos. Sem migração.
 - Vendas com busca (número, cliente ou IMEI, inclusive o da troca), atalhos de
   período (Hoje, 7 dias, 30 dias e Período) e filtros de vendedor e situação.
   Mostra a quantidade e o total do filtro inteiro: cancelada não entra na soma
@@ -46,6 +64,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   quem vê o faturamento. "Ver mais vendas" continua a lista além das 100, e no
   celular cada venda ocupa 2 linhas. A tela abre em Hoje; a busca procura em
   todas as datas. Sem migração.
+- Borda dos campos mais visível: todo campo de digitar ou de escolher ganhou
+  uma borda mais escura, nos temas claro e escuro (contraste de 1,3 para mais
+  de 3, a referência de acessibilidade). Cartões, tabelas, linhas divisórias e
+  botões continuam iguais, e o campo com erro segue vermelho. Sem migração.
 - Listas curtas no celular e no tablet: no Estoque, cada aparelho ocupa 2
   linhas (modelo e preço; final do IMEI, condição, bateria e situação) e a
   linha inteira abre a ficha, onde ficam fornecedor, custo, markup e margem.

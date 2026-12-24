@@ -32,12 +32,25 @@ o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
 de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
 o mesmo do Vender.
 
+Entrada mais rápida (melhoria 8 do mesmo backlog; decisão do dono em
+24/12/2026: o preço de venda digitado também se repete): as regras do
+"Adicionar igual" e do IMEI lido pela câmera ficam em
+`apps/web/lib/entrada/repetir.ts`. Campo novo no aparelho: diga ali se ele se
+repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
+ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
+No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
+
 Lista de Vendas (melhoria 2 do backlog de usabilidade): os filtros moram na
 URL e são validados em `apps/web/lib/vendas/filtros.ts`; a lista, a contagem e
 a soma saem de `lib/vendas/consulta.ts`, sempre com o mesmo filtro. A soma é
 faturamento: sem `dados.faturamento` ela não sai do servidor. Filtro novo:
 acrescente em `lerFiltrosVendas`, `enderecoVendas` e `filtrosNoEndereco`. A
 venda aberta pela lista leva `?lista=` para o "‹ Vendas" voltar igual.
+
+Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
+escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
+cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
+`bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
 
 Listas curtas no celular (melhoria 3 do mesmo backlog): abaixo de 900 px, a
 tabela com a classe `tabela-curta` (Estoque, contas do Financeiro, movimentos
@@ -60,14 +73,6 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
-Entrada mais rápida (melhoria 8 do mesmo backlog; decisão do dono em
-24/12/2026: o preço de venda digitado também se repete): as regras do
-"Adicionar igual" e do IMEI lido pela câmera ficam em
-`apps/web/lib/entrada/repetir.ts`. Campo novo no aparelho: diga ali se ele se
-repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
-ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
-No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
-
 Modelo em três toques (melhoria 9 do mesmo backlog; decisões do dono em
 24/12/2026: "Não sei" só na OS, e cadastrar modelo pela Troca só com
 `estoque.entrada`): o campo é um só, `components/SeletorModelo.tsx`, com as
@@ -77,6 +82,15 @@ modelo ("iPhone 13 128 GB Estelar"), por isso rascunho, venda em espera e
 use esse componente (`modo="estoque"` exige o catálogo, `modo="os"` aceita
 texto livre). A importação de planilha segue com a lista própria.
 
+Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
+tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
+Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o
+comprovante e o passo Orçamento da Nova OS não mudaram.
+
+Vermelho só para o que apaga (melhoria 10 do mesmo backlog): `.link-botao` é
+verde; o que apaga, desativa ou cancela de vez leva também `link-perigo`. O
+teste `lib/vermelho-so-apaga.test.ts` confere cada botão das telas.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também
@@ -85,6 +99,14 @@ define os 30 dias dos cartões (`DIAS_A_VENCER`). `listarContas` e
 com `resumoFinanceiro`. O cartão "A receber" é a soma das abas Contas a receber
 e Crediário. Link para uma conta que pode vencer depois dos 30 dias leva
 `filtro=todas`.
+
+Filtros e ordem do Estoque (melhoria 7 do mesmo backlog): moram na URL e são
+validados em `apps/web/lib/estoque/filtros.ts`; a lista e a contagem saem de
+`lib/estoque/consulta.ts` com as mesmas condições. O "Ver 8 aparelhos" vem de
+`/api/estoque/contagem`, que só conta. Filtro novo: acrescente em `lerFiltros`,
+`enderecoEstoque`, `SEM_FILTROS`, `etiquetasDosFiltros` e `condicoesDoFiltro`.
+Decisão do dono em 24/12/2026: lacrado sem bateria informada passa no filtro de
+bateria; seminovo e usado sem a informação ficam de fora e a tela avisa quantos.
 
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
