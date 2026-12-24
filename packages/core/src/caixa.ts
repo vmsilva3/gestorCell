@@ -151,3 +151,11 @@ export function textoResumoFechamento(r: DadosResumoFechamento): string {
   linhas.push('', c.total === 0 ? 'Fechou sem diferença.' : `Diferença: ${c.total > 0 ? '+' : '−'}${formatarReais(Math.abs(c.total))}${r.motivo ? ` · motivo: ${r.motivo}` : ''}`);
   return linhas.join('\n');
 }
+
+/** A partir de quantas horas aberto o caixa provavelmente foi esquecido. */
+export const AVISO_CAIXA_ABERTO_HORAS = 24;
+
+/** Caixa aberto há mais de 24 horas: mistura o dinheiro de dias diferentes num fechamento só. */
+export function caixaEsquecido(abertoEm: Date, agora: Date = new Date()): boolean {
+  return agora.getTime() - abertoEm.getTime() > AVISO_CAIXA_ABERTO_HORAS * 3_600_000;
+}
