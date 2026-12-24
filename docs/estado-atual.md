@@ -103,6 +103,13 @@ do computador. O que a barra diz sai de `barraDaVenda`
 só até o pagamento. Por ser fixa, a barra é filha direta do `.pdv`, que no
 celular é flex (em grid ela não andaria). O erro some quando a venda muda.
 
+Área de toque (melhoria 16 do mesmo backlog; desenho aprovado pelo dono em
+24/12/2026: 36 px à vista e 44 px de toque, em todas as telas): `.pilula-troca`,
+`.filtro-conta`, `.pilula-adicionar` e `.tirar-marcador` crescem por um
+`::after`, no começo da parte de pílulas do `globais.css`. Botão novo desse
+tipo: acrescente na regra, deixe 8 px entre as linhas e confira com
+`areaDeToque` (`e2e/apoio.ts`), porque `boundingBox` não vê o `::after`.
+
 Botão de fechar caixa (melhoria 14 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, diferente do protótipo): "Fechar caixa" só fecha; o envio
 do resumo ao dono é na tela seguinte, e a linha `proximo-passo` diz isso.

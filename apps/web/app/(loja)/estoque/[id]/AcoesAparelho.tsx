@@ -144,7 +144,7 @@ export function Marcadores({ id, marcadores, sugestoes, podeEditar }: { id: stri
           </li>
         ))}
         {marcadores.length === 0 && !podeEditar ? <li className="discreto">Nenhum marcador.</li> : null}
-        {podeEditar && !aberto ? <li><button type="button" className="pilula" onClick={() => setAberto(true)}>+ Adicionar</button></li> : null}
+        {podeEditar && !aberto ? <li><button type="button" className="pilula pilula-adicionar" onClick={() => setAberto(true)}>+ Adicionar</button></li> : null}
       </ul>
       {podeEditar && aberto ? (
         <Formulario action={acao} estado={estado} limparAoSalvar className="linha-acao form-novo-marcador">
