@@ -434,7 +434,7 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
                         <div className="imei-camera">
                           <input id={`imei-${i}`} inputMode="numeric" autoComplete="off" value={l.imei} onChange={(e) => mudaLinha(i, 'imei', e.target.value)}
                             aria-label={`IMEI do aparelho ${n}`} aria-invalid={erroId ? true : undefined} className="numero" />
-                          <Escanear rotulo="Câmera" descricao={`Câmera: ler o IMEI do aparelho ${n}`} classe="botao-neutro botao-camera-imei" aoLer={(c) => lidoPelaCamera(i, c)} />
+                          <Escanear rotulo="Câmera" descricao={`Câmera do aparelho ${n}`} classe="botao-neutro botao-camera-imei" aoLer={(c) => lidoPelaCamera(i, c)} />
                         </div>
                         {erroCamera ? <p className="erro" role="alert">{erroCamera}</p> : null}
                         {verSerial ? (
