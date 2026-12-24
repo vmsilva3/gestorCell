@@ -16,6 +16,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   aparelho mudar ou sair do estoque enquanto você confere, nada é salvo e a
   tela diz qual foi. Vale para quem já muda o preço na ficha, até 500 por vez,
   e o histórico de cada aparelho mostra quem mudou. Sem migração.
+- "Indicado por" no cadastro do cliente mostra a lista dos clientes da loja
+  enquanto digita (2 letras do nome ou 4 dígitos do WhatsApp), com nome e
+  WhatsApp. O escolhido fica marcado, com "Trocar" e "Tirar", e dois clientes
+  com o mesmo nome não confundem mais. Sem migração.
 - Orçamento da OS com nome nos valores: no celular e no tablet, cada item
   mostra o nome e o total em cima e, embaixo, o tipo e a conta ("Serviço · 1 ×
   R$ 30,00"), no lugar dos números soltos. No computador nada muda. Sem
@@ -52,6 +56,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   cartão "A receber" soma as duas. A data mostra o ano quando a conta é de
   outro ano. "Este mês" agora traz só o que está em aberto, "Próximos 7 dias"
   saiu, e a busca procura em todas as datas. Sem migração.
+- Entrada de aparelhos mais rápida: "Adicionar igual" repete modelo, condição,
+  custo e preço digitado do último aparelho, com a etiqueta "Repetido do
+  anterior", e leva o cursor para o IMEI. IMEI, número de série, bateria e
+  checklist ficam vazios. "Adicionar em branco" continua como antes. No celular
+  e no tablet, cada aparelho tem a câmera para ler o IMEI: código que não é
+  IMEI, ou que já está em outro aparelho da lista, não entra e a tela diz por
+  quê. O rascunho guarda os repetidos. Sem migração.
 - Vendas com busca (número, cliente ou IMEI, inclusive o da troca), atalhos de
   período (Hoje, 7 dias, 30 dias e Período) e filtros de vendedor e situação.
   Mostra a quantidade e o total do filtro inteiro: cancelada não entra na soma
@@ -59,6 +70,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   quem vê o faturamento. "Ver mais vendas" continua a lista além das 100, e no
   celular cada venda ocupa 2 linhas. A tela abre em Hoje; a busca procura em
   todas as datas. Sem migração.
+- Borda dos campos mais visível: todo campo de digitar ou de escolher ganhou
+  uma borda mais escura, nos temas claro e escuro (contraste de 1,3 para mais
+  de 3, a referência de acessibilidade). Cartões, tabelas, linhas divisórias e
+  botões continuam iguais, e o campo com erro segue vermelho. Sem migração.
 - Listas curtas no celular e no tablet: no Estoque, cada aparelho ocupa 2
   linhas (modelo e preço; final do IMEI, condição, bateria e situação) e a
   linha inteira abre a ficha, onde ficam fornecedor, custo, markup e margem.

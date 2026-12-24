@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, caixaAbertoHaHoras, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, caixaAbertoHaHoras, cameraMostra, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -2179,7 +2179,23 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel('Nome').fill('João Teste');
     await page.getByLabel('WhatsApp').fill('(11) 91234-5678');
-    await page.getByLabel('Indicado por (opcional)').fill('Maria Souza');
+    const indicado = page.getByRole('textbox', { name: 'Indicado por (opcional)' });
+    await indicado.fill('Zzz ninguém');
+    await expect(page.getByText('Nenhum cliente encontrado. Quem indicou precisa já ser cliente.')).toBeVisible();
+    await indicado.fill('maria so');
+    const opcao = page.getByRole('list', { name: 'Clientes encontrados' }).getByRole('button', { name: /^Maria Souza/ });
+    await expect(opcao).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/cliente-indicado-lista.png`, fullPage: true, animations: 'disabled' });
+    await fotoEscura(page, `telas/${info.project.name}/cliente-indicado-lista-escuro.jpg`);
+    await opcao.click();
+    const grupo = page.getByRole('group', { name: 'Indicado por (opcional)' });
+    await expect(grupo.getByText('Maria Souza')).toBeVisible();
+    // "Trocar" e desistir mantém quem estava
+    await grupo.getByRole('button', { name: 'Trocar' }).click();
+    await page.getByRole('button', { name: 'Manter Maria Souza' }).click();
+    await expect(grupo.getByText('Maria Souza')).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/cliente-indicado-escolhido.png`, fullPage: true });
     await page.getByRole('button', { name: 'Cadastrar cliente' }).click();
     await expect(page.getByText('Cliente cadastrado.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'João Teste' })).toBeVisible();
@@ -2792,6 +2808,80 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Venda guardada enviada.')).toBeVisible();
     await page.goto('/vendas');
     await expect(page.getByRole('row').filter({ hasText: 'R$ 19,90' }).first()).toBeVisible();
+  });
+
+  await test.step('entrada: "Adicionar igual" repete o aparelho, a câmera lê o IMEI e o rascunho guarda', async () => {
+    const [a, b] = [imeiAleatorio(), imeiAleatorio()];
+    const selo = page.getByText('Repetido do anterior').filter({ visible: true });
+    const janela = page.getByRole('dialog', { name: 'Aponte para o código de barras' });
+    await page.goto('/estoque/entrada');
+    await pronta(page);
+    await page.getByLabel('Fornecedor').fill('Fornecedor E2E');
+    await page.locator('#modelo-0').fill('iPhone 13 128 GB Estelar');
+    await page.locator('#imei-0').fill(a);
+    await page.locator('#condicao-0').selectOption('usado');
+    await page.locator('#bateria-0').fill('88');
+    await page.locator('#custo-0').fill('1.000,00');
+    await page.locator('#preco-0').fill('1.500,00');
+    await page.getByRole('button', { name: 'Adicionar igual' }).click();
+    await expect(page.locator('#imei-1')).toBeFocused();
+    await expect(page.locator('#modelo-1')).toHaveValue('iPhone 13 128 GB Estelar');
+    await expect(page.locator('#condicao-1')).toHaveValue('usado');
+    await expect(page.locator('#custo-1')).toHaveValue('1.000,00');
+    await expect(page.locator('#preco-1')).toHaveValue('1.500,00');
+    await expect(page.locator('#imei-1')).toHaveValue('');
+    await expect(page.locator('#bateria-1')).toHaveValue('');
+    await expect(selo).toHaveCount(1);
+
+    const camera = page.getByRole('button', { name: 'Câmera do aparelho 2' });
+    if (info.project.name === 'computador') {
+      await expect(camera).toHaveCount(0);
+      await page.locator('#imei-1').fill(b);
+    } else {
+      // câmera de mentira mostrando um código de barras; a leitura é a de verdade
+      await cameraMostra(page, '7891234567895');
+      await camera.click();
+      await expect(page.getByText('O código lido não é um IMEI.', { exact: false })).toBeVisible();
+      await expect(janela).toBeHidden();
+      await cameraMostra(page, a);
+      await camera.click();
+      await expect(page.getByText(`O IMEI lido (final ${a.slice(-4)}) já está no aparelho 1.`, { exact: false })).toBeVisible();
+      await expect(page.locator('#imei-1')).toHaveValue('');
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `telas/${info.project.name}/estoque-entrada-camera-repetido.png`, fullPage: true });
+      await cameraMostra(page, b);
+      await camera.click();
+      await expect(page.locator('#imei-1')).toHaveValue(b);
+      await expect(page.getByText('já está no aparelho 1', { exact: false })).toHaveCount(0);
+    }
+    await expect(selo).toHaveCount(1);
+    await expect(page.getByText(/^Rascunho salvo neste aparelho às/)).toBeVisible();
+    await semRolagemLateral(page);
+    await legivelNoEscuro(page);
+    await page.screenshot({ path: `telas/${info.project.name}/estoque-entrada-igual.png`, fullPage: true });
+    await fotoEscura(page, `telas/${info.project.name}/estoque-entrada-igual-escuro.jpg`);
+
+    // o rascunho traz de volta o repetido, com a etiqueta; mudar o custo tira a etiqueta
+    await expect.poll(() => page.evaluate((x) => Object.values(localStorage).some((v) => String(v).includes(x)), b)).toBe(true);
+    await page.reload();
+    await pronta(page);
+    await expect(page.getByText(/2 aparelhos digitados/)).toBeVisible();
+    await expect(page.locator('#imei-1')).toHaveValue(b);
+    await expect(selo).toHaveCount(1);
+    await page.locator('#custo-1').fill('1.100,00');
+    await expect(selo).toHaveCount(0);
+
+    // IMEI repetido digitado continua barrado ao salvar
+    await page.locator('#imei-1').fill(a);
+    await page.getByRole('radio', { name: 'Pago agora' }).click();
+    await page.getByLabel('Saiu de').selectOption({ label: 'Conta bancária' });
+    await page.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page.getByText('Repetido na linha 1.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Adicionar em branco' }).click();
+    await expect(page.locator('#modelo-2')).toHaveValue('');
+    await page.getByRole('button', { name: 'Começar do zero' }).click();
+    await expect(page.locator('#imei-0')).toHaveValue('');
+    await expect(page.locator('#imei-1')).toHaveCount(0);
   });
 
   await test.step('entrada pela metade: avisa ao sair, guarda o rascunho, continua, salva e o rascunho some', async () => {

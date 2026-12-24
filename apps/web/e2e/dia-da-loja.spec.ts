@@ -65,7 +65,7 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await page.locator('#bateria-0').fill('91');
     await page.locator('#custo-0').fill('2.000,00');
     await page.locator('#preco-0').fill('3.500,00');
-    await page.getByRole('button', { name: 'Adicionar aparelho' }).click();
+    await page.getByRole('button', { name: 'Adicionar em branco' }).click();
     await page.locator('#modelo-1').fill('iPhone 13 128 GB Meia-noite');
     await page.locator('#imei-1').fill(imeiB);
     await page.locator('#bateria-1').fill('88');

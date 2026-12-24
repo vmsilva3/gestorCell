@@ -5,13 +5,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatarReais, type ProblemaLinha } from '@gestorcell/core';
 import { salvarEntradaAcao, type EstadoEntrada } from '@/lib/entrada/acoes.ts';
-import { CONFIG_ENTRADA_PADRAO, montarEntrada, separarImeis, type ConfigEntrada, type DadosFormulario, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
+import { CONFIG_ENTRADA_PADRAO, montarEntrada, separarImeis, type ConfigEntrada, type DadosFormulario, type CampoLinha, type LinhaFormulario } from '@/lib/entrada/formulario.ts';
 import {
   chaveDoRascunhoEntrada, horaDoRascunho, lerRascunhoEntrada, limparVencidos, resumoDoRascunho, temConteudo, type RascunhoEntrada,
 } from '@/lib/entrada/rascunho.ts';
 import type { OpcoesFormulario, VendedorCliente as Vendedor } from '@/lib/entrada/salvar.ts';
 import { nomeAparelho, formatarPercentual } from '@/lib/formato.ts';
 import type { LinhaImportada, MapaSalvo } from '@/lib/importacao/aparelhos.ts';
+import { avisoDoImeiLido, mudarCampo, repetirLinha } from '@/lib/entrada/repetir.ts';
+import { Escanear } from '@/components/Escanear.tsx';
 import { ImportarPlanilha } from './ImportarPlanilha.tsx';
 import { CadastrarModelo } from './CadastrarModelo.tsx';
 import { VendedorCliente } from './VendedorCliente.tsx';
@@ -95,8 +97,32 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
     problemasServidor.find((p) => p.linha === linha && campos.includes(p.campo));
 
   const muda = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD((x) => ({ ...x, [k]: v }));
-  const mudaLinha = (i: number, k: keyof LinhaFormulario, v: string) =>
-    setItens((xs) => xs.map((x, n) => (n === i ? { ...x, [k]: v } : x)));
+  const mudaLinha = (i: number, k: CampoLinha, v: string) =>
+    setItens((xs) => xs.map((x, n) => (n === i ? mudarCampo(x, k, v) : x)));
+
+  // Câmera: o que não serve não entra no campo. O aviso vale até mudar qualquer aparelho.
+  const [avisoCamera, setAvisoCamera] = useState<{ linha: number; texto: string; itens: LinhaFormulario[] } | null>(null);
+  function lidoPelaCamera(i: number, codigo: string) {
+    const lido = avisoDoImeiLido(codigo, itens, i);
+    if ('aviso' in lido) { setAvisoCamera({ linha: i, texto: lido.aviso, itens }); return; }
+    setAvisoCamera(null);
+    mudaLinha(i, 'imei', lido.imei);
+  }
+
+  // "Adicionar igual" leva o cursor para o IMEI do aparelho novo
+  const focarImei = useRef<number | null>(null);
+  useEffect(() => {
+    if (focarImei.current === null) return;
+    document.getElementById(`imei-${focarImei.current}`)?.focus();
+    focarImei.current = null;
+  }, [itens.length]);
+  function adicionarIgual() {
+    const n = itens.length;
+    const modelo = textoModelo[n - 1] ?? '';
+    focarImei.current = n;
+    setItens([...itens, repetirLinha(itens[n - 1] ?? linhaVazia(), modelo)]);
+    setTextoModelo([...textoModelo, modelo]);
+  }
 
   function escolherFornecedor(nome: string) {
     setNomeFornecedor(nome);
@@ -375,13 +401,15 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
                   const erroCusto = problema(n, 'custo');
                   const erroPreco = problema(n, 'precoVenda');
                   const erroBateria = problema(n, 'bateria');
+                  const repetido = i > 0 && l.repetido;
+                  const erroCamera = avisoCamera?.linha === i && avisoCamera.itens === itens ? avisoCamera.texto : null;
                   const verSerial = comSerial.has(i) || Boolean(l.serial);
                   const erroChecklist = problema(n, 'checklist');
                   const marcados = itensChecklist.filter((c) => l.checklist?.[c.chave]).length;
                   return (
                     <Fragment key={i}>
                     <tr className={doCliente ? 'linha-com-checklist' : undefined}>
-                      <td data-rotulo="Aparelho" className="numero discreto cel-num">{n}</td>
+                      <td data-rotulo="Aparelho" className="numero discreto cel-num">{n}{repetido ? <span className="selo-repetido so-celular">Repetido do anterior</span> : null}</td>
                       <td data-rotulo="Modelo (catálogo)" className="cel-modelo">
                         <input id={`modelo-${i}`} list="lista-modelos" autoComplete="off" value={textoModelo[i] ?? ''}
                           aria-label={`Modelo (catálogo) do aparelho ${n}`}
@@ -390,6 +418,7 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
                         {erroModelo ? <p className="erro">{erroModelo.mensagem}</p> : (textoModelo[i] && !l.modeloId ? (
                           <p className="ajuda">Escolha um modelo da lista ou <button type="button" className="link-botao link-acao" onClick={() => setCadastrando(i)}>cadastre “{textoModelo[i]}” como modelo novo</button>.</p>
                         ) : null)}
+                        {repetido ? <span className="selo-repetido so-computador">Repetido do anterior</span> : null}
                         {cadastrando === i ? (
                           <CadastrarModelo texto={textoModelo[i] ?? ''} marcas={opcoes.marcas} aoCancelar={() => setCadastrando(null)}
                             aoCadastrar={(m) => {
@@ -402,8 +431,12 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
                         ) : null}
                       </td>
                       <td data-rotulo="IMEI" className="cel-imei">
-                        <input id={`imei-${i}`} inputMode="numeric" autoComplete="off" value={l.imei} onChange={(e) => mudaLinha(i, 'imei', e.target.value)}
-                          aria-label={`IMEI do aparelho ${n}`} aria-invalid={erroId ? true : undefined} className="numero" />
+                        <div className="imei-camera">
+                          <input id={`imei-${i}`} inputMode="numeric" autoComplete="off" value={l.imei} onChange={(e) => mudaLinha(i, 'imei', e.target.value)}
+                            aria-label={`IMEI do aparelho ${n}`} aria-invalid={erroId ? true : undefined} className="numero" />
+                          <Escanear rotulo="Câmera" descricao={`Câmera do aparelho ${n}`} classe="botao-neutro botao-camera-imei" aoLer={(c) => lidoPelaCamera(i, c)} />
+                        </div>
+                        {erroCamera ? <p className="erro" role="alert">{erroCamera}</p> : null}
                         {verSerial ? (
                           <input id={`serial-${i}`} autoComplete="off" value={l.serial} onChange={(e) => mudaLinha(i, 'serial', e.target.value)}
                             aria-label={`Nº de série do aparelho ${n} (sem IMEI)`} placeholder="Nº de série" className="campo-serial" />
@@ -480,9 +513,10 @@ export function FormularioEntrada({ empresaId, usuarioId, opcoes, hoje, mapaPlan
             <input type="checkbox" checked={d.imeiPendente === 'sim'} onChange={(e) => muda('imeiPendente', e.target.checked ? 'sim' : '')} />
             Aceitar aparelho sem IMEI: fica com "IMEI pendente" no estoque e o sistema pede o IMEI na hora de vender
           </label>
-          <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setItens((xs) => [...xs, linhaVazia()]); setTextoModelo((xs) => [...xs, '']); }}>
-            Adicionar aparelho
-          </button>
+          <div className="adicionar-aparelho">
+            <button type="button" className="botao-neutro botao-pequeno" onClick={adicionarIgual}>Adicionar igual</button>
+            <button type="button" className="botao-neutro botao-pequeno" onClick={() => { setItens((xs) => [...xs, linhaVazia()]); setTextoModelo((xs) => [...xs, '']); }}>Adicionar em branco</button>
+          </div>
           <p className="ajuda rascunho-entrada" role="status">
             {semEspaco ? 'Este navegador não conseguiu guardar o rascunho. Salve a entrada antes de sair.'
               : salvoEm !== null ? `Rascunho salvo neste aparelho às ${horaDoRascunho(salvoEm)}${doCliente ? ', sem o CPF do cliente' : ''}` : null}

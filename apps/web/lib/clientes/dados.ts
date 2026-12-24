@@ -53,7 +53,7 @@ export interface FichaCliente extends DadosCliente {
   id: string; criadoEm: string; limite: Centavos | null; totalGasto: Centavos; devendo: Centavos;
   compras: { id: string; numero: number; quando: string; total: Centavos; status: string }[];
   aparelhos: { descricao: string; quando: string; garantiaFim: string | null; itemId: string | null; imei: string | null; serial: string | null }[];
-  indicadoPor: { id: string; nome: string } | null; indicou: number;
+  indicadoPor: { id: string; nome: string; whatsapp: string | null } | null; indicou: number;
   os: { id: string; numero: number; aparelho: string; status: string; quando: string; garantiaFim: string | null }[];
   garantiasAtivas: { descricao: string; ate: string }[];
 }
@@ -74,8 +74,8 @@ export async function lerCliente(tx: Transacao, id: string, hoje: string): Promi
       from venda_item vi join venda v on v.empresa_id = vi.empresa_id and v.id = vi.venda_id
       left join item_serializado i on i.empresa_id = vi.empresa_id and i.id = vi.item_id
      where v.cliente_id = ${id} and v.status = 'concluida' and vi.item_id is not null order by v.criado_em desc limit 50`;
-  const [ind] = await tx<{ indicadoPor: { id: string; nome: string } | null; indicou: number }[]>`
-    select (select jsonb_build_object('id', q.id, 'nome', q.nome) from pessoa q where q.id = p.indicado_por) as "indicadoPor",
+  const [ind] = await tx<{ indicadoPor: { id: string; nome: string; whatsapp: string | null } | null; indicou: number }[]>`
+    select (select jsonb_build_object('id', q.id, 'nome', q.nome, 'whatsapp', q.whatsapp) from pessoa q where q.id = p.indicado_por) as "indicadoPor",
            (select count(*) from pessoa f where f.indicado_por = p.id)::int as indicou
       from pessoa p where p.id = ${id}`;
   const os = await tx<FichaCliente['os']>`
@@ -99,6 +99,13 @@ export async function lerCliente(tx: Transacao, id: string, hoje: string): Promi
   };
 }
 
+/** Quem indicou, escolhido na lista: confere se é cliente desta loja e não é o próprio. */
+async function conferirIndicador(tx: Transacao, id: string, proprio: string | null): Promise<string> {
+  const [c] = UUID.test(id) ? await tx<{ id: string }[]>`select id from pessoa where eh_cliente and id = ${id}::uuid and id is distinct from ${proprio}::uuid` : [];
+  if (!c) throw new ErroDominio('INDICADOR_NAO_ENCONTRADO', 'Não achamos o cliente que indicou. Busque de novo e escolha na lista.');
+  return c.id;
+}
+
 /** Acha quem indicou pelo WhatsApp ou pelo nome digitado; não achou ou achou mais de um: erro dizendo o que fazer. */
 async function acharIndicador(tx: Transacao, texto: string, proprio: string | null): Promise<string | null> {
   const busca = lerIndicadoPor(texto);
@@ -112,10 +119,10 @@ async function acharIndicador(tx: Transacao, texto: string, proprio: string | nu
 }
 
 /**
- * Grava o cliente. `indicadoPor`: o texto do campo "Indicado por" (WhatsApp ou
- * nome); `undefined` deixa a indicação como está (importação de planilha).
+ * Grava o cliente. `indicadoPor`: o cliente escolhido na lista (`id`) ou o
+ * texto digitado (WhatsApp ou nome); `undefined` deixa a indicação como está (importação de planilha).
  */
-export async function salvarCliente(tx: Transacao, id: string | null, d: DadosCliente, q: { empresaId: string; usuarioId: string }, indicadoPor?: string): Promise<string> {
+export async function salvarCliente(tx: Transacao, id: string | null, d: DadosCliente, q: { empresaId: string; usuarioId: string }, indicadoPor?: string | { id: string }): Promise<string> {
   const [mesmoZap] = await tx<{ id: string; nome: string }[]>`select id, nome from pessoa where eh_cliente and whatsapp = ${d.whatsapp} and id is distinct from ${id}::uuid limit 1`;
   if (mesmoZap) throw new ErroDominio('CLIENTE_DUPLICADO', `Já existe o cliente ${mesmoZap.nome} com esse WhatsApp.`);
   if (d.documento) {
@@ -123,7 +130,8 @@ export async function salvarCliente(tx: Transacao, id: string | null, d: DadosCl
     if (mesmoDoc) throw new ErroDominio('DOCUMENTO_DUPLICADO', `Esse documento já é de ${mesmoDoc.nome}.`);
   }
   if (id && !UUID.test(id)) throw new ErroDominio('CLIENTE_NAO_ENCONTRADO', 'Cliente não encontrado.');
-  const indicador = indicadoPor === undefined ? undefined : await acharIndicador(tx, indicadoPor, id);
+  const indicador = indicadoPor === undefined ? undefined
+    : typeof indicadoPor === 'string' ? await acharIndicador(tx, indicadoPor, id) : await conferirIndicador(tx, indicadoPor.id, id);
   let r: { id: string } | undefined;
   if (id) {
     [r] = await tx<{ id: string }[]>`

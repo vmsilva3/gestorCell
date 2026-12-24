@@ -32,12 +32,25 @@ o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
 de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
 o mesmo do Vender.
 
+Entrada mais rápida (melhoria 8 do mesmo backlog; decisão do dono em
+24/12/2026: o preço de venda digitado também se repete): as regras do
+"Adicionar igual" e do IMEI lido pela câmera ficam em
+`apps/web/lib/entrada/repetir.ts`. Campo novo no aparelho: diga ali se ele se
+repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
+ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
+No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
+
 Lista de Vendas (melhoria 2 do backlog de usabilidade): os filtros moram na
 URL e são validados em `apps/web/lib/vendas/filtros.ts`; a lista, a contagem e
 a soma saem de `lib/vendas/consulta.ts`, sempre com o mesmo filtro. A soma é
 faturamento: sem `dados.faturamento` ela não sai do servidor. Filtro novo:
 acrescente em `lerFiltrosVendas`, `enderecoVendas` e `filtrosNoEndereco`. A
 venda aberta pela lista leva `?lista=` para o "‹ Vendas" voltar igual.
+
+Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
+escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
+cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
+`bordaDosCampos` dos testes de ponta a ponta acusam campo novo com borda fraca.
 
 Listas curtas no celular (melhoria 3 do mesmo backlog): abaixo de 900 px, a
 tabela com a classe `tabela-curta` (Estoque, contas do Financeiro, movimentos
@@ -93,6 +106,11 @@ conta é `calcularPrecoNovo`, no core; a prévia e a leitura do pedido ficam em
 `apps/web/lib/estoque/precos.ts` e a gravação em `lib/estoque/mudar-precos.ts`,
 que salva todos ou nenhum e recusa se o preço visto não for mais o atual. Sem
 `dados.custo_lucro`, o custo não sai do servidor e o aviso não aparece.
+
+"Indicado por" com lista (pedido do dono em 24/12/2026, fora dos 18 do
+backlog): `clientes/CampoIndicadoPor.tsx`. O formulário manda `indicadoPorId`
+(escolhido na lista) ou `indicadoPor` (texto digitado, aceito como antes), e só
+quando muda; sem nenhum dos dois, `salvarCliente` deixa a indicação como está.
 
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no

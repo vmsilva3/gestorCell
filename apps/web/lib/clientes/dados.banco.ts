@@ -6,6 +6,7 @@ import { ErroDominio, hojeNoFuso } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
 import { lerCliente, listaPosVenda, listarClientes, marcarPosVendaFeito, salvarCliente } from './dados.ts';
+import { buscarClientes } from '../vendas/dados.ts';
 import { lerDadosCliente } from './regras.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
@@ -67,13 +68,25 @@ test('indicação: acha quem indicou pelo WhatsApp ou pelo nome e conta na ficha
     const novo = await salvarCliente(tx, null, lerDadosCliente({ nome: 'Henrique Melo', whatsapp: '(21) 90000-0108', origem: 'Indicação' }, hoje), ctx, '(21) 90000-0107');
     const outro = await salvarCliente(tx, null, lerDadosCliente({ nome: 'Isabela Ramos', whatsapp: '(21) 90000-0109' }, hoje), ctx, 'gabriela dias');
     assert.equal((await lerCliente(tx, cliente, hoje))?.indicou, 2);
-    assert.deepEqual((await lerCliente(tx, novo, hoje))?.indicadoPor, { id: cliente, nome: 'Gabriela Dias' });
+    assert.deepEqual((await lerCliente(tx, novo, hoje))?.indicadoPor, { id: cliente, nome: 'Gabriela Dias', whatsapp: '21900000107' });
     await assert.rejects(salvarCliente(tx, null, lerDadosCliente({ nome: 'Sem ninguém', whatsapp: '(21) 90000-0110' }, hoje), ctx, 'Fulano Inexistente'), /Não achamos/);
     // editar sem mandar o campo (planilha) deixa a indicação; mandar vazio tira
     await salvarCliente(tx, outro, lerDadosCliente({ nome: 'Isabela Ramos', whatsapp: '(21) 90000-0109' }, hoje), ctx);
     assert.equal((await lerCliente(tx, outro, hoje))?.indicadoPor?.id, cliente);
     await salvarCliente(tx, outro, lerDadosCliente({ nome: 'Isabela Ramos', whatsapp: '(21) 90000-0109' }, hoje), ctx, '');
     assert.equal((await lerCliente(tx, outro, hoje))?.indicadoPor, null);
+
+    // escolhido na lista: vale o id, mesmo com outro cliente de nome igual
+    const xara = await salvarCliente(tx, null, lerDadosCliente({ nome: 'Isabela Ramos', whatsapp: '(21) 90000-0111' }, hoje), ctx);
+    const dadosNovo = lerDadosCliente({ nome: 'Henrique Melo', whatsapp: '(21) 90000-0108', origem: 'Indicação' }, hoje);
+    await assert.rejects(salvarCliente(tx, novo, dadosNovo, ctx, 'Isabela Ramos'), /mais de um cliente/);
+    await salvarCliente(tx, novo, dadosNovo, ctx, { id: xara });
+    assert.equal((await lerCliente(tx, novo, hoje))?.indicadoPor?.id, xara);
+    await assert.rejects(salvarCliente(tx, novo, dadosNovo, ctx, { id: novo }), /Não achamos/, 'não indica a si mesmo');
+    await assert.rejects(salvarCliente(tx, novo, dadosNovo, ctx, { id: 'x' }), /Não achamos/);
+    // a lista do campo deixa de fora o próprio cliente
+    assert.deepEqual((await buscarClientes(tx, 'isabela', xara)).map((c) => c.id), [outro]);
+    assert.equal((await buscarClientes(tx, 'isabela')).length, 2);
 
     const lista = await listarClientes(tx, 'Gabriela', hoje);
     assert.deepEqual(lista.map((c) => [c.nome, c.origem, c.compras, c.totalGasto, c.abertas]), [['Gabriela Dias', 'Orgânico', 1, 5000, 0]]);

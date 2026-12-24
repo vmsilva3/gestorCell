@@ -2,6 +2,7 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto';
 import { digitoLuhn } from '@gestorcell/core';
 import postgres from 'postgres';
+import { svgCodigoDeBarras } from '../lib/etiquetas/codigo.ts';
 
 /** Caixa de e-mail falsa do Supabase local (Mailpit). */
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
@@ -55,6 +56,8 @@ async function noEscuro<T>(page: Page, fazer: () => Promise<T>): Promise<T> {
   } finally {
     await page.evaluate((tema) => {
       document.documentElement.setAttribute('data-tema', tema ?? 'claro');
+      // aplica as cores antes de religar as transições: senão a próxima foto pega o botão mudando de cor
+      document.body.getBoundingClientRect();
       document.getElementById('sem-transicao')?.remove();
     }, antes);
   }
@@ -114,14 +117,45 @@ export async function legivelNoEscuro(page: Page): Promise<void> {
   expect.soft(ruins, `texto ilegível no tema escuro em ${page.url()}`).toEqual([]);
 }
 
+/**
+ * A borda de todo campo de digitar ou de escolher aparece nos dois temas:
+ * contraste de 3 com o fundo do campo (WCAG 1.4.11). Fica de fora o campo sem
+ * borda própria (a borda é da caixa em volta) e o desabilitado.
+ */
+export async function bordaDosCampos(page: Page): Promise<void> {
+  if ((await page.locator('html[data-tema]').count()) === 0) return;
+  const medir = () => page.evaluate(() => {
+    const ler = (c: string) => { const n = (c.match(/[\d.]+/g) ?? []).map(Number); return { rgb: [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0], a: n[3] ?? 1 }; };
+    const luz = (rgb: number[]) => rgb
+      .map((x) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const achados = new Set<string>();
+    for (const el of document.body.querySelectorAll<HTMLElement>('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select, textarea')) {
+      if (el.closest('.visualmente-oculto, :disabled, nextjs-portal') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const estilo = getComputedStyle(el);
+      const borda = ler(estilo.borderBottomColor);
+      if (estilo.borderBottomStyle === 'none' || parseFloat(estilo.borderBottomWidth) === 0 || borda.a === 0) continue;
+      let fundo = ler(estilo.backgroundColor);
+      for (let e = el.parentElement; e && fundo.a === 0; e = e.parentElement) fundo = ler(getComputedStyle(e).backgroundColor);
+      const [a, b] = [luz(borda.rgb), luz(fundo.rgb)].sort((x, y) => y - x);
+      const contraste = (a! + 0.05) / (b! + 0.05);
+      if (contraste < 3) achados.add(`${el.tagName.toLowerCase()}#${el.id}.${el.className} em .${el.parentElement?.className} = ${contraste.toFixed(2)}`);
+    }
+    return [...achados];
+  });
+  expect.soft(await medir(), `campo com borda fraca em ${page.url()}`).toEqual([]);
+  expect.soft(await noEscuro(page, medir), `campo com borda fraca no tema escuro em ${page.url()}`).toEqual([]);
+}
+
 /** Foto da tela no tema escuro, para o dono revisar (artefato "telas"). */
 export async function fotoEscura(page: Page, caminho: string): Promise<void> {
   await noEscuro(page, () => page.screenshot({ path: caminho, fullPage: true, type: 'jpeg', quality: 70, scale: 'css' }));
 }
 
-/** Nenhuma tela pode ter rolagem para o lado (responsividade) nem texto ilegível no escuro. */
+/** Nenhuma tela pode ter rolagem para o lado (responsividade), nem texto ilegível no escuro, nem campo com borda fraca. */
 export async function semRolagemLateral(page: Page): Promise<void> {
   await legivelNoEscuro(page);
+  await bordaDosCampos(page);
   // No celular emulado o `innerWidth` cresce junto com a página e esconderia a sobra: vale a largura do aparelho.
   const tela = page.viewportSize()?.width ?? await page.evaluate(() => window.innerWidth);
   const conteudo = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -267,4 +301,33 @@ export async function caixaAbertoHaHoras(email: string, horas: number): Promise<
   } finally {
     await sql.end();
   }
+}
+
+/** Troca a câmera por uma imagem com o código de barras das nossas etiquetas: o leitor do app lê de verdade. */
+export async function cameraMostra(page: Page, codigo: string): Promise<void> {
+  await page.evaluate((svg) => {
+    const el = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+    const [, , largura = 1, altura = 1] = (el.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    const tracos = [...el.querySelectorAll('path')].map((p) => ({ d: new Path2D(p.getAttribute('d') ?? ''), linha: Number(p.getAttribute('stroke-width') ?? 0) }));
+    navigator.mediaDevices.getUserMedia = async () => {
+      const tela = document.createElement('canvas');
+      [tela.width, tela.height] = [1280, 720];
+      const c = tela.getContext('2d')!;
+      const desenhar = () => {
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, tela.width, tela.height);
+        c.setTransform(1000 / largura, 0, 0, 400 / altura, 140, 160);
+        c.fillStyle = c.strokeStyle = '#000';
+        for (const t of tracos) {
+          if (t.linha) { c.lineWidth = t.linha; c.stroke(t.d); } else c.fill(t.d);
+        }
+      };
+      desenhar();
+      const h = setInterval(desenhar, 100);
+      const imagem = tela.captureStream(10);
+      for (const t of imagem.getTracks()) { const parar = t.stop.bind(t); t.stop = () => { clearInterval(h); parar(); }; }
+      return imagem;
+    };
+  }, svgCodigoDeBarras(codigo));
 }

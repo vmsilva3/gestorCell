@@ -45,6 +45,22 @@ for (const [tema, cores] of Object.entries(temas)) {
   });
 }
 
+for (const [tema, cores] of Object.entries(temas)) {
+  test(`tema ${tema}: borda dos campos visível (WCAG 1.4.11: 3 para 1)`, () => {
+    const ruins = ['superficie', 'vidro', 'fundo-alto', 'neutro-3']
+      .map((fundo) => ({ fundo, valor: contraste(cores['borda-campo'] ?? '', cores[fundo] ?? '') })).filter((p) => !(p.valor >= 3));
+    assert.deepEqual(ruins, []);
+  });
+}
+
+test('campo de digitar ou de escolher não usa a cor das linhas divisórias', () => {
+  const ruins = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, seletor, regras]) => seletor!.split(',').some((s) => /(^|[\s>])(input|select|textarea)(?![\w-])[^\s>+~]*$|\.(campo-(qtd|tabela|cliente)|select-coluna|tema-compacto)$/.test(s.trim()))
+      && /border(-color)?:[^;]*var\(--(linha|borda|borda-suave|borda-forte|borda-3)\)/.test(regras!))
+    .map(([, seletor]) => seletor!.trim());
+  assert.deepEqual(ruins, [], 'use var(--borda-campo) na borda do campo');
+});
+
 test('a barra do navegador tem a cor de fundo de cada tema', () => {
   assert.equal(COR_BARRA.claro.toLowerCase(), temas.claro.vidro);
   assert.equal(COR_BARRA.escuro.toLowerCase(), temas.escuro.vidro);
