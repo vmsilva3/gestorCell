@@ -338,7 +338,9 @@ label.linha-preco { cursor: pointer; }
 .quanto-mudar .campo { flex: 1 1 160px; max-width: 260px; }
 .ajuda-precos { margin: 0; font-size: 14px; }
 .pagina-precos .painel > .aviso-atencao, .pagina-precos .painel > .ajuda-precos { margin-bottom: 8px; }
-.barra-precos { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 12px -22px -20px; padding: 12px 22px; border-top: 1px solid var(--linha); border-radius: 0 0 12px 12px; background: var(--superficie); }
+.barra-precos { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 12px -22px -20px; padding: 12px 22px; border-top: 1px solid var(--linha); border-radius: 0 0 12px 12px; background: var(--superficie); }
+/* o erro fica junto do botão: abaixo de uma lista longa ninguém veria */
+.barra-precos > .erro { flex: 1 1 100%; margin: 0; font-size: 14px; }
 .barra-precos > strong { margin-right: auto; }
 .barra-precos > :is(button, a) { margin: 0; }
 @media (max-width: 899px) {

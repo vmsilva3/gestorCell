@@ -283,7 +283,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await expect(outraAba.getByText('4 preços salvos.', { exact: false })).toBeVisible();
       await outraAba.close();
       await page.getByRole('button', { name: 'Salvar 4 preços' }).click();
-      await expect(page.getByText('Nada foi salvo. Enquanto você conferia:', { exact: false })).toBeVisible();
+      // na barra fixa, à vista mesmo com a lista longa
+      await expect(page.locator('.barra-precos').getByText('Nada foi salvo. Enquanto você conferia:', { exact: false })).toBeInViewport({ ratio: 1 });
       await foto('precos-4-desatualizado');
       await page.getByRole('button', { name: 'Atualizar a lista' }).click();
       await expect(page.locator('label .preco-linha')).toHaveText(TODOS);

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import { ErroDominio, formatarReais, type MudancaPreco } from '@gestorcell/core';
@@ -110,10 +109,9 @@ export function MudarPrecos({ aparelhos, filtrado, voltar }: { aparelhos: Aparel
             </li>
           ))}
         </ul>
-        {erro ? <p className="erro" role="alert">{erro}</p> : null}
         <div className="barra-precos">
+          {erro ? <p className="erro" role="alert">{erro}</p> : null}
           <strong aria-live="polite">{n === 0 ? 'Nenhum escolhido' : `${n.toLocaleString('pt-BR')} ${n === 1 ? 'escolhido' : 'escolhidos'}`}</strong>
-          <Link href={voltar} className="botao-neutro botao-pequeno">Cancelar</Link>
           <button type="button" className="botao-principal botao-pequeno" onClick={() => (n ? ir('mudar') : setErro('Escolha pelo menos um aparelho.'))}>Continuar</button>
         </div>
       </section>
@@ -185,8 +183,8 @@ export function MudarPrecos({ aparelhos, filtrado, voltar }: { aparelhos: Aparel
           </li>
         ))}
       </ul>
-      {erro ? <p className="erro" role="alert">{erro}</p> : null}
       <div className="barra-precos">
+        {erro ? <p className="erro" role="alert">{erro}</p> : null}
         <button type="button" className="botao-neutro botao-pequeno" disabled={ocupado} onClick={() => ir('mudar')}>Voltar</button>
         {desatualizado
           ? <button type="button" className="botao-principal botao-pequeno" onClick={atualizar}>Atualizar a lista</button>
