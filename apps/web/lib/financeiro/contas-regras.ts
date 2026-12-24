@@ -1,7 +1,8 @@
 // Tabela de contas do Financeiro (protótipo: Financeiro): textos de cada linha.
 import type { SituacaoLancamento } from '@gestorcell/core';
 import { numeroParcela } from './crediario-regras.ts';
-import type { AbaContas, ContaNaLista } from './dados.ts';
+import type { ContaNaLista } from './dados.ts';
+import type { AbaContas } from './filtros.ts';
 
 /** Situação no feminino ("a conta"), como no protótipo. */
 export const SITUACAO_CONTA: Readonly<Record<SituacaoLancamento, string>> = {
@@ -21,5 +22,3 @@ export function descricaoConta(c: Pick<ContaNaLista, 'descricao' | 'pessoa' | 'p
   const n = numeroParcela(c);
   return `${c.pessoa} · ${n.startsWith('Parcela') ? n.toLowerCase() : `parcela ${n}`}`;
 }
-
-export const lerAba = (t: string | undefined): AbaContas => (t === 'receber' || t === 'crediario' ? t : 'pagar');

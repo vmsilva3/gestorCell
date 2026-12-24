@@ -117,7 +117,7 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
           {pagamento ? (
             pagamento.pago
               ? <>Pagamento de {formatarReais(pagamento.valor)} ao fornecedor lançado{pagamento.conta ? `: saiu de ${pagamento.conta}` : ''}. </>
-              : <>Conta de {formatarReais(pagamento.valor)} em aberto, vence em {pagamento.vencimento}. <Link href="/financeiro?tipo=pagar">Ver em Contas a pagar</Link>. </>
+              : <>Conta de {formatarReais(pagamento.valor)} em aberto, vence em {pagamento.vencimento}. <Link href="/financeiro?tipo=pagar&filtro=todas">Ver em Contas a pagar</Link>. </>
           ) : null}
           <Link href={`/etiquetas?entrada=${entradaSalva}`}>Imprimir etiquetas desta entrada</Link>
         </p>

@@ -18,6 +18,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   por padrão) define ou aumenta o limite ali mesmo; os outros veem a quem
   pedir. Na venda dividida, só a parte no crediário conta. O banco continua
   conferindo ao finalizar. Sem migração.
+- Financeiro abre no que vence agora: a lista traz as vencidas e os próximos 30
+  dias, com os atalhos Vencidas, Este mês, Todas e Pagas. Uma linha mostra a
+  quantidade e o total do que falta, igual ao cartão "A pagar". Em Contas a
+  receber e Crediário, aparece também quanto está na outra aba, porque o
+  cartão "A receber" soma as duas. A data mostra o ano quando a conta é de
+  outro ano. "Este mês" agora traz só o que está em aberto, "Próximos 7 dias"
+  saiu, e a busca procura em todas as datas. Sem migração.
 - Vendas com busca (número, cliente ou IMEI, inclusive o da troca), atalhos de
   período (Hoje, 7 dias, 30 dias e Período) e filtros de vendedor e situação.
   Mostra a quantidade e o total do filtro inteiro: cancelada não entra na soma

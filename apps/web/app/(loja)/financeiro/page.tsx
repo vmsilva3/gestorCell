@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { camposEditaveis, formatarReais, hojeNoFuso, mensagemCobranca, pode, podeCancelarLancamento, situacaoLancamento } from '@gestorcell/core';
+import { camposEditaveis, formatarReais, hojeNoFuso, mensagemCobranca, pode, podeCancelarLancamento, situacaoLancamento, vencimentosDoFiltro, type FiltroContas } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { contaPadraoDaBaixa, listarContasFinanceiras } from '@/lib/financeiro/contas.ts';
-import { descricaoConta, lerAba, origemConta, SITUACAO_CONTA } from '@/lib/financeiro/contas-regras.ts';
-import { listarContas, resumoFinanceiro, type AbaContas, type ContaNaLista, type FiltroContas } from '@/lib/financeiro/dados.ts';
+import { descricaoConta, origemConta, SITUACAO_CONTA } from '@/lib/financeiro/contas-regras.ts';
+import { listarContas, MAX_CONTAS, resumoFinanceiro, totalDasContas, type ContaNaLista } from '@/lib/financeiro/dados.ts';
 import { descricaoBase } from '@/lib/financeiro/edicao.ts';
+import { dataDaConta, enderecoContas, filtroEscolhido, FILTROS_CONTAS, lerFiltrosContas, textoResumoContas, type AbaContas } from '@/lib/financeiro/filtros.ts';
 import { opcoesDePessoa } from '@/lib/fornecedores/dados.ts';
 import { linkWhatsapp } from '@/lib/recibo/regras.ts';
 import { BaixarConta } from './AcoesConta.tsx';
@@ -16,9 +17,10 @@ import { ExplicacaoCartao } from './ExplicacaoCartao.tsx';
 export const metadata: Metadata = { title: 'Financeiro · Givtec' };
 
 const ABAS: [AbaContas, string][] = [['pagar', 'Contas a pagar'], ['receber', 'Contas a receber'], ['crediario', 'Crediário']];
-const FILTROS: [FiltroContas, string][] = [['abertas', 'Em aberto'], ['vencidas', 'Vencidas'], ['semana', 'Próximos 7 dias'], ['mes', 'Este mês'], ['pagas', 'Pagas']];
+const FILTROS = Object.entries(FILTROS_CONTAS) as [FiltroContas, string][];
+/** O cartão "A receber" soma as duas abas: cada uma mostra quanto está na outra. */
+const OUTRA_PARTE = { pagar: null, receber: { aba: 'crediario', texto: 'No Crediário, mais' }, crediario: { aba: 'receber', texto: 'Em Contas a receber, mais' } } as const;
 const data = (iso: string) => iso.split('-').reverse().join('/');
-const diaMes = (iso: string) => data(iso).slice(0, 5);
 const emReais = (centavos: number) => ({ centavos, texto: formatarReais(centavos) });
 
 /** Explica os campos que não aparecem no formulário de editar. */
@@ -32,19 +34,21 @@ export default async function Financeiro({ searchParams }: {
 }) {
   const s = await exigirPermissaoTela('financeiro.ver');
   const q = await searchParams;
-  const aba = lerAba(q.tipo);
-  const filtro: FiltroContas = (FILTROS.map((f) => f[0]) as string[]).includes(q.filtro ?? '') ? (q.filtro as FiltroContas) : 'abertas';
-  const busca = (q.busca ?? '').slice(0, 80);
+  const filtros = lerFiltrosContas(q);
+  const { aba, filtro, busca } = filtros;
+  const outra = filtro === 'pagas' || busca ? null : OUTRA_PARTE[aba];
   const hoje = hojeNoFuso();
-  const [contas, resumo, contasDinheiro, contaPadrao] = await comEmpresa(contexto(s), async (tx) => [
-    await listarContas(tx, aba, filtro, hoje, busca), await resumoFinanceiro(tx, hoje), await listarContasFinanceiras(tx, true), await contaPadraoDaBaixa(tx),
+  const [contas, total, totalOutra, resumo, contasDinheiro, contaPadrao] = await comEmpresa(contexto(s), async (tx) => [
+    await listarContas(tx, aba, filtro, hoje, busca), await totalDasContas(tx, aba, filtro, hoje, busca),
+    outra ? (await totalDasContas(tx, outra.aba, filtro, hoje, '')).total : 0, await resumoFinanceiro(tx, hoje), await listarContasFinanceiras(tx, true), await contaPadraoDaBaixa(tx),
   ] as const);
   const saldo = contasDinheiro.reduce((a, c) => a + c.saldo, 0);
   const opcoesConta = contasDinheiro.map((c) => ({ id: c.id, nome: c.nome }));
   const podeEditar = pode(s.permissoes, 'financeiro.editar');
   const verTaxas = pode(s.permissoes, 'dados.custo_lucro');
-  const lista = { tipo: aba, filtro, ...(busca ? { busca } : {}) };
-  const url = (m: Record<string, string> = {}) => `/financeiro?${new URLSearchParams({ ...lista, ...m })}`;
+  const url = (m: Record<string, string> = {}) => enderecoContas(filtros, m);
+  const ate = dataDaConta(vencimentosDoFiltro('proximos', hoje).ate!, hoje);
+  const escolhido = filtroEscolhido(filtros);
   const verbo = aba === 'pagar' ? 'pagar' : 'receber';
   const editar = podeEditar && q.editar ? contas.find((c) => c.id === q.editar && camposEditaveis(c).length > 0) ?? null : null;
   const pessoas = editar ? (await comEmpresa(contexto(s), (tx) => opcoesDePessoa(tx)))[editar.tipo] : [];
@@ -75,14 +79,14 @@ export default async function Financeiro({ searchParams }: {
         <div className="cartao-numero cartao-com-ajuda">
           <span className="discreto">A receber</span><strong className="numero valor-entrada">{formatarReais(resumo.aReceber)}</strong>
           <ExplicacaoCartao
-            nome="A receber" ate={resumo.ate} frase="O que ainda falta entrar: crediário, cartão e contas a receber."
+            nome="A receber" ate={ate} frase="O que ainda falta entrar: crediário, cartão e contas a receber."
             vencido={emReais(resumo.receberVencido)} aVencer={emReais(resumo.aReceber - resumo.receberVencido)}
           />
         </div>
         <div className="cartao-numero cartao-com-ajuda">
           <span className="discreto">A pagar</span><strong className="numero valor-saida">{formatarReais(resumo.aPagar)}</strong>
           <ExplicacaoCartao
-            nome="A pagar" ate={resumo.ate} frase="O que a loja ainda precisa pagar."
+            nome="A pagar" ate={ate} frase="O que a loja ainda precisa pagar."
             vencido={emReais(resumo.pagarVencido)} aVencer={emReais(resumo.aPagar - resumo.pagarVencido)}
           />
         </div>
@@ -95,12 +99,12 @@ export default async function Financeiro({ searchParams }: {
           {ABAS.map(([v, r]) => <Link key={v} href={`/financeiro?tipo=${v}`} className="pilula" aria-current={aba === v ? 'page' : undefined}>{r}</Link>)}
         </nav>
         <div className="barra-filtros">
-          <nav className="filtros-situacao filtros-rolaveis" aria-label="Filtrar contas">
-            {FILTROS.map(([v, r]) => <Link key={v} href={url({ filtro: v })} className="filtro-conta" aria-current={filtro === v ? 'page' : undefined}>{r}</Link>)}
+          <nav className="filtros-situacao" aria-label="Filtrar contas">
+            {FILTROS.map(([v, r]) => <Link key={v} href={enderecoContas({ ...filtros, filtro: v })} className="filtro-conta" aria-current={filtro === v ? 'page' : undefined}>{r}</Link>)}
           </nav>
           <form className="busca-estoque" action="/financeiro">
             <input type="hidden" name="tipo" value={aba} />
-            <input type="hidden" name="filtro" value={filtro} />
+            {escolhido ? <input type="hidden" name="filtro" value={escolhido} /> : null}
             <label htmlFor="busca-contas" className="visualmente-oculto">Buscar conta</label>
             <input id="busca-contas" name="busca" defaultValue={busca} placeholder="Descrição, categoria ou pessoa" />
             <button type="submit" className="botao-neutro botao-pequeno">Buscar</button>
@@ -109,8 +113,14 @@ export default async function Financeiro({ searchParams }: {
         {q.editada ? <p className="aviso-ok" role="status">Conta alterada.</p> : null}
         {q.quitada ? <p className="aviso-ok" role="status">Conta quitada.</p> : null}
         {q.cancelada ? <p className="aviso-ok" role="status">Conta cancelada.</p> : null}
+        {total.quantidade > 0 || totalOutra > 0 ? (
+          <div className="resumo-contas">
+            <p><span>{textoResumoContas(total.quantidade, filtro, hoje)}</span><strong className="numero">{formatarReais(total.total)}</strong></p>
+            {outra && totalOutra > 0 ? <p className="outra-parte"><Link href={enderecoContas({ ...filtros, aba: outra.aba })}>{outra.texto}</Link><span className="numero">{formatarReais(totalOutra)}</span></p> : null}
+          </div>
+        ) : null}
         {contas.length === 0 ? (
-          <p className="estado-vazio">Nenhuma conta aqui.{podeEditar && filtro === 'abertas' && aba !== 'crediario' ? ' Lance o aluguel, a internet e as outras contas da loja.' : ''}</p>
+          <p className="estado-vazio">{filtro === 'proximos' ? 'Nenhuma conta vencida nem para os próximos 30 dias. As de outras datas ficam em Todas.' : 'Nenhuma conta aqui.'}{podeEditar && (filtro === 'proximos' || filtro === 'todas') && !busca && aba !== 'crediario' ? ' Lance o aluguel, a internet e as outras contas da loja.' : ''}</p>
         ) : (
           <div className="tabela-rolavel">
             <table className="tabela tabela-curta tabela-contas">
@@ -134,7 +144,7 @@ export default async function Financeiro({ searchParams }: {
                   return (
                     <tr key={c.id} aria-current={baixar?.id === c.id || editar?.id === c.id ? 'true' : undefined}>
                       <td data-rotulo="Vencimento" className="numero">
-                        <span>{diaMes(c.vencimento)}{detalhes ? <span className="so-celular detalhes-conta"> · {detalhes}</span> : null}</span>
+                        <span>{dataDaConta(c.vencimento, hoje)}{detalhes ? <span className="so-celular detalhes-conta"> · {detalhes}</span> : null}</span>
                       </td>
                       <td data-rotulo="Descrição" className="forte">
                         <span>
@@ -169,6 +179,7 @@ export default async function Financeiro({ searchParams }: {
             </table>
           </div>
         )}
+        {total.quantidade > contas.length ? <p className="discreto nota-aba">Mostrando {MAX_CONTAS} de {total.quantidade.toLocaleString('pt-BR')} contas. Para ver as outras, use a busca ou outro filtro.</p> : null}
         {baixar ? (
           <BaixarConta key={baixar.id} id={baixar.id} descricao={baixar.pessoa && aba !== 'crediario' ? `${baixar.descricao} · ${baixar.pessoa}` : baixar.descricao} falta={baixar.valor - baixar.valorPago} hoje={hoje} verbo={verbo}
             podeCancelar={podeCancelarLancamento(baixar)} contas={opcoesConta} contaPadrao={contaPadrao ?? opcoesConta[0]?.id ?? ''}

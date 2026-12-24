@@ -60,6 +60,15 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
+Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
+da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
+as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também
+define os 30 dias dos cartões (`DIAS_A_VENCER`). `listarContas` e
+`totalDasContas` usam o mesmo filtro, e o total soma só o que falta, para bater
+com `resumoFinanceiro`. O cartão "A receber" é a soma das abas Contas a receber
+e Crediário. Link para uma conta que pode vencer depois dos 30 dias leva
+`filtro=todas`.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

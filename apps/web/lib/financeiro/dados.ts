@@ -1,17 +1,17 @@
 // Contas a pagar e a receber, na transação do comEmpresa.
 import { randomUUID } from 'node:crypto';
-import { ErroDominio, ocorrencias, type Centavos, type Natureza, type OrigemLancamento, type Repeticao, type TipoLancamento } from '@gestorcell/core';
+import { ErroDominio, ocorrencias, vencimentosDoFiltro, type Centavos, type FiltroContas, type Natureza, type OrigemLancamento, type Repeticao, type TipoLancamento } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { escaparLike } from '../estoque/filtros.ts';
 import { pessoaDaConta, type PessoaInformada } from '../fornecedores/dados.ts';
+import type { AbaContas, TotalContas } from './filtros.ts';
 import { mudancasDaConta, type ContaDigitada } from './edicao.ts';
 
 export interface Quem { empresaId: string; usuarioId: string }
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export type FiltroContas = 'abertas' | 'vencidas' | 'semana' | 'mes' | 'pagas';
-/** Abas do protótipo: contas a pagar, a receber (sem o crediário) e crediário. */
-export type AbaContas = 'pagar' | 'receber' | 'crediario';
+/** Quantas contas a tela mostra de uma vez; a contagem e o total são do filtro inteiro. */
+export const MAX_CONTAS = 300;
 
 export interface ContaNaLista {
   id: string; tipo: TipoLancamento; descricao: string; categoria: string | null; natureza: Natureza | null;
@@ -20,35 +20,47 @@ export interface ContaNaLista {
   observacao: string | null; pessoaId: string | null; crediario: boolean; grupoId: string | null;
 }
 
-export async function listarContas(tx: Transacao, aba: AbaContas, filtro: FiltroContas, hoje: string, busca: string): Promise<ContaNaLista[]> {
+/** A lista e o total saem do mesmo filtro. Paga só entra em "Pagas"; cancelada fica fora das contas em aberto. */
+function filtroDaLista(tx: Transacao, aba: AbaContas, filtro: FiltroContas, hoje: string, busca: string) {
   const b = busca.trim().slice(0, 80);
   const padrao = b ? `%${escaparLike(b)}%` : null;
   const tipo: TipoLancamento = aba === 'pagar' ? 'pagar' : 'receber';
+  const { de, ate } = vencimentosDoFiltro(filtro, hoje);
+  return tx`
+      from lancamento l left join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
+     where l.tipo = ${tipo}
+       and (${aba} = 'pagar' or l.crediario = (${aba} = 'crediario'))
+       and (${padrao}::text is null or l.descricao ilike ${padrao} or l.categoria ilike ${padrao} or p.nome ilike ${padrao})
+       and case when ${filtro} = 'pagas' then l.pago_em is not null else l.pago_em is null and l.cancelado_em is null end
+       and (${de}::date is null or l.vencimento >= ${de}::date)
+       and (${ate}::date is null or l.vencimento <= ${ate}::date)`;
+}
+
+export async function listarContas(tx: Transacao, aba: AbaContas, filtro: FiltroContas, hoje: string, busca: string): Promise<ContaNaLista[]> {
   const linhas = await tx<ContaNaLista[]>`
     select l.id, l.tipo, l.descricao, l.categoria, l.natureza, p.nome as pessoa, p.whatsapp, l.valor::int as valor, l.valor_pago::int as "valorPago",
            to_char(l.vencimento, 'YYYY-MM-DD') as vencimento, to_char(l.pago_em, 'YYYY-MM-DD') as "pagoEm",
            l.cancelado_em::text as "canceladoEm", l.origem, l.parcela, l.parcelas,
            l.observacao, l.pessoa_id as "pessoaId", l.crediario, l.grupo_id as "grupoId"
-      from lancamento l left join pessoa p on p.empresa_id = l.empresa_id and p.id = l.pessoa_id
-     where l.tipo = ${tipo}
-       and (${aba} = 'pagar' or l.crediario = (${aba} = 'crediario'))
-       and (${padrao}::text is null or l.descricao ilike ${padrao} or l.categoria ilike ${padrao} or p.nome ilike ${padrao})
-       and case ${filtro}
-             when 'pagas' then l.pago_em is not null
-             when 'vencidas' then l.pago_em is null and l.cancelado_em is null and l.vencimento < ${hoje}::date
-             when 'semana' then l.pago_em is null and l.cancelado_em is null and l.vencimento <= ${hoje}::date + 7
-             when 'mes' then l.cancelado_em is null and date_trunc('month', l.vencimento) = date_trunc('month', ${hoje}::date)
-             else l.pago_em is null and l.cancelado_em is null
-           end
+    ${filtroDaLista(tx, aba, filtro, hoje, busca)}
      order by case when ${filtro} = 'pagas' then l.pago_em end desc nulls last, l.vencimento, l.criado_em
-     limit 300`;
+     limit ${MAX_CONTAS}`;
   return [...linhas];
+}
+
+/** Quantidade e total do filtro inteiro. Em aberto soma só o que falta, como os cartões; em "Pagas", o valor da conta. */
+export async function totalDasContas(tx: Transacao, aba: AbaContas, filtro: FiltroContas, hoje: string, busca: string): Promise<TotalContas> {
+  const [r] = await tx<TotalContas[]>`
+    select count(*)::int as quantidade,
+           coalesce(sum(case when ${filtro} = 'pagas' then l.valor else l.valor - l.valor_pago end), 0)::bigint::int as total
+    ${filtroDaLista(tx, aba, filtro, hoje, busca)}`;
+  return { ...r! };
 }
 
 export interface ResumoFinanceiro {
   aReceber: Centavos; aPagar: Centavos; taxasMes: Centavos;
-  /** quanto de cada total já venceu, e a data (dd/mm) até onde o total vai */
-  receberVencido: Centavos; pagarVencido: Centavos; ate: string;
+  /** quanto de cada total já venceu */
+  receberVencido: Centavos; pagarVencido: Centavos;
 }
 
 /**
@@ -61,11 +73,10 @@ export async function resumoFinanceiro(tx: Transacao, hoje: string): Promise<Res
            coalesce(sum(valor - valor_pago) filter (where tipo = 'pagar'), 0)::bigint::int as "aPagar",
            coalesce(sum(valor - valor_pago) filter (where tipo = 'receber' and vencimento < ${hoje}::date), 0)::bigint::int as "receberVencido",
            coalesce(sum(valor - valor_pago) filter (where tipo = 'pagar' and vencimento < ${hoje}::date), 0)::bigint::int as "pagarVencido",
-           to_char(${hoje}::date + 30, 'DD/MM') as ate,
            (select coalesce(sum(v.taxas), 0)::bigint::int from venda v
              where v.status = 'concluida'
                and date_trunc('month', (v.criado_em at time zone 'America/Sao_Paulo')::date) = date_trunc('month', ${hoje}::date)) as "taxasMes"
-      from lancamento where pago_em is null and cancelado_em is null and vencimento <= ${hoje}::date + 30`;
+      from lancamento where pago_em is null and cancelado_em is null and vencimento <= ${vencimentosDoFiltro('proximos', hoje).ate}::date`;
   return r!;
 }
 
