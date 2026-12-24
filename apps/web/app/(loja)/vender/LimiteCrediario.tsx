@@ -83,7 +83,7 @@ export function LimiteCrediario({ cliente, uso, credito, online, podeDefinir, ao
   }
 
   return (
-    <div className="limite-crediario" role="group" aria-label="Limite do crediário">
+    <div id="limite-crediario" tabIndex={-1} className="limite-crediario" role="group" aria-label="Limite do crediário">
       <div className="limite-crediario-topo">
         <span className="forte">{cliente.nome}</span>
         <span className={`selo-cred numero ${semLimite ? 'selo-cred-leve' : cobre ? 'selo-cred-paga' : 'selo-cred-grave'}`}>

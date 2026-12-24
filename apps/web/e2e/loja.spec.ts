@@ -1052,10 +1052,43 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Dividir', exact: true }).click();
     await expect(page.getByLabel('Valor do pagamento 1 (R$)')).toHaveValue('2.999,80');
     await page.getByLabel('Valor do pagamento 1 (R$)').fill('1.000,00');
+    // melhoria 13 · no celular a barra de baixo diz quanto falta e leva até lá
+    const barra = page.getByRole('group', { name: 'Fechar a venda' });
+    const semLateral = (page.viewportSize()?.width ?? 1280) < 900;
+    if (semLateral) {
+      await expect(barra).toContainText('FaltaR$ 1.999,80');
+      await barra.getByRole('button', { name: 'Ver o que falta' }).click();
+      await expect(page.getByRole('button', { name: 'Adicionar outra forma' })).toBeFocused();
+      await expect(barra).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: `telas/${info.project.name}/vender-barra-falta.png` });
+    } else {
+      await expect(barra).toBeHidden();
+    }
     await page.getByRole('button', { name: 'Adicionar outra forma' }).click();
     await page.getByLabel('Forma do pagamento 2').selectOption('credito');
     await expect(page.getByLabel('Valor do pagamento 2 (R$)')).toHaveValue('1.999,80');
     await page.getByLabel('Parcelas do pagamento 2').selectOption('3');
+    if (semLateral) {
+      await expect(barra).toContainText('2 formasR$ 2.999,80');
+      // forma, valor e tirar na mesma linha
+      const caixas = await Promise.all([page.getByLabel('Forma do pagamento 2'), page.getByLabel('Valor do pagamento 2 (R$)'), page.getByRole('button', { name: 'Remover pagamento 2' })].map((l) => l.boundingBox()));
+      expect(Math.max(...caixas.map((c) => c!.y)) - Math.min(...caixas.map((c) => c!.y))).toBeLessThan(8);
+      expect(caixas[2]!.width).toBeGreaterThanOrEqual(44);
+      // Finalizar à vista no começo e no fim da página; o erro aparece junto dele
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(barra.getByRole('button', { name: 'Finalizar venda' })).toBeInViewport({ ratio: 1 });
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(barra.getByRole('button', { name: 'Finalizar venda' })).toBeInViewport({ ratio: 1 });
+      await page.getByRole('button', { name: 'Custos da venda', exact: true }).click();
+      await barra.getByRole('button', { name: 'Finalizar venda' }).click();
+      await expect(barra.getByRole('alert')).toHaveText('Adicione ou cancele o custo que está aberto antes de finalizar.');
+      await expect(barra.getByRole('alert')).toBeInViewport({ ratio: 1 });
+      await page.getByRole('button', { name: 'Custos da venda', exact: true }).click();
+      await expect(barra.getByRole('alert')).toHaveCount(0);
+      await page.getByLabel('Forma do pagamento 1').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `telas/${info.project.name}/vender-barra-finalizar.png` });
+      await fotoEscura(page, `telas/${info.project.name}/escuro/vender-barra-finalizar.jpg`);
+    }
     const lucro = page.locator('.lucro-venda');
     // o Início já escolheu "Mostrar valores" (o mesmo cookie): abre mostrando
     await expect(lucro).toContainText(/Lucro desta venda: R\$ [\d.]+,\d{2} · /);
@@ -2071,8 +2104,16 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     // sem limite: avisa antes de finalizar e o dono define ali mesmo, sem perder a venda
     const limite = page.getByRole('group', { name: 'Limite do crediário' });
     const finalizar = page.getByRole('button', { name: /^Finalizar venda/ });
+    // no celular o Finalizar dá lugar a "Ver o que falta" (melhoria 13)
+    const verOQueFalta = page.getByRole('button', { name: 'Ver o que falta' });
+    const naoFinaliza = () => ((page.viewportSize()?.width ?? 1280) < 900 ? expect(verOQueFalta).toBeVisible() : expect(finalizar).toBeDisabled());
     await expect(limite.getByText('Sem limite')).toBeVisible();
-    await expect(finalizar).toBeDisabled();
+    await naoFinaliza();
+    if (await verOQueFalta.isVisible()) {
+      await expect(page.getByRole('group', { name: 'Fechar a venda' })).toContainText('O limite do crediário não cobre esta venda.');
+      await verOQueFalta.click();
+      await expect(limite.getByLabel('Limite para este cliente (R$)')).toBeFocused();
+    }
     await limite.getByLabel('Limite para este cliente (R$)').fill('1.000,00');
     await expect(limite.getByText('Esta venda usa R$ 19,90. Sobram R$ 980,10.')).toBeVisible();
     await semRolagemLateral(page);
@@ -2083,7 +2124,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await limite.getByRole('button', { name: 'Salvar limite e continuar' }).click();
     await expect(limite.getByText('Disponível R$ 10,00')).toBeVisible();
     await expect(limite.getByText('Esta venda usa R$ 19,90. Faltam R$ 9,90 de limite.')).toBeVisible();
-    await expect(finalizar).toBeDisabled();
+    await naoFinaliza();
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/vender-crediario-falta-limite.png`, fullPage: true });
     // venda dividida: só a parte no crediário usa o limite
@@ -2250,7 +2291,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(limite.getByText('Sem limite')).toBeVisible();
     await expect(limite.getByText(/Peça ao dono ou ao gerente para definir o limite de João Teste/)).toBeVisible();
     await expect(limite.getByLabel('Limite para este cliente (R$)')).toHaveCount(0);
-    await expect(outra.getByRole('button', { name: /^Finalizar venda/ })).toBeDisabled();
+    if ((outra.viewportSize()?.width ?? 1280) < 900) await expect(outra.getByRole('button', { name: 'Ver o que falta' })).toBeVisible();
+    else await expect(outra.getByRole('button', { name: /^Finalizar venda/ })).toBeDisabled();
     await semRolagemLateral(outra);
     await outra.screenshot({ path: `telas/${info.project.name}/vender-crediario-sem-permissao.png`, fullPage: true });
     // na troca, quem não faz entrada no estoque não cadastra modelo: vê a quem pedir

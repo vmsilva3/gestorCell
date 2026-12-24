@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Finalizar sempre à mão no celular: no Vender, a barra de baixo acompanha a
+  venda até o fim. Escolhida a forma de pagamento, "Cobrar" vira "Finalizar
+  venda", com a forma, o total, quanto falta ou o troco ao lado. Se falta algo
+  (valor, cliente, IMEI, limite do crediário, desconto), o botão vira "Ver o que
+  falta" e leva até o campo. O erro ao finalizar aparece na própria barra. No
+  pagamento dividido, forma e valor ficam na mesma linha. No computador nada
+  muda. Sem migração.
 - Custos da venda: brinde e frete que a loja paga agora baixam o lucro da venda,
   sem mudar o total cobrado nem o recibo. No Vender, "Custos da venda" lança
   brinde, frete ou outro e liga a uma conta a pagar já lançada, cria a conta ou

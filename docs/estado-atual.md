@@ -94,6 +94,15 @@ modelo ("iPhone 13 128 GB Estelar"), por isso rascunho, venda em espera e
 use esse componente (`modo="estoque"` exige o catálogo, `modo="os"` aceita
 texto livre). A importação de planilha segue com a lista própria.
 
+Finalizar à mão no celular (melhoria 13 do mesmo backlog; desenho aprovado pelo
+dono em 24/12/2026, sem pergunta de confirmação): abaixo de 900 px, o único
+Finalizar é o da `.barra-cobrar` do `Pdv.tsx`; o do fim do pagamento e o F12 são
+do computador. O que a barra diz sai de `barraDaVenda`
+(`lib/vendas/pdv-regras.ts`). Motivo novo que trave a venda: acrescente em
+`pendencias` e diga em `irParaOQueFalta` qual campo resolve, senão o botão leva
+só até o pagamento. Por ser fixa, a barra é filha direta do `.pdv`, que no
+celular é flex (em grid ela não andaria). O erro some quando a venda muda.
+
 Orçamento da OS com nome nos valores (melhoria 12 do mesmo backlog): só a
 tabela da ficha da OS (`tabela-itens-os`). Abaixo de 900 px, as colunas Qtd. e
 Unitário somem e a conta aparece embaixo do nome do item. O link do cliente, o

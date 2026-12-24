@@ -14,7 +14,7 @@ import { informarImeiAcao } from '@/lib/aparelho/acoes.ts';
 import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
 import type { ClienteNaVenda, ItemParaVenda, RetratoParaVenda } from '@/lib/vendas/dados.ts';
 import { buscarClientesNoRetrato, buscarNoRetrato, ehFaltaDeConexao, type VendaGuardada } from '@/lib/vendas/sem-internet.ts';
-import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, trocaMudou, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
+import { barraDaVenda, contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, trocaMudou, type FaltaNaVenda, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { AvisoSair } from './AvisoSair.tsx';
 import { LimiteCrediario, useLimiteCrediario } from './LimiteCrediario.tsx';
@@ -185,8 +185,12 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
     return () => window.removeEventListener('keydown', tecla);
   }, []);
 
+  // O erro fica sempre à vista na barra do celular: mudou a venda, ele já não vale.
+  useEffect(() => { setErro(''); }, [linhas, trocas, custos, custoAberto, cliente, modo, unico, pagamentos, descTipo, descTexto]);
+
   // F12 finaliza a venda (protótipo, tela 2), só quando o botão está liberado.
   const botaoFinalizar = useRef<HTMLButtonElement>(null);
+  const botaoBarra = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
       if (e.key !== 'F12' || document.querySelector('dialog[open]')) return;
@@ -283,7 +287,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
   }, [modo, unico, pagamentos, aCobrar]);
 
   const calc = useMemo(() => {
-    if (itensCalc.length === 0 || itensCalc.some((i) => i.precoUnitario < 0)) return { problema: itensCalc.length ? 'Confira o preço dos itens.' : '' };
+    if (itensCalc.length === 0 || itensCalc.some((i) => i.precoUnitario < 0)) return { problema: itensCalc.length ? 'Confira o preço dos itens.' : '', onde: 'preco' as const };
     const pags: PagamentoInformado[] = [...pagsTroca];
     for (const p of pagamentosEfetivos) {
       const v = centavos(p.valorTexto);
@@ -291,10 +295,10 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
       const pg: PagamentoInformado = { forma: p.forma, valor: v };
       if (p.forma === 'debito' || p.forma === 'credito') {
         const m = maquininhas.find((x) => x.id === p.maquininhaId);
-        if (!m) return { problema: 'Escolha a maquininha do cartão.' };
+        if (!m) return { problema: 'Escolha a maquininha do cartão.', onde: 'pagamento' as const };
         try {
           pg.taxaBps = taxaDaForma({ debitoBps: m.debitoBps, creditoBps: m.creditoBps }, p.forma, p.forma === 'credito' ? p.parcelas : 1);
-        } catch (e) { if (e instanceof ErroDominio) return { problema: e.message }; throw e; }
+        } catch (e) { if (e instanceof ErroDominio) return { problema: e.message, onde: 'pagamento' as const }; throw e; }
         if (p.forma === 'credito') pg.parcelas = p.parcelas;
       }
       if (p.forma === 'crediario') pg.parcelas = p.parcelas;
@@ -303,7 +307,10 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
     try {
       return { venda: calcularVenda({ itens: itensCalc, desconto, pagamentos: pags, custosDaVenda: somarCustosVenda(custos) }), pags };
     } catch (e) {
-      if (e instanceof ErroDominio) return { problema: e.message };
+      if (e instanceof ErroDominio) {
+        const onde: FaltaNaVenda = e.codigo.startsWith('DESCONTO') ? 'desconto' : e.codigo === 'TROCA_MAIOR_QUE_VENDA' ? 'troca' : 'pagamento';
+        return { problema: e.message, onde };
+      }
       throw e;
     }
   }, [itensCalc, desconto, pagamentosEfetivos, maquininhas, pagsTroca, custos]);
@@ -322,6 +329,51 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
   const escolhida: FormaDoPdv | null = modo === 'dividir' ? 'dividir' : modo === 'unico' && unico ? unico.forma as FormaDoPdv : null;
   const botoes: FormaDoPdv[] = (['pix', 'credito', 'debito', 'dinheiro', 'crediario', 'dividir'] as const)
     .filter((f) => maquininhas.length > 0 || (f !== 'debito' && f !== 'credito'));
+
+  // Barra de baixo no celular: acompanha a venda até o Finalizar (melhoria 13).
+  const comValor = pagamentosEfetivos.filter((p) => (centavos(p.valorTexto) ?? 0) > 0);
+  const nomeDaForma = (p: Pagamento) => `${ROTULO_BOTAO[p.forma as FormaDoPdv]}${(p.forma === 'credito' || p.forma === 'crediario') && p.parcelas > 1 ? ` ${p.parcelas}x` : ''}`;
+  const semCliente = trocas.length > 0 ? 'Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.' : 'Escolha o cliente: o crediário fica no nome dele.';
+  const barra = barraDaVenda({
+    total: base === null ? null : aCobrar,
+    escolheu: escolhida !== null,
+    formas: comValor.map(nomeDaForma),
+    restante: venda?.restante ?? 0,
+    troco: venda?.troco ?? 0,
+    pronta,
+    pendencias: [
+      'problema' in calc && calc.problema ? { onde: calc.onde, aviso: calc.problema } : null,
+      imeiPendente ? { onde: 'imei', aviso: 'Há aparelho com IMEI pendente: informe o IMEI para vender.' } : null,
+      acimaDoLimite ? { onde: 'desconto', aviso: `O desconto passa do limite de ${formatarPercentual(descontoMaximoBps)}. Peça a quem pode liberar.` } : null,
+      faltaCliente ? { onde: 'cliente', aviso: semCliente } : null,
+      semLimite ? { onde: 'limite', aviso: 'O limite do crediário não cobre esta venda.' } : null,
+    ],
+  });
+  // o que a barra já diz não se repete no pagamento (só no celular)
+  const naBarra = barra.aviso ? ' so-computador' : '';
+
+  /** "Ver o que falta": leva até o campo que resolve a pendência e põe o cursor nele. */
+  function irParaOQueFalta(onde: FaltaNaVenda) {
+    if (onde === 'desconto') setDescAberto(true);
+    const pendente = linhas.find((l) => l.pendente);
+    if (onde === 'imei' && pendente && !pedirImei) { setPedirImei(pendente); setImeiTexto(''); setErroImei(''); }
+    const semPreco = linhas.find((l) => (centavos(l.precoTexto) ?? -1) < 0);
+    const ids: Record<FaltaNaVenda, string[]> = {
+      preco: semPreco ? [`preco-${semPreco.chave}`] : [],
+      desconto: ['desconto'],
+      troca: ['editar-troca-0'],
+      imei: ['imei-pendente'],
+      cliente: ['cliente-nome', 'busca-cliente'],
+      limite: ['limite-na-venda', 'limite-crediario'],
+      pagamento: modo === 'dividir' ? [venda ? 'outra-forma' : `valor-pg-${pagamentos.length - 1}`] : ['valor-pg-0'],
+    };
+    // espera a tela abrir o campo (desconto e IMEI)
+    requestAnimationFrame(() => {
+      const alvo = [...ids[onde], 't-pagamento'].map((id) => document.getElementById(id)).find((e) => e !== null);
+      alvo?.focus({ preventScroll: true });
+      alvo?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
 
   function escolherForma(f: FormaDoPdv) {
     setErro('');
@@ -697,7 +749,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
                   </div>
                   <div className="linha-carrinho-valores">
                     <span className="numero valor-troca">− {formatarReais(centavos(t.valorTexto) ?? 0)}</span>
-                    <button type="button" className="link-botao editar-troca" aria-label={`Editar troca ${t.modeloTexto}`} onClick={() => abrirTroca(i)}>Editar</button>
+                    <button type="button" id={`editar-troca-${i}`} className="link-botao editar-troca" aria-label={`Editar troca ${t.modeloTexto}`} onClick={() => abrirTroca(i)}>Editar</button>
                     <button type="button" className="link-botao link-perigo" aria-label={`Remover troca ${t.modeloTexto}`} onClick={() => setTrocas((ts) => ts.filter((_, n) => n !== i))}>Remover</button>
                   </div>
                 </li>
@@ -808,19 +860,11 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
             </>
           )}
         </section>
-
-        <div className="barra-cobrar">
-          <div>
-            <span className="discreto">Total</span>
-            <strong className="numero">{base === null ? '—' : formatarReais(aCobrar)}</strong>
-          </div>
-          <button type="button" className="botao-principal" onClick={() => document.getElementById('t-pagamento')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Cobrar</button>
-        </div>
       </div>
 
       <aside className="pdv-resumo" aria-labelledby="t-pagamento">
         <div className="total-cobrar">
-          <h2 id="t-pagamento">Total a cobrar</h2>
+          <h2 id="t-pagamento" tabIndex={-1}>Total a cobrar</h2>
           <strong className="numero">{base === null ? '—' : formatarReais(aCobrar)}</strong>
           {base ? <span className="discreto">{resumoDoTotal({ subtotal: base.subtotal, troca: valorTroca, desconto: base.desconto })}</span> : null}
         </div>
@@ -866,19 +910,23 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
                     <input id={`valor-pg-${i}`} inputMode="decimal" className="numero" value={p.valorTexto} onChange={(e) => mudaPagamento(i, { valorTexto: e.target.value })} />
                   </div>
                   {camposDaForma(p, i, (x) => mudaPagamento(i, x))}
-                  <button type="button" className="link-botao link-perigo" aria-label={`Remover pagamento ${i + 1}`} onClick={() => setPagamentos((ps) => ps.filter((_, n) => n !== i))}>Remover</button>
+                  <button type="button" className="link-botao link-perigo" aria-label={`Remover pagamento ${i + 1}`} onClick={() => setPagamentos((ps) => ps.filter((_, n) => n !== i))}>
+                    <span className="so-computador">Remover</span><span className="so-celular" aria-hidden="true">×</span>
+                  </button>
                 </li>
               ))}
             </ol>
-            <button type="button" className="botao-neutro botao-pequeno" onClick={adicionarPagamento}>
-              {pagamentos.length === 0 ? 'Adicionar forma' : 'Adicionar outra forma'}
+            <button id="outra-forma" type="button" className="botao-neutro botao-pequeno" onClick={adicionarPagamento}
+              aria-label={pagamentos.length === 0 ? 'Adicionar forma' : 'Adicionar outra forma'}>
+              <span className="so-computador">{pagamentos.length === 0 ? 'Adicionar forma' : 'Adicionar outra forma'}</span>
+              <span className="so-celular">{pagamentos.length === 0 ? '+ Forma' : '+ Outra forma'}</span>
             </button>
           </>
         ) : null}
 
         {usaCrediario && cliente ? (
           <LimiteCrediario key={cliente.id} cliente={cliente} uso={noCrediario} credito={credito} online={online} podeDefinir={pode.definirLimite}
-            aoSalvar={() => requestAnimationFrame(() => botaoFinalizar.current?.focus())} />
+            aoSalvar={() => requestAnimationFrame(() => [botaoFinalizar.current, botaoBarra.current].find((b) => b?.offsetParent)?.focus())} />
         ) : null}
 
         {venda && ((venda.restante > 0 && escolhida !== null) || venda.troco > 0) ? (
@@ -904,15 +952,15 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
           </div>
         ) : null}
 
-        {'problema' in calc && calc.problema ? <p className="ajuda">{calc.problema}</p> : null}
-        {faltaCliente ? <p className="erro">{trocas.length > 0 ? 'Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.' : 'Escolha o cliente: o crediário fica no nome dele.'}</p> : null}
-        {imeiPendente ? <p className="erro">Há aparelho com IMEI pendente: informe o IMEI para vender.</p> : null}
+        {'problema' in calc && calc.problema ? <p className={`ajuda${naBarra}`}>{calc.problema}</p> : null}
+        {faltaCliente ? <p className={`erro${naBarra}`}>{semCliente}</p> : null}
+        {imeiPendente ? <p className={`erro${naBarra}`}>Há aparelho com IMEI pendente: informe o IMEI para vender.</p> : null}
 
         <div className="campo">
           <label htmlFor="obs-venda">Observação (opcional)</label>
           <input id="obs-venda" maxLength={500} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
         </div>
-        {erro ? <p className="erro" role="alert">{erro}</p> : null}
+        {erro ? <p className="erro so-computador" role="alert">{erro}</p> : null}
         <button ref={botaoFinalizar} type="button" className="botao-principal botao-finalizar" disabled={!pronta || enviando} onClick={finalizar}>
           {enviando ? 'Finalizando…' : online ? 'Finalizar venda' : 'Finalizar sem internet'}
           {enviando ? null : <kbd className="tecla-finalizar" aria-hidden="true">F12</kbd>}
@@ -931,6 +979,24 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
           </div>
         )}
       </aside>
+
+      {/* Só no celular e no tablet em pé: aqui o Finalizar do fim do pagamento não aparece. */}
+      <div className="barra-cobrar" role="group" aria-label="Fechar a venda">
+        {erro ? <p className="erro" role="alert">{erro}</p> : barra.aviso ? <p className="erro">{barra.aviso}</p> : null}
+        <div>
+          <span className={barra.modo === 'falta' && !barra.aviso ? 'barra-falta' : 'discreto'}>{barra.rotulo}</span>
+          <strong className="numero">{barra.valor}</strong>
+        </div>
+        {barra.modo === 'cobrar' ? (
+          <button type="button" className="botao-principal" onClick={() => document.getElementById('t-pagamento')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Cobrar</button>
+        ) : barra.modo === 'falta' ? (
+          <button type="button" className="botao-neutro" onClick={() => irParaOQueFalta(barra.onde)}>Ver o que falta</button>
+        ) : (
+          <button ref={botaoBarra} type="button" className="botao-principal" disabled={enviando} onClick={finalizar}>
+            {enviando ? 'Finalizando…' : online ? 'Finalizar venda' : 'Finalizar sem internet'}
+          </button>
+        )}
+      </div>
 
       <AvisoSair ativo={mudou && !enviando} retomada={Boolean(orcamentoId || inicial?.id || chaveEnvio)}
         guardar={podeGuardar ? async () => (await guardarEsperaAcao(estadoDoPdv(), venda?.total ?? 0, true)).erro ?? null : null} />
