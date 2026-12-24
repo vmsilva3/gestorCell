@@ -1,6 +1,6 @@
 // Venda em espera: o carrinho guardado para retomar (o orçamento com link fica em lib/orcamentos).
 // Não reserva estoque; ao retomar, os itens vêm do banco de novo.
-import { ErroDominio, type Centavos } from '@gestorcell/core';
+import { ErroDominio, lerCustosVenda, type Centavos, type CustoVenda } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import type { ItemParaVenda } from './dados.ts';
 
@@ -14,6 +14,8 @@ export interface EstadoPdv {
   cliente: { id: string; nome: string; whatsapp: string | null; origem: string | null } | null;
   trocas: unknown[];
   observacao: string;
+  /** Custos da venda (brinde, frete); só vão à tela de quem vê custo e lucro. */
+  custos?: CustoVenda[];
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,6 +35,7 @@ export function lerEstadoPdv(bruto: unknown): EstadoPdv {
   const cliente = c && typeof c.id === 'string' && UUID.test(c.id)
     ? { id: c.id, nome: texto(c.nome, 160), whatsapp: typeof c.whatsapp === 'string' ? c.whatsapp.slice(0, 13) : null, origem: typeof c.origem === 'string' ? c.origem.slice(0, 60) : null }
     : null;
+  const custos = lerCustosVenda(o.custos);
   return {
     linhas,
     descTipo: o.descTipo === 'percentual' ? 'percentual' : 'valor',
@@ -40,6 +43,7 @@ export function lerEstadoPdv(bruto: unknown): EstadoPdv {
     cliente,
     trocas: (Array.isArray(o.trocas) ? o.trocas : []).slice(0, 5),
     observacao: texto(o.observacao, 500),
+    ...(custos.length > 0 ? { custos } : {}),
   };
 }
 
@@ -99,14 +103,24 @@ export async function retomarEspera(tx: Transacao, id: string, verCusto: boolean
   return e ? retomarCarrinho(tx, id, e.carrinho, verCusto) : null;
 }
 
+/** Custos guardados na espera ou no orçamento, lidos no servidor (a tela de quem não vê custo não os recebe). */
+export async function custosGuardados(tx: Transacao, esperaId: string | null, orcamentoId: string | null): Promise<CustoVenda[]> {
+  const id = orcamentoId ?? esperaId;
+  if (id === null || !UUID.test(id)) return [];
+  const [r] = orcamentoId !== null
+    ? await tx<{ custos: unknown }[]>`select carrinho -> 'custos' as custos from orcamento_venda where id = ${id}`
+    : await tx<{ custos: unknown }[]>`select carrinho -> 'custos' as custos from venda_espera where id = ${id}`;
+  return lerCustosVenda(r?.custos);
+}
+
 /** Carrinho guardado (espera ou orçamento) com os itens do banco, só o que ainda está à venda. */
 export async function retomarCarrinho(tx: Transacao, id: string, carrinho: unknown, verCusto: boolean): Promise<EsperaRetomada> {
-  const estado = lerEstadoPdv(carrinho);
+  const { custos, ...estado } = lerEstadoPdv(carrinho);
   const itens = await itensPorIds(tx,
     estado.linhas.filter((l) => l.tipo === 'aparelho').map((l) => l.id),
     estado.linhas.filter((l) => l.tipo === 'produto').map((l) => l.id), verCusto);
   const disponiveis = estado.linhas.filter((l) => itens.some((i) => i.tipo === l.tipo && i.id === l.id && (i.tipo === 'aparelho' || (i.saldo ?? 0) > 0)));
-  return { id, estado: { ...estado, linhas: disponiveis }, itens, indisponiveis: estado.linhas.length - disponiveis.length };
+  return { id, estado: { ...estado, linhas: disponiveis, ...(verCusto && custos ? { custos } : {}) }, itens, indisponiveis: estado.linhas.length - disponiveis.length };
 }
 
 /**

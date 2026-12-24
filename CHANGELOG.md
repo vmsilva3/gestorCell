@@ -16,6 +16,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   aparelho mudar ou sair do estoque enquanto você confere, nada é salvo e a
   tela diz qual foi. Vale para quem já muda o preço na ficha, até 500 por vez,
   e o histórico de cada aparelho mostra quem mudou. Sem migração.
+- Custos da venda: brinde e frete que a loja paga agora baixam o lucro da venda,
+  sem mudar o total cobrado nem o recibo. No Vender, "Custos da venda" lança
+  brinde, frete ou outro e liga a uma conta a pagar já lançada, cria a conta ou
+  fica sem conta. A conta ligada desconta uma vez só no "Quanto sobrou". Dá para
+  lançar ou tirar depois, na ficha da venda, que guarda quem mudou e quando.
+  Produto do estoque ganha "Dar de brinde": sai por R$ 0,00 e baixa o estoque.
+  Comissão sobre o lucro já desconta esses custos. Venda cancelada solta a
+  conta, que volta a ser despesa. Só quem vê custo e lucro vê e lança; ligar ou
+  criar conta pede também a permissão de lançar contas. O "Exportar dados" ganha
+  a planilha `vendas-custos.csv`. Migração 0068.
 - "Indicado por" no cadastro do cliente mostra a lista dos clientes da loja
   enquanto digita (2 letras do nome ou 4 dígitos do WhatsApp), com nome e
   WhatsApp. O escolhido fica marcado, com "Trocar" e "Tirar", e dois clientes

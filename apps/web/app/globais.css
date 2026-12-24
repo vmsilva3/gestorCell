@@ -1532,6 +1532,29 @@ a.marca-loja:hover { background: var(--hover); }
 .pagina-vender .campo-preco-pdv input[readonly] { border-color: transparent; background: transparent; padding-right: 0; }
 .pagina-vender .linha-carrinho-valores .link-botao { min-height: 44px; font-size: 13px; }
 .link-botao.editar-troca { min-width: 44px; margin-left: auto; }
+.pagina-vender .linha-custo { padding: 12px 24px; background: var(--fundo-alto); }
+.linha-custo .nome-item { overflow-wrap: anywhere; }
+.selo-brinde { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--verde-suave); color: var(--verde-texto); vertical-align: middle; }
+.novo-custo { display: grid; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--vidro); }
+.novo-custo h3 { margin: 0; font-size: 16px; }
+.novo-custo .ajuda, .novo-custo .erro { margin: 0; }
+.novo-custo .pilula[aria-pressed='true'] { border-color: var(--verde); background: var(--verde-suave); color: var(--verde-escuro); }
+.campos-custo { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 12px; }
+.conta-custo { display: grid; gap: 6px; }
+.rotulo-custo { margin: 0; font-size: 14px; font-weight: 600; }
+.contas-custo { list-style: none; margin: 0; padding: 2px; display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
+.contas-custo button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.contas-custo button > span:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.contas-custo button > .numero { white-space: nowrap; font-weight: 600; }
+.contas-custo .discreto { font-size: 13px; }
+.contas-custo button[aria-pressed='true'] { border-color: var(--verde); background: var(--verde-suave); }
+.painel .novo-custo { padding: 16px 0 0; }
+.linha-custo-ficha { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.linha-custo-ficha > span:first-child { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.linha-custo-ficha > .numero { white-space: nowrap; }
+.linha-custo-ficha .discreto { font-size: 13px; }
+.linha-custo-ficha .link-botao { min-height: 44px; }
+.custos-removidos { margin-top: 12px; }
 .valor-troca { font-size: 15px; font-weight: 700; white-space: nowrap; align-self: center; }
 .desconto-pdv { border: none; margin: 0; padding: 14px 24px; border-top: 1px solid var(--vidro); display: grid; gap: 6px; }
 .desconto-pdv .linha-desconto input { height: 44px; max-width: 220px; padding: 0 12px; border: 1px solid var(--borda-campo); border-radius: 8px; font: inherit; font-size: 16px; background: var(--superficie); }
@@ -1569,6 +1592,8 @@ a.marca-loja:hover { background: var(--hover); }
 .limite-crediario button { min-height: 44px; }
 .pagina-vender .pagamento-pdv > * + * { margin-top: 0; }
 .lucro-venda { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--vidro); font-size: 14px; }
+.lucro-venda > span { flex: 1; min-width: 0; }
+.parte-lucro { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-bottom: 4px; color: var(--texto-2); font-size: 13px; }
 .lucro-venda .taxas-venda { display: block; font-size: 12px; margin-top: 2px; }
 .lucro-venda button { flex: none; min-height: 32px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--borda-3); background: var(--superficie); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .botao-finalizar { margin-top: 0; height: 60px; border-radius: 12px; font-size: 17px; font-weight: 700; }
@@ -1630,7 +1655,8 @@ a.marca-loja:hover { background: var(--hover); }
   .pagina-vender .linha-carrinho-nome { flex-basis: 100%; }
   .linha-aparelho .nome-item { font-size: 16px; }
   .linha-carrinho-valores { width: 100%; justify-content: space-between; }
-  .desconto-pdv { background: var(--superficie); border-radius: 14px; border-top: none; padding: 16px; }
+  .desconto-pdv, .cartao-itens .novo-custo { background: var(--superficie); border-radius: 14px; border-top: none; padding: 16px; }
+  .pagina-vender .linha-custo { background: var(--fundo-alto); border: 1px solid var(--borda); padding: 12px 16px; }
   .acoes-venda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: none; padding: 0; }
   .botao-venda { height: 48px; border-radius: 10px; }
   .so-celular { display: inline-flex; }

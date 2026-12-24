@@ -4,7 +4,7 @@
 // fica em `regras.ts`. A senha do aparelho da OS (senha_cifrada) não é lida.
 import type { Transacao } from '../db/acesso.ts';
 import type {
-  AparelhoExp, CaixaExp, ClienteExp, ContaExp, DadosExportacao, DevolucaoExp, ItemOsExp, ItemVendaExp, MovimentoCaixaExp,
+  AparelhoExp, CaixaExp, ClienteExp, ContaExp, CustoVendaExp, DadosExportacao, DevolucaoExp, ItemOsExp, ItemVendaExp, MovimentoCaixaExp,
   MovimentoContaExp, OsExp, PagamentoExp, ProdutoExp, ServicoExp, VendaExp,
 } from './regras.ts';
 
@@ -57,6 +57,14 @@ export async function lerDadosExportacao(tx: Transacao): Promise<DadosExportacao
       join venda v on v.empresa_id = vi.empresa_id and v.id = vi.venda_id
       left join item_serializado a on a.empresa_id = vi.empresa_id and a.id = vi.item_id
      order by v.numero, vi.id`;
+
+  const custosVenda = await tx<CustoVendaExp[]>`
+    select v.numero as venda, c.tipo, c.descricao, c.valor, l.descricao as conta, to_char(c.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as data
+      from venda_custo c
+      join venda v on v.empresa_id = c.empresa_id and v.id = c.venda_id
+      left join lancamento l on l.empresa_id = c.empresa_id and l.id = c.lancamento_id
+     where c.removido_em is null
+     order by v.numero, c.criado_em, c.id`;
 
   const pagamentos = await tx<PagamentoExp[]>`
     select v.numero as venda, vp.forma, vp.valor, vp.parcelas::int as parcelas, mq.nome as maquininha, vp.taxa, vp.liquido,
@@ -123,7 +131,7 @@ export async function lerDadosExportacao(tx: Transacao): Promise<DadosExportacao
       join conta_financeira cf on cf.empresa_id = m.empresa_id and cf.id = m.conta_id
      order by m.data, m.id`;
 
-  return { clientes, aparelhos, produtos, servicos, vendas, itensVenda, pagamentos, devolucoes, os, itensOs, contas, caixas, movimentosCaixa, movimentosConta };
+  return { clientes, aparelhos, produtos, servicos, vendas, itensVenda, custosVenda, pagamentos, devolucoes, os, itensOs, contas, caixas, movimentosCaixa, movimentosConta };
 }
 
 /** Auditoria (somente inclusão): quem exportou e quantas linhas saíram de cada assunto, nunca os dados. */
