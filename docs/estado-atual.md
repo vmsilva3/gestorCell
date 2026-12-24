@@ -21,6 +21,17 @@ de botão usada em link: ponha "botao" no nome ou acrescente na regra (o teste
 `apps/web/lib/botoes-sem-sublinhado.test.ts` avisa). Os cabeçalhos ficam em `apps/web/next.config.ts`; ao usar algo novo do
 navegador (microfone, localização, tela embutida), ajuste ali.
 
+Rascunho da Entrada de aparelhos (melhoria 1 do backlog de usabilidade,
+separado do cronograma; uma melhoria por sessão, com desenho aprovado antes):
+`apps/web/lib/entrada/rascunho.ts`, no `localStorage`, por loja e usuário,
+vence em 7 dias (o da Nova OS não tem prazo). Campo novo no formulário da
+Entrada: acrescente em `RascunhoEntrada`; CPF, documento e WhatsApp nunca
+entram. `salvarEntradaAcao` devolve `destino` em vez de redirecionar, para a
+tela apagar o rascunho só depois de salvar. Rascunho novo em outra tela: ponha
+o prefixo em `apagarRascunhos` (`lib/os/rascunho.ts`), chamado ao Sair. O aviso
+de saída (`estoque/entrada/AvisoSairEntrada.tsx`) usa `lib/navegacao/saida.ts`,
+o mesmo do Vender.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

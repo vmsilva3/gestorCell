@@ -22,6 +22,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   o valor do saldo dela (antes não saía de lugar nenhum); "A prazo" fica em
   aberto em Contas a pagar. Depois de salvar, o aviso diz o que aconteceu com
   o pagamento. Entradas antigas não mudam. Sem migração.
+- Entrada de aparelhos guarda rascunho: o que a pessoa digita (inclusive
+  linhas de planilha e IMEIs colados) fica guardado sozinho no aparelho, por
+  loja e usuário, por até 7 dias sem mexer. Ao abrir de novo, a tela diz
+  "Continuamos de onde você parou" e deixa continuar ou começar do zero. Sair
+  com a entrada pela metade (menu, links, busca geral, "voltar", recarregar)
+  pergunta antes. O rascunho some só quando a entrada é salva, ou ao Sair da
+  conta. CPF e WhatsApp do cliente não ficam guardados. Sem migração.
 - Nova identidade visual nos e-mails (parte 3 da
   `docs/decisoes/0006-identidade-visual.md`): confirmação, convite e nova
   senha com o logo, as cores da Givtec e botão, legíveis no celular, no modo

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as TeclaReact } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { pedirSaida } from '@/lib/navegacao/saida.ts';
 import { EVENTO_BUSCA } from './AbrirBusca.tsx';
 import { EtiquetaImei } from './EtiquetaImei.tsx';
 import type { GrupoBusca, ItemBusca } from '@/lib/busca/regras.ts';
@@ -60,7 +61,7 @@ export function BuscaGeral({ acoes }: { acoes: Acoes }) {
     campo.current?.focus();
   }
   function fechar() { abrirAoChegar.current = false; dialogo.current?.close(); }
-  function ir(href: string) { fechar(); router.push(href); }
+  function ir(href: string) { fechar(); if (pedirSaida(href)) router.push(href); }
 
   // fecha ao trocar de tela
   useEffect(() => { dialogo.current?.close(); }, [caminho]);
