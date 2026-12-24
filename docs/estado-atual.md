@@ -99,6 +99,11 @@ validados em `apps/web/lib/estoque/filtros.ts`; a lista e a contagem saem de
 Decisão do dono em 24/12/2026: lacrado sem bateria informada passa no filtro de
 bateria; seminovo e usado sem a informação ficam de fora e a tela avisa quantos.
 
+"Indicado por" com lista (pedido do dono em 24/12/2026, fora dos 18 do
+backlog): `clientes/CampoIndicadoPor.tsx`. O formulário manda `indicadoPorId`
+(escolhido na lista) ou `indicadoPor` (texto digitado, aceito como antes), e só
+quando muda; sem nenhum dos dois, `salvarCliente` deixa a indicação como está.
+
 Senha vazada: o Supabase fica no plano Free (decisão do dono em
 18/12/2026), sem a proteção de senhas vazadas. O nosso servidor confere no
 "Criar conta" e no "Definir senha" (`apps/web/lib/auth/senha-vazada.ts`,

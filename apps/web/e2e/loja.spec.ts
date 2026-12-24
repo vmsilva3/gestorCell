@@ -2103,7 +2103,23 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await pronta(page);
     await page.getByLabel('Nome').fill('João Teste');
     await page.getByLabel('WhatsApp').fill('(11) 91234-5678');
-    await page.getByLabel('Indicado por (opcional)').fill('Maria Souza');
+    const indicado = page.getByRole('textbox', { name: 'Indicado por (opcional)' });
+    await indicado.fill('Zzz ninguém');
+    await expect(page.getByText('Nenhum cliente encontrado. Quem indicou precisa já ser cliente.')).toBeVisible();
+    await indicado.fill('maria so');
+    const opcao = page.getByRole('list', { name: 'Clientes encontrados' }).getByRole('button', { name: /^Maria Souza/ });
+    await expect(opcao).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/cliente-indicado-lista.png`, fullPage: true, animations: 'disabled' });
+    await fotoEscura(page, `telas/${info.project.name}/cliente-indicado-lista-escuro.jpg`);
+    await opcao.click();
+    const grupo = page.getByRole('group', { name: 'Indicado por (opcional)' });
+    await expect(grupo.getByText('Maria Souza')).toBeVisible();
+    // "Trocar" e desistir mantém quem estava
+    await grupo.getByRole('button', { name: 'Trocar' }).click();
+    await page.getByRole('button', { name: 'Manter Maria Souza' }).click();
+    await expect(grupo.getByText('Maria Souza')).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/cliente-indicado-escolhido.png`, fullPage: true });
     await page.getByRole('button', { name: 'Cadastrar cliente' }).click();
     await expect(page.getByText('Cliente cadastrado.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'João Teste' })).toBeVisible();
