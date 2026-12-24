@@ -2,13 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ErroDominio, formatarReais, hojeNoFuso, lerAjuste, lerBaixa, lerPercentual, lerReais, type Repeticao } from '@gestorcell/core';
+import { ErroDominio, formatarReais, hojeNoFuso, lerAjuste, lerBaixa, lerPercentual, lerReais, pode, type Repeticao } from '@gestorcell/core';
 import { contexto, exigirPermissao } from '@/lib/auth/sessao.ts';
 import { comEmpresa, ErroBancoInesperado } from '@/lib/db/index.ts';
 import { baixarConta, cancelarConta, criarContas, editarConta, faltaDaConta } from './dados.ts';
 import { ajustarSaldo, criarContaFinanceira, definirContasPadrao, mudarAtivaConta, transferir, type TipoConta } from './contas.ts';
 import { enderecoContaLancada } from './filtros.ts';
-import { buscarClientesCrediario, definirLimite, receberParcela, salvarConfigCrediario } from './crediario.ts';
+import { buscarClientesCrediario, definirLimite, limiteNaVenda, receberParcela, salvarConfigCrediario, type LimiteNaVenda } from './crediario.ts';
 
 export interface EstadoConta { ok?: string; erro?: string }
 
@@ -182,6 +182,36 @@ export async function definirLimiteAcao(_a: EstadoConta, f: FormData): Promise<E
   }
   revalidatePath('/financeiro/crediario');
   return { ok: 'Limite salvo.' };
+}
+
+export type RespostaLimite = { ok: true; limite: LimiteNaVenda } | { ok: false; erro: string };
+
+/** Vender: o limite do cliente assim que a pessoa escolhe Crediário. */
+export async function limiteNaVendaAcao(clienteId: string): Promise<RespostaLimite> {
+  const s = await exigirPermissao('venda.criar');
+  try {
+    return { ok: true, limite: await comEmpresa(contexto(s), (tx) => limiteNaVenda(tx, String(clienteId ?? ''), pode(s.permissoes, 'financeiro.editar'))) };
+  } catch (e) {
+    return { ok: false, erro: mensagem(e) };
+  }
+}
+
+/** Vender: define o limite sem sair da venda. A mesma permissão e o mesmo registro do Financeiro. */
+export async function definirLimiteNaVendaAcao(clienteId: string, texto: string): Promise<RespostaLimite> {
+  const s = await exigirPermissao('financeiro.editar');
+  try {
+    const t = String(texto ?? '').trim();
+    const valor = t ? lerReais(t) : 0;
+    if (valor <= 0) throw new ErroDominio('LIMITE_INVALIDO', 'Informe um limite maior que zero.');
+    const id = String(clienteId ?? '');
+    const limite = await comEmpresa(contexto(s), async (tx) => {
+      await definirLimite(tx, id, valor, { empresaId: s.empresaId, usuarioId: s.usuarioId });
+      return limiteNaVenda(tx, id, true);
+    });
+    return { ok: true, limite };
+  } catch (e) {
+    return { ok: false, erro: mensagem(e) };
+  }
 }
 
 export async function receberParcelaAcao(_a: EstadoConta, f: FormData): Promise<EstadoConta> {

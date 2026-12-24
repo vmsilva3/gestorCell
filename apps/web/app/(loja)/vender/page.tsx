@@ -114,6 +114,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
             descontoAcima: pode(s.permissoes, 'venda.desconto_acima_limite'),
             verLucro: verCusto,
             cadastrarProduto: pode(s.permissoes, 'estoque.entrada'),
+            definirLimite: pode(s.permissoes, 'financeiro.editar'),
           }}
         />
       )}

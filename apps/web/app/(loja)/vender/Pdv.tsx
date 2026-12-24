@@ -17,6 +17,7 @@ import { buscarClientesNoRetrato, buscarNoRetrato, ehFaltaDeConexao, type VendaG
 import { contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { AvisoSair } from './AvisoSair.tsx';
+import { LimiteCrediario, useLimiteCrediario } from './LimiteCrediario.tsx';
 import { TrocaPainel, type Troca } from './TrocaPainel.tsx';
 import { CalculadoraPainel } from '../calculadora/CalculadoraPainel.tsx';
 import type { EscolhaCalculadora, MaqCalculadora } from '../calculadora/Calculadora.tsx';
@@ -30,7 +31,7 @@ interface Props {
   modelos: { id: string; rotulo: string }[];
   origens: string[];
   descontoMaximoBps: number;
-  pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean; cadastrarProduto?: boolean };
+  pode: { editarPreco: boolean; descontoAcima: boolean; verLucro: boolean; cadastrarProduto?: boolean; definirLimite: boolean };
   /** Nome da loja, para a prévia do termo da troca. */
   loja: string;
   /** Lucro escondido ao abrir (cookie "ocultar_valores", o mesmo do Início). */
@@ -298,7 +299,12 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
   const acimaDoLimite = venda ? venda.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
   const faltaCliente = (trocas.length > 0 || pagamentosEfetivos.some((p) => p.forma === 'crediario')) && !cliente;
   const imeiPendente = linhas.some((l) => l.pendente);
-  const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite && !faltaCliente && !imeiPendente;
+  // só a parte no crediário usa o limite do cliente (na venda dividida também)
+  const usaCrediario = pagamentosEfetivos.some((p) => p.forma === 'crediario');
+  const noCrediario = pagamentosEfetivos.reduce((a, p) => a + (p.forma === 'crediario' ? Math.max(0, centavos(p.valorTexto) ?? 0) : 0), 0);
+  const credito = useLimiteCrediario(usaCrediario && cliente ? cliente.id : null, online);
+  const semLimite = noCrediario > 0 && credito.naoCobre(noCrediario);
+  const pronta = venda !== null && vendaFechada(venda) && !acimaDoLimite && !faltaCliente && !imeiPendente && !semLimite;
 
   const escolhida: FormaDoPdv | null = modo === 'dividir' ? 'dividir' : modo === 'unico' && unico ? unico.forma as FormaDoPdv : null;
   const botoes: FormaDoPdv[] = (['pix', 'credito', 'debito', 'dinheiro', 'crediario', 'dividir'] as const)
@@ -393,7 +399,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
       iniciar(async () => {
         try {
           const r = await finalizarVendaAcao(carrinho, orcamentoId ? null : inicial?.id || null, orcamentoId);
-          if (r?.erro) setErro(r.erro);
+          if (r?.erro) { setErro(r.erro); credito.conferir(); }
         } catch (e) {
           if (!ehFaltaDeConexao(e)) throw e;
           setErro('A conexão caiu. Confira em Vendas se a venda entrou antes de tentar de novo.');
@@ -407,6 +413,7 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
         const r = await enviarVendaGuardadaAcao(chave, carrinho, null, null);
         if (r.ok) { semInternet.enviada(chave); router.push(`/vendas/${r.vendaId}?nova=1`); return; }
         setErro(r.erro);
+        credito.conferir();
       } catch (e) {
         if (!ehFaltaDeConexao(e)) throw e;
         if (chaveEnvio) { setErro('Sem internet: a venda continua pendente neste aparelho. Tente quando a conexão voltar.'); return; }
@@ -812,6 +819,11 @@ export function Pdv({ maquininhas, modelos, origens, descontoMaximoBps, pode, lo
               {pagamentos.length === 0 ? 'Adicionar forma' : 'Adicionar outra forma'}
             </button>
           </>
+        ) : null}
+
+        {usaCrediario && cliente ? (
+          <LimiteCrediario key={cliente.id} cliente={cliente} uso={noCrediario} credito={credito} online={online} podeDefinir={pode.definirLimite}
+            aoSalvar={() => requestAnimationFrame(() => botaoFinalizar.current?.focus())} />
         ) : null}
 
         {venda && ((venda.restante > 0 && escolhida !== null) || venda.troco > 0) ? (

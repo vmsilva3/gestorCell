@@ -45,6 +45,22 @@ export function limiteDisponivel(limite: Centavos | null, saldoDevedor: Centavos
   return Math.max(0, limite - saldoDevedor);
 }
 
+export interface UsoDoLimite { disponivel: Centavos; sobra: Centavos; falta: Centavos; cobre: boolean }
+
+/**
+ * Quanto a parte da venda no crediário usa do limite (mesma conta do banco):
+ * o que o cliente já deve mais a venda não pode passar do limite.
+ */
+export function usoDoLimite(d: { limite: Centavos | null; devendo: Centavos; uso: Centavos }): UsoDoLimite {
+  const resto = (d.limite ?? 0) - d.devendo - d.uso;
+  return {
+    disponivel: limiteDisponivel(d.limite, d.devendo),
+    sobra: Math.max(0, resto),
+    falta: Math.max(0, -resto),
+    cobre: d.limite !== null && resto >= 0,
+  };
+}
+
 /** Mensagem de cobrança para abrir no WhatsApp (sem envio automático). */
 export function mensagemCobranca(d: { cliente: string; loja: string; parcelas: { vencimento: string; valor: Centavos }[]; formatar: (c: Centavos) => string }): string {
   const primeiro = d.cliente.trim().split(/\s+/)[0] ?? '';

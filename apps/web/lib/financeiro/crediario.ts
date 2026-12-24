@@ -97,6 +97,23 @@ export async function definirLimite(tx: Transacao, clienteId: string, limite: Ce
            values (${q.empresaId}, ${q.usuarioId}, 'limite_crediario', 'pessoa', ${clienteId}, ${tx.json({ limite })})`;
 }
 
+/** Limite do cliente na venda. `valores` (limite e dívida) só vai para quem pode definir o limite. */
+export interface LimiteNaVenda { disponivel: Centavos | null; valores: { limite: Centavos | null; devendo: Centavos } | null }
+
+export async function limiteNaVenda(tx: Transacao, clienteId: string, podeDefinir: boolean): Promise<LimiteNaVenda> {
+  if (!UUID.test(clienteId)) throw new ErroDominio('CLIENTE_NAO_ENCONTRADO', 'Escolha o cliente na busca.');
+  const [c] = await tx<{ limite: number | null; devendo: number }[]>`
+    select p.limite_crediario::int as limite,
+           coalesce((select sum(l.valor - l.valor_pago) from lancamento l where l.empresa_id = p.empresa_id and l.pessoa_id = p.id
+                      and l.crediario and l.pago_em is null and l.cancelado_em is null), 0)::bigint::int as devendo
+      from pessoa p where p.id = ${clienteId} and p.eh_cliente`;
+  if (!c) throw new ErroDominio('CLIENTE_NAO_ENCONTRADO', 'Escolha o cliente na busca.');
+  return {
+    disponivel: c.limite === null ? null : limiteDisponivel(c.limite, c.devendo),
+    valores: podeDefinir ? { limite: c.limite, devendo: c.devendo } : null,
+  };
+}
+
 /**
  * Recebe uma parcela (total ou parcial) na conta escolhida. Se estiver
  * atrasada e a loja cobrar, a multa e os juros entram como uma receita à

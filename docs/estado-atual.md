@@ -1,6 +1,6 @@
 # Estado atual e próximo passo
 
-Atualizado em 23/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
+Atualizado em 24/12/2026 (v0.6.0 e o que está em "Não lançado" no CHANGELOG). Leia isto primeiro ao abrir uma sessão nova: a
 conversa onde o projeto começou não fica disponível para outras sessões.
 
 **Nome:** o sistema se chama **Givtec** desde 16/12/2026 (decisão do dono,
@@ -46,6 +46,13 @@ do Caixa) vira 2 linhas por item; a posição de cada célula sai do
 fica no celular, ou esconda e garanta que aparece na ficha. `so-celular` e
 `so-computador` mostram um trecho só num dos formatos. As outras tabelas
 continuam em cartões.
+
+Limite do crediário na venda (melhoria 4 do mesmo backlog; decisão do dono em
+24/12/2026: a mesma permissão do Financeiro, `financeiro.editar`): o quadro é
+`vender/LimiteCrediario.tsx`, a conta é `usoDoLimite` no core (igual à da
+`registrar_venda`) e a leitura é `limiteNaVenda`. Quem não pode definir recebe
+do servidor só o disponível, nunca a dívida. Sem internet ou com erro na
+consulta a venda não trava: o banco confere ao finalizar ou no envio.
 
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;

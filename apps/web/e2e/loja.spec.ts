@@ -1822,17 +1822,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
   });
 
-  await test.step('crediário: limite da cliente, venda em 2x no PDV e recebimento da parcela', async () => {
-    await page.goto('/financeiro/crediario');
-    await pronta(page);
-    await page.getByLabel('Cliente', { exact: true }).fill('Maria');
-    await page.getByRole('button', { name: /Maria Souza/ }).click();
-    await page.getByLabel('Limite de crediário (R$)').fill('1.000,00');
-    await page.getByRole('button', { name: 'Salvar limite' }).click();
-    await expect(page.getByText('Limite salvo.')).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Maria Souza' })).toBeVisible();
-    await semRolagemLateral(page);
-
+  await test.step('crediário: limite definido na própria venda, venda em 2x no PDV e recebimento da parcela', async () => {
     await page.goto('/vender');
     await pronta(page);
     await page.getByLabel('Buscar aparelho ou produto').fill('Película');
@@ -1842,8 +1832,38 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByRole('button', { name: 'Crediário', exact: true }).click();
     await page.getByLabel('Parcelas do crediário').selectOption('2');
     await expect(page.getByLabel('Primeiro vencimento')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+    // sem limite: avisa antes de finalizar e o dono define ali mesmo, sem perder a venda
+    const limite = page.getByRole('group', { name: 'Limite do crediário' });
+    const finalizar = page.getByRole('button', { name: /^Finalizar venda/ });
+    await expect(limite.getByText('Sem limite')).toBeVisible();
+    await expect(finalizar).toBeDisabled();
+    await limite.getByLabel('Limite para este cliente (R$)').fill('1.000,00');
+    await expect(limite.getByText('Esta venda usa R$ 19,90. Sobram R$ 980,10.')).toBeVisible();
     await semRolagemLateral(page);
-    await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+    await page.screenshot({ path: `telas/${info.project.name}/vender-crediario-sem-limite.png`, fullPage: true });
+    await fotoEscura(page, `telas/${info.project.name}/escuro/vender-crediario-sem-limite.jpg`);
+    // limite menor que a venda: salva, mostra quanto falta e deixa aumentar
+    await limite.getByLabel('Limite para este cliente (R$)').fill('10,00');
+    await limite.getByRole('button', { name: 'Salvar limite e continuar' }).click();
+    await expect(limite.getByText('Disponível R$ 10,00')).toBeVisible();
+    await expect(limite.getByText('Esta venda usa R$ 19,90. Faltam R$ 9,90 de limite.')).toBeVisible();
+    await expect(finalizar).toBeDisabled();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-crediario-falta-limite.png`, fullPage: true });
+    // venda dividida: só a parte no crediário usa o limite
+    await page.getByRole('button', { name: 'Dividir', exact: true }).click();
+    await page.getByLabel('Valor do pagamento 1 (R$)').fill('5,00');
+    await expect(limite.getByText('Esta venda usa R$ 5,00. Sobram R$ 5,00.')).toBeVisible();
+    await page.getByRole('button', { name: 'Crediário', exact: true }).click();
+    await page.getByLabel('Parcelas do crediário').selectOption('2');
+    await limite.getByLabel('Limite para este cliente (R$)').fill('1.000,00');
+    await limite.getByRole('button', { name: 'Salvar limite e continuar' }).click();
+    await expect(limite.getByText('Disponível R$ 1.000,00')).toBeVisible();
+    await expect(page.getByLabel('Parcelas do crediário')).toHaveValue('2');
+    await expect(finalizar).toBeEnabled();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-crediario-com-limite.png`, fullPage: true });
+    await finalizar.click();
     await expect(page.getByText(/Venda VD \d{6} finalizada/)).toBeVisible();
 
     await page.goto('/financeiro/crediario');
@@ -1966,6 +1986,21 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await outra.goto('/vendas');
     await expect(outra.locator('.resumo-vendas')).toContainText(/\d+ vendas? hoje/);
     await expect(outra.locator('.resumo-vendas')).not.toContainText('R$');
+    // Vender no crediário: ela vê que falta limite e a quem pedir, mas não define
+    await outra.goto('/vender');
+    await pronta(outra);
+    await outra.getByLabel('Buscar aparelho ou produto').fill('Película');
+    await outra.getByRole('button', { name: 'Adicionar Película 3D' }).click();
+    await outra.getByLabel('Buscar cliente (opcional)').fill('João');
+    await outra.getByRole('button', { name: /João Teste/ }).click();
+    await outra.getByRole('button', { name: 'Crediário', exact: true }).click();
+    const limite = outra.getByRole('group', { name: 'Limite do crediário' });
+    await expect(limite.getByText('Sem limite')).toBeVisible();
+    await expect(limite.getByText(/Peça ao dono ou ao gerente para definir o limite de João Teste/)).toBeVisible();
+    await expect(limite.getByLabel('Limite para este cliente (R$)')).toHaveCount(0);
+    await expect(outra.getByRole('button', { name: /^Finalizar venda/ })).toBeDisabled();
+    await semRolagemLateral(outra);
+    await outra.screenshot({ path: `telas/${info.project.name}/vender-crediario-sem-permissao.png`, fullPage: true });
     await contexto.close();
   });
 
