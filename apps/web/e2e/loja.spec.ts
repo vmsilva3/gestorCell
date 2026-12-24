@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, caixaAbertoHaHoras, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -794,6 +794,22 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(entradas).toContainText('R$ 210,00');
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/caixa-aberto.png`, fullPage: true });
+
+    // caixa esquecido: depois de 24 horas aberto, avisa no caixa, no Vender e no menu do computador
+    await expect(page.getByText('Caixa aberto há mais de 24 horas')).toHaveCount(0);
+    await caixaAbertoHaHoras(dono, 25);
+    await page.goto('/vender');
+    const esquecido = page.getByRole('status').filter({ hasText: 'Caixa aberto há mais de 24 horas' });
+    await expect(esquecido).toBeVisible();
+    if ((page.viewportSize()?.width ?? 1280) >= 900) await expect(page.locator('.aviso-caixa')).toContainText('Caixa aberto há mais de 24 horas');
+    await semRolagemLateral(page);
+    await pronta(page);
+    await esquecido.getByRole('link', { name: 'Feche o caixa' }).click();
+    await expect(page.getByRole('heading', { name: /^Fechar caixa · / })).toBeVisible();
+    await expect(esquecido).toContainText('Conte o dinheiro e feche este caixa');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/caixa-mais-de-24h.png`, fullPage: true });
+    await caixaAbertoHaHoras(dono, 0);
 
     // WhatsApp do dono, para o resumo do fechamento
     await page.goto('/configuracoes?aba=loja');

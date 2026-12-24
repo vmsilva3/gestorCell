@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatarReais, pode, totaisDoDinheiro } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
-import { caixaAbertoId, historicoCaixas, lerCaixa } from '@/lib/caixa/dados.ts';
+import { avisoDoCaixa, caixaAbertoId, historicoCaixas, lerCaixa } from '@/lib/caixa/dados.ts';
 import { aReceberDasMaquininhas, vendasDeHoje } from '@/lib/caixa/painel.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { listarContasFinanceiras, type ContaFinanceira } from '@/lib/financeiro/contas.ts';
@@ -25,9 +25,10 @@ export default async function Caixa() {
   const s = await exigirPermissaoTela('venda.criar');
   const verFinanceiro = pode(s.permissoes, 'financeiro.ver');
   const verFaturamento = pode(s.permissoes, 'dados.faturamento');
-  const { caixa, historico, vendas, contas, maquininhas } = await comEmpresa(contexto(s), async (tx) => {
+  const { aviso, caixa, historico, vendas, contas, maquininhas } = await comEmpresa(contexto(s), async (tx) => {
     const id = await caixaAbertoId(tx);
     return {
+      aviso: await avisoDoCaixa(tx),
       caixa: id ? await lerCaixa(tx, id) : null,
       historico: verFinanceiro ? await historicoCaixas(tx) : [],
       vendas: verFaturamento ? await vendasDeHoje(tx) : null,
@@ -87,6 +88,11 @@ export default async function Caixa() {
 
       {caixa && totais ? (
         <>
+          {aviso.esquecido ? (
+            <p className="aviso-atencao" role="status">
+              <b>Caixa aberto há mais de 24 horas</b> (desde {aviso.desde}). Conte o dinheiro e feche este caixa, depois abra outro, para não misturar dias diferentes no mesmo fechamento.
+            </p>
+          ) : null}
           <PainelFechamento
             id={caixa.id}
             dia={DIA.format(new Date())}

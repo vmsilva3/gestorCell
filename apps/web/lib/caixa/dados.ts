@@ -1,7 +1,7 @@
 // Caixa da loja, na transação do comEmpresa. O esperado vem sempre dos
 // movimentos gravados (core: esperadoDoCaixa), nunca do que a tela mandou.
 import {
-  conferirFechamento, conferirSangria, ErroDominio, esperadoDoCaixa,
+  caixaEsquecido, conferirFechamento, conferirSangria, ErroDominio, esperadoDoCaixa,
   type Centavos, type Conferencia, type FormaPagamento, type PorForma, type TipoMovimentoCaixa,
 } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
@@ -51,18 +51,20 @@ export interface AvisoCaixa {
   desde: string | null;
   /** Primeiro nome de quem abriu. */
   quem: string | null;
+  /** Aberto há mais de 24 horas: a tela pede para fechar. */
+  esquecido: boolean;
 }
 
 /** Aviso do menu: aberto desde quando e por quem, ou fechado. */
-export async function avisoDoCaixa(tx: Transacao): Promise<AvisoCaixa> {
+export async function avisoDoCaixa(tx: Transacao, agora: Date = new Date()): Promise<AvisoCaixa> {
   const loja = await lojaPrincipal(tx);
-  const [c] = await tx<{ desde: string; quem: string | null }[]>`
+  const [c] = await tx<{ desde: string; quem: string | null; abertoEm: Date }[]>`
     select to_char(c.aberto_em at time zone 'America/Sao_Paulo',
                    case when (c.aberto_em at time zone 'America/Sao_Paulo')::date = (now() at time zone 'America/Sao_Paulo')::date then 'HH24:MI' else 'DD/MM HH24:MI' end) as desde,
-           split_part(btrim(u.nome), ' ', 1) as quem
+           split_part(btrim(u.nome), ' ', 1) as quem, c.aberto_em as "abertoEm"
       from caixa c left join usuario u on u.empresa_id = c.empresa_id and u.id = c.aberto_por
      where c.loja_id = ${loja} and c.status = 'aberto'`;
-  return c ?? { desde: null, quem: null };
+  return c ? { desde: c.desde, quem: c.quem, esquecido: caixaEsquecido(new Date(c.abertoEm), agora) } : { desde: null, quem: null, esquecido: false };
 }
 
 export async function abrirCaixa(tx: Transacao, troco: Centavos, q: Quem): Promise<string> {

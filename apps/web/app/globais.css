@@ -554,7 +554,8 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 .campo-grande { font-size: 22px; min-height: 52px; }
 
 /* Caixa */
-.campo-tabela { max-width: 160px; }
+/* campo dentro de tabela, sem o .campo em volta: o mesmo visual de .campo input */
+.campo-tabela { box-sizing: border-box; width: 100%; max-width: 160px; height: 44px; padding: 10px 12px; font: inherit; color: inherit; background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; }
 .formulario-maquininha-campos { display: grid; gap: 12px; }
 
 /* PDV */
@@ -1262,6 +1263,9 @@ a.marca-loja:hover { background: var(--hover); }
 .aviso-caixa-titulo { font-weight: 600; color: var(--ok-texto); }
 .aviso-caixa.fechado { background: var(--etiqueta); }
 .aviso-caixa.fechado .aviso-caixa-titulo { color: var(--etiqueta-texto); }
+.aviso-caixa.esquecido { background: var(--atencao-suave); color: var(--atencao-texto); }
+.aviso-caixa.esquecido .aviso-caixa-titulo { color: var(--atencao-texto); }
+.aviso-atencao a { color: inherit; font-weight: 600; }
 .aviso-caixa:hover { filter: brightness(0.97); }
 
 /* Busca geral (protótipo: Busca) */
