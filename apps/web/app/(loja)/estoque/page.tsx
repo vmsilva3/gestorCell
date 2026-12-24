@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { SemResultado } from '@/components/SemResultado.tsx';
 import Link from 'next/link';
-import { formatarReais, margemBps, markupBps, pode, ROTULO_STATUS } from '@gestorcell/core';
+import { estaEmEstoque, formatarReais, margemBps, markupBps, pode, ROTULO_STATUS } from '@gestorcell/core';
 import { AbasEstoque } from '@/components/AbasEstoque.tsx';
 import { EtiquetaImei } from '@/components/EtiquetaImei.tsx';
 import { Sensivel, ValoresSensiveis } from '@/components/ValoresSensiveis.tsx';
@@ -9,7 +9,7 @@ import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { pagamentoDaEntrada } from '@/lib/entrada/salvar.ts';
 import { consultarEstoque } from '@/lib/estoque/consulta.ts';
-import { enderecoEstoque, etiquetasDosFiltros, lerFiltros, POR_PAGINA, SEM_FILTROS } from '@/lib/estoque/filtros.ts';
+import { enderecoEstoque, enderecoMudarPrecos, etiquetasDosFiltros, lerFiltros, POR_PAGINA, SEM_FILTROS, SITUACOES } from '@/lib/estoque/filtros.ts';
 import { formatarPercentual, nomeAparelho, ROTULO_CONDICAO } from '@/lib/formato.ts';
 import { FiltrosEstoque } from './FiltrosEstoque.tsx';
 
@@ -33,6 +33,8 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
   const filtrado = etiquetasDosFiltros(filtros).length > 0;
   const temFiltro = filtros.situacao !== 'estoque' || textoBusca !== '' || filtrado;
   const podeEntrada = pode(s.permissoes, 'estoque.entrada');
+  const podeMudarPrecos = pode(s.permissoes, 'estoque.editar') && itens.length > 0 && SITUACOES[filtros.situacao].status.some(estaEmEstoque);
+  const precosSalvos = typeof brutos.precos === 'string' && /^\d{1,3}$/.test(brutos.precos) ? Number(brutos.precos) : 0;
 
   const conteudo = (
     <>
@@ -51,6 +53,7 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
       <section className="painel" aria-labelledby="titulo-lista">
         <h2 id="titulo-lista" className="visualmente-oculto">Aparelhos</h2>
         <FiltrosEstoque filtros={filtros} contagem={contagem} />
+        {podeMudarPrecos ? <Link href={enderecoMudarPrecos(filtros)} className="botao-neutro botao-pequeno botao-mudar-precos">Mudar preços</Link> : null}
 
         <ListaAparelhos itens={itens} verCusto={verCusto} mostrarDias={filtros.ordem === 'parado'} />
 
@@ -99,6 +102,7 @@ export default async function Estoque({ searchParams }: { searchParams: Params }
         </div>
       </header>
       <AbasEstoque atual="aparelhos" />
+      {precosSalvos ? <p className="aviso-ok" role="status">{precosSalvos === 1 ? '1 preço salvo' : `${precosSalvos} preços salvos`}. O preço antigo fica no histórico de cada aparelho.</p> : null}
       {entradaSalva ? (
         <p className="aviso-ok" role="status">
           Entrada EN {String(entradaSalva).padStart(6, '0')} salva. Os aparelhos já estão na lista.{' '}
