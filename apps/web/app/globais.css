@@ -1005,6 +1005,8 @@ fieldset.campo > legend + * { margin-top: 0; }
 .botao-feito { margin-top: 0; min-height: 44px; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 400; border-color: var(--borda-forte); }
 @media (max-width: 899px) {
   .abas-clientes { flex-wrap: nowrap; overflow-x: auto; }
+  /* a dica "Nome, WhatsApp ou CPF" inteira em 360px; o que se digita continua em 16px (sem zoom no iPhone) */
+  .topo-lista-clientes .busca-estoque input::placeholder { font-size: 14px; }
   .tabela-clientes td { border: 0; padding: 4px 0; }
   .tabela-clientes td.celula-acao::before { content: none; }
   .tabela-clientes td.celula-acao:not(:has(a)) { display: none; }
