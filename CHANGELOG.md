@@ -7,6 +7,13 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Entrada de aparelhos mais rápida: "Adicionar igual" repete modelo, condição,
+  custo e preço digitado do último aparelho, com a etiqueta "Repetido do
+  anterior", e leva o cursor para o IMEI. IMEI, número de série, bateria e
+  checklist ficam vazios. "Adicionar em branco" continua como antes. No celular
+  e no tablet, cada aparelho tem a câmera para ler o IMEI: código que não é
+  IMEI, ou que já está em outro aparelho da lista, não entra e a tela diz por
+  quê. O rascunho guarda os repetidos. Sem migração.
 - Editar a troca já lançada na venda: "Editar", ao lado de "Remover", abre o
   painel com tudo preenchido e salvar atualiza a mesma troca e o total a
   cobrar. Fechar o painel com dados (×, Cancelar ou Esc) pergunta antes de

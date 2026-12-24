@@ -60,6 +60,14 @@ ao abrir. `trocaMudou` (`lib/vendas/pdv-regras.ts`) decide se fechar pergunta;
 campo novo na avaliação: acrescente ali. Com o painel pela metade, o aviso de
 sair do Vender não oferece "Guardar e sair", porque a avaliação não iria junto.
 
+Entrada mais rápida (melhoria 8 do mesmo backlog; decisão do dono em
+24/12/2026: o preço de venda digitado também se repete): as regras do
+"Adicionar igual" e do IMEI lido pela câmera ficam em
+`apps/web/lib/entrada/repetir.ts`. Campo novo no aparelho: diga ali se ele se
+repete. A etiqueta é `repetido` na linha, também no rascunho; o servidor
+ignora. O leitor é o mesmo `components/Escanear.tsx` do Vender e do inventário.
+No E2E, `cameraMostra` (`e2e/apoio.ts`) simula a câmera com um código de barras.
+
 Financeiro abre no que vence agora (melhoria 5 do mesmo backlog): os filtros
 da lista moram na URL e são validados em `apps/web/lib/financeiro/filtros.ts`;
 as datas de cada filtro saem de `vencimentosDoFiltro`, no core, que também
