@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ErroDominio, hojeNoFuso, itensAtivos, STATUS_OS, type StatusOs } from '@gestorcell/core';
+import { ErroDominio, hojeNoFuso, itensAtivos, perguntaAntesDeMudarOs, STATUS_OS, type StatusOs } from '@gestorcell/core';
 import { checklistDaLoja } from '@/lib/checklist/dados.ts';
 import { revalidatePath } from 'next/cache';
 import { contexto, exigirPermissao, exigirPermissaoConsulta } from '@/lib/auth/sessao.ts';
@@ -107,6 +107,10 @@ export async function mudarStatusOsAcao(_a: EstadoOs, form: FormData): Promise<E
   const id = String(form.get('id') ?? '');
   const para = String(form.get('para') ?? '');
   if (!(STATUS_OS as readonly string[]).includes(para) || para === 'cancelada') return { erro: 'Escolha para onde mover.' };
+  if (para === 'aguardando_aprovacao') return { erro: 'Use "Enviar para o cliente aprovar", no Orçamento da ficha.' };
+  // a tela pergunta antes do que não volta; sem a resposta, não grava
+  const de = STATUS_OS.find((x) => x === form.get('de'));
+  if (de && perguntaAntesDeMudarOs(de, para as StatusOs, '') && form.get('confirmar') !== 'sim') return { erro: 'Confirme a mudança antes de salvar.' };
   try {
     await comEmpresa(contexto(s), (tx) => mudarStatusOs(tx, id, para as StatusOs, String(form.get('nota') ?? '')));
   } catch (e) {

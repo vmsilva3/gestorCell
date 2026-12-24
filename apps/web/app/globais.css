@@ -752,8 +752,6 @@ input.visualmente-oculto:focus-visible + label.botao-neutro { outline: 2px solid
 .titulo-coluna { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; }
 .cartoes-os { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cartao-os { display: grid; gap: 2px; padding: 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--vidro); font-size: 14px; overflow-wrap: anywhere; }
-.mover-os { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
-.mover-os select { flex: 1; min-width: 0; min-height: 36px; padding: 6px 10px; font: inherit; border: 1px solid var(--borda-campo); border-radius: 8px; background: var(--superficie); color: inherit; }
 
 /* Revisão de layout: ritmo vertical e alinhamento dos campos.
    :where() zera a especificidade, então regras de componente continuam valendo. */
@@ -1907,9 +1905,32 @@ a.marca-loja:hover { background: var(--hover); }
 .quadro-assistencia > .quadro-os { flex: 3 1 560px; min-width: 0; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(140px, 1fr)); grid-auto-columns: unset; align-items: start; }
 .quadro-assistencia .coluna-quadro { background: var(--coluna-quadro); }
 .quadro-assistencia .cartoes-os { gap: 10px; }
-a.cartao-os { gap: 6px; padding: 12px; background: var(--superficie); border-radius: 10px; color: var(--grafite); text-decoration: none; font-size: 13px; }
-a.cartao-os:hover { border-color: var(--verde); }
-a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px; }
+.caixa-os { min-width: 0; background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; }
+.caixa-os:hover { border-color: var(--verde); }
+/* a borda grossa entra por dentro, para o cartão não mudar de tamanho */
+.caixa-os-atual { border-color: var(--verde); box-shadow: inset 0 0 0 1px var(--verde); }
+a.cartao-os { gap: 6px; padding: 12px; border: 0; background: transparent; border-radius: 10px; color: var(--grafite); text-decoration: none; font-size: 13px; }
+/* Próxima etapa num toque e "Outra etapa" */
+.etapas-os { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.etapas-os > :only-child, .etapas-os .outras-etapas { grid-column: 1 / -1; }
+.etapas-os :is(.botao-principal, .botao-neutro).botao-pequeno { width: 100%; margin-top: 0; justify-content: center; text-align: center; }
+.etapas-os .abrir-etapas { gap: 6px; }
+.etapas-os .erro { margin: 6px 0 0; font-size: 13px; }
+.outras-etapas { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda-forte); border-radius: 10px; overflow: hidden; }
+.outras-etapas[hidden] { display: none; }
+.outras-etapas li + li { border-top: 1px solid var(--linha); }
+.opcao-etapa { display: block; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; background: transparent; color: var(--grafite); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.opcao-etapa:hover { background: var(--hover); }
+.opcao-etapa:focus-visible { outline-offset: -2px; }
+.opcao-perigo { color: var(--alerta); }
+.etapas-cartao { padding: 0 12px 12px; }
+@media (min-width: 900px) {
+  /* colunas estreitas: o cartão mostra só a próxima; "Outra etapa" fica no painel */
+  .etapas-cartao { grid-template-columns: minmax(0, 1fr); }
+  .etapas-cartao :is(.abrir-etapas, .outras-etapas) { display: none; }
+  .etapas-cartao :is(.botao-principal, .botao-neutro).botao-pequeno { padding-inline: 4px; font-size: 13px; }
+  .etapas-cartao .abrir-etapas.botao-neutro { display: none; }
+}
 .defeito-cartao { color: var(--texto-2); font-size: 12px; }
 .prazo-os { font-size: 12px; font-weight: 600; color: var(--discreto); }
 .prazo-atencao { color: var(--ambar-texto); }
@@ -1936,10 +1957,8 @@ a.cartao-os[aria-current='true'] { border: 2px solid var(--verde); padding: 11px
 .selos-painel-os li { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: var(--neutro-2); }
 .selos-painel-os:empty { display: none; }
 .acoes-painel-os { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-.acoes-painel-os > :is(button, a), .acoes-painel-os .avancar-os { flex: 1 1 140px; margin-top: 0; justify-content: center; text-align: center; }
-.acoes-painel-os .avancar-os button { width: 100%; margin-top: 0; }
+.acoes-painel-os > button { flex: 1 1 140px; margin-top: 0; justify-content: center; text-align: center; }
 .acoes-painel-os .ajuda { flex-basis: 100%; margin: 0; }
-.painel-os .mover-os { margin-top: 0; }
 .link-ficha-os { font-size: 14px; font-weight: 600; }
 @media (max-width: 899px) {
   /* no celular as colunas ficam uma embaixo da outra, sem rolar de lado */

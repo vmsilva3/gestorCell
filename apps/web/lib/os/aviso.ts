@@ -1,6 +1,6 @@
 'use client';
 
-import { podeMudarOs, ROTULO_STATUS_OS, STATUS_OS, type StatusOs } from '@gestorcell/core';
+import { podeDesfazerOs, ROTULO_STATUS_OS, STATUS_OS, type StatusOs } from '@gestorcell/core';
 import { startTransition } from 'react';
 import { mostrarAviso } from '@/components/AvisoFeito.tsx';
 import { mudarStatusOsAcao, type EstadoOs } from './acoes.ts';
@@ -11,9 +11,8 @@ function status(v: FormDataEntryValue | null): StatusOs | null {
 }
 
 /**
- * Muda a situação da OS e mostra o aviso embaixo, com Desfazer quando o
- * quadro deixa voltar (ex.: Pronto volta para Em reparo; Em reparo não volta
- * para Orçamento). O formulário manda `de` (situação antes) e `para`.
+ * Muda a situação da OS e mostra o aviso embaixo, com Desfazer quando
+ * voltar deixa a OS como estava (`podeDesfazerOs`; o resto pergunta antes). O formulário manda `de` (situação antes) e `para`.
  */
 export async function mudarOsComAviso(anterior: EstadoOs, dados: FormData, numero: string): Promise<EstadoOs> {
   const r = await mudarStatusOsAcao(anterior, dados);
@@ -21,7 +20,7 @@ export async function mudarOsComAviso(anterior: EstadoOs, dados: FormData, numer
   const para = status(dados.get('para'));
   if (r.ok && para) {
     const id = String(dados.get('id') ?? '');
-    const volta = de && podeMudarOs(para, de) ? de : null;
+    const volta = de && podeDesfazerOs(de, para) ? de : null;
     mostrarAviso({
       mensagem: `${numero} agora está em ${ROTULO_STATUS_OS[para]}.`,
       desfazer: volta ? () => {

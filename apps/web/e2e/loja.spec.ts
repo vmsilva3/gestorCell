@@ -1709,14 +1709,20 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     // quadro: a OS em Recebido, o painel ao lado e o caminho para o orçamento
     await page.goto('/assistencia');
     await pronta(page);
-    await expect(page.getByRole('region', { name: 'Recebido' }).getByRole('link', { name: /OS 000001/ })).toBeVisible();
-    await page.getByRole('region', { name: 'Recebido' }).getByRole('link', { name: /OS 000001/ }).click();
+    await expect(page.getByRole('region', { name: 'Recebido' }).getByRole('link', { name: /^OS 000001/ })).toBeVisible();
+    await page.getByRole('region', { name: 'Recebido' }).getByRole('link', { name: /^OS 000001/ }).click();
     const painelOs = page.getByRole('complementary', { name: 'iPhone 11 64 GB Preto' });
     await expect(painelOs.getByText('Liga: ok · Tela sem trincas: problema')).toBeVisible();
     await expect(painelOs.getByText('A definir').first()).toBeVisible();
     await expect(painelOs.getByText('Senha guardada com segurança')).toBeVisible();
     await semRolagemLateral(page);
-    await painelOs.getByRole('link', { name: 'Fazer orçamento' }).click();
+    // sem pular o envio ao cliente: "Aguardando aprovação" não está nas opções, e reparo sem aprovação pergunta antes
+    await painelOs.getByRole('button', { name: 'Outra etapa (OS 000001)' }).click();
+    await expect(painelOs.getByRole('button', { name: /^Aguardando aprovação/ })).toHaveCount(0);
+    await painelOs.getByRole('button', { name: 'Em reparo', exact: true }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Começar sem o cliente aprovar?' })).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' }).click();
+    await painelOs.getByRole('link', { name: 'Fazer orçamento (OS 000001)' }).click();
     await pronta(page);
     const orcamento = page.getByRole('region', { name: 'Orçamento' });
     await expect(orcamento.getByText('Em montagem')).toBeVisible();
@@ -1778,21 +1784,45 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/assistencia');
     await pronta(page);
     const emReparo = page.getByRole('region', { name: 'Em reparo' });
-    await expect(emReparo.getByRole('link', { name: /OS 000001/ })).toBeVisible();
+    await expect(emReparo.getByRole('link', { name: /^OS 000001/ })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Resumo da assistência' }).getByText('Abertas')).toBeVisible();
     await semRolagemLateral(page);
-    // aguardando peça fica na coluna Em reparo, com selo; o painel traz "Peça chegou"
-    await page.getByLabel('Mover OS 000001 para').selectOption('aguardando_peca');
-    await page.getByRole('button', { name: 'Mover OS 000001' }).click();
-    await expect(emReparo.locator('.selo-exemplo', { hasText: 'Aguardando peça' })).toBeVisible();
+    // "Outra etapa": no cartão, no celular; no painel ao lado, no computador
+    const estreita = page.viewportSize()!.width < 900;
+    const cartao = emReparo.getByRole('listitem').filter({ has: page.getByRole('link', { name: /^OS 000001/ }) });
+    const painel = page.getByRole('complementary', { name: 'iPhone 11 64 GB Preto' });
+    const comOutras = estreita ? cartao : painel;
+    if (!estreita) await expect(cartao.getByRole('button', { name: 'Outra etapa (OS 000001)' })).toBeHidden();
+    for (const nome of ['Reparo pronto (OS 000001)', 'Outra etapa (OS 000001)']) {
+      expect((await comOutras.getByRole('button', { name: nome }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await comOutras.getByRole('button', { name: 'Outra etapa (OS 000001)' }).click();
+    const opcaoPeca = comOutras.getByRole('button', { name: 'Aguardando peça (OS 000001)' });
+    expect((await opcaoPeca.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: `telas/${info.project.name}/assistencia-outra-etapa.png`, fullPage: true });
+    // o que não volta pergunta antes, e cancelar não muda nada
+    await comOutras.getByRole('button', { name: 'Sem conserto', exact: true }).click();
+    const pergunta = page.getByRole('alertdialog', { name: 'Marcar OS 000001 como Sem conserto?' });
+    await expect(pergunta).toBeVisible();
+    await page.screenshot({ path: `telas/${info.project.name}/assistencia-pergunta-etapa.png` });
+    await pergunta.getByRole('button', { name: 'Cancelar' }).click();
+    await opcaoPeca.click();
+    // "Aguardando peça" uma vez só no cartão, e "Peça chegou" num toque, com Desfazer
+    await expect(cartao.getByText('Aguardando peça')).toHaveCount(1);
+    await expect(cartao.getByRole('button', { name: 'Peça chegou (OS 000001)' })).toBeVisible();
     await page.screenshot({ path: `telas/${info.project.name}/assistencia-quadro-painel.png`, fullPage: true });
-    await page.getByRole('button', { name: /^Peça chegou: voltar ao reparo/ }).click();
-    await expect(emReparo.locator('.selo-exemplo', { hasText: 'Aguardando peça' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Avançar para Pronto/ })).toBeVisible();
+    await semRolagemLateral(page);
+    await cartao.getByRole('button', { name: 'Peça chegou (OS 000001)' }).click();
+    await expect(cartao.getByRole('button', { name: 'Reparo pronto (OS 000001)' })).toBeVisible();
+    await expect(page.getByText('OS 000001 agora está em Em reparo.')).toBeVisible();
+    await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+    await expect(cartao.getByRole('button', { name: 'Peça chegou (OS 000001)' })).toBeVisible();
+    await cartao.getByRole('button', { name: 'Peça chegou (OS 000001)' }).click();
+    await expect(cartao.getByRole('button', { name: 'Reparo pronto (OS 000001)' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Abrir a ficha da OS 000001' }).click();
     await pronta(page);
-    await expect(page.getByText('Aguardando peça → Em reparo')).toBeVisible();
+    await expect(page.getByText('Aguardando peça → Em reparo').first()).toBeVisible();
     await page.getByLabel('Mudar situação para').selectOption('pronto');
     await page.getByLabel('Nota (opcional, vai para o histórico)').fill('Testado e aprovado');
     await page.getByRole('button', { name: 'Mudar situação' }).click();

@@ -7,6 +7,16 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Mudar a etapa da OS num toque: cada cartão do quadro da Assistência traz o
+  próximo passo. "Peça chegou" e "Reparo pronto" mudam na hora, com Desfazer;
+  "Fazer orçamento", "Ver orçamento" e "Entregar" abrem a ficha no lugar certo.
+  As demais ficam em "Outra etapa" (no cartão, no celular; no painel ao lado, no
+  computador), no lugar da lista com "Mover". O que não dá para desfazer agora
+  pergunta antes, no quadro e na ficha: sem conserto, começar o reparo sem
+  aprovação, passar adiante um orçamento que o cliente não respondeu (grava como
+  aprovado) e voltar um orçamento já enviado. "Aguardando aprovação" só por
+  "Enviar para o cliente aprovar". "Aguardando peça" aparece uma vez só no
+  cartão. Sem migração.
 - Mudar o preço de vários aparelhos: "Mudar preços", no Estoque, abre a lista
   com a busca e os filtros que estavam ligados. Escolha os aparelhos, baixe ou
   aumente em R$ ou %, ou dê um preço fixo, e confira o antes e o depois de cada
