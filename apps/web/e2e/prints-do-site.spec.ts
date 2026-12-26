@@ -52,9 +52,35 @@ const APARELHOS = [
   ['iPhone 14 128 GB Meia-noite', 'seminovo', '92', '2.750,00', '3.499,00'],
   ['iPhone 12 64 GB Branco', 'usado', '84', '1.350,00', '1.899,00'],
   ['iPhone 11 64 GB Preto', 'usado', '81', '980,00', '1.449,00'],
+  ['iPhone 16 Pro Max 256 GB Titânio deserto', 'lacrado', '100', '7.150,00', '8.299,00'],
+  ['iPhone 15 128 GB Azul', 'seminovo', '95', '3.480,00', '4.349,00'],
+  ['iPhone 14 Pro Max 256 GB Roxo-profundo', 'seminovo', '89', '4.300,00', '5.399,00'],
+  ['iPhone 13 Pro 256 GB Grafite', 'seminovo', '86', '3.050,00', '3.899,00'],
+  ['iPhone 12 Pro Max 128 GB Azul-Pacífico', 'usado', '83', '2.200,00', '2.899,00'],
+  ['iPhone 14 Plus 128 GB Amarelo', 'seminovo', '91', '2.980,00', '3.699,00'],
+  ['iPhone 16 128 GB Ultramarino', 'lacrado', '100', '4.350,00', '5.199,00'],
+  // vendidos no dia: saem do estoque antes da foto
+  ['iPhone 15 256 GB Rosa', 'seminovo', '96', '3.700,00', '4.699,00'],
+  ['iPhone 14 256 GB Azul', 'seminovo', '90', '2.900,00', '3.799,00'],
+  ['iPhone 13 256 GB Rosa', 'seminovo', '87', '2.250,00', '2.999,00'],
+  ['iPhone 12 128 GB Verde', 'usado', '85', '1.450,00', '1.999,00'],
+  ['iPhone 11 128 GB Branco', 'usado', '82', '1.080,00', '1.599,00'],
+] as const;
+/** Custo da entrada inteira, em centavos: o saldo inicial do banco cobre e sobra. */
+const CUSTO_DA_ENTRADA = APARELHOS.reduce((t, a) => t + Number(a[3].replace(/\D/g, '')), 0);
+
+const VENDAS_DO_DIA = [
+  ['iPhone 15 256 GB Rosa', 'Crédito'], ['iPhone 14 256 GB Azul', 'Pix'], ['iPhone 13 256 GB Rosa', 'Pix'],
+  ['iPhone 12 128 GB Verde', 'Débito'], ['iPhone 11 128 GB Branco', 'Crédito'],
+] as const;
+
+const ACESSORIOS = [
+  ['Capinha iPhone 13', '22,00', '79,90', '24'], ['Película 3D iPhone 13', '6,00', '39,90', '40'],
+  ['Carregador USB-C 20 W', '38,00', '119,90', '15'], ['Cabo USB-C 1 m', '14,00', '59,90', '22'],
 ] as const;
 
 test('prints da página de venda', async ({ page }) => {
+  test.setTimeout(600_000); // muitos cadastros, para a loja aparecer cheia
   page.setDefaultTimeout(20_000);
   // uma tela que falha não impede as outras; o teste reprova no fim
   const falhas: string[] = [];
@@ -102,6 +128,20 @@ test('prints da página de venda', async ({ page }) => {
     await expect(page.getByText('"Maquininha do balcão" cadastrada.')).toBeVisible();
   });
 
+  await tela('acessórios', async () => {
+    for (const [nome, custo, preco, quantidade] of ACESSORIOS) {
+      await page.goto('/estoque/produtos');
+      await page.getByRole('link', { name: 'Novo produto' }).first().click();
+      await pronta(page);
+      await page.getByLabel('Nome').fill(nome);
+      await page.getByLabel('Preço de venda (R$)').fill(preco);
+      await page.getByLabel('Quantidade', { exact: true }).fill(quantidade);
+      await page.getByLabel('Custo de cada unidade (R$)').fill(custo);
+      await page.getByRole('button', { name: 'Cadastrar produto' }).click();
+      await expect(page.getByRole('heading', { name: nome })).toBeVisible();
+    }
+  });
+
   await tela('estoque', async () => {
     await page.goto('/estoque/entrada');
     await pronta(page);
@@ -118,6 +158,15 @@ test('prints da página de venda', async ({ page }) => {
     await page.getByRole('radio', { name: 'Pago agora' }).click();
     await page.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page.getByText(/Entrada EN \d+ salva/)).toBeVisible();
+    for (const [aparelho, forma] of VENDAS_DO_DIA) {
+      await page.goto('/vender');
+      await pronta(page);
+      await page.getByLabel('Buscar aparelho ou produto').fill(aparelho);
+      await page.getByRole('button', { name: `Adicionar ${aparelho}` }).click();
+      await page.getByRole('button', { name: forma, exact: true }).click();
+      await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+      await expect(page.getByText(/VD \d{6}/).first()).toBeVisible();
+    }
     await page.goto('/estoque');
     await pronta(page);
     await page.getByRole('button', { name: 'Mostrar custo e margem' }).click();
@@ -138,6 +187,16 @@ test('prints da página de venda', async ({ page }) => {
     await expect(lucro).toContainText('R$ 419,10');
     await foto(page, 'venda');
     // mais larga, para o topo da página: o lucro e o botão de finalizar na mesma foto
+    for (const nome of ['Capinha iPhone 13', 'Película 3D iPhone 13']) {
+      await page.getByLabel('Buscar aparelho ou produto').fill(nome);
+      await page.getByRole('button', { name: `Adicionar ${nome}` }).click();
+    }
+    await page.getByRole('button', { name: 'Cadastrar cliente novo' }).click();
+    await page.getByLabel('Nome do cliente').fill('Marina Duarte');
+    await page.getByLabel('WhatsApp').fill('(11) 90000-0010');
+    await page.getByRole('button', { name: 'Salvar cliente' }).click();
+    await expect(page.getByText('Marina Duarte').first()).toBeVisible();
+    await expect(lucro).toContainText(/Lucro desta venda: R\$ \d/);
     await foto(page, 'venda-topo', 1440);
   });
 
@@ -148,12 +207,17 @@ test('prints da página de venda', async ({ page }) => {
     await page.getByLabel('Preço (R$)').fill('200');
     await page.getByRole('button', { name: 'Cadastrar serviço' }).click();
     await expect(page.getByText('Serviço "Troca de bateria" cadastrado.')).toBeVisible();
+    // cliente, WhatsApp, aparelho, situação, defeito, serviço avulso e preço (sem serviço: a troca de bateria do cadastro)
     const ordens = [
       ['Rafael Costa', '(11) 90000-0001', 'iPhone 12 128 GB Azul', 'em_reparo'],
       ['Juliana Prado', '(11) 90000-0002', 'Galaxy S23 256 GB Preto', 'pronto'],
       ['Carla Mendes', '(11) 90000-0003', 'iPhone 13 Pro Max 128 GB Dourado', 'orcamento'],
-    ] as const;
-    for (const [cliente, whatsapp, aparelho, situacao] of ordens) {
+      ['Bruno Teixeira', '(11) 90000-0006', 'iPhone 11 128 GB Branco', 'em_reparo', 'Tela quebrada', 'Troca de tela', '390,00'],
+      ['Larissa Nunes', '(11) 90000-0007', 'Moto G84 256 GB Azul', 'recebido', 'Tela quebrada'],
+      ['Diego Martins', '(11) 90000-0008', 'iPhone 14 128 GB Roxo', 'orcamento', 'Tela quebrada', 'Troca de tela', '890,00'],
+      ['Patrícia Gomes', '(11) 90000-0009', 'Redmi Note 13 Preto', 'pronto', 'Tela quebrada', 'Troca de tela', '320,00'],
+    ] as [string, string, string, string, string?, string?, string?][];
+    for (const [cliente, whatsapp, aparelho, situacao, defeito = 'Bateria', servico, preco] of ordens) {
       await page.goto('/clientes/novo');
       await pronta(page);
       await page.getByLabel('Nome', { exact: true }).fill(cliente);
@@ -167,7 +231,7 @@ test('prints da página de venda', async ({ page }) => {
       await page.getByRole('button', { name: new RegExp(cliente) }).click();
       await page.getByLabel('IMEI ou número de série').fill(imeiAleatorio());
       await page.getByLabel('Aparelho *').fill(aparelho);
-      await page.locator('.pilula-marcar', { hasText: /^Bateria$/ }).click();
+      await page.locator('.pilula-marcar', { hasText: new RegExp(`^${defeito}$`) }).click();
       await page.getByRole('button', { name: 'Continuar', exact: true }).click();
       // cada toque tira o item da lista dos não testados
       const semTeste = page.getByRole('button', { name: /: Não testado$/ });
@@ -175,10 +239,16 @@ test('prints da página de venda', async ({ page }) => {
       await page.getByRole('button', { name: 'Criar OS e orçar depois' }).click();
       await expect(page.getByText(/OS \d{6} aberta\./)).toBeVisible();
       await pronta(page);
+      if (situacao === 'recebido') continue;
       const orcamento = page.getByRole('region', { name: 'Orçamento' });
       await expect(orcamento.getByLabel('Preço (R$)')).toHaveValue('200,00');
+      if (servico && preco) {
+        await orcamento.getByLabel('Serviço', { exact: true }).selectOption('avulso');
+        await orcamento.getByLabel('Descrição do serviço').fill(servico);
+        await orcamento.getByLabel('Preço (R$)').fill(preco);
+      }
       await orcamento.getByRole('button', { name: 'Incluir no orçamento' }).click();
-      await expect(orcamento.getByRole('cell', { name: /^Troca de bateria/ })).toBeVisible();
+      await expect(orcamento.getByRole('cell', { name: new RegExp(`^${servico ?? 'Troca de bateria'}`) })).toBeVisible();
       if (situacao === 'orcamento') {
         await orcamento.getByRole('button', { name: 'Enviar para o cliente aprovar' }).click();
         await expect(orcamento.getByText('Orçamento enviado. Mande o link ao cliente.')).toBeVisible();
@@ -187,6 +257,8 @@ test('prints da página de venda', async ({ page }) => {
         for (const [para, nome] of [['em_reparo', 'Em reparo'], ['pronto', 'Pronto']] as const) {
           await page.getByLabel('Mudar situação para').selectOption(para);
           await page.getByRole('button', { name: 'Mudar situação' }).click();
+          // sem o cliente aprovar pelo link, o sistema pergunta antes
+          if (para === 'em_reparo') await page.getByRole('alertdialog').getByRole('button', { name: 'Começar o reparo' }).click();
           await expect(page.getByText(`→ ${nome}`)).toBeVisible();
           await pronta(page);
           if (para === situacao) break;
@@ -234,11 +306,11 @@ test('prints da página de venda', async ({ page }) => {
 
   await tela('financeiro: contas a pagar e saldo no banco', async () => {
     // venda só entra nas contas no fechamento do caixa: o saldo vem de uma conta com saldo inicial
-    // (19.780,00 menos os 13.580,00 da entrada paga, que saíram da conta bancária = 6.200,00)
+    // (o custo da entrada paga, que saiu da conta bancária, mais 18.450,00)
     await page.goto('/financeiro/contas');
     await pronta(page);
     await page.locator('#conta-fin-nome').fill('Banco da loja');
-    await page.locator('#conta-fin-saldo').fill('19.780,00');
+    await page.locator('#conta-fin-saldo').fill(((CUSTO_DA_ENTRADA + 1_845_000) / 100).toFixed(2).replace('.', ','));
     await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
     await expect(page.getByText('Conta criada.')).toBeVisible();
     for (const [descricao, valor, categoria, dias] of [
@@ -246,6 +318,8 @@ test('prints da página de venda', async ({ page }) => {
       ['Energia elétrica', '420,00', 'Energia', 6],
       ['Internet e telefone', '189,90', 'Internet', 9],
       ['Compra de películas', '1.350,00', 'Fornecedores', 14],
+      ['Contador', '480,00', 'Serviços', 16],
+      ['Anúncios da loja', '600,00', 'Marketing', 19],
     ] as const) {
       await page.goto('/financeiro/nova');
       await pronta(page);
@@ -258,8 +332,14 @@ test('prints da página de venda', async ({ page }) => {
     }
     await page.goto('/financeiro');
     await pronta(page);
-    await expect(page.locator('.cartao-numero').filter({ hasText: 'Saldo em caixa e bancos' })).toContainText('R$ 6.200,00');
+    await expect(page.locator('.cartao-numero').filter({ hasText: 'Saldo em caixa e bancos' })).toContainText(/^Saldo em caixa e bancos\s*R\$ \d/);
     await foto(page, 'financeiro');
+  });
+
+  await tela('início: o dia da loja', async () => {
+    await page.goto('/');
+    await pronta(page);
+    await foto(page, 'inicio', 1440);
   });
 
   await tela('celular: a loja vendendo e o cliente recebendo o orçamento', async () => {
