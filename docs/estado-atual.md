@@ -102,6 +102,10 @@ pagamento. `montarVenda` refaz a conta no servidor, confere com o `cobrado` que
 a tela mostrou (`TAXA_MUDOU`) e mede o limite de desconto sobre o preço sem a
 taxa. Espera e orçamento não guardam a forma de pagamento, então nem a caixinha.
 Ficou de fora: a mesma opção no débito (lá a Calculadora sobe o preço).
+Sem internet, a venda com a caixinha entra pelo valor cobrado. Se a taxa mudar
+antes do envio, ela fica em "Não entrou" (`TAXA_MUDOU`); para entrar pelo valor
+que o cliente já pagou, hoje é preciso voltar a taxa antiga, abrir no Vender e
+marcar o pagamento de novo (a venda guardada não traz a forma de pagamento).
 
 Criar conta com logo, olho e link do site (desenho aprovado pelo dono em
 26/12/2026; a tela não existe no protótipo): o olho é o `senhaComOlho` do
@@ -118,6 +122,13 @@ do computador. O que a barra diz sai de `barraDaVenda`
 `pendencias` e diga em `irParaOQueFalta` qual campo resolve, senão o botão leva
 só até o pagamento. Por ser fixa, a barra é filha direta do `.pdv`, que no
 celular é flex (em grid ela não andaria). O erro some quando a venda muda.
+
+Área de toque (melhoria 16 do mesmo backlog; desenho aprovado pelo dono em
+24/12/2026: 36 px à vista e 44 px de toque, em todas as telas): `.pilula-troca`,
+`.filtro-conta`, `.pilula-adicionar` e `.tirar-marcador` crescem por um
+`::after`, no começo da parte de pílulas do `globais.css`. Botão novo desse
+tipo: acrescente na regra, deixe 8 px entre as linhas e confira com
+`areaDeToque` (`e2e/apoio.ts`), porque `boundingBox` não vê o `::after`.
 
 Botão de fechar caixa (melhoria 14 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, diferente do protótipo): "Fechar caixa" só fecha; o envio
