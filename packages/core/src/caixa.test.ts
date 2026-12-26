@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { conferirFechamento, conferirSangria, esperadoDoCaixa, textoResumoFechamento, totaisDoDinheiro, zeradoPorForma, caixaEsquecido } from './caixa.ts';
+import { conferirFechamento, conferirSangria, esperadoDoCaixa, textoResumoFechamento, totaisDoDinheiro, zeradoPorForma, caixaEsquecido, foraDoSaldo, textoForaDoSaldo } from './caixa.ts';
 import { ErroDominio } from './erros.ts';
 
 const MOV = [
@@ -43,6 +43,19 @@ test('compra de aparelho usado sai do caixa (dinheiro ou Pix); a compra desfeita
     { dinheiro: 20000, pix: 100000, debito: 0, credito: 399000 });
   assert.deepEqual(esperadoDoCaixa([...MOV, { tipo: 'compra', forma: 'pix', valor: 100000 }, { tipo: 'compra_desfeita', forma: 'pix', valor: 100000 }]),
     esperadoDoCaixa(MOV));
+});
+
+test('fora do saldo: Pix e dinheiro das vendas, sem troco, suprimento, sangria nem cartão', () => {
+  assert.deepEqual(foraDoSaldo(MOV), { pix: 200000, dinheiro: 15000, total: 215000 });
+  assert.equal(textoForaDoSaldo(foraDoSaldo(MOV)), 'R$ 2.150,00 no caixa aberto (Pix R$ 2.000,00 e dinheiro R$ 150,00)');
+  assert.equal(textoForaDoSaldo(foraDoSaldo([{ tipo: 'venda', forma: 'pix', valor: 970000 }, { tipo: 'venda', forma: 'pix', valor: 200000 }])), 'R$ 11.700,00 em Pix no caixa aberto');
+  assert.equal(textoForaDoSaldo(foraDoSaldo([{ tipo: 'recebimento', forma: 'dinheiro', valor: 5000 }])), 'R$ 50,00 em dinheiro no caixa aberto');
+  // só troco, só cartão, venda estornada ou mais saída que entrada: não há o que avisar
+  for (const m of [
+    [], [{ tipo: 'abertura', forma: 'dinheiro', valor: 10000 }], [{ tipo: 'venda', forma: 'credito', valor: 10000 }],
+    [{ tipo: 'venda', forma: 'pix', valor: 10000 }, { tipo: 'estorno', forma: 'pix', valor: 10000 }],
+    [{ tipo: 'compra', forma: 'dinheiro', valor: 10000 }],
+  ] as const) assert.equal(textoForaDoSaldo(foraDoSaldo(m)), null);
 });
 
 test('totais do dinheiro: entradas − saídas = esperado em dinheiro; cartões e Pix não entram', () => {

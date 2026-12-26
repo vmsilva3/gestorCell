@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { camposEditaveis, formatarReais, hojeNoFuso, mensagemCobranca, pode, podeCancelarLancamento, situacaoLancamento, vencimentosDoFiltro, type FiltroContas } from '@gestorcell/core';
+import { camposEditaveis, formatarReais, hojeNoFuso, mensagemCobranca, pode, podeCancelarLancamento, situacaoLancamento, textoForaDoSaldo, vencimentosDoFiltro, type FiltroContas } from '@gestorcell/core';
 import { contexto, exigirPermissaoTela } from '@/lib/auth/sessao.ts';
+import { Icone } from '@/components/Icone.tsx';
+import { foraDoSaldoNoCaixa } from '@/lib/caixa/dados.ts';
 import { comEmpresa } from '@/lib/db/index.ts';
 import { contaPadraoDaBaixa, listarContasFinanceiras } from '@/lib/financeiro/contas.ts';
 import { descricaoConta, origemConta, SITUACAO_CONTA } from '@/lib/financeiro/contas-regras.ts';
@@ -38,13 +40,16 @@ export default async function Financeiro({ searchParams }: {
   const { aba, filtro, busca } = filtros;
   const outra = filtro === 'pagas' || busca ? null : OUTRA_PARTE[aba];
   const hoje = hojeNoFuso();
-  const [contas, total, totalOutra, resumo, contasDinheiro, contaPadrao] = await comEmpresa(contexto(s), async (tx) => [
+  const [contas, total, totalOutra, resumo, contasDinheiro, contaPadrao, noCaixa] = await comEmpresa(contexto(s), async (tx) => [
     await listarContas(tx, aba, filtro, hoje, busca), await totalDasContas(tx, aba, filtro, hoje, busca),
     outra ? (await totalDasContas(tx, outra.aba, filtro, hoje, '')).total : 0, await resumoFinanceiro(tx, hoje), await listarContasFinanceiras(tx, true), await contaPadraoDaBaixa(tx),
+    await foraDoSaldoNoCaixa(tx),
   ] as const);
   const saldo = contasDinheiro.reduce((a, c) => a + c.saldo, 0);
   const opcoesConta = contasDinheiro.map((c) => ({ id: c.id, nome: c.nome }));
   const podeEditar = pode(s.permissoes, 'financeiro.editar');
+  const podeFechar = pode(s.permissoes, 'venda.criar');
+  const avisoCaixa = noCaixa ? textoForaDoSaldo(noCaixa) : null;
   const verTaxas = pode(s.permissoes, 'dados.custo_lucro');
   const url = (m: Record<string, string> = {}) => enderecoContas(filtros, m);
   const ate = dataDaConta(vencimentosDoFiltro('proximos', hoje).ate!, hoje);
@@ -64,7 +69,7 @@ export default async function Financeiro({ searchParams }: {
         <div className="acoes-cabecalho">
           <a href="/financeiro/contador" className="botao-neutro" download>Exportar para o contador</a>
           {podeEditar ? <Link href={`/financeiro/nova?tipo=${verbo}`} className="botao-principal">Novo lançamento</Link> : null}
-          {pode(s.permissoes, 'venda.criar') ? <Link href="/caixa#t-fechar" className="botao-neutro">Fechar caixa</Link> : null}
+          {podeFechar && !avisoCaixa ? <Link href="/caixa#t-fechar" className="botao-neutro">Fechar caixa</Link> : null}
           <Link href="/financeiro/crediario" className="botao-neutro">Crediário</Link>
           <Link href="/financeiro/resultado" className="botao-neutro" title="Quanto sobrou no mês e fluxo de caixa previsto">Quanto sobrou</Link>
         </div>
@@ -92,6 +97,14 @@ export default async function Financeiro({ searchParams }: {
         </div>
         {verTaxas ? <div className="cartao-numero"><span className="discreto">Taxas de cartão no mês</span><strong className="numero">{formatarReais(resumo.taxasMes)}</strong></div> : null}
       </div>
+
+      {avisoCaixa ? (
+        <section className="aviso-caixa-aberto" aria-label="Valor no caixa aberto">
+          <Icone nome="caixa" />
+          <p><strong className="numero">{avisoCaixa.replaceAll('R$ ', 'R$\u00a0')}</strong>Ainda não está no saldo. {podeFechar ? 'Entra quando você fechar o caixa.' : 'Entra quando o caixa for fechado.'}</p>
+          {podeFechar ? <Link href="/caixa#t-fechar" className="botao-neutro">Fechar caixa</Link> : null}
+        </section>
+      ) : null}
 
       <section className="painel painel-contas" id="contas" aria-labelledby="t-contas">
         <h2 id="t-contas" className="visualmente-oculto">{ABAS.find((a) => a[0] === aba)![1]}</h2>

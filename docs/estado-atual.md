@@ -59,6 +59,12 @@ usa os guardados ao finalizar (`custosDoCarrinho`). O lucro por item nos
 relatórios continua só com o custo do item. Ficou de fora: cobrar frete do
 cliente.
 
+Aviso do caixa aberto no Financeiro (desenho aprovado pelo dono em 26/12/2026):
+`foraDoSaldo` e `textoForaDoSaldo` no core (`caixa.ts`) repetem a conta de
+`caixa_lancar_nas_contas` (banco), que põe Pix e dinheiro no saldo só ao fechar.
+Mudou uma, mude a outra: o teste em `lib/caixa/dados.banco.ts` compara o valor
+avisado com o que o fechamento lança.
+
 Repasse da maquininha (decisão do dono em 26/12/2026: só o aviso): a venda no
 cartão cria sozinha a conta a receber, sem a taxa e fora do "Quanto sobrou". A
 conta a receber lançada à mão entra em "Outras receitas" (`dadosDre`), então o

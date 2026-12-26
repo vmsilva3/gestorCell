@@ -20,6 +20,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   filtro de contas do Financeiro, os marcadores do aparelho e as listas das
   Configurações ficam com 36 px de altura em todas as telas, e o toque vale numa
   área de 44 px em volta. O × do marcador também. Sem migração.
+- Aviso do caixa aberto no Financeiro: com venda ou recebimento em Pix ou
+  dinheiro no caixa, uma faixa abaixo dos cartões diz quanto ainda não está no
+  saldo e leva a "Fechar caixa" (o botão do topo sai enquanto ela aparece).
+  Troco, suprimento, sangria e cartão não contam. Fechado o caixa, o valor entra
+  no saldo e a faixa some. A regra do dinheiro não mudou. Sem migração.
 - Contato pelo WhatsApp na página de venda: "Tirar dúvida no WhatsApp", abaixo
   de "Começar teste grátis" no cartão de preço, e "Chamar no WhatsApp" no fim
   das dúvidas. A conversa abre com a mensagem pronta e vai para o número do

@@ -1,8 +1,8 @@
 // Caixa da loja, na transação do comEmpresa. O esperado vem sempre dos
 // movimentos gravados (core: esperadoDoCaixa), nunca do que a tela mandou.
 import {
-  caixaEsquecido, conferirFechamento, conferirSangria, ErroDominio, esperadoDoCaixa,
-  type Centavos, type Conferencia, type FormaPagamento, type PorForma, type TipoMovimentoCaixa,
+  caixaEsquecido, conferirFechamento, conferirSangria, ErroDominio, esperadoDoCaixa, foraDoSaldo,
+  type Centavos, type Conferencia, type FormaPagamento, type PorForma, type TipoMovimentoCaixa, type ValorForaDoSaldo,
 } from '@gestorcell/core';
 import type { Transacao } from '../db/acesso.ts';
 import { lojaPrincipal } from '../produtos/dados.ts';
@@ -88,6 +88,12 @@ async function movimentosDe(tx: Transacao, caixaId: string): Promise<MovimentoNa
       from caixa_movimento m left join usuario u on u.empresa_id = m.empresa_id and u.id = m.usuario_id
      where m.caixa_id = ${caixaId} order by m.criado_em, m.id`;
   return [...linhas];
+}
+
+/** O que está no caixa aberto e só entra no saldo das contas ao fechar; null com o caixa fechado. */
+export async function foraDoSaldoNoCaixa(tx: Transacao): Promise<ValorForaDoSaldo | null> {
+  const id = await caixaAbertoId(tx);
+  return id ? foraDoSaldo(await movimentosDe(tx, id)) : null;
 }
 
 /** Suprimento (põe dinheiro) ou sangria (tira, com motivo e sem passar do que há na gaveta). */

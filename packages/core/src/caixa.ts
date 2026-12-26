@@ -44,6 +44,27 @@ export function esperadoDoCaixa(movimentos: readonly MovimentoCaixa[]): PorForma
   return r;
 }
 
+export interface ValorForaDoSaldo { pix: Centavos; dinheiro: Centavos; total: Centavos }
+
+/**
+ * Quanto do caixa aberto ainda vai entrar no saldo das contas quando ele fechar:
+ * o Pix e o dinheiro das vendas e recebimentos, já sem estornos e compras. Segue
+ * a conta de `caixa_lancar_nas_contas` (banco): troco, suprimento e sangria ficam
+ * de fora, e o cartão não passa pelo saldo no fechamento.
+ */
+export function foraDoSaldo(movimentos: readonly MovimentoCaixa[]): ValorForaDoSaldo {
+  const { pix, dinheiro } = esperadoDoCaixa(movimentos.filter((m) => m.tipo !== 'abertura' && m.tipo !== 'suprimento' && m.tipo !== 'sangria'));
+  return { pix, dinheiro, total: pix + dinheiro };
+}
+
+/** "R$ 300,00 em Pix no caixa aberto"; com as duas formas, o total e quanto é de cada. Nada a entrar: null. */
+export function textoForaDoSaldo(v: ValorForaDoSaldo): string | null {
+  if (v.total <= 0) return null;
+  if (v.dinheiro === 0) return `${formatarReais(v.total)} em Pix no caixa aberto`;
+  if (v.pix === 0) return `${formatarReais(v.total)} em dinheiro no caixa aberto`;
+  return `${formatarReais(v.total)} no caixa aberto (Pix ${formatarReais(v.pix)} e dinheiro ${formatarReais(v.dinheiro)})`;
+}
+
 export interface Conferencia {
   esperado: PorForma;
   contado: PorForma;

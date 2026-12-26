@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { ErroDominio } from '@gestorcell/core';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
-import { abrirCaixa, avisoDoCaixa, caixaAbertoId, fecharCaixa, historicoCaixas, lerCaixa, movimentarCaixa } from './dados.ts';
+import { abrirCaixa, avisoDoCaixa, caixaAbertoId, fecharCaixa, foraDoSaldoNoCaixa, historicoCaixas, lerCaixa, movimentarCaixa } from './dados.ts';
+import { listarContasFinanceiras } from '../financeiro/contas.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 
 const sql = criarCliente(undefined, { max: 2 });
@@ -57,6 +58,29 @@ test('fecha: diferença exige motivo, fechado não aceita movimento e entra no h
   const novo = await acesso.comEmpresa(ctx, (tx) => abrirCaixa(tx, 0, q()));
   const zero = await acesso.comEmpresa(ctx, (tx) => fecharCaixa(tx, novo, { dinheiro: 0 }, '', q()));
   assert.equal(zero.precisaMotivo, false);
+});
+
+test('aviso do Financeiro: o valor avisado é o que o fechamento põe no saldo', async () => {
+  const loja = await empresa('Caixa fora do saldo (teste web)');
+  const saldo = async () => (await acesso.comEmpresa(loja, (tx) => listarContasFinanceiras(tx))).reduce((a, c) => a + c.saldo, 0);
+  assert.equal(await acesso.comEmpresa(loja, foraDoSaldoNoCaixa), null);
+  const id = await acesso.comEmpresa(loja, (tx) => abrirCaixa(tx, 10000, loja));
+  assert.deepEqual(await acesso.comEmpresa(loja, foraDoSaldoNoCaixa), { pix: 0, dinheiro: 0, total: 0 });
+  await acesso.comEmpresa(loja, async (tx) => {
+    await tx`insert into caixa_movimento (empresa_id, caixa_id, tipo, forma, valor) values
+               (${loja.empresaId}, ${id}, 'venda', 'pix', 970000), (${loja.empresaId}, ${id}, 'venda', 'pix', 200000),
+               (${loja.empresaId}, ${id}, 'venda', 'dinheiro', 50000), (${loja.empresaId}, ${id}, 'estorno', 'dinheiro', 20000),
+               (${loja.empresaId}, ${id}, 'venda', 'credito', 399000)`;
+    await movimentarCaixa(tx, 'suprimento', 5000, 'moedas', loja);
+    await movimentarCaixa(tx, 'sangria', 15000, 'depósito', loja);
+  });
+  const avisado = await acesso.comEmpresa(loja, foraDoSaldoNoCaixa);
+  assert.deepEqual(avisado, { pix: 1170000, dinheiro: 30000, total: 1200000 });
+  assert.equal(await acesso.comEmpresa(outra, foraDoSaldoNoCaixa), null);
+  const antes = await saldo();
+  await acesso.comEmpresa(loja, (tx) => fecharCaixa(tx, id, {}, '', loja));
+  assert.equal(await saldo() - antes, avisado!.total);
+  assert.equal(await acesso.comEmpresa(loja, foraDoSaldoNoCaixa), null);
 });
 
 test('aviso do menu: fechado, aberto hoje com hora e primeiro nome, e só da própria loja', async () => {

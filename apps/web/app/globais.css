@@ -861,6 +861,14 @@ fieldset.campo > legend + * { margin-top: 0; }
   .cartao-com-ajuda:nth-child(odd) .balao-explicacao { right: auto; left: -1px; }
   .cartao-com-ajuda:nth-child(odd) .balao-explicacao::before { right: auto; left: calc(50% - 30px); }
 }
+.aviso-caixa-aberto { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--azul-suave); color: var(--azul-texto); font-size: 14px; }
+.aviso-caixa-aberto p { flex: 1; min-width: 0; margin: 0; }
+.aviso-caixa-aberto strong { display: block; font-size: 16px; font-weight: 600; color: var(--grafite); }
+.aviso-caixa-aberto .botao-neutro { margin-top: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; border-color: var(--borda-forte); white-space: nowrap; }
+@media (max-width: 599px) {
+  .aviso-caixa-aberto { flex-wrap: wrap; }
+  .aviso-caixa-aberto .botao-neutro { flex: 1 1 100%; }
+}
 .valor-entrada { color: var(--ok-texto-3); }
 .valor-saida { color: var(--erro-texto-4); }
 .painel-contas { border: 1px solid var(--borda); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
