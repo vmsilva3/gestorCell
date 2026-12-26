@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Botões pequenos mais fáceis de acertar: o checklist da troca e da Entrada, o
+  filtro de contas do Financeiro, os marcadores do aparelho e as listas das
+  Configurações ficam com 36 px de altura em todas as telas, e o toque vale numa
+  área de 44 px em volta. O × do marcador também. Sem migração.
 - Contato pelo WhatsApp na página de venda: "Tirar dúvida no WhatsApp", abaixo
   de "Começar teste grátis" no cartão de preço, e "Chamar no WhatsApp" no fim
   das dúvidas. A conversa abre com a mensagem pronta e vai para o número do
