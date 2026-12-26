@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Criar conta com a cara da marca: a tela ganha o logo, o olho para mostrar a
+  senha e o link "Site do Givtec". A caixinha dos termos e os links do rodapé
+  ficam maiores (os do Entrar também). Quando algum campo tem erro, a senha e o
+  aceite não se perdem mais, e o cursor vai ao primeiro campo a corrigir. As
+  regras do cadastro não mudam. Sem migração.
 - Repassar a taxa do cartão: no Vender, o pagamento no Crédito tem a caixinha
   "Repassar a taxa para o cliente". Marcada, o total sobe o bastante para a loja
   receber o preço cheio, e a taxa deixa de sair do lucro. Começa desmarcada em

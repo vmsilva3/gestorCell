@@ -103,6 +103,13 @@ a tela mostrou (`TAXA_MUDOU`) e mede o limite de desconto sobre o preço sem a
 taxa. Espera e orçamento não guardam a forma de pagamento, então nem a caixinha.
 Ficou de fora: a mesma opção no débito (lá a Calculadora sobe o preço).
 
+Criar conta com logo, olho e link do site (desenho aprovado pelo dono em
+26/12/2026; a tela não existe no protótipo): o olho é o `senhaComOlho` do
+`Campo`. O formulário tem `action` e `onSubmit` de propósito: o `onSubmit`
+guarda a senha e o aceite quando volta erro, e o `action` evita que o navegador
+mande a senha no endereço antes de a página carregar toda. A caixinha maior
+vale também em Concluir cadastro e Aceitar termos (`CaixaAceite`).
+
 Finalizar à mão no celular (melhoria 13 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, sem pergunta de confirmação): abaixo de 900 px, o único
 Finalizar é o da `.barra-cobrar` do `Pdv.tsx`; o do fim do pagamento e o F12 são
@@ -472,9 +479,9 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
   venda no cartão duas vezes. Espera a decisão acima.
 - Vender: as sugestões de produto não respondem a seta e Enter (`Pdv.tsx`
   sem `listbox`/`aria-activedescendant`; a `BuscaGeral.tsx` já tem).
-- Criar conta (`app/criar-conta`) sem o logo (`LogoGivtec`), sem o olho da
-  senha e sem link para o site; a caixinha dos termos e os links do rodapé
-  pequenos entram junto. A marca está decidida na ADR 0006.
+- Telas de acesso: Esqueci minha senha, Criar senha (`definir-senha`), Concluir
+  cadastro e Aceitar termos sem o logo (`LogoGivtec`); Criar senha sem o olho;
+  Entrar sem link para o site. Criar conta já está pronta.
 - Simulador da página de venda (`public/site/index.html`): "Cliente paga"
   (`#o-paga`) fixo em R$ 2.449,00; sem o ajuste fino de `cobrarParaReceber`
   (1 centavo a mais com a taxa repassada); parcela arredondada para cima.

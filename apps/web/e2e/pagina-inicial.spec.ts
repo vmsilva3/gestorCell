@@ -48,6 +48,10 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await page.getByRole('main').getByRole('link', { name: 'Começar teste grátis' }).first().click();
   await expect(page).toHaveURL(/\/criar-conta$/);
   await expect(page.getByRole('heading', { name: 'Criar conta da loja' })).toBeVisible();
+  // e de lá dá para voltar ao site
+  await page.getByRole('link', { name: 'Site do Givtec' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Controle cada aparelho pelo IMEI');
 });
 
 test('o Google lê a página, o robots.txt e o sitemap.xml sem login', async ({ page, request }) => {

@@ -2139,9 +2139,15 @@ body:has(.documento-legal) { background: var(--fundo-relevo); }
   .documento-legal { margin: 0; border-radius: 0; border-left: 0; border-right: 0; padding: 24px 16px; }
 }
 .links-legais { margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--discreto); }
-.caixa-aceite { margin-top: 10px; }
-.caixa-aceite .opcao { align-items: flex-start; margin-top: 0 !important; }
-.caixa-aceite .opcao input { flex: none; margin-top: 2px; }
+.caixa-aceite { margin-top: 2px; }
+.caixa-aceite .opcao { align-items: flex-start; gap: 12px; margin-top: 0 !important; padding: 10px 0; line-height: 24px; cursor: pointer; }
+.caixa-aceite .opcao input { flex: none; width: 24px; height: 24px; min-height: 24px; margin: 0; }
+/* Criar conta e Entrar: links do rodapé com 44 px de toque */
+.cartao-entrada .links-legais { display: flex; flex-wrap: wrap; justify-content: center; font-size: 14px; }
+.cartao-entrada .links-legais a, .tela-criar-conta .rodape-formulario a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 5px; }
+.tela-criar-conta .links-legais { margin-top: 0; }
+.tela-criar-conta .rodape-formulario { margin-top: 6px; }
+.tela-criar-conta .marca-acesso { margin-bottom: 18px; }
 
 /* B7 · Aguardando liberação e Aprovar lojas (telas novas, visual das telas de entrada) */
 .cartao-entrada a.botao-link { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
