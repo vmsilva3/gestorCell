@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
-  calcularVenda, ErroDominio, motivoParaNaoGuardar, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, repassarTaxaNoPreco, ROTULO_FORMA, taxaDaForma, vendaFechada,
+  calcularVenda, cobrarParaReceber, ErroDominio, motivoParaNaoGuardar, obrigatorioFaltando, formatarReais, lerPercentual, lerReais, repassarTaxaNoPreco, repassarTaxas, ROTULO_FORMA, taxaDaForma, taxaSobre, vendaFechada,
   ROTULO_CUSTO_VENDA, somarCustosVenda, MAXIMO_CUSTOS_VENDA, VALIDADES_ORCAMENTO, type CustoVenda, type ItemChecklist, type DescontoInformado, type FormaPagamento, type PagamentoInformado,
 } from '@gestorcell/core';
 import { buscarClientesAcao, buscarParaVendaAcao, criarClienteAcao, enviarVendaGuardadaAcao, finalizarVendaAcao, guardarEsperaAcao } from '@/lib/vendas/acoes.ts';
@@ -14,7 +14,7 @@ import { informarImeiAcao } from '@/lib/aparelho/acoes.ts';
 import type { EsperaRetomada } from '@/lib/vendas/espera.ts';
 import type { ClienteNaVenda, ItemParaVenda, RetratoParaVenda } from '@/lib/vendas/dados.ts';
 import { buscarClientesNoRetrato, buscarNoRetrato, ehFaltaDeConexao, type VendaGuardada } from '@/lib/vendas/sem-internet.ts';
-import { barraDaVenda, contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, trocaMudou, type FaltaNaVenda, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
+import { barraDaVenda, contarChecklist, identificacaoDaTroca, notaDaForma, resumoDoTotal, separarDetalhe, textoRepasse, trocaMudou, type FaltaNaVenda, type FormaDoPdv } from '@/lib/vendas/pdv-regras.ts';
 import { formatarPercentual } from '@/lib/formato.ts';
 import { AvisoSair } from './AvisoSair.tsx';
 import { LimiteCrediario, useLimiteCrediario } from './LimiteCrediario.tsx';
@@ -66,7 +66,8 @@ export interface SemInternetPdv {
 
 interface Linha extends ItemParaVenda { chave: string; quantidade: number; precoTexto: string }
 type FormaPdv = FormaPagamento | 'crediario';
-interface Pagamento { forma: FormaPdv; valorTexto: string; maquininhaId: string; parcelas: number; vencimento?: string }
+/** `valorTexto` é a parte do preço que o pagamento cobre; com `repassarTaxa` (só no crédito), a taxa entra por cima na conta. */
+interface Pagamento { forma: FormaPdv; valorTexto: string; maquininhaId: string; parcelas: number; vencimento?: string; repassarTaxa?: boolean }
 const ROTULO_PDV: Record<FormaPdv, string> = { ...ROTULO_FORMA, crediario: 'Crediário' };
 const ROTULO_BOTAO: Record<FormaDoPdv, string> = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro', crediario: 'Crediário', dividir: 'Dividir' };
 const daquiA30Dias = () => new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -288,24 +289,30 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
 
   const calc = useMemo(() => {
     if (itensCalc.length === 0 || itensCalc.some((i) => i.precoUnitario < 0)) return { problema: itensCalc.length ? 'Confira o preço dos itens.' : '', onde: 'preco' as const };
-    const pags: PagamentoInformado[] = [...pagsTroca];
-    for (const p of pagamentosEfetivos) {
+    const pags: (PagamentoInformado & { repassarTaxa?: boolean; posicao?: number })[] = [...pagsTroca];
+    for (const [posicao, p] of pagamentosEfetivos.entries()) {
       const v = centavos(p.valorTexto);
       if (v === null || v <= 0) continue;
-      const pg: PagamentoInformado = { forma: p.forma, valor: v };
+      const pg: (typeof pags)[number] = { forma: p.forma, valor: v, posicao };
       if (p.forma === 'debito' || p.forma === 'credito') {
         const m = maquininhas.find((x) => x.id === p.maquininhaId);
         if (!m) return { problema: 'Escolha a maquininha do cartão.', onde: 'pagamento' as const };
         try {
           pg.taxaBps = taxaDaForma({ debitoBps: m.debitoBps, creditoBps: m.creditoBps }, p.forma, p.forma === 'credito' ? p.parcelas : 1);
         } catch (e) { if (e instanceof ErroDominio) return { problema: e.message, onde: 'pagamento' as const }; throw e; }
-        if (p.forma === 'credito') pg.parcelas = p.parcelas;
+        if (p.forma === 'credito') { pg.parcelas = p.parcelas; pg.repassarTaxa = p.repassarTaxa === true; }
       }
       if (p.forma === 'crediario') pg.parcelas = p.parcelas;
       pags.push(pg);
     }
     try {
-      return { venda: calcularVenda({ itens: itensCalc, desconto, pagamentos: pags, custosDaVenda: somarCustosVenda(custos) }), pags };
+      const r = repassarTaxas({ itens: itensCalc, desconto, pagamentos: pags });
+      return {
+        venda: calcularVenda({ itens: r.itens, desconto, pagamentos: r.pagamentos, custosDaVenda: somarCustosVenda(custos) }),
+        acrescimo: r.acrescimo,
+        // o que passar em cada pagamento, já com a taxa repassada
+        cobrados: new Map(r.pagamentos.flatMap((p) => (p.posicao === undefined ? [] : [[p.posicao, p.valor] as const]))),
+      };
     } catch (e) {
       if (e instanceof ErroDominio) {
         const onde: FaltaNaVenda = e.codigo.startsWith('DESCONTO') ? 'desconto' : e.codigo === 'TROCA_MAIOR_QUE_VENDA' ? 'troca' : 'pagamento';
@@ -316,7 +323,12 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
   }, [itensCalc, desconto, pagamentosEfetivos, maquininhas, pagsTroca, custos]);
 
   const venda = 'venda' in calc ? calc.venda : null;
-  const acimaDoLimite = venda ? venda.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
+  const acrescimo = 'acrescimo' in calc ? calc.acrescimo : 0;
+  const cobradoDe = (i: number) => ('cobrados' in calc ? calc.cobrados.get(i) : undefined) ?? centavos(pagamentosEfetivos[i]?.valorTexto ?? '') ?? 0;
+  // o que o cliente paga: o preço e a taxa repassada
+  const totalACobrar = aCobrar + acrescimo;
+  // sobre o preço sem a taxa repassada, como no servidor
+  const acimaDoLimite = venda && base ? base.descontoBps > descontoMaximoBps && !pode.descontoAcima : false;
   const faltaCliente = (trocas.length > 0 || pagamentosEfetivos.some((p) => p.forma === 'crediario')) && !cliente;
   const imeiPendente = linhas.some((l) => l.pendente);
   // só a parte no crediário usa o limite do cliente (na venda dividida também)
@@ -332,10 +344,10 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
 
   // Barra de baixo no celular: acompanha a venda até o Finalizar (melhoria 13).
   const comValor = pagamentosEfetivos.filter((p) => (centavos(p.valorTexto) ?? 0) > 0);
-  const nomeDaForma = (p: Pagamento) => `${ROTULO_BOTAO[p.forma as FormaDoPdv]}${(p.forma === 'credito' || p.forma === 'crediario') && p.parcelas > 1 ? ` ${p.parcelas}x` : ''}`;
+  const nomeDaForma = (p: Pagamento) => `${ROTULO_BOTAO[p.forma as FormaDoPdv]}${(p.forma === 'credito' || p.forma === 'crediario') && p.parcelas > 1 ? ` ${p.parcelas}x` : ''}${p.repassarTaxa && acrescimo > 0 ? ' com taxa' : ''}`;
   const semCliente = trocas.length > 0 ? 'Escolha ou cadastre o cliente: a troca precisa do nome dele no termo.' : 'Escolha o cliente: o crediário fica no nome dele.';
   const barra = barraDaVenda({
-    total: base === null ? null : aCobrar,
+    total: base === null ? null : totalACobrar,
     escolheu: escolhida !== null,
     formas: comValor.map(nomeDaForma),
     restante: venda?.restante ?? 0,
@@ -406,8 +418,9 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
   function usarCalculadora(e: EscolhaCalculadora) {
     setErro('');
     let acrescimo = 0;
-    if (e.repassar && e.bruto > e.valor) {
-      // A taxa repassada sobe o preço do item (decisão do dono: sem linha de acréscimo na venda).
+    // No crédito, a taxa repassada é a caixinha do pagamento: marcar também o preço cobraria duas vezes.
+    if (e.forma === 'debito' && e.repassar && e.bruto > e.valor) {
+      // No débito, sobe o preço do item na hora (decisão do dono: sem linha de acréscimo na venda).
       try {
         const r = repassarTaxaNoPreco({ itens: itensCalc, desconto, acrescimo: e.bruto - e.valor });
         setLinhas((ls) => ls.map((l) => (l.chave === r.chave ? { ...l, precoTexto: reais(r.precoUnitario) } : l)));
@@ -417,7 +430,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
         throw err;
       }
     }
-    const pg: Pagamento = { forma: e.forma, valorTexto: reais(e.valor + acrescimo), maquininhaId: e.maquininhaId, parcelas: e.parcelas };
+    const pg: Pagamento = { forma: e.forma, valorTexto: reais(e.valor + acrescimo), maquininhaId: e.maquininhaId, parcelas: e.parcelas, ...(e.forma === 'credito' ? { repassarTaxa: e.repassar } : {}) };
     if (modo === 'dividir') setPagamentos((ps) => [...ps, pg]);
     else if (e.valor === aCobrar) { setUnico({ ...pg, valorTexto: '' }); setModo('unico'); }
     else { setPagamentos([pg]); setModo('dividir'); }
@@ -440,8 +453,9 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
     const carrinho = {
       linhas: linhas.map((l) => ({ tipo: l.tipo, id: l.id, quantidade: l.quantidade, preco: centavos(l.precoTexto) })),
       desconto,
-      pagamentos: pagamentosEfetivos.filter((p) => (centavos(p.valorTexto) ?? 0) > 0).map((p) => ({
+      pagamentos: pagamentosEfetivos.map((p, i) => ({ p, i })).filter(({ p }) => (centavos(p.valorTexto) ?? 0) > 0).map(({ p, i }) => ({
         forma: p.forma, valor: centavos(p.valorTexto),
+        ...(p.forma === 'credito' && p.repassarTaxa ? { repassarTaxa: true, cobrado: cobradoDe(i) } : {}),
         ...(p.forma === 'debito' || p.forma === 'credito' ? { maquininhaId: p.maquininhaId } : {}),
         ...(p.forma === 'credito' || p.forma === 'crediario' ? { parcelas: p.parcelas } : {}),
         ...(p.forma === 'crediario' ? { vencimento: p.vencimento ?? daquiA30Dias() } : {}),
@@ -466,7 +480,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
       iniciar(async () => {
         try {
           const r = await finalizarVendaAcao(carrinho, orcamentoId ? null : inicial?.id || null, orcamentoId);
-          if (r?.erro) { setErro(r.erro); credito.conferir(); }
+          if (r?.erro) { setErro(r.erro); credito.conferir(); if (acrescimo > 0) router.refresh(); }
         } catch (e) {
           if (!ehFaltaDeConexao(e)) throw e;
           setErro('A conexão caiu. Confira em Vendas se a venda entrou antes de tentar de novo.');
@@ -481,6 +495,8 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
         if (r.ok) { semInternet.enviada(chave); router.push(`/vendas/${r.vendaId}?nova=1`); return; }
         setErro(r.erro);
         credito.conferir();
+        // a taxa pode ter mudado com a tela aberta: busca as maquininhas de novo
+        if (acrescimo > 0) router.refresh();
       } catch (e) {
         if (!ehFaltaDeConexao(e)) throw e;
         if (chaveEnvio) { setErro('Sem internet: a venda continua pendente neste aparelho. Tente quando a conexão voltar.'); return; }
@@ -490,7 +506,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
   }
 
   /** Sem internet: a venda fica neste aparelho e vai para o banco quando a conexão voltar (mesma chave). */
-  function guardarNoAparelho(carrinho: { linhas: { tipo: 'aparelho' | 'produto'; id: string; quantidade: number }[]; pagamentos: { forma: string; valor: number | null; parcelas?: number }[] }) {
+  function guardarNoAparelho(carrinho: { linhas: { tipo: 'aparelho' | 'produto'; id: string; quantidade: number }[]; pagamentos: { forma: string; valor: number | null; cobrado?: number; parcelas?: number }[] }) {
     if (!venda) return;
     if (chaveEnvio) { setErro('Sem internet: a venda continua pendente neste aparelho. Tente quando a conexão voltar.'); return; }
     const motivo = motivoParaNaoGuardar({ trocas: trocas.length, imeiPendente });
@@ -502,7 +518,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
       resumo: {
         total: venda.total, troco: venda.troco, cliente: cliente?.nome ?? null,
         itens: linhas.map((l, n) => ({ descricao: l.descricao, detalhe: l.detalhe, quantidade: l.quantidade, total: venda.itens[n]?.total ?? 0 })),
-        pagamentos: carrinho.pagamentos.map((p) => ({ forma: p.forma, valor: p.valor ?? 0, ...(p.parcelas ? { parcelas: p.parcelas } : {}) })),
+        pagamentos: carrinho.pagamentos.map((p) => ({ forma: p.forma, valor: p.cobrado ?? p.valor ?? 0, ...(p.parcelas ? { parcelas: p.parcelas } : {}) })),
       },
       situacao: 'aguardando', erro: null,
     });
@@ -534,7 +550,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
     if (linhas.length === 0) return;
     setErro('');
     iniciar(async () => {
-      const r = await guardarEsperaAcao(estadoDoPdv(), venda?.total ?? 0);
+      const r = await guardarEsperaAcao(estadoDoPdv(), base?.total ?? 0);
       if (r?.erro) setErro(r.erro);
     });
   }
@@ -575,6 +591,10 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
   function camposDaForma(p: Pagamento, i: number, muda: (x: Partial<Pagamento>) => void) {
     const m = maqDe(p.maquininhaId);
     const v = centavos(p.valorTexto);
+    const bps = p.forma === 'credito' ? m?.creditoBps[p.parcelas - 1] ?? 0 : 0;
+    const valorParcela = (n: number) => (p.repassarTaxa && v && m?.creditoBps[n - 1] ? cobrarParaReceber(v, m.creditoBps[n - 1]!, n).valorParcela : Math.floor((v ?? 0) / n));
+    const simulada = v && v > 0 && bps > 0 ? cobrarParaReceber(v, bps, p.parcelas) : null;
+    const cobrado = p.repassarTaxa ? cobradoDe(i) : simulada?.bruto ?? 0;
     return (
       <>
         {(p.forma === 'debito' || p.forma === 'credito') && maquininhas.length > 1 ? (
@@ -589,9 +609,20 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
           <div className="campo">
             <label htmlFor={`parcelas-${i}`}>Parcelas do pagamento {i + 1}</label>
             <select id={`parcelas-${i}`} value={p.parcelas} onChange={(e) => muda({ parcelas: Number(e.target.value) })}>
-              {m.creditoBps.map((_, n) => <option key={n} value={n + 1}>{n === 0 ? 'À vista' : `${n + 1}x`}{v && n > 0 ? ` de ${formatarReais(Math.floor(v / (n + 1)))}` : ''}</option>)}
+              {m.creditoBps.map((_, n) => <option key={n} value={n + 1}>{n === 0 ? 'À vista' : `${n + 1}x`}{v && n > 0 ? ` de ${formatarReais(valorParcela(n + 1))}` : ''}</option>)}
             </select>
           </div>
+        ) : null}
+        {bps > 0 ? (
+          <label className="repasse-taxa">
+            <input type="checkbox" checked={p.repassarTaxa === true} aria-describedby={simulada ? `repasse-${i}` : undefined} onChange={(e) => muda({ repassarTaxa: e.target.checked })} />
+            <span>Repassar a taxa para o cliente{modo === 'dividir' ? <span className="visualmente-oculto"> no pagamento {i + 1}</span> : null}</span>
+            {simulada && v ? (
+              <span id={`repasse-${i}`} className="discreto numero">
+                {textoRepasse({ marcada: p.repassarTaxa === true, cobrado, acrescimo: cobrado - v, dividido: modo === 'dividir', ...(pode.verLucro ? { recebe: cobrado - taxaSobre(cobrado, bps) } : {}) })}
+              </span>
+            ) : null}
+          </label>
         ) : null}
         {p.forma === 'crediario' ? (
           <>
@@ -618,10 +649,12 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
   if (efetivo && maqEfetiva && (efetivo.forma === 'debito' || efetivo.forma === 'credito')) {
     try { taxaBps = taxaDaForma({ debitoBps: maqEfetiva.debitoBps, creditoBps: maqEfetiva.creditoBps }, efetivo.forma, efetivo.forma === 'credito' ? efetivo.parcelas : 1); } catch { taxaBps = undefined; }
   }
+  const taxaTodaRepassada = acrescimo > 0 && comValor.every((p) => p.forma !== 'debito' && (p.forma !== 'credito' || p.repassarTaxa));
   const nota = notaDaForma({
     forma: escolhida, verTaxa: pode.verLucro, temCliente: cliente !== null,
     ...(venda && taxaBps !== undefined ? { taxa: venda.taxas, taxaBps } : {}),
     ...(efetivo ? { parcelas: efetivo.parcelas } : {}),
+    ...(efetivo?.repassarTaxa ? { repassada: true } : {}),
     ...(maqEfetiva && maquininhas.length > 1 ? { maquininha: maqEfetiva.nome } : {}),
   });
 
@@ -865,8 +898,8 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
       <aside className="pdv-resumo" aria-labelledby="t-pagamento">
         <div className="total-cobrar">
           <h2 id="t-pagamento" tabIndex={-1}>Total a cobrar</h2>
-          <strong className="numero">{base === null ? '—' : formatarReais(aCobrar)}</strong>
-          {base ? <span className="discreto">{resumoDoTotal({ subtotal: base.subtotal, troca: valorTroca, desconto: base.desconto })}</span> : null}
+          <strong className="numero">{base === null ? '—' : formatarReais(totalACobrar)}</strong>
+          {base ? <span className="discreto">{resumoDoTotal({ subtotal: base.subtotal, troca: valorTroca, desconto: base.desconto, taxaRepassada: acrescimo })}</span> : null}
         </div>
 
         <div role="group" aria-label="Forma de pagamento" className="formas-pdv">
@@ -899,7 +932,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
                 <li key={i} className="pagamento-pdv">
                   <div className="campo">
                     <label htmlFor={`forma-${i}`}>Forma do pagamento {i + 1}</label>
-                    <select id={`forma-${i}`} value={p.forma} onChange={(e) => mudaPagamento(i, { forma: e.target.value as FormaPdv, parcelas: 1, ...(e.target.value === 'crediario' ? { vencimento: daquiA30Dias() } : {}) })}>
+                    <select id={`forma-${i}`} value={p.forma} onChange={(e) => mudaPagamento(i, { forma: e.target.value as FormaPdv, parcelas: 1, repassarTaxa: false, ...(e.target.value === 'crediario' ? { vencimento: daquiA30Dias() } : {}) })}>
                       {(['pix', 'dinheiro', 'debito', 'credito', 'crediario'] as const)
                         .filter((f) => maquininhas.length > 0 || (f !== 'debito' && f !== 'credito'))
                         .map((f) => <option key={f} value={f}>{ROTULO_PDV[f]}</option>)}
@@ -946,7 +979,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
                 </>
               ) : null}
               Lucro desta venda: <strong className={venda.lucro < 0 && !oculto ? 'numero texto-alerta' : 'numero'}>{oculto ? 'R$ •••••' : `${formatarReais(venda.lucro)} · ${formatarPercentual(venda.margemBps)}`}</strong>
-              {!oculto && venda.taxas > 0 ? <span className="discreto taxas-venda">Taxas da maquininha: {formatarReais(venda.taxas)}</span> : null}
+              {!oculto && venda.taxas > 0 ? <span className="discreto taxas-venda">Taxas da maquininha: {formatarReais(venda.taxas)}{taxaTodaRepassada ? ', pagas pelo cliente' : ''}</span> : null}
             </span>
             <button type="button" aria-pressed={!oculto} onClick={alternarLucro}>{oculto ? 'Mostrar' : 'Ocultar'}</button>
           </div>
@@ -999,7 +1032,7 @@ export function Pdv({ maquininhas, modelos: catalogo, marcas, origens, descontoM
       </div>
 
       <AvisoSair ativo={mudou && !enviando} retomada={Boolean(orcamentoId || inicial?.id || chaveEnvio)}
-        guardar={podeGuardar ? async () => (await guardarEsperaAcao(estadoDoPdv(), venda?.total ?? 0, true)).erro ?? null : null} />
+        guardar={podeGuardar ? async () => (await guardarEsperaAcao(estadoDoPdv(), base?.total ?? 0, true)).erro ?? null : null} />
 
       {painelTroca && trocaAberta ? (
         <TrocaPainel

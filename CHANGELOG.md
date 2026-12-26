@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Repassar a taxa do cartão: no Vender, o pagamento no Crédito tem a caixinha
+  "Repassar a taxa para o cliente". Marcada, o total sobe o bastante para a loja
+  receber o preço cheio, e a taxa deixa de sair do lucro. Começa desmarcada em
+  toda venda e vale para quem vende, mesmo sem poder mudar preço. No pagamento
+  dividido, cada parte no crédito tem a sua. A taxa entra no preço do item, sem
+  linha separada no recibo. Na Calculadora, "Usar na venda" no crédito marca a
+  caixinha em vez de mudar o preço; no débito nada muda. O limite de desconto é
+  conferido sobre o preço sem a taxa. Sem migração.
 - Finalizar sempre à mão no celular: no Vender, a barra de baixo acompanha a
   venda até o fim. Escolhida a forma de pagamento, "Cobrar" vira "Finalizar
   venda", com a forma, o total, quanto falta ou o troco ao lado. Se falta algo

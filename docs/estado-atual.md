@@ -94,6 +94,15 @@ modelo ("iPhone 13 128 GB Estelar"), por isso rascunho, venda em espera e
 use esse componente (`modo="estoque"` exige o catálogo, `modo="os"` aceita
 texto livre). A importação de planilha segue com a lista própria.
 
+Repassar a taxa no crédito (pedido e desenho aprovados pelo dono em 24/12/2026):
+a caixinha é o `repassarTaxa` do pagamento no `Pdv.tsx`; começa desmarcada e
+qualquer vendedor usa. O valor do pagamento e o preço na tela continuam **sem**
+a taxa; `repassarTaxas`, no core, põe o acréscimo no preço de um item e no
+pagamento. `montarVenda` refaz a conta no servidor, confere com o `cobrado` que
+a tela mostrou (`TAXA_MUDOU`) e mede o limite de desconto sobre o preço sem a
+taxa. Espera e orçamento não guardam a forma de pagamento, então nem a caixinha.
+Ficou de fora: a mesma opção no débito (lá a Calculadora sobe o preço).
+
 Finalizar à mão no celular (melhoria 13 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, sem pergunta de confirmação): abaixo de 900 px, o único
 Finalizar é o da `.barra-cobrar` do `Pdv.tsx`; o do fim do pagamento e o F12 são
@@ -738,9 +747,9 @@ aparelhos da troca que ainda estão sem preço. O botão de câmera é o
 
 Calculadora (`app/(loja)/calculadora`, core `simularCobrancaCom`,
 `mensagemSimulacao` e `repassarTaxaNoPreco`): um componente só, na página e
-no painel do Vender (`CalculadoraPainel`). "Usar na venda" com repasse muda o
-preço do item no carrinho (o servidor já confere a permissão
-`venda.editar_preco`); com o valor igual ao que falta, vira forma única,
+no painel do Vender (`CalculadoraPainel`). "Usar na venda" com repasse marca a
+caixinha no crédito; no débito muda o preço do item no carrinho (o servidor
+confere a permissão `venda.editar_preco`); com o valor igual ao que falta, vira forma única,
 senão entra como mais uma linha do "Dividir".
 
 Caixa (`app/(loja)/caixa`, `lib/caixa/painel.ts`): o fechamento manda só o
