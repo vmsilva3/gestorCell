@@ -8,8 +8,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'name'> & {
   rotulo: string;
   erro?: string | undefined;
   ajuda?: string;
-  /** Campo de senha com o olho para mostrar ou esconder. */
-  senhaComOlho?: boolean;
+  /** Campo de senha com o olho para mostrar ou esconder. Texto: o que o olho diz mostrar (padrão "a senha"). */
+  senhaComOlho?: boolean | string;
 };
 
 /** Campo com rótulo, ajuda e erro ligados por aria-describedby (acessibilidade AA). */
@@ -22,7 +22,7 @@ export function Campo({ nome, id, rotulo, erro, ajuda, senhaComOlho = false, ...
   return (
     <div className="campo">
       <label htmlFor={idCampo}>{rotulo}</label>
-      {senhaComOlho ? <CampoSenha {...campo} /> : <input {...campo} />}
+      {senhaComOlho ? <CampoSenha {...campo} {...(typeof senhaComOlho === 'string' ? { oQue: senhaComOlho } : {})} /> : <input {...campo} />}
       {ajuda ? <p id={idAjuda} className="ajuda">{ajuda}</p> : null}
       {erro ? <p id={idErro} className="erro">{erro}</p> : null}
     </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createBrowserClient } from '@supabase/ssr';
+import { LogoGivtec } from '@/components/LogoGivtec.tsx';
 
 /**
  * Volta do e-mail de convite e do "Esqueci minha senha". O modelo padrão do Supabase entrega o acesso no
@@ -36,11 +37,12 @@ export default function AceitarConvite() {
 
   return (
     <main className="cartao-entrada">
+      <div className="marca-acesso"><LogoGivtec /></div>
       <h1>{erro ? 'Link não aberto' : 'Abrindo seu link…'}</h1>
       {erro ? (
         <>
           <p role="alert">{erro}</p>
-          <p><Link href="/entrar">Ir para Entrar</Link></p>
+          <p className="rodape-formulario"><Link href="/entrar">Ir para Entrar</Link></p>
         </>
       ) : (
         <p className="discreto" role="status">Só um instante.</p>

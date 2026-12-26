@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Telas de acesso iguais a Criar conta: Esqueci minha senha, Criar senha,
+  Concluir cadastro, Aceitar termos e as telas do link do e-mail ganham o logo.
+  Criar senha tem o olho nos dois campos, Entrar tem o link para o site, e os
+  links ficam mais fáceis de tocar. Quando dá erro, o que foi digitado continua
+  no campo, com o cursor no que precisa ser corrigido.
 - Criar conta com a cara da marca: a tela ganha o logo, o olho para mostrar a
   senha e o link "Site do Givtec". A caixinha dos termos e os links do rodapé
   ficam maiores (os do Entrar também). Quando algum campo tem erro, a senha e o

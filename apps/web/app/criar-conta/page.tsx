@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function CriarConta() {
   if (await lerAuthId()) redirect('/');
   return (
-    <main className="cartao-entrada tela-criar-conta">
+    <main className="cartao-entrada">
       <div className="marca-acesso"><LogoGivtec /></div>
       <h1>Criar conta da loja</h1>
       <p className="discreto">São 7 dias grátis, sem cartão. Você vira o dono da conta e depois convida sua equipe.</p>

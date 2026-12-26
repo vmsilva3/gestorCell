@@ -7,20 +7,23 @@ import { lerLogin } from './sessao.ts';
 import { senhaJaVazou } from './senha-vazada.ts';
 import { clienteAuth } from './supabase.ts';
 
-export interface EstadoSenha { erro?: string }
+/** Erro de campo aparece embaixo dele; `erroGeral` é o que não se corrige num campo. */
+export interface EstadoSenha { erros?: { senha?: string; repetida?: string }; erroGeral?: string }
 
 export async function definirSenha(_a: EstadoSenha, form: FormData): Promise<EstadoSenha> {
   if (!(await lerLogin())) redirect('/entrar');
   const senha = String(form.get('senha') ?? '');
   const repetida = String(form.get('repetida') ?? '');
-  if (senha.length < SENHA_MINIMA) return { erro: `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.` };
-  if (senha.length > 72) return { erro: 'Use no máximo 72 caracteres na senha.' };
-  if (senha !== repetida) return { erro: 'As duas senhas não são iguais. Digite de novo.' };
-  if (await senhaJaVazou(senha)) return { erro: MENSAGEM_SENHA_VAZADA };
+  if (senha.length < SENHA_MINIMA) return { erros: { senha: `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.` } };
+  if (senha.length > 72) return { erros: { senha: 'Use no máximo 72 caracteres na senha.' } };
+  if (senha !== repetida) return { erros: { repetida: 'As duas senhas não são iguais. Digite de novo.' } };
+  if (await senhaJaVazou(senha)) return { erros: { senha: MENSAGEM_SENHA_VAZADA } };
   const supabase = await clienteAuth();
   const { error } = await supabase.auth.updateUser({ password: senha });
   if (error) {
-    return { erro: error.code === 'weak_password' ? 'Senha fraca. Use letras e números.' : error.code === 'same_password' ? 'Use uma senha diferente da atual.' : 'Não foi possível salvar a senha agora. Tente de novo.' };
+    if (error.code === 'weak_password') return { erros: { senha: 'Senha fraca. Use letras e números.' } };
+    if (error.code === 'same_password') return { erros: { senha: 'Use uma senha diferente da atual.' } };
+    return { erroGeral: 'Não foi possível salvar a senha agora. Tente de novo.' };
   }
   redirect('/');
 }

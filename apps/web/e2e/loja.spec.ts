@@ -95,11 +95,13 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await aceitarLink(page, await linkDoEmail(dono), 'Confirmar e-mail');
     await expect(page.getByRole('heading', { name: 'Falta criar sua loja' })).toBeVisible();
     await pronta(page);
+    await expect(page.getByRole('main').getByRole('img', { name: 'Givtec' })).toBeVisible();
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
     // o aceite do "Criar conta" veio junto no login: não pede de novo
     await expect(page.getByText(/^Você aceitou os Termos de uso e a Política de privacidade em \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
     await expect(page.getByRole('checkbox', { name: /Li e aceito/ })).toHaveCount(0);
     await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/concluir-cadastro.png`, fullPage: true });
     await page.getByRole('button', { name: 'Criar minha loja' }).click();
   });
 
@@ -114,6 +116,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.goto('/estoque');
     await expect(page).toHaveURL(/\/aguardando-liberacao$/);
     await expect(page.getByRole('heading', { name: 'Cadastro não aprovado' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('img', { name: 'Givtec' })).toBeVisible();
     expect((await page.request.post('/api/busca', { data: { texto: 'iphone' } })).status()).toBe(401);
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/aguardando-liberacao.png`, fullPage: true });
@@ -537,16 +540,45 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
   await test.step('a vendedora aceita, cria a senha e só vê o que pode', async () => {
     const contexto = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR' });
     const outra = await contexto.newPage();
-    await aceitarLink(outra, await linkDoEmail(vendedora), 'Aceitar convite');
+    const convite = await linkDoEmail(vendedora);
+    // abrir o link não gasta o convite: dá para olhar a tela antes de aceitar
+    await outra.goto(convite);
+    await expect(outra.getByRole('heading', { name: 'Você foi convidado' })).toBeVisible();
+    await expect(outra.getByRole('main').getByRole('img', { name: 'Givtec' })).toBeVisible();
+    await outra.screenshot({ path: `telas/${info.project.name}/aceitar-convite.png`, fullPage: true });
+    await aceitarLink(outra, convite, 'Aceitar convite');
     await expect(outra.getByRole('heading', { name: 'Bem-vindo à Loja E2E' })).toBeVisible();
     await pronta(outra);
-    await outra.getByLabel('Senha', { exact: true }).fill(SENHA_VAZADA);
-    await outra.getByLabel('Repita a senha').fill(SENHA_VAZADA);
-    await outra.getByRole('button', { name: 'Salvar senha e entrar' }).click();
+    await expect(outra.getByRole('main').getByRole('img', { name: 'Givtec' })).toBeVisible();
+    const senha = outra.getByLabel('Senha', { exact: true });
+    const repetida = outra.getByLabel('Repita a senha');
+    const salvar = outra.getByRole('button', { name: 'Salvar senha e entrar' });
+    await outra.screenshot({ path: `telas/${info.project.name}/criar-senha.png`, fullPage: true });
+    // um olho em cada campo
+    await senha.fill(SENHA);
+    await repetida.fill(`${SENHA}4`);
+    await outra.getByRole('button', { name: 'Mostrar a senha', exact: true }).click();
+    await expect(senha).toHaveAttribute('type', 'text');
+    await expect(repetida).toHaveAttribute('type', 'password');
+    await outra.getByRole('button', { name: 'Mostrar a senha repetida' }).click();
+    await expect(repetida).toHaveAttribute('type', 'text');
+    // o erro não apaga as senhas, aparece no campo a corrigir e leva o cursor até ele
+    await salvar.click();
+    await expect(outra.getByText('As duas senhas não são iguais. Digite de novo.')).toBeVisible();
+    await expect(senha).toHaveValue(SENHA);
+    await expect(repetida).toHaveValue(`${SENHA}4`);
+    await expect(repetida).toBeFocused();
+    await semRolagemLateral(outra);
+    await outra.screenshot({ path: `telas/${info.project.name}/criar-senha-erro.png`, fullPage: true });
+    await senha.fill(SENHA_VAZADA);
+    await repetida.fill(SENHA_VAZADA);
+    await salvar.click();
     await expect(outra.getByText(MENSAGEM_VAZADA)).toBeVisible();
-    await outra.getByLabel('Senha', { exact: true }).fill(SENHA);
-    await outra.getByLabel('Repita a senha').fill(SENHA);
-    await outra.getByRole('button', { name: 'Salvar senha e entrar' }).click();
+    await expect(senha).toHaveValue(SENHA_VAZADA);
+    await expect(senha).toBeFocused();
+    await senha.fill(SENHA);
+    await repetida.fill(SENHA);
+    await salvar.click();
     await expect(outra.getByRole('heading', { name: 'Bem-vindo, Vendedora' })).toBeVisible();
     await expect(outra.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
     // sem ver faturamento nem lucro: só a quantidade de vendas; sem o mês e sem dispensar passo

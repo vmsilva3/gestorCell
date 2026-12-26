@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FormSair } from '@/components/FormSair.tsx';
+import { LogoGivtec } from '@/components/LogoGivtec.tsx';
 import { lerAuthId, obterSessao } from '@/lib/auth/sessao.ts';
 import { linkSuporte } from '@/lib/suporte/regras.ts';
 
@@ -20,6 +21,7 @@ export default async function AguardandoLiberacao() {
   const suporte = linkSuporte(process.env.SUPORTE_WHATSAPP, { loja: sessao.empresaNome, usuario: sessao.usuarioNome });
   return (
     <main className="cartao-entrada">
+      <div className="marca-acesso"><LogoGivtec /></div>
       {recusada ? (
         <>
           <h1>Cadastro não aprovado</h1>
