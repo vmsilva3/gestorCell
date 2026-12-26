@@ -7,7 +7,8 @@ export function CampoSenha(props: Omit<InputHTMLAttributes<HTMLInputElement>, 't
   const [visivel, setVisivel] = useState(false);
   return (
     <span className="campo-senha">
-      <input {...props} type={visivel ? 'text' : 'password'} />
+      {/* à vista, o campo vira texto comum: sem maiúscula nem correção automática do celular */}
+      <input autoCapitalize="none" autoCorrect="off" spellCheck={false} {...props} type={visivel ? 'text' : 'password'} />
       <button type="button" className="olho-senha" aria-controls={props.id} aria-pressed={visivel}
         aria-label={visivel ? 'Esconder a senha' : 'Mostrar a senha'} onClick={() => setVisivel((v) => !v)}>
         {visivel ? (
