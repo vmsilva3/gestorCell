@@ -101,7 +101,7 @@ export default async function Financeiro({ searchParams }: {
       {avisoCaixa ? (
         <section className="aviso-caixa-aberto" aria-label="Valor no caixa aberto">
           <Icone nome="caixa" />
-          <p><strong className="numero">{avisoCaixa}</strong>Ainda não está no saldo. {podeFechar ? 'Entra quando você fechar o caixa.' : 'Entra quando o caixa for fechado.'}</p>
+          <p><strong className="numero">{avisoCaixa.replaceAll('R$ ', 'R$\u00a0')}</strong>Ainda não está no saldo. {podeFechar ? 'Entra quando você fechar o caixa.' : 'Entra quando o caixa for fechado.'}</p>
           {podeFechar ? <Link href="/caixa#t-fechar" className="botao-neutro">Fechar caixa</Link> : null}
         </section>
       ) : null}
