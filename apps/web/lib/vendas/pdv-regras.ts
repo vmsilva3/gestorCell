@@ -23,11 +23,12 @@ export function identificacaoDaTroca(texto: string): string {
   return /^\d{15}$/.test(digitos) ? formatarImei(digitos) : t;
 }
 
-/** Linha embaixo do "Total a cobrar": itens, troca e desconto (só o que existe). */
-export function resumoDoTotal(v: { subtotal: Centavos; troca: Centavos; desconto: Centavos }): string {
+/** Linha embaixo do "Total a cobrar": itens, troca, desconto e taxa repassada (só o que existe). */
+export function resumoDoTotal(v: { subtotal: Centavos; troca: Centavos; desconto: Centavos; taxaRepassada?: Centavos }): string {
   const partes = [`Itens ${formatarReais(v.subtotal)}`];
   if (v.troca > 0) partes.push(`troca − ${formatarReais(v.troca)}`);
   if (v.desconto > 0) partes.push(`desconto − ${formatarReais(v.desconto)}`);
+  if (v.taxaRepassada) partes.push(`taxa do cartão + ${formatarReais(v.taxaRepassada)}`);
   return partes.join(' · ');
 }
 
@@ -60,10 +61,12 @@ export function notaDaForma(f: {
   taxaBps?: number;
   parcelas?: number;
   maquininha?: string;
+  /** "Repassar a taxa para o cliente" marcada. */
+  repassada?: boolean;
 }): string {
   const naMaquininha = f.maquininha ? ` na maquininha ${f.maquininha}` : '';
   const taxa = f.verTaxa && f.taxa !== undefined && f.taxaBps !== undefined
-    ? `taxa da maquininha ${formatarReais(f.taxa)} (${formatarPercentual(f.taxaBps)}), já descontada do lucro`
+    ? `taxa da maquininha ${formatarReais(f.taxa)} (${formatarPercentual(f.taxaBps)}), ${f.repassada ? 'paga pelo cliente' : 'já descontada do lucro'}`
     : null;
   switch (f.forma) {
     case null: return 'Escolha como o cliente paga.';
@@ -77,6 +80,17 @@ export function notaDaForma(f: {
       return taxa ? `Crédito ${vezes}: ${taxa}.` : `Crédito ${vezes}${naMaquininha}.`;
     }
   }
+}
+
+/**
+ * Linha embaixo de "Repassar a taxa para o cliente". `recebe` só vem para quem vê custo e lucro;
+ * no pagamento dividido (`dividido`) diz quanto passar na maquininha.
+ */
+export function textoRepasse(r: { marcada: boolean; cobrado: Centavos; acrescimo: Centavos; recebe?: Centavos; dividido: boolean }): string {
+  if (!r.marcada) return `Marcando, o cliente paga ${formatarReais(r.acrescimo)} a mais.`;
+  if (r.dividido) return `Passe ${formatarReais(r.cobrado)} na maquininha: ${formatarReais(r.acrescimo)} a mais.`;
+  const mais = `O cliente paga ${formatarReais(r.acrescimo)} a mais.`;
+  return r.recebe === undefined ? mais : `${mais} A loja recebe ${formatarReais(r.recebe)}.`;
 }
 
 /** Onde se resolve o que falta para finalizar. */

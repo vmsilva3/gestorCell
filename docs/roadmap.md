@@ -196,6 +196,8 @@ o dono aprovar; o que ele deixar para depois fica anotado aqui.
   com o dono (04/12): "Repassar a taxa?" começa em "Sim"; repassando, o
   "Usar na venda" sobe o preço do item de maior valor (sem linha de
   acréscimo na venda; só quem pode mudar preço); centavo exato, como já era.
+  Em 24/12, no crédito passou a ser a caixinha "Repassar a taxa para o
+  cliente" do Vender, para todo mundo que vende.
 - [x] **A10 · Troca com termo e Vender no celular** (11 e 9). Feito (sem
   migração). Decidido com o dono (04/12): valor da troca continua digitado
   (tabela de avaliação por modelo e bateria fica para depois do beta); o

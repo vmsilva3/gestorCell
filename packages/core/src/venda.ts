@@ -2,7 +2,7 @@ import { type FormaPagamento } from './caixa.ts';
 import { type Centavos, type PontosBase, garantirCentavos, percentualDe, ratear } from './dinheiro.ts';
 import { ErroDominio } from './erros.ts';
 import { margemBps } from './precificacao.ts';
-import { taxaSobre } from './taxas.ts';
+import { cobrarParaReceber, taxaSobre } from './taxas.ts';
 
 export interface ItemVendaInformado {
   /** Chave do item no carrinho (aparelho ou produto). */
@@ -190,4 +190,36 @@ export function repassarTaxaNoPreco(entrada: {
   while (totalCom(item.chave, preco) < alvo) preco += 1;
   while (preco > item.precoUnitario && totalCom(item.chave, preco - 1) >= alvo) preco -= 1;
   return { chave: item.chave, precoUnitario: preco, acrescimoReal: totalCom(item.chave, preco) - antes };
+}
+
+/**
+ * Caixinha "Repassar a taxa para o cliente" do pagamento no crédito. Cada
+ * pagamento chega com a parte do preço que ele cobre (o que a loja quer
+ * receber) e volta com o que passar na maquininha. O acréscimo entra no preço
+ * de um item (`repassarTaxaNoPreco`): sem linha separada na venda. Centavo que
+ * sobra do arredondamento do preço vai no último pagamento repassado, para os
+ * pagamentos continuarem fechando o total.
+ */
+export function repassarTaxas<P extends PagamentoInformado & { repassarTaxa?: boolean }>(entrada: {
+  itens: readonly ItemVendaInformado[];
+  desconto: DescontoInformado | null;
+  pagamentos: readonly P[];
+}): { itens: ItemVendaInformado[]; pagamentos: P[]; /** Quanto a mais o cliente paga. */ acrescimo: Centavos } {
+  const itens = [...entrada.itens];
+  let acrescimo = 0;
+  let ultimo = -1;
+  const pagamentos = entrada.pagamentos.map((p, n) => {
+    if (!p.repassarTaxa || p.forma !== 'credito' || !p.taxaBps || p.valor <= 0) return p;
+    const { bruto } = cobrarParaReceber(p.valor, p.taxaBps, p.parcelas ?? 1);
+    acrescimo += bruto - p.valor;
+    ultimo = n;
+    return { ...p, valor: bruto };
+  });
+  if (acrescimo === 0) return { itens, pagamentos, acrescimo };
+  const r = repassarTaxaNoPreco({ itens, desconto: entrada.desconto, acrescimo });
+  pagamentos[ultimo] = { ...pagamentos[ultimo]!, valor: pagamentos[ultimo]!.valor + r.acrescimoReal - acrescimo };
+  return {
+    itens: itens.map((i) => (i.chave === r.chave ? { ...i, precoUnitario: r.precoUnitario } : i)),
+    pagamentos, acrescimo: r.acrescimoReal,
+  };
 }

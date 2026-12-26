@@ -31,7 +31,7 @@ interface Props {
   /** O que está sendo vendido, para a mensagem ao cliente. */
   descricao?: string | null;
   /** Só no Vender: o botão "Usar na venda". */
-  usar?: { aplicar: (e: EscolhaCalculadora) => void; podeRepassar: boolean; motivo?: string };
+  usar?: { aplicar: (e: EscolhaCalculadora) => void; /** Repassar no débito muda o preço do item: só quem pode mudar preço. */ podeRepassar: boolean; motivo?: string };
 }
 
 const reais = (c: number) => formatarReais(c).replace('R$ ', '');
@@ -69,8 +69,9 @@ export function Calculadora({ maquininhas, verLiquido, valorInicial = null, desc
   const msg = sel && r && 'centavos' in r
     ? mensagemSimulacao({ descricao, linha: sel, aVista: repassar ? r.centavos : null, formatar: formatarReais })
     : '';
-  const bloqueioUsar = !usar ? '' : usar.motivo ?? (repassar && !usar.podeRepassar
-    ? 'Para repassar a taxa, o preço do item sobe, e o seu perfil não pode mudar preço. Peça a quem pode, ou escolha "Não, a loja absorve".'
+  // no crédito, "Usar na venda" marca a caixinha do Vender, que todo mundo que vende pode usar
+  const bloqueioUsar = !usar ? '' : usar.motivo ?? (repassar && sel?.forma === 'debito' && !usar.podeRepassar
+    ? 'No débito, repassar a taxa sobe o preço do item, e o seu perfil não pode mudar preço. Peça a quem pode, ou escolha "Não, a loja absorve".'
     : '');
 
   async function copiar() {
