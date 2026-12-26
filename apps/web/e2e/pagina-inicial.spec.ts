@@ -36,6 +36,20 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await expect(page.locator('#preco')).toContainText('enquanto a assinatura estiver ativa');
   await expect(page.locator('main')).not.toContainText(/beta/i);
 
+  // contato pelo WhatsApp: no cartão de preço e no fim das dúvidas
+  for (const [secao, nome] of [['#preco', 'Tirar dúvida no WhatsApp'], ['#duvidas', 'Chamar no WhatsApp']] as const) {
+    const botao = page.locator(secao).getByRole('link', { name: nome });
+    await expect(botao).toBeVisible();
+    await expect(botao).toHaveAttribute('href', '/site/whatsapp');
+    expect((await botao.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  // sem login, o servidor manda para a conversa com a mensagem pronta (número de teste do CI)
+  const conversa = await page.request.get('/site/whatsapp', { maxRedirects: 0 });
+  expect(conversa.status()).toBe(307);
+  const destino = new URL(conversa.headers()['location']!);
+  expect(destino.origin + destino.pathname).toBe('https://wa.me/5511900000000');
+  expect(destino.searchParams.get('text')).toBe('Oi, quero saber mais sobre o Givtec');
+
   // quem faz o sistema
   await expect(page.getByRole('link', { name: 'GIVION Technology & Innovation' })).toHaveAttribute('href', 'https://www.giviontech.com.br/');
 

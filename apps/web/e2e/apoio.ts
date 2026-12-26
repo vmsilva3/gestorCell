@@ -162,6 +162,34 @@ export async function semRolagemLateral(page: Page): Promise<void> {
   expect(conteudo, `rolagem lateral em ${page.url()}`).toBeLessThanOrEqual(tela);
 }
 
+/**
+ * Botões pequenos (melhoria 16): `altura` à vista e 44 px de toque. Confere o
+ * tamanho do `::after` e se o toque fora da borda cai mesmo no botão, e não no
+ * vizinho nem cortado pelo quadro em volta.
+ */
+export async function areaDeToque(botoes: Locator, altura = 36): Promise<void> {
+  await expect(botoes.first()).toBeVisible();
+  for (const botao of await botoes.all()) {
+    const m = await botao.evaluate((el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = el.getBoundingClientRect();
+      const toque = getComputedStyle(el, '::after');
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      const acerta = (dx: number, dy: number) => document.elementFromPoint(x + dx, y + dy)?.closest('a, button') === el;
+      return {
+        nome: el.getAttribute('aria-label') ?? el.textContent, altura: r.height, minima: getComputedStyle(el).minHeight,
+        toque: Math.min(parseFloat(toque.width), parseFloat(toque.height)),
+        fora: [[0, -21], [0, 21], [-21, 0], [21, 0]].filter(([dx, dy]) => !acerta(dx!, dy!)),
+      };
+    });
+    // texto longo pode ocupar duas linhas no celular: aí só passa da altura mínima
+    expect(m.minima, `altura mínima de "${m.nome}"`).toBe(`${altura}px`);
+    expect(m.altura, `altura de "${m.nome}"`).toBeGreaterThanOrEqual(altura);
+    expect(m.toque, `área de toque de "${m.nome}"`).toBeGreaterThanOrEqual(44);
+    expect(m.fora, `toque que não cai em "${m.nome}"`).toEqual([]);
+  }
+}
+
 /** Logo da loja no topo do documento (recibo, comprovante, termo), com a imagem carregada do link assinado. */
 export async function logoCarregada(page: Page): Promise<void> {
   const logo = page.locator('.recibo-topo .recibo-logo');

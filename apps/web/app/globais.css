@@ -247,6 +247,12 @@ a:is([class*='botao'], .atalho, .atalho-vender, .pilula, .aba, .aba-clientes, .f
 .cartao-numero .discreto { font-size: 13px; }
 .cartao-numero strong { font-size: 22px; }
 .barra-filtros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+/* Botão pequeno (36 px à vista) com área de toque de 44 px: o ::after passa 4 px
+   acima e abaixo da borda. Entre linhas, 8 px de espaço: as áreas encostam sem
+   uma invadir a outra. O × (28 px, sem borda) cresce 8 px para todos os lados. */
+.pilula-troca, .filtro-conta, .pilula-adicionar, .tirar-marcador { position: relative; }
+:is(.pilula-troca, .filtro-conta, .pilula-adicionar, .tirar-marcador)::after { content: ''; position: absolute; inset: -5px 0; }
+.tirar-marcador::after { inset: -8px; }
 .filtros-situacao { display: flex; flex-wrap: wrap; gap: 8px; }
 .pilula { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); color: var(--texto-2); text-decoration: none; font-size: 14px; font-weight: 600; }
 .pilula { background: var(--superficie); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -474,7 +480,7 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .lista-editavel h2, .lista-editavel p { margin: 0; }
 .lista-editavel .pilulas-escolha { list-style: none; }
 .pilula-inativa { color: var(--discreto); border-style: dashed; }
-.pilula-adicionar { min-height: 32px; font-size: 13px; }
+.pilula-adicionar { min-height: 36px; font-size: 13px; }
 .desativados-lista summary { min-height: 44px; display: flex; align-items: center; }
 .tabela-numeracao tbody th { text-align: left; font-weight: 600; padding: 12px 8px; border-top: 1px solid var(--vidro); }
 .tabela-numeracao input { width: 120px; }
@@ -482,7 +488,6 @@ fieldset.campo { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
   .tabela-numeracao tbody th { display: block; padding: 12px 0 4px; }
   .tabela-numeracao td[data-rotulo='Começar a partir de'] { display: block; text-align: left; }
   .tabela-numeracao td[data-rotulo='Começar a partir de']::before { display: block; margin-bottom: 6px; }
-  .pilula-adicionar { min-height: 44px; }
 }
 
 /* Acessórios e peças */
@@ -894,7 +899,6 @@ fieldset.campo > legend + * { margin-top: 0; }
   .cartoes-financeiro .cartao-numero strong { font-size: 18px; }
   .painel-contas { padding: 16px; }
   .abas-contas .pilula { min-height: 44px; }
-  .filtro-conta { min-height: 44px; }
   .tabela-contas { min-width: 0; font-size: 14px; }
   .tabela-contas td[data-rotulo='Descrição'] { font-size: 15px; }
   .tabela-contas td[data-rotulo='Descrição']::before { content: none; }
@@ -1114,7 +1118,7 @@ fieldset.campo > legend + * { margin-top: 0; }
 .garantia-barra > span { display: block; height: 100%; background: var(--verde); border-radius: inherit; }
 .garantia-texto { display: block; margin: 6px 0 0; font-size: 13px; color: var(--texto-3); }
 .marcadores { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pilula-marcador { min-height: 32px; padding: 0 6px 0 12px; gap: 4px; font-size: 13px; cursor: default; }
+.pilula-marcador { min-height: 36px; padding: 0 6px 0 12px; gap: 4px; font-size: 13px; cursor: default; }
 .form-marcador { display: inline-flex; margin: 0; }
 .tirar-marcador { min-width: 28px; min-height: 28px; border: 0; background: transparent; border-radius: 999px; font: inherit; font-size: 16px; line-height: 1; color: var(--texto-3); cursor: pointer; }
 .tirar-marcador:hover { background: var(--neutro-1); color: var(--alerta); }
@@ -1126,8 +1130,6 @@ fieldset.campo > legend + * { margin-top: 0; }
 .form-baixa { display: flex; flex-direction: column; gap: 12px; }
 @media (max-width: 640px) {
   .pagina-estoque .acoes-cabecalho > a, .pagina-ficha-aparelho .acoes-cabecalho > a { flex: 1 1 calc(50% - 5px); justify-content: center; min-height: 44px; }
-  .pilula-marcador { min-height: 44px; }
-  .tirar-marcador { min-width: 44px; min-height: 44px; }
 }
 
 /* Telas de acesso (entrar, criar conta, senha): brilho verde no canto, como no manual da marca */

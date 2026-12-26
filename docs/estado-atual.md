@@ -102,6 +102,10 @@ pagamento. `montarVenda` refaz a conta no servidor, confere com o `cobrado` que
 a tela mostrou (`TAXA_MUDOU`) e mede o limite de desconto sobre o preço sem a
 taxa. Espera e orçamento não guardam a forma de pagamento, então nem a caixinha.
 Ficou de fora: a mesma opção no débito (lá a Calculadora sobe o preço).
+Sem internet, a venda com a caixinha entra pelo valor cobrado. Se a taxa mudar
+antes do envio, ela fica em "Não entrou" (`TAXA_MUDOU`); para entrar pelo valor
+que o cliente já pagou, hoje é preciso voltar a taxa antiga, abrir no Vender e
+marcar o pagamento de novo (a venda guardada não traz a forma de pagamento).
 
 Finalizar à mão no celular (melhoria 13 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, sem pergunta de confirmação): abaixo de 900 px, o único
@@ -111,6 +115,13 @@ do computador. O que a barra diz sai de `barraDaVenda`
 `pendencias` e diga em `irParaOQueFalta` qual campo resolve, senão o botão leva
 só até o pagamento. Por ser fixa, a barra é filha direta do `.pdv`, que no
 celular é flex (em grid ela não andaria). O erro some quando a venda muda.
+
+Área de toque (melhoria 16 do mesmo backlog; desenho aprovado pelo dono em
+24/12/2026: 36 px à vista e 44 px de toque, em todas as telas): `.pilula-troca`,
+`.filtro-conta`, `.pilula-adicionar` e `.tirar-marcador` crescem por um
+`::after`, no começo da parte de pílulas do `globais.css`. Botão novo desse
+tipo: acrescente na regra, deixe 8 px entre as linhas e confira com
+`areaDeToque` (`e2e/apoio.ts`), porque `boundingBox` não vê o `::after`.
 
 Botão de fechar caixa (melhoria 14 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, diferente do protótipo): "Fechar caixa" só fecha; o envio
@@ -611,6 +622,12 @@ só no logo), "Um produto GIVION" na abertura e "GIVION Technology &
 Innovation" na seção de confiança (sem dizer "empresa": ainda não há CNPJ).
 "Sem taxa de implantação" só entra se o dono confirmar. Quando as fotos
 entrarem na cópia diária, ajuste a dúvida "Meus dados ficam seguros?".
+Contato pelo WhatsApp (24/12/2026, desenho aprovado pelo dono): "Tirar dúvida no
+WhatsApp" no cartão de preço e "Chamar no WhatsApp" no fim das dúvidas levam a
+`/site/whatsapp` (`app/site/whatsapp/route.ts`), que redireciona para o número de
+`SUPORTE_WHATSAPP`. A página é estática e o repositório é público: nunca escreva
+o número no HTML. Sem número, a rota volta para `/#duvidas`. O texto da conversa
+é `MENSAGEM_DUVIDA`, em `lib/suporte/regras.ts`.
 Os prints são seis (venda, estoque com custo e margem à vista, assistência,
 etiquetas, financeiro e crediário), cada um em 800, 1200 e 1600 px. Para
 refazer: ponha `[refazer-prints]` na descrição do PR, o CI monta uma loja

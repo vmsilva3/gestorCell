@@ -50,6 +50,13 @@ test('um título principal só, e toda imagem com texto alternativo e arquivo no
   }
 });
 
+test('WhatsApp: os botões passam pelo servidor e o número não fica na página', () => {
+  assert.equal(corpo.match(/href="\/site\/whatsapp"/g)?.length, 2);
+  assert.doesNotMatch(html, /wa\.me|api\.whatsapp|tel:/);
+  // sem número configurado, /site/whatsapp volta para "/#duvidas"
+  assert.match(corpo, /id="duvidas"/);
+});
+
 test('cada página do sitemap declara o próprio endereço', () => {
   for (const p of PAGINAS_NO_GOOGLE.filter((x) => x !== '/')) {
     assert.ok(readFileSync(`${raiz}app${p}/page.tsx`, 'utf8').includes(`canonical: enderecoCompleto('${p}')`), p);

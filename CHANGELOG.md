@@ -7,6 +7,14 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Botões pequenos mais fáceis de acertar: o checklist da troca e da Entrada, o
+  filtro de contas do Financeiro, os marcadores do aparelho e as listas das
+  Configurações ficam com 36 px de altura em todas as telas, e o toque vale numa
+  área de 44 px em volta. O × do marcador também. Sem migração.
+- Contato pelo WhatsApp na página de venda: "Tirar dúvida no WhatsApp", abaixo
+  de "Começar teste grátis" no cartão de preço, e "Chamar no WhatsApp" no fim
+  das dúvidas. A conversa abre com a mensagem pronta e vai para o número do
+  suporte, que fica só no servidor. Sem migração.
 - Repassar a taxa do cartão: no Vender, o pagamento no Crédito tem a caixinha
   "Repassar a taxa para o cliente". Marcada, o total sobe o bastante para a loja
   receber o preço cheio, e a taxa deixa de sair do lucro. Começa desmarcada em
@@ -14,7 +22,8 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   dividido, cada parte no crédito tem a sua. A taxa entra no preço do item, sem
   linha separada no recibo. Na Calculadora, "Usar na venda" no crédito marca a
   caixinha em vez de mudar o preço; no débito nada muda. O limite de desconto é
-  conferido sobre o preço sem a taxa. Sem migração.
+  conferido sobre o preço sem a taxa. Sem migração. Vale também na venda sem
+  internet, com teste próprio.
 - Finalizar sempre à mão no celular: no Vender, a barra de baixo acompanha a
   venda até o fim. Escolhida a forma de pagamento, "Cobrar" vira "Finalizar
   venda", com a forma, o total, quanto falta ou o troco ao lado. Se falta algo

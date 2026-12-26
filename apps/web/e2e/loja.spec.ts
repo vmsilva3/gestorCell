@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { lerZip } from '../lib/exportar/zip.ts';
-import { aceitarLink, caixaAbertoHaHoras, cameraMostra, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
+import { aceitarLink, areaDeToque, caixaAbertoHaHoras, cameraMostra, cortesiaNaPlataforma, decidirLojaNaPlataforma, emailUnico, imeiAleatorio, linkDoEmail, logoCarregada, mudarAssinatura, pronta, fotoEscura, legivelNoEscuro, semRolagemLateral, tabelasSemRolagem } from './apoio.ts';
 
 // Senha só deste teste, num Supabase local descartável do CI.
 const SENHA = 'senha-do-teste-e2e-123';
@@ -600,6 +600,9 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Novo marcador').fill('Bateria trocada');
     await page.getByRole('button', { name: 'Incluir' }).click();
     await expect(page.getByRole('button', { name: 'Tirar o marcador Bateria trocada' })).toBeVisible();
+    await areaDeToque(page.getByRole('button', { name: 'Tirar o marcador Bateria trocada' }), 28);
+    await page.locator('.marcadores').getByRole('button', { name: 'Fechar', exact: true }).click();
+    await areaDeToque(page.locator('.marcadores').getByRole('button', { name: '+ Adicionar' }));
     await expect(page.getByRole('link', { name: 'Nova venda com este aparelho' })).toHaveAttribute('href', /\/vender\?aparelho=/);
     await page.screenshot({ path: `telas/${info.project.name}/estoque-ficha.png`, fullPage: true });
     await page.goto('/estoque?busca=bateria+trocada');
@@ -1338,6 +1341,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
       await painel.getByRole('button', { name: item }).click();
       await expect(painel.getByRole('button', { name: item })).toHaveAttribute('aria-pressed', 'true');
     }
+    await areaDeToque(painel.locator('.pilula-troca'));
     await painel.getByLabel('CPF do cliente (vai no termo da troca)').fill('529.982.247-25');
     await expect(painel.locator('.termo-troca')).toContainText('CPF 529.982.247-25');
     // A10: preço sugerido pela margem-alvo de usado (padrão 25%): R$ 1.200,00 / 0,75 = R$ 1.600,00
@@ -1495,6 +1499,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Sem "iCloud ou conta Google desvinculada" a loja não compra o aparelho.')).toBeVisible();
     await page.getByRole('button', { name: 'iCloud ou conta Google desvinculada (obrigatório)' }).click();
     await page.getByRole('button', { name: 'Liga e funciona normalmente' }).click();
+    await areaDeToque(page.locator('.pilula-troca'));
     await page.getByRole('radio', { name: 'Pix' }).click();
     await expect(page.getByText('Cria 1 aparelho no estoque, a saída do caixa em Pix e o termo para o cliente assinar.')).toBeVisible();
     await semRolagemLateral(page);
@@ -2101,7 +2106,7 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(resumoLista).toContainText(/contas? até \d{2}\/\d{2}\/\d{4}/);
     const cartaoPagar = (await page.locator('.cartao-numero').filter({ has: pagar }).locator('strong').first().innerText()).trim();
     await expect(resumoLista.locator('strong')).toHaveText(cartaoPagar);
-    if ((page.viewportSize()?.width ?? 1280) < 900) for (const a of await atalhos.getByRole('link').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await areaDeToque(atalhos.getByRole('link'));
     // todos os atalhos à vista, sem rolar de lado
     for (const a of await atalhos.getByRole('link').all()) { const c = (await a.boundingBox())!; expect(c.x + c.width).toBeLessThanOrEqual(page.viewportSize()!.width); }
     await atalhos.getByRole('link', { name: 'Todas' }).click();
@@ -2229,6 +2234,8 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Novo item em Fornecedores de contas').fill('Internet da loja');
     await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
     await expect(contas.getByText('Internet da loja', { exact: true })).toBeVisible();
+    await areaDeToque(contas.locator('.tirar-marcador'), 28);
+    await areaDeToque(page.locator('.pilula-adicionar'));
     await contas.getByRole('button', { name: 'Desativar Internet da loja' }).click();
     await expect(contas.getByText('Desativados (1)')).toBeVisible();
     await semRolagemLateral(page);
@@ -3041,6 +3048,80 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await expect(page.getByText('Venda guardada enviada.')).toBeVisible();
     await page.goto('/vendas');
     await expect(page.getByRole('row').filter({ hasText: 'R$ 19,90' }).first()).toBeVisible();
+  });
+
+  await test.step('venda sem internet com a taxa do crédito repassada: entra pelo valor cobrado', async () => {
+    const semRede = page.getByRole('alert').filter({ hasText: 'Sem internet.' });
+    const guardada = page.getByRole('heading', { name: '1 venda aguardando envio' });
+    const caixinha = page.getByLabel('Repassar a taxa para o cliente');
+    const total = page.locator('.total-cobrar strong');
+    const credito3x = async () => {
+      await page.getByRole('button', { name: 'Crédito', exact: true }).click();
+      await page.getByLabel('Parcelas do pagamento 1').selectOption('3');
+      await expect(caixinha).not.toBeChecked();
+      await caixinha.check();
+      // 19,90 em 3x a 5,49%: 3x de R$ 7,02
+      await expect(total).toHaveText('R$ 21,06');
+    };
+    const venderSemInternet = async () => {
+      await page.goto('/vender');
+      await pronta(page);
+      await page.waitForLoadState('networkidle');
+      await page.context().setOffline(true);
+      await expect(semRede).toBeVisible();
+      await page.getByLabel('Buscar aparelho ou produto').fill('Película');
+      await page.getByRole('button', { name: 'Adicionar Película 3D' }).click();
+      await credito3x();
+      await page.getByRole('button', { name: 'Finalizar sem internet' }).click();
+      const comprovante = page.locator('.comprovante-provisorio');
+      await expect(comprovante).toContainText('TotalR$ 21,06');
+      await expect(comprovante).toContainText('em 3xR$ 21,06');
+      await expect(guardada).toBeVisible();
+    };
+
+    await venderSemInternet();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-sem-internet-repasse.png`, fullPage: true });
+    await page.context().setOffline(false);
+    await expect(guardada).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByText('Venda guardada enviada.')).toBeVisible();
+    await page.goto('/vendas');
+    await page.getByRole('row').filter({ hasText: 'R$ 21,06' }).first().getByRole('link', { name: /^VD / }).click();
+    await expect(page.getByRole('heading', { name: /^Venda VD \d+/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /Película 3D/ })).toContainText('R$ 21,06');
+
+    // a taxa muda, por outro aparelho, com a venda ainda guardada: ela não entra com valor errado
+    const outroAparelho = await browser.newContext({ viewport: page.viewportSize(), locale: 'pt-BR', storageState: await page.context().storageState() });
+    const outra = await outroAparelho.newPage();
+    const mudarTaxa3x = async (taxa: string) => {
+      await outra.goto(new URL('/configuracoes/maquininhas', page.url()).toString());
+      await pronta(outra);
+      const azul = outra.getByRole('region', { name: /^Azul/ });
+      await azul.getByText('Editar taxas e prazos').click();
+      await azul.getByLabel('3x', { exact: true }).fill(taxa);
+      await azul.getByRole('button', { name: 'Salvar' }).click();
+      await expect(outra.getByText(`até 3x (${taxa}%)`, { exact: false })).toBeVisible();
+    };
+    await venderSemInternet();
+    await mudarTaxa3x('6,00');
+    await page.context().setOffline(false);
+    await expect(page.getByText('Não entrou:', { exact: false })).toContainText('A taxa da maquininha mudou: agora são R$ 21,18 no crédito.', { timeout: 15_000 });
+    await expect(guardada).toBeVisible();
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/vender-sem-internet-taxa-mudou.png`, fullPage: true });
+
+    // o cliente já pagou R$ 21,06: com a taxa daquele dia de volta, a venda entra pelo valor pago
+    await mudarTaxa3x('5,49');
+    await outroAparelho.close();
+    await page.getByRole('button', { name: 'Abrir no Vender' }).click();
+    await expect(page.getByText('Resolvendo a venda guardada', { exact: false })).toBeVisible();
+    await credito3x();
+    await page.getByRole('button', { name: /^Finalizar venda/ }).click();
+    await expect(page.getByRole('heading', { name: /^Venda VD \d+/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /Película 3D/ })).toContainText('R$ 21,06');
+    await page.goto('/vender');
+    await pronta(page);
+    await expect(guardada).toHaveCount(0);
   });
 
   await test.step('entrada: "Adicionar igual" repete o aparelho, a câmera lê o IMEI e o rascunho guarda', async () => {
