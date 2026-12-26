@@ -6,6 +6,7 @@ import { ErroDominio } from '@gestorcell/core';
 import { abrirCaixa } from '../caixa/dados.ts';
 import { criarAcesso, type ContextoBanco } from '../db/acesso.ts';
 import { criarCliente } from '../db/conexao.ts';
+import { criarMaquininha, editarMaquininha } from '../maquininhas/dados.ts';
 import { criarProduto } from '../produtos/dados.ts';
 import { ACEITE_TESTE } from '../db/aceite-teste.ts';
 import { enviarVendaGuardada, vendidaSemInternet } from './guardada.ts';
@@ -66,4 +67,26 @@ test('caixa da venda fechado, prazo vencido ou relógio adiantado: nada é grava
   await assert.rejects(acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, { ...carrinho(1), linhas: [{ tipo: 'produto', id: produto, quantidade: 1, preco: 4000 }], pagamentos: [{ forma: 'dinheiro', valor: 4000 }] }, pode, { chave: randomUUID(), vendidaEm: new Date(), caixaId: caixa })), erro('PRECO_SEM_PERMISSAO'));
   const depois = await acesso.comEmpresa(ctx, (tx) => tx<{ n: number }[]>`select count(*)::int as n from venda`);
   assert.deepEqual(depois, antes);
+});
+
+test('taxa repassada na venda guardada: entra pelo valor cobrado; se a taxa mudou, não grava nada', async () => {
+  const taxas = { nome: 'Azul', debitoBps: 199, creditoBps: [349, 499, 549], prazoDebitoDias: 1, prazoCreditoDias: 30 };
+  const maq = await acesso.comEmpresa(ctx, (tx) => criarMaquininha(tx, taxas, ctx));
+  // 50,00 à vista a 3,49%: o cliente paga 51,81
+  const comTaxa: Carrinho = { ...carrinho(1), pagamentos: [{ forma: 'credito', valor: 5000, maquininhaId: maq, parcelas: 1, repassarTaxa: true, cobrado: 5181 }] };
+  const enviar = (chave: string) => acesso.comEmpresa(ctx, (tx) => enviarVendaGuardada(tx, comTaxa, pode, { chave, vendidaEm: new Date(Date.now() - 3_600_000), caixaId: caixa }));
+  const chave = randomUUID();
+  const a = await enviar(chave);
+  const [v] = await acesso.comEmpresa(ctx, (tx) => tx<{ total: number; taxas: number }[]>`select total::int as total, taxas::int as taxas from venda where id = ${a.vendaId}`);
+  assert.deepEqual({ ...v }, { total: 5181, taxas: 181 });
+
+  await acesso.comEmpresa(ctx, (tx) => editarMaquininha(tx, maq, { ...taxas, creditoBps: [400, 499, 549] }, ctx));
+  // a que já entrou não é conferida de novo; uma nova, com a taxa antiga, é recusada
+  const b = await enviar(chave);
+  assert.equal(b.vendaId, a.vendaId);
+  assert.equal(b.repetida, true);
+  const contar = async () => (await acesso.comEmpresa(ctx, (tx) => tx<{ n: number }[]>`select count(*)::int as n from venda`))[0]!.n;
+  const antes = await contar();
+  await assert.rejects(enviar(randomUUID()), erro('TAXA_MUDOU'));
+  assert.equal(await contar(), antes);
 });
