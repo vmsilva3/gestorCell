@@ -2099,6 +2099,17 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await semRolagemLateral(page);
     await page.getByRole('link', { name: 'Novo lançamento' }).click();
     await pronta(page);
+    // a receber: avisa que a venda no cartão já tem conta, para o repasse não ser lançado de novo
+    const avisoCartao = page.getByText('Vendeu no cartão pelo Givtec?');
+    await expect(avisoCartao).toBeHidden();
+    await page.getByRole('radio', { name: 'A receber' }).click();
+    await expect(avisoCartao).toBeVisible();
+    await expect(avisoCartao.getByRole('link', { name: 'Contas a receber' })).toHaveAttribute('href', '/financeiro?tipo=receber');
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-nova-receber.png`, fullPage: true });
+    await fotoEscura(page, `telas/${info.project.name}/escuro/financeiro-nova-receber.jpg`);
+    await page.getByRole('radio', { name: 'A pagar' }).click();
+    await expect(avisoCartao).toBeHidden();
     await page.getByLabel('Descrição').fill('Aluguel da loja');
     await page.getByLabel('Valor (R$)').fill('1.500,00');
     await page.getByLabel('Categoria').fill('Aluguel');
