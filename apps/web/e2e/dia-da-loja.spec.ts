@@ -216,7 +216,19 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
   });
 
   await test.step('fechar o caixa: Pix conferido e dinheiro contado sem diferença', async () => {
-    await page.goto('/caixa');
+    // antes de fechar, o Financeiro avisa o que ainda não está no saldo (sem o troco) e leva ao fechamento
+    await page.goto('/financeiro');
+    await pronta(page);
+    const saldo = page.locator('.cartao-numero').filter({ hasText: 'Saldo em caixa e bancos' });
+    const aviso = page.getByRole('region', { name: 'Valor no caixa aberto' });
+    await expect(aviso).toContainText('R$ 4.050,00 no caixa aberto (Pix R$ 2.300,00 e dinheiro R$ 1.750,00)');
+    await expect(aviso).toContainText('Entra quando você fechar o caixa.');
+    await expect(saldo).toContainText('-R$ 4.000,00');
+    await expect(page.getByRole('link', { name: 'Fechar caixa', exact: true })).toHaveCount(1);
+    await semRolagemLateral(page);
+    await page.screenshot({ path: `telas/${info.project.name}/financeiro-caixa-aberto.png`, fullPage: true });
+    await aviso.getByRole('link', { name: 'Fechar caixa' }).click();
+    await expect(page).toHaveURL(/\/caixa/);
     await pronta(page);
     await expect(page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Pix' })).toContainText('R$ 2.300,00');
     const linhaDinheiro = page.locator('.tabela-fechar tbody tr').filter({ hasText: 'Dinheiro' });
@@ -229,5 +241,11 @@ test('dia da loja: abrir caixa, entrada, venda com troca, OS, crediário e fecha
     await semRolagemLateral(page);
     await page.goto('/caixa');
     await expect(page.getByText('O caixa está fechado.')).toBeVisible();
+    // fechado: o valor entrou no saldo, o aviso some e o botão volta ao topo
+    await page.goto('/financeiro');
+    await pronta(page);
+    await expect(saldo).toContainText('R$ 50,00');
+    await expect(aviso).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Fechar caixa', exact: true })).toBeVisible();
   });
 });

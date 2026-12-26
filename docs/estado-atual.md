@@ -59,6 +59,12 @@ usa os guardados ao finalizar (`custosDoCarrinho`). O lucro por item nos
 relatórios continua só com o custo do item. Ficou de fora: cobrar frete do
 cliente.
 
+Aviso do caixa aberto no Financeiro (desenho aprovado pelo dono em 26/12/2026):
+`foraDoSaldo` e `textoForaDoSaldo` no core (`caixa.ts`) repetem a conta de
+`caixa_lancar_nas_contas` (banco), que põe Pix e dinheiro no saldo só ao fechar.
+Mudou uma, mude a outra: o teste em `lib/caixa/dados.banco.ts` compara o valor
+avisado com o que o fechamento lança.
+
 Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
 escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
 cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o

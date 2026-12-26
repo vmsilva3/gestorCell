@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Aviso do caixa aberto no Financeiro: com venda ou recebimento em Pix ou
+  dinheiro no caixa, uma faixa abaixo dos cartões diz quanto ainda não está no
+  saldo e leva a "Fechar caixa" (o botão do topo sai enquanto ela aparece).
+  Troco, suprimento, sangria e cartão não contam. Fechado o caixa, o valor entra
+  no saldo e a faixa some. A regra do dinheiro não mudou. Sem migração.
 - Botões pequenos mais fáceis de acertar: o checklist da troca e da Entrada, o
   filtro de contas do Financeiro, os marcadores do aparelho e as listas das
   Configurações ficam com 36 px de altura em todas as telas, e o toque vale numa
