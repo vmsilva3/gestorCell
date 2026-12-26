@@ -28,7 +28,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
       <FormularioEntrar volta={destino} />
       <div className="separador" />
       <p className="rodape-formulario">Ainda não usa o Givtec? <Link href="/criar-conta">Criar conta da loja</Link></p>
-      <p className="links-legais"><Link href="/termos">Termos de uso</Link> · <Link href="/privacidade">Privacidade</Link></p>
+      <p className="links-legais"><Link href="/termos">Termos de uso</Link> <Link href="/privacidade">Privacidade</Link></p>
     </main>
   );
 }

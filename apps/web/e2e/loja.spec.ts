@@ -26,19 +26,37 @@ test('loja do zero: cadastro, entrada, busca por IMEI, configurações e equipe'
     await page.getByLabel('Nome da loja').fill('Loja E2E');
     await page.getByLabel('Seu nome').fill('Dona E2E');
     await page.getByLabel('E-mail').fill(dono);
-    await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+    // logo, olho da senha e área de toque de 44 px
+    await expect(page.getByRole('main').getByRole('img', { name: 'Givtec' })).toBeVisible();
+    const senha = page.getByLabel('Senha', { exact: true });
+    await senha.fill(SENHA);
+    await expect(senha).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Mostrar a senha' }).click();
+    await expect(senha).toHaveAttribute('type', 'text');
+    await expect(senha).toHaveValue(SENHA);
+    await page.screenshot({ path: `telas/${info.project.name}/criar-conta-senha-a-vista.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Esconder a senha' }).click();
+    await expect(senha).toHaveAttribute('type', 'password');
+    for (const alvo of [page.locator('.caixa-aceite label'), page.locator('.olho-senha'), page.getByRole('link', { name: 'Entrar', exact: true }), ...await page.locator('.links-legais a').all()]) {
+      expect((await alvo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
     // sem marcar o aceite dos termos, a conta não é criada (a caixa nunca vem marcada)
     const aceite = page.getByRole('checkbox', { name: /Li e aceito os Termos de uso e a Política de privacidade/ });
     await expect(aceite).not.toBeChecked();
     await aceite.evaluate((c: HTMLInputElement) => { c.required = false; }); // testa a conferência do servidor
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByText('Para criar a conta, leia e aceite os Termos de uso e a Política de privacidade.')).toBeVisible();
+    // o erro não apaga o que foi digitado, e o cursor vai ao campo a corrigir
     await expect(page.getByLabel('Nome da loja')).toHaveValue('Loja E2E');
+    await expect(senha).toHaveValue(SENHA);
+    await expect(aceite).toBeFocused();
     // senha que já apareceu em vazamentos: o servidor recusa e diz o que fazer
     await page.getByLabel('Senha', { exact: true }).fill(SENHA_VAZADA);
     await aceite.check();
     await page.getByRole('button', { name: 'Criar conta da loja' }).click();
     await expect(page.getByText(MENSAGEM_VAZADA)).toBeVisible();
+    await expect(senha).toBeFocused();
+    await expect(aceite).toBeChecked();
     await page.screenshot({ path: `telas/${info.project.name}/criar-conta-senha-vazada.png`, fullPage: true });
     await page.getByLabel('Senha', { exact: true }).fill(SENHA);
     await aceite.check();

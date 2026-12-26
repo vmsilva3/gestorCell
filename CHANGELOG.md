@@ -12,6 +12,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   saldo e leva a "Fechar caixa" (o botão do topo sai enquanto ela aparece).
   Troco, suprimento, sangria e cartão não contam. Fechado o caixa, o valor entra
   no saldo e a faixa some. A regra do dinheiro não mudou. Sem migração.
+- Criar conta com a cara da marca: a tela ganha o logo, o olho para mostrar a
+  senha e o link "Site do Givtec". A caixinha dos termos e os links do rodapé
+  ficam maiores (os do Entrar também). Quando algum campo tem erro, a senha e o
+  aceite não se perdem mais, e o cursor vai ao primeiro campo a corrigir. As
+  regras do cadastro não mudam. Sem migração.
 - Botões pequenos mais fáceis de acertar: o checklist da troca e da Entrada, o
   filtro de contas do Financeiro, os marcadores do aparelho e as listas das
   Configurações ficam com 36 px de altura em todas as telas, e o toque vale numa
