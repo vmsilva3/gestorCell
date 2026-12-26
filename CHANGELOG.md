@@ -11,6 +11,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   filtro de contas do Financeiro, os marcadores do aparelho e as listas das
   Configurações ficam com 36 px de altura em todas as telas, e o toque vale numa
   área de 44 px em volta. O × do marcador também. Sem migração.
+- Contato pelo WhatsApp na página de venda: "Tirar dúvida no WhatsApp", abaixo
+  de "Começar teste grátis" no cartão de preço, e "Chamar no WhatsApp" no fim
+  das dúvidas. A conversa abre com a mensagem pronta e vai para o número do
+  suporte, que fica só no servidor. Sem migração.
 - Repassar a taxa do cartão: no Vender, o pagamento no Crédito tem a caixinha
   "Repassar a taxa para o cliente". Marcada, o total sobe o bastante para a loja
   receber o preço cheio, e a taxa deixa de sair do lucro. Começa desmarcada em

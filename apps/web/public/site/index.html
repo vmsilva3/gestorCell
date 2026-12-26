@@ -367,6 +367,13 @@ body::before{background:radial-gradient(60vmax 50vmax at 92% 8%,rgba(18,227,157,
 .marca svg{height:34px;width:auto;display:block}
 .repasse input{color-scheme:light;accent-color:#078358}.cartao-topo .vl small{letter-spacing:0;font-weight:500}
 @media(max-width:760px){.marca svg{height:27px}.nav .wrap{gap:8px}.nav .btn{padding:0 14px}}
+/* contato pelo WhatsApp: menos destaque que o teste grátis. O número fica no servidor (app/site/whatsapp/route.ts) */
+.btn-contorno{gap:8px;padding:0 14px;font-size:16px;background:transparent;color:var(--ink);border:1px solid #6B7D99}
+.btn-contorno:hover{background:rgba(18,227,157,.1);border-color:var(--verde)}
+.btn-contorno svg{width:20px;height:20px;flex:none}
+.sem-resposta{margin-top:32px;max-width:820px;padding:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;background:var(--vidro);border:1px solid var(--vidro-borda);border-radius:16px}
+.sem-resposta p{margin-top:6px;color:var(--sub)}
+@media(max-width:480px){.sem-resposta .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -532,6 +539,7 @@ body::before{background:radial-gradient(60vmax 50vmax at 92% 8%,rgba(18,227,157,
      <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cancele quando quiser</span></li>
     </ul>
     <a class="btn btn-etq" href="/criar-conta">Começar teste grátis</a>
+    <a class="btn btn-contorno" href="/site/whatsapp" target="_blank" rel="noopener nofollow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-13 8l-5 1 1.4-4.6A9 9 0 1 1 21 12z"/></svg>Tirar dúvida no WhatsApp</a>
     <p class="mantido">Preço de loja parceira: <strong>R$ 59,90 por mês enquanto a assinatura estiver ativa</strong>.</p>
    </div>
    <div class="inclui">
@@ -653,6 +661,13 @@ body::before{background:radial-gradient(60vmax 50vmax at 92% 8%,rgba(18,227,157,
    <details><summary>Quanto custa?</summary><p>R$ 59,90 por mês, num plano só, com tudo e equipe sem limite. É o preço de loja parceira: fica enquanto a assinatura estiver ativa. Os primeiros 7 dias são grátis, sem cartão.</p></details>
    <details><summary>Posso cancelar?</summary><p>Quando quiser, em Configurações, na parte da assinatura. No teste não há cobrança: sem cartão, nada é cobrado. Depois do teste sem assinar, ou depois de cancelar, a loja ainda consegue ver e exportar os dados.</p></details>
    <details><summary>E se o pagamento falhar?</summary><p>Avisamos no sistema e a cobrança é tentada de novo. Depois de 15 dias sem pagamento, a loja fica só com consulta e exportação até acertar. Nada é apagado por atraso.</p></details>
+  </div>
+  <div class="sem-resposta">
+   <div>
+    <h3>Não achou sua dúvida?</h3>
+    <p>Fale direto com quem faz o sistema.</p>
+   </div>
+   <a class="btn btn-contorno" href="/site/whatsapp" target="_blank" rel="noopener nofollow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-13 8l-5 1 1.4-4.6A9 9 0 1 1 21 12z"/></svg>Chamar no WhatsApp</a>
   </div>
  </div>
 </section>

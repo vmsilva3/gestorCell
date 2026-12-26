@@ -39,3 +39,15 @@ export function linkSuporte(numero: string | undefined | null, quem: QuemPede): 
   if (!n) return null;
   return `https://wa.me/55${n}?text=${encodeURIComponent(mensagemSuporte(quem))}`;
 }
+
+/** Texto que já vem escrito na conversa aberta pela página de venda. */
+export const MENSAGEM_DUVIDA = 'Oi, quero saber mais sobre o Givtec';
+
+/**
+ * Para onde vão os botões de WhatsApp da página de venda (/site/whatsapp).
+ * Sem número válido, volta para as dúvidas da página, nunca para um erro.
+ */
+export function destinoDuvida(numero: string | undefined | null): string {
+  const n = numeroSuporte(numero);
+  return n ? `https://wa.me/55${n}?text=${encodeURIComponent(MENSAGEM_DUVIDA)}` : '/#duvidas';
+}
