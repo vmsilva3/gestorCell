@@ -121,12 +121,14 @@ antes do envio, ela fica em "Não entrou" (`TAXA_MUDOU`); para entrar pelo valor
 que o cliente já pagou, hoje é preciso voltar a taxa antiga, abrir no Vender e
 marcar o pagamento de novo (a venda guardada não traz a forma de pagamento).
 
-Criar conta com logo, olho e link do site (desenho aprovado pelo dono em
-26/12/2026; a tela não existe no protótipo): o olho é o `senhaComOlho` do
-`Campo`. O formulário tem `action` e `onSubmit` de propósito: o `onSubmit`
-guarda a senha e o aceite quando volta erro, e o `action` evita que o navegador
-mande a senha no endereço antes de a página carregar toda. A caixinha maior
-vale também em Concluir cadastro e Aceitar termos (`CaixaAceite`).
+Telas de acesso com logo, olho e link do site (desenhos aprovados pelo dono em
+26/12/2026; as telas não existem no protótipo): valem para todo
+`.cartao-entrada`, menos as de erro e de página não encontrada. O olho é o
+`senhaComOlho` do `Campo`. Os formulários usam o `useFormularioSemPerder`, que
+põe `action` e `onSubmit` de propósito: o `onSubmit` guarda o que foi digitado
+quando volta erro, e o `action` evita que o navegador mande a senha no endereço
+antes de a página carregar toda. O link do site só aparece para quem ainda não
+entrou (logado, "/" é o Início). Entrar continua apagando a senha errada.
 
 Finalizar à mão no celular (melhoria 13 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, sem pergunta de confirmação): abaixo de 900 px, o único
@@ -500,9 +502,6 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
 
 - Vender: as sugestões de produto não respondem a seta e Enter (`Pdv.tsx`
   sem `listbox`/`aria-activedescendant`; a `BuscaGeral.tsx` já tem).
-- Telas de acesso: Esqueci minha senha, Criar senha (`definir-senha`), Concluir
-  cadastro e Aceitar termos sem o logo (`LogoGivtec`); Criar senha sem o olho;
-  Entrar sem link para o site. Criar conta já está pronta.
 - Simulador da página de venda (`public/site/index.html`): "Cliente paga"
   (`#o-paga`) fixo em R$ 2.449,00; sem o ajuste fino de `cobrarParaReceber`
   (1 centavo a mais com a taxa repassada); parcela arredondada para cima.
@@ -510,8 +509,7 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
   tocar no celular.
 - Pequenos: "Cadastrar cliente novo" em cor de alerta (`.link-botao`);
   `formatarReais` (core) com hífen no negativo, enquanto o resto usa "−";
-  IMEI inválido no Vender mostra "Nada à venda"; "Esqueci minha senha" sem
-  título próprio na aba; lista de parcelas com `Math.floor` (`Pdv.tsx`, só no
+  IMEI inválido no Vender mostra "Nada à venda"; lista de parcelas com `Math.floor` (`Pdv.tsx`, só no
   texto); menu de baixo do celular com letra pequena; busca do menu em 2
   linhas (`components/AbrirBusca.tsx`); coluna Crediário em Clientes mistura
   "R$ … em atraso" e "0 de 1 pagas".

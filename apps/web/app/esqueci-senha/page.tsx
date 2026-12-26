@@ -1,28 +1,20 @@
-'use client';
-
-import { useActionState } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Campo } from '@/components/Campo.tsx';
-import { esqueciSenha, type EstadoEsqueci } from '@/lib/auth/senha.ts';
+import { LogoGivtec } from '@/components/LogoGivtec.tsx';
+import { FormularioEsqueci } from './FormularioEsqueci.tsx';
+
+export const metadata: Metadata = { title: 'Criar nova senha · Givtec' };
 
 export default function EsqueciSenha() {
-  const [estado, acao, enviando] = useActionState<EstadoEsqueci, FormData>(esqueciSenha, {});
   return (
     <main className="cartao-entrada">
+      <div className="marca-acesso"><LogoGivtec /></div>
       <h1>Criar nova senha</h1>
-      {estado.enviado ? (
-        <div role="status">
-          <p>Se este e-mail tiver conta no Givtec, enviamos um link para criar uma nova senha.</p>
-          <p className="discreto">O link vale uma vez só. Abra direto do e-mail, sem encaminhar.</p>
-          <p><Link href="/entrar">Voltar para Entrar</Link></p>
-        </div>
-      ) : (
-        <form action={acao} className="formulario" noValidate>
-          <Campo nome="email" rotulo="E-mail" type="email" inputMode="email" autoComplete="email" required erro={estado.erro} />
-          <button type="submit" className="botao-principal" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar link'}</button>
-          <p className="rodape-formulario"><Link href="/entrar">Voltar para Entrar</Link></p>
-        </form>
-      )}
+      <FormularioEsqueci />
+      <p className="links-legais">
+        {/* <a> e não <Link>: a página de venda é um arquivo pronto, fora das telas do app */}
+        <a href="/">Site do Givtec</a> <Link href="/termos">Termos de uso</Link> <Link href="/privacidade">Privacidade</Link>
+      </p>
     </main>
   );
 }

@@ -7,6 +7,11 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Telas de acesso iguais a Criar conta: Esqueci minha senha, Criar senha,
+  Concluir cadastro, Aceitar termos e as telas do link do e-mail ganham o logo.
+  Criar senha tem o olho nos dois campos, Entrar tem o link para o site, e os
+  links ficam mais fáceis de tocar. Quando dá erro, o que foi digitado continua
+  no campo, com o cursor no que precisa ser corrigido.
 - Aviso ao lançar conta a receber: em Financeiro › Novo lançamento, "A receber"
   lembra que a venda no cartão feita pelo Givtec já está em Contas a receber.
   Lançar o depósito da maquininha à mão contava a venda duas vezes no "Quanto

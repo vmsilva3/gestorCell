@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { FormSair } from '@/components/FormSair.tsx';
+import { LogoGivtec } from '@/components/LogoGivtec.tsx';
 import { lerLogin, obterSessao } from '@/lib/auth/sessao.ts';
 import { lerDadosGuardados } from '@/lib/cadastro/regras.ts';
 import { dataDoAceite, lerAceiteGuardado } from '@/lib/termos/regras.ts';
@@ -16,6 +17,7 @@ export default async function ConcluirCadastro() {
   const aceite = lerAceiteGuardado(login.metadados, new Date());
   return (
     <main className="cartao-entrada">
+      <div className="marca-acesso"><LogoGivtec /></div>
       <h1>Falta criar sua loja</h1>
       <p className="discreto">Confira os dados. Você poderá mudar depois em Configurações. Os 7 dias grátis começam quando a loja for criada, sem cartão.</p>
       <FormularioConcluir inicial={guardados} aceitoEm={aceite ? dataDoAceite(aceite.aceito_em) : null} />

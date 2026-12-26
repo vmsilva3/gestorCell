@@ -42,6 +42,7 @@ test('conta sem aceite dos termos: o dono vê a tela, aceita e entra', async ({ 
     await expect(page).toHaveURL(/\/aceitar-termos$/);
     await expect(page.getByRole('heading', { name: 'Aceite os termos para continuar' })).toBeVisible();
     await expect(page.getByText(/responsável pela conta da loja Loja Antiga E2E/)).toBeVisible();
+    await expect(page.getByRole('main').getByRole('img', { name: 'Givtec' })).toBeVisible();
     await pronta(page);
     await semRolagemLateral(page);
     await page.screenshot({ path: `telas/${info.project.name}/aceitar-termos.png`, fullPage: true });
@@ -58,6 +59,7 @@ test('conta sem aceite dos termos: o dono vê a tela, aceita e entra', async ({ 
     await aceite.evaluate((c: HTMLInputElement) => { c.required = false; }); // testa a conferência do servidor
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
     await expect(page.getByText('Para continuar, leia e aceite os Termos de uso e a Política de privacidade.')).toBeVisible();
+    await expect(aceite).toBeFocused();
     await expect(page).toHaveURL(/\/aceitar-termos$/);
   });
 

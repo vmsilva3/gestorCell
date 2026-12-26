@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { semRolagemLateral } from './apoio.ts';
+import { emailUnico, pronta, semRolagemLateral } from './apoio.ts';
 
 // Quem não está logado e abre o endereço principal vê a página de venda;
 // "Entrar" leva ao login e "Começar teste grátis" ao Criar conta.
@@ -66,6 +66,52 @@ test('página de venda em "/" para quem não está logado', async ({ page }, inf
   await page.getByRole('link', { name: 'Site do Givtec' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Controle cada aparelho pelo IMEI');
+});
+
+test('Entrar e Esqueci minha senha: logo, links para o dedo e erro que não apaga o e-mail', async ({ page }, info) => {
+  const linksParaODedo = async () => {
+    const links = await page.getByRole('main').getByRole('link').all();
+    expect(links.length).toBeGreaterThanOrEqual(4);
+    for (const link of links) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  };
+  const logo = page.getByRole('main').getByRole('img', { name: 'Givtec' });
+
+  await page.goto('/entrar');
+  await pronta(page);
+  await expect(logo).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Site do Givtec' })).toHaveAttribute('href', '/');
+  await linksParaODedo();
+  await semRolagemLateral(page);
+  await page.screenshot({ path: `telas/${info.project.name}/entrar.png`, fullPage: true });
+
+  await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
+  await expect(page).toHaveURL(/\/esqueci-senha$/);
+  await expect(page).toHaveTitle('Criar nova senha · Givtec');
+  await pronta(page);
+  await expect(logo).toBeVisible();
+  await linksParaODedo();
+  const email = page.getByLabel('E-mail');
+  await email.fill('dona@loja');
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByText('Confira o e-mail: precisa ser como nome@exemplo.com.br.')).toBeVisible();
+  await expect(email).toHaveValue('dona@loja');
+  await expect(email).toBeFocused();
+  await semRolagemLateral(page);
+  await page.screenshot({ path: `telas/${info.project.name}/esqueci-senha.png`, fullPage: true });
+
+  // e-mail sem conta: a resposta é a mesma, para não revelar quem tem cadastro
+  await email.fill(emailUnico('sem-conta'));
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByText('Se este e-mail tiver conta no Givtec', { exact: false })).toBeVisible();
+  await linksParaODedo();
+  await page.screenshot({ path: `telas/${info.project.name}/esqueci-senha-enviado.png`, fullPage: true });
+  await page.getByRole('link', { name: 'Voltar para Entrar' }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+
+  // link do e-mail incompleto
+  await page.goto('/auth/aceitar');
+  await expect(page.getByRole('heading', { name: 'Link não aberto' })).toBeVisible();
+  await expect(logo).toBeVisible();
 });
 
 test('o Google lê a página, o robots.txt e o sitemap.xml sem login', async ({ page, request }) => {

@@ -2152,12 +2152,14 @@ body:has(.documento-legal) { background: var(--fundo-relevo); }
 .caixa-aceite { margin-top: 2px; }
 .caixa-aceite .opcao { align-items: flex-start; gap: 12px; margin-top: 0 !important; padding: 10px 0; line-height: 24px; cursor: pointer; }
 .caixa-aceite .opcao input { flex: none; width: 24px; height: 24px; min-height: 24px; margin: 0; }
-/* Criar conta e Entrar: links do rodapé com 44 px de toque */
-.cartao-entrada .links-legais { display: flex; flex-wrap: wrap; justify-content: center; font-size: 14px; }
-.cartao-entrada .links-legais a, .tela-criar-conta .rodape-formulario a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 5px; }
-.tela-criar-conta .links-legais { margin-top: 0; }
-.tela-criar-conta .rodape-formulario { margin-top: 6px; }
-.tela-criar-conta .marca-acesso { margin-bottom: 18px; }
+/* Telas de acesso: links com 44 px de toque */
+.cartao-entrada .links-legais { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 0; font-size: 14px; }
+.cartao-entrada :is(.links-legais, .rodape-formulario, .esqueci-senha) a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 5px; }
+.cartao-entrada .rodape-formulario { margin-top: 6px; }
+.cartao-entrada .marca-acesso { margin-bottom: 18px; }
+.cartao-entrada .esqueci-senha { margin: 0; }
+.cartao-entrada .esqueci-senha a { padding-right: 0; }
+.cartao-entrada .esqueci-senha + .botao-principal { margin-top: 6px; }
 
 /* B7 · Aguardando liberação e Aprovar lojas (telas novas, visual das telas de entrada) */
 .cartao-entrada a.botao-link { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
