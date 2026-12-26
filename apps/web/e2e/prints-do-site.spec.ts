@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { digitoLuhn } from '@gestorcell/core';
-import { aceitarLink, emailUnico, imeiAleatorio, linkDoEmail, pronta } from './apoio.ts';
+import { aceitarLink, emailUnico, imeiAleatorio, linkDoEmail, noEscuro, pronta } from './apoio.ts';
 
 // Prints da página de venda: telas de verdade numa loja fictícia, criada no
 // banco do CI. Só roda quando a descrição do PR tem [refazer-prints]; as fotos
-// saem em telas/site (16:10, o dobro do tamanho) e viram os três tamanhos com
+// saem em telas/site (16:10, o dobro do tamanho; tema escuro em site/escuro, celular em
+// site/celular) e viram os três tamanhos com
 // scripts/prints-do-site.mjs. Nome, telefone, IMEI e valores são inventados.
 test.skip(({ viewport }) => !process.env.PRINTS_DO_SITE || viewport?.width !== 1280, 'só com [refazer-prints] na descrição do PR');
 test.use({ deviceScaleFactor: 2 });
@@ -34,7 +35,15 @@ async function foto(page: Page, nome: string, largura: 1280 | 1440 = 1280): Prom
   }).toPass();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `telas/site/${nome}.png`, animations: 'disabled' });
+  await noEscuro(page, () => page.screenshot({ path: `telas/site/escuro/${nome}.png` }));
   await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+/** Foto no celular (390 × 844, o triplo do tamanho), no claro e no escuro. */
+async function fotoCelular(aba: Page, nome: string): Promise<void> {
+  await aba.waitForTimeout(400);
+  await aba.screenshot({ path: `telas/site/celular/${nome}.png`, animations: 'disabled' });
+  await noEscuro(aba, () => aba.screenshot({ path: `telas/site/celular/${nome}-escuro.png` }));
 }
 
 const APARELHOS = [
@@ -128,6 +137,8 @@ test('prints da página de venda', async ({ page }) => {
     if (await mostrar.isVisible()) await mostrar.click();
     await expect(lucro).toContainText('R$ 419,10');
     await foto(page, 'venda');
+    // mais larga, para o topo da página: o lucro e o botão de finalizar na mesma foto
+    await foto(page, 'venda-topo', 1440);
   });
 
   await tela('assistência: três ordens, uma esperando o cliente aprovar', async () => {
@@ -249,6 +260,50 @@ test('prints da página de venda', async ({ page }) => {
     await pronta(page);
     await expect(page.locator('.cartao-numero').filter({ hasText: 'Saldo em caixa e bancos' })).toContainText('R$ 6.200,00');
     await foto(page, 'financeiro');
+  });
+
+  await tela('celular: a loja vendendo e o cliente recebendo o orçamento', async () => {
+    const navegador = page.context().browser()!;
+    const aparelho = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' };
+    const loja = await navegador.newContext({ ...aparelho, storageState: await page.context().storageState() });
+    const cel = await loja.newPage();
+    cel.setDefaultTimeout(20_000);
+    await cel.goto('/');
+    await pronta(cel);
+    await fotoCelular(cel, 'inicio');
+    await cel.goto('/vender');
+    await pronta(cel);
+    await cel.getByLabel('Buscar aparelho ou produto').fill('Estelar');
+    await cel.getByRole('button', { name: 'Adicionar iPhone 13 128 GB Estelar' }).click();
+    await fotoCelular(cel, 'venda');
+    await cel.getByRole('button', { name: 'Crédito', exact: true }).click();
+    await cel.getByLabel('Parcelas do pagamento 1').selectOption('10');
+    await expect(cel.locator('.lucro-venda')).toContainText('R$ 419,10');
+    await cel.locator('.lucro-venda').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await fotoCelular(cel, 'venda-lucro');
+    await loja.close();
+
+    await page.goto('/vender');
+    await pronta(page);
+    await page.getByLabel('Buscar aparelho ou produto').fill('Estelar');
+    await page.getByRole('button', { name: 'Adicionar iPhone 13 128 GB Estelar' }).click();
+    await page.getByLabel('Buscar cliente (opcional)').fill('Carla');
+    await page.getByRole('button', { name: /Carla Mendes/ }).click();
+    await page.getByRole('button', { name: 'Salvar como orçamento' }).click();
+    const ov = page.getByRole('region', { name: 'OV 000001' });
+    await expect(ov).toContainText('R$ 2.799,00');
+    await pronta(page);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await ov.getByRole('button', { name: 'Copiar link do OV 000001' }).click();
+    await expect(ov.getByText('Link do orçamento copiado.')).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const cliente = await navegador.newContext(aparelho);
+    const aba = await cliente.newPage();
+    await aba.goto(link);
+    await pronta(aba);
+    await expect(aba.getByRole('heading', { name: 'Orçamento OV 000001' })).toBeVisible();
+    await fotoCelular(aba, 'orcamento');
+    await cliente.close();
   });
 
   expect(falhas).toEqual([]);

@@ -41,7 +41,7 @@ export async function aceitarLink(page: Page, link: string, botao: string | RegE
  * Troca para o tema escuro, roda `fazer` e volta ao que estava. Sem transições,
  * para não ler uma cor no meio do caminho.
  */
-async function noEscuro<T>(page: Page, fazer: () => Promise<T>): Promise<T> {
+export async function noEscuro<T>(page: Page, fazer: () => Promise<T>): Promise<T> {
   const antes = await page.evaluate(() => {
     const estilo = document.createElement('style');
     estilo.id = 'sem-transicao';
