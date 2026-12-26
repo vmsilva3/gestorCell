@@ -59,6 +59,14 @@ usa os guardados ao finalizar (`custosDoCarrinho`). O lucro por item nos
 relatórios continua só com o custo do item. Ficou de fora: cobrar frete do
 cliente.
 
+Repasse da maquininha (decisão do dono em 26/12/2026: só o aviso): a venda no
+cartão cria sozinha a conta a receber, sem a taxa e fora do "Quanto sobrou". A
+conta a receber lançada à mão entra em "Outras receitas" (`dadosDre`), então o
+depósito lançado de novo conta a venda duas vezes. `NovaConta.tsx` avisa em "A
+receber"; o cálculo não mudou. Categoria fora da conta e alerta no resultado
+ficaram de fora, para rever se alguma loja errar. Dinheiro de venda no cartão
+anterior ao Givtec: "Ajustar saldo", quando cair.
+
 Borda dos campos (melhoria 11 do mesmo backlog): campo de digitar ou de
 escolher usa `--borda-campo` no `globais.css`; `--linha` e `--borda` são só para
 cartões, tabelas e divisórias. O teste `lib/tema/contraste.test.ts` e o
@@ -478,16 +486,12 @@ banco tem 18 MB; a cópia do dia chegou à Backblaze.
   impressoras, leitor, taxas reais e planilha real ("Pendências fora do
   código").
 - Decisões em aberto: se a entrada de produtos e acessórios cria conta a
-  pagar (hoje não cria e não avisa); repasse da maquininha no "Quanto
-  sobrou" (aviso na tela ou categoria fora da conta); alarme externo grátis
-  das cópias (sugestão: Healthchecks.io).
+  pagar (hoje não cria e não avisa); alarme externo grátis das cópias
+  (sugestão: Healthchecks.io).
 
 **Programação que pode vir depois da primeira loja** (dos testes de
 18/12/2026, conferida de novo no código em 23/12/2026):
 
-- "Quanto sobrou" (`lib/financeiro/resultado.ts`, `dadosDre`): toda conta a
-  receber manual entra em "Outras receitas"; um repasse lançado à mão conta a
-  venda no cartão duas vezes. Espera a decisão acima.
 - Vender: as sugestões de produto não respondem a seta e Enter (`Pdv.tsx`
   sem `listbox`/`aria-activedescendant`; a `BuscaGeral.tsx` já tem).
 - Telas de acesso: Esqueci minha senha, Criar senha (`definir-senha`), Concluir

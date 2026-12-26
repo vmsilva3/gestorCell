@@ -7,6 +7,10 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Novidades
 
+- Aviso ao lançar conta a receber: em Financeiro › Novo lançamento, "A receber"
+  lembra que a venda no cartão feita pelo Givtec já está em Contas a receber.
+  Lançar o depósito da maquininha à mão contava a venda duas vezes no "Quanto
+  sobrou". O cálculo não muda. Sem migração.
 - Criar conta com a cara da marca: a tela ganha o logo, o olho para mostrar a
   senha e o link "Site do Givtec". A caixinha dos termos e os links do rodapé
   ficam maiores (os do Entrar também). Quando algum campo tem erro, a senha e o
