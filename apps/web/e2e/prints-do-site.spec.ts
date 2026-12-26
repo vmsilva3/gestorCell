@@ -200,7 +200,7 @@ test('prints da página de venda', async ({ page }) => {
     await foto(page, 'venda-topo', 1440);
   });
 
-  await tela('assistência: três ordens, uma esperando o cliente aprovar', async () => {
+  await tela('assistência: ordens em todas as etapas, uma esperando o cliente aprovar', async () => {
     await page.goto('/assistencia/servicos');
     await pronta(page);
     await page.getByLabel('Nome do serviço').fill('Troca de bateria');
@@ -216,7 +216,11 @@ test('prints da página de venda', async ({ page }) => {
       ['Larissa Nunes', '(11) 90000-0007', 'Moto G84 256 GB Azul', 'recebido', 'Tela quebrada'],
       ['Diego Martins', '(11) 90000-0008', 'iPhone 14 128 GB Roxo', 'orcamento', 'Tela quebrada', 'Troca de tela', '890,00'],
       ['Patrícia Gomes', '(11) 90000-0009', 'Redmi Note 13 Preto', 'pronto', 'Tela quebrada', 'Troca de tela', '320,00'],
+      ['André Rocha', '(11) 90000-0011', 'iPhone 13 128 GB Azul', 'aguardando_peca', 'Câmera', 'Troca da câmera', '480,00'],
+      ['Sofia Ribeiro', '(11) 90000-0012', 'Galaxy A54 128 GB Preto', 'recebido', 'Não carrega'],
+      ['Tiago Barros', '(11) 90000-0013', 'iPhone 15 128 GB Preto', 'em_reparo', 'Tela quebrada', 'Troca de tela', '1.190,00'],
     ] as [string, string, string, string, string?, string?, string?][];
+    let entrega = 0; // previsões: hoje, amanhã, depois
     for (const [cliente, whatsapp, aparelho, situacao, defeito = 'Bateria', servico, preco] of ordens) {
       await page.goto('/clientes/novo');
       await pronta(page);
@@ -254,7 +258,8 @@ test('prints da página de venda', async ({ page }) => {
         await expect(orcamento.getByText('Orçamento enviado. Mande o link ao cliente.')).toBeVisible();
       } else {
         // "pronto" só vem depois de "em reparo"
-        for (const [para, nome] of [['em_reparo', 'Em reparo'], ['pronto', 'Pronto']] as const) {
+        const caminho = situacao === 'aguardando_peca' ? [['em_reparo', 'Em reparo'], ['aguardando_peca', 'Aguardando peça']] as const : [['em_reparo', 'Em reparo'], ['pronto', 'Pronto']] as const;
+        for (const [para, nome] of caminho) {
           await page.getByLabel('Mudar situação para').selectOption(para);
           await page.getByRole('button', { name: 'Mudar situação' }).click();
           // sem o cliente aprovar pelo link, o sistema pergunta antes
@@ -262,6 +267,11 @@ test('prints da página de venda', async ({ page }) => {
           await expect(page.getByText(`→ ${nome}`)).toBeVisible();
           await pronta(page);
           if (para === situacao) break;
+        }
+        if (situacao === 'em_reparo') {
+          await page.locator('#os-prev-ficha').fill(dia(entrega++).iso);
+          await page.getByRole('button', { name: 'Salvar técnico e previsão' }).click();
+          await expect(page.locator('form', { has: page.locator('#os-prev-ficha') }).getByRole('status')).toBeVisible();
         }
       }
     }
@@ -271,6 +281,16 @@ test('prints da página de venda', async ({ page }) => {
     await expect(page.getByText('Checklist de entrada').first()).toBeVisible();
     await pronta(page);
     await foto(page, 'assistencia');
+    // para o topo da página: em 1080 px o painel desce e o quadro usa a largura toda
+    await page.setViewportSize({ width: 1080, height: 675 });
+    const quadro = page.getByRole('region', { name: 'Quadro da assistência' });
+    await expect(async () => {
+      await quadro.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 76, behavior: 'instant' }));
+      await page.waitForTimeout(400);
+      expect(Math.abs((await quadro.boundingBox())!.y - 76)).toBeLessThan(4);
+    }).toPass();
+    await page.screenshot({ path: 'telas/site/assistencia-topo.png', animations: 'disabled' });
+    await page.setViewportSize({ width: 1280, height: 800 });
   });
 
   await tela('etiquetas', async () => {
@@ -359,6 +379,8 @@ test('prints da página de venda', async ({ page }) => {
     await cel.getByRole('button', { name: 'Crédito', exact: true }).click();
     await cel.getByLabel('Parcelas do pagamento 1').selectOption('10');
     await expect(cel.locator('.lucro-venda')).toContainText('R$ 419,10');
+    await cel.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); scrollTo({ top: 0, behavior: 'instant' }); });
+    await fotoCelular(cel, 'venda-finalizar');
     await cel.locator('.lucro-venda').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await fotoCelular(cel, 'venda-lucro');
     await loja.close();
