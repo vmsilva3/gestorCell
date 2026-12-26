@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { CATEGORIAS_SUGERIDAS, type Natureza, type TipoLancamento } from '@gestorcell/core';
 import { Formulario } from '@/components/Formulario.tsx';
@@ -24,6 +25,11 @@ export function NovaConta({ tipoInicial, hoje, pessoas }: { tipoInicial: TipoLan
         <button type="button" role="radio" aria-checked={tipo === 'pagar'} className="pilula" onClick={() => setTipo('pagar')}>A pagar</button>
         <button type="button" role="radio" aria-checked={tipo === 'receber'} className="pilula" onClick={() => setTipo('receber')}>A receber</button>
       </div>
+      {tipo === 'receber' ? (
+        <p className="aviso-info">
+          Vendeu no cartão pelo Givtec? Não lance de novo: a venda já está em <Link href="/financeiro?tipo=receber">Contas a receber</Link>. Quando o dinheiro cair, toque em Receber nela.
+        </p>
+      ) : null}
       <div className="grade-campos">
         <div className="campo"><label htmlFor="conta-descricao">Descrição</label><input id="conta-descricao" name="descricao" maxLength={150} placeholder={tipo === 'pagar' ? 'Ex.: Aluguel da loja' : 'Ex.: Conserto para empresa'} /></div>
         <div className="campo"><label htmlFor="conta-valor">Valor (R$)</label><input id="conta-valor" name="valor" inputMode="decimal" placeholder="0,00" /></div>
