@@ -18,7 +18,8 @@ versões seguindo [SemVer](https://semver.org/lang/pt-BR/).
   dividido, cada parte no crédito tem a sua. A taxa entra no preço do item, sem
   linha separada no recibo. Na Calculadora, "Usar na venda" no crédito marca a
   caixinha em vez de mudar o preço; no débito nada muda. O limite de desconto é
-  conferido sobre o preço sem a taxa. Sem migração.
+  conferido sobre o preço sem a taxa. Sem migração. Vale também na venda sem
+  internet, com teste próprio.
 - Finalizar sempre à mão no celular: no Vender, a barra de baixo acompanha a
   venda até o fim. Escolhida a forma de pagamento, "Cobrar" vira "Finalizar
   venda", com a forma, o total, quanto falta ou o troco ao lado. Se falta algo

@@ -102,6 +102,10 @@ pagamento. `montarVenda` refaz a conta no servidor, confere com o `cobrado` que
 a tela mostrou (`TAXA_MUDOU`) e mede o limite de desconto sobre o preço sem a
 taxa. Espera e orçamento não guardam a forma de pagamento, então nem a caixinha.
 Ficou de fora: a mesma opção no débito (lá a Calculadora sobe o preço).
+Sem internet, a venda com a caixinha entra pelo valor cobrado. Se a taxa mudar
+antes do envio, ela fica em "Não entrou" (`TAXA_MUDOU`); para entrar pelo valor
+que o cliente já pagou, hoje é preciso voltar a taxa antiga, abrir no Vender e
+marcar o pagamento de novo (a venda guardada não traz a forma de pagamento).
 
 Finalizar à mão no celular (melhoria 13 do mesmo backlog; desenho aprovado pelo
 dono em 24/12/2026, sem pergunta de confirmação): abaixo de 900 px, o único
